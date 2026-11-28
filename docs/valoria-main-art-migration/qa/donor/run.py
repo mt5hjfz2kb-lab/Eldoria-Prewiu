@@ -233,7 +233,15 @@ def main():
         need(git(root,"rev-parse","HEAD")==SHA,"Unexpected donor SHA.")
         for path,blob in INPUTS.items():
             if a.mode=="browser" and not path.startswith(SCRIPTS): continue
-            need(git(root,"hash-object","--no-filters",path)==blob,"Frozen donor input mismatch: "+path)
+            need(git(root,"rev-parse",SHA+":"+path)==blob,"Donor tree mismatch: "+path)
+            canonical=subprocess.check_output(["git","-C",root,"cat-file","blob",blob])
+            file=root/path
+            raw=file.read_bytes()
+            if raw!=canonical:
+                need(b"\0" not in canonical and raw.replace(b"\r\n",b"\n")==canonical.replace(b"\r\n",b"\n"),
+                     "Unexpected working copy changes: "+path)
+                file.write_bytes(canonical)
+            need(file.read_bytes()==canonical,"Unable to restore exact donor bytes: "+path)
         report["sourceBlobs"]=INPUTS if a.mode=="native" else {k:v for k,v in INPUTS.items() if k.startswith(SCRIPTS)}
         (native if a.mode=="native" else browser)(a,root,out,report)
         report["status"]="COMPLETE"
