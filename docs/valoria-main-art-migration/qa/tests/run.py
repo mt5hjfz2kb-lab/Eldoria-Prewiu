@@ -149,6 +149,30 @@ def main():
             return {"passed":True,"observerSha256":digest(observer),"states":{v:digest(folder/v/"reopened.json") for v in SAVES}}
         finally:
             shutil.rmtree(stage);stage.with_suffix(".meta").unlink(missing_ok=True)
+    def native_frame_costs():
+        stage=proj/"Assets/Editor/ValoriaNativeFrameCostQA"
+        need(not stage.exists() and not stage.with_suffix(".meta").exists(),"Occupied native metrics staging root")
+        stage.mkdir(parents=True)
+        folder=out/"native-frame-costs"
+        observer=HERE/"ValoriaNativeFrameCosts.cs"
+        try:
+            shutil.copy2(observer,stage/observer.name)
+            need(unity("native-frame-costs",["-executeMethod","Eldoria.MigrationQA.ValoriaNativeFrameCosts.Run"],
+                 {"VALORIA_QA_NATIVE_METRICS":str(folder),"ELDORIA_NEW_UI_ONLY":"1"})==0,"Native editor metrics failed")
+            states={f"{view}-{cycle}" for cycle in range(3) for view in ("city","world")}
+            need({p.stem for p in folder.glob("*.json")}==states,"Missing matched native frame costs")
+            hashes={}
+            for state in sorted(states):
+                path=folder/(state+".json")
+                observation=read(path)
+                need(observation["source"]==a.source and observation["state"]==state and len(observation["frames"])==48
+                     and observation["scene"]==SCENE and all(frame["targetRenders"]==1 and frame["drawCalls"]>0
+                     for frame in observation["frames"]),"Unmeasurable or mismatched native frames at "+state)
+                hashes[state]=digest(path)
+            return {"passed":True,"observerSha256":digest(observer),"states":hashes}
+        finally:
+            shutil.rmtree(stage);stage.with_suffix(".meta").unlink(missing_ok=True)
+
     def journey():
         if a.journey_from_webgl:
             folder=a.journey_from_webgl.resolve();info=read(folder/"manifest.json")
@@ -195,6 +219,7 @@ def main():
         finally:
             staged.unlink(missing_ok=True)
             staged.with_suffix(".cs.meta").unlink(missing_ok=True)
+        record("native-frame-costs",native_frame_costs)
         record("historical",historic)
         record("journey",journey)
         if all(r["passed"] for r in report["runs"].values()):report["status"]="VERIFIED"
