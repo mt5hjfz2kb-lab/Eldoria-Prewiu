@@ -55,6 +55,10 @@ if(!File.Exists(coachFile+".meta") ||
    !bagSource.Contains("gameObject.AddComponent<Issue186FirstUseCoach>()") ||
    !coachSource.Contains("NarrativeCoherenceRules.Seen(state,\"start\")") ||
    !coachSource.Contains("SliceRules.CurrentObjectiveKey(state)") ||
+   !coachSource.Contains("GuidedTutorialRules.AttentionOpacity(Time.unscaledTime-targetSince)") ||
+   !coachSource.Contains("resolved==\"barracks\"") ||
+   !coachSource.Contains("resolved==\"march-main\"") ||
+   !coachSource.Contains("ActionInProgress(state)") ||
    !coachSource.Contains("GuidedTutorialRules.ShouldPoint") ||
    !coachSource.Contains("Issue186ArtKit.BindFirstUsePointer") ||
    !coachSource.Contains("EventSystem.current") ||

@@ -27,6 +27,18 @@ namespace Eldoria.UI.RoyalGold.V2
         Image hand, halo, noteBack;
         Text note;
         float nextRefresh;
+        string pulsedTarget="";
+        float targetSince;
+        // Animate opacity only. The authored fingertip never moves away from
+        // the real first-hit contact and the validated rectangle never grows.
+        void UpdateHandEmphasis()
+        {
+            if(!Visible){pulsedTarget="";return;}
+            if(pulsedTarget!=TargetId){pulsedTarget=TargetId;targetSince=Time.unscaledTime;}
+            float alpha=GuidedTutorialRules.AttentionOpacity(Time.unscaledTime-targetSince);
+            var color=hand.color;
+            if(Mathf.Abs(color.a-alpha)>.003f){color.a=alpha;hand.color=color;}
+        }
         // Candidate: slightly larger pointer, still subject to first-hit and safe-area checks.
         const float GuideHandWidth = 92f;
         readonly List<RaycastResult> hits = new List<RaycastResult>(16);
@@ -169,7 +181,8 @@ namespace Eldoria.UI.RoyalGold.V2
         void Hide(string reason)
         {
             RestoreSelectedCityLabel();
-            Rejection=reason;TargetId="";
+            Rejection=reason;TargetId="";pulsedTarget="";
+            if(hand)hand.color=Color.white;
             if(hand)hand.gameObject.SetActive(false);
             if(halo)halo.gameObject.SetActive(false);
             if(noteBack)noteBack.gameObject.SetActive(false);
@@ -186,6 +199,7 @@ namespace Eldoria.UI.RoyalGold.V2
 
         void Update()
         {
+            UpdateHandEmphasis();
             if(Time.unscaledTime<nextRefresh)return;
             // First-use assistance is not combat UI. Avoid dozens of
             // Physics.RaycastAll/EventSystem allocations per second on Safari;
@@ -194,11 +208,12 @@ namespace Eldoria.UI.RoyalGold.V2
             nextRefresh=Time.unscaledTime+.35f;
             if(!hud || gateway==null || !FindLiveSurface())
                 {Hide("no-independent-vigilia-canvas");return;}
-            if(!host)
+            if(!host || !host.isActiveAndEnabled)
             {
+                host=null;
                 foreach(var candidate in UnityEngine.Object.FindObjectsByType<
                     MonoBehaviour>(FindObjectsInactive.Exclude,FindObjectsSortMode.None))
-                    if(candidate && candidate.GetType().Name=="ValoriaIntegratedWorld")
+                    if(candidate && candidate.isActiveAndEnabled && candidate.GetType().Name=="ValoriaIntegratedWorld")
                         {host=candidate;break;}
             }
             if(!host){Hide("canonical-world-host-not-ready");return;}
@@ -214,6 +229,7 @@ namespace Eldoria.UI.RoyalGold.V2
             }
             var state=gateway.Snapshot();
             if(state==null){Hide("canonical-save-not-ready");return;}
+            ObjectiveKey=SliceRules.CurrentObjectiveKey(state)??"";
             if(string.IsNullOrWhiteSpace(state.PlayerName))
             {
                 ShowFirstNamePrompt();
@@ -244,17 +260,22 @@ namespace Eldoria.UI.RoyalGold.V2
                     // Only the first actual training / march confirmation is taught.
                     // Never synthesize a control, quantity, click or game command.
                     var management=hud.GetComponent<RoyalGoldV3ManagementScreens>();
-                    var objective=SliceRules.CurrentObjectiveKey(state);
+                    var objective=ObjectiveKey;
+                    if(ActionInProgress(state)){Hide("canonical-action-in-progress");return;}
+                    var resolved=ResolveObjectiveTarget();
+                    if(!GuidedTutorialRules.ShouldPoint(state.ResourceGuidance??new GuidedTutorialProgress(),
+                        "journey:"+objective,resolved,true,true))
+                        {Hide("management-objective-completed-or-unavailable");return;}
                     if(management && management.IsOpen && management.VisibleRoot &&
                         management.VisibleRoot.gameObject.activeInHierarchy)
                     {
-                        if(objective=="b2.train-archers" && state.RecruitmentCompletesUtcTicks<=0 &&
+                        if(objective=="b2.train-archers" && resolved=="barracks" &&
                             management.CurrentDestination==RoyalGoldV3ManagementScreens.Destination.Training)
                         {
                             ShowButton(management.VisibleAction,objective,
                                 "Elige tus tropas y confirma el entrenamiento.","training-confirm");return;
                         }
-                        if((objective=="b2.prepare-march" || objective=="b2.raise-expedition-power") &&
+                        if((objective=="b2.prepare-march" || objective=="b2.raise-expedition-power") && resolved=="march-main" &&
                             management.CurrentDestination==RoyalGoldV3ManagementScreens.Destination.March)
                         {
                             ShowButton(management.VisibleAction,objective,
@@ -272,12 +293,10 @@ namespace Eldoria.UI.RoyalGold.V2
             if(!NarrativeCoherenceRules.Seen(state,"start"))
                 {Hide("first-story-not-finished");return;}
 
-            var key=SliceRules.CurrentObjectiveKey(state);
-            ObjectiveKey=key??"";
+            var key=ObjectiveKey;
             if(string.IsNullOrEmpty(key)){Hide("no-current-objective");return;}
             // A paid action is already in progress: do not encourage a second tap.
-            if(state.BuildingCompletesUtcTicks>0 || state.RecruitmentCompletesUtcTicks>0 ||
-                state.BastionUpgradeCompletesUtcTicks>0 || state.March.Phase!="idle")
+            if(ActionInProgress(state))
                 {Hide("canonical-action-in-progress");return;}
             bool inWorld=Property(host,"InWorld") is bool b && b;
             string target=null;
@@ -300,12 +319,8 @@ namespace Eldoria.UI.RoyalGold.V2
             }
             // Reuse the real Main objective resolver, which redirects an unaffordable
             // build/upgrade to the necessary resource. Never point at an obsolete goal.
-            var journey=Property(host,"Guidance");
-            var resolve=journey?.GetType().GetMethod("ObjectiveTarget",Type.EmptyTypes);
-            if(resolve==null){Hide("canonical-objective-resolver-unavailable");return;}
-            string canonicalTarget;
-            try{canonicalTarget=resolve.Invoke(journey,null) as string;}
-            catch(TargetInvocationException){Hide("canonical-objective-resolver-failed");return;}
+            string canonicalTarget=ResolveObjectiveTarget();
+            if(string.IsNullOrEmpty(canonicalTarget)){Hide("canonical-objective-resolver-unavailable");return;}
             if(canonicalTarget!=target)
             {
                 if(canonicalTarget=="forest-valoria" || canonicalTarget=="quarry-valoria")
@@ -385,6 +400,17 @@ namespace Eldoria.UI.RoyalGold.V2
             ShowWorldTarget(target,key,
                 worldTarget?"Toca el objetivo señalado en el mundo.":
                 "Toca el edificio señalado para abrir sus acciones.");
+        }
+        static bool ActionInProgress(PlayerState state) => state.BuildingCompletesUtcTicks>0 ||
+            state.RecruitmentCompletesUtcTicks>0 || state.BastionUpgradeCompletesUtcTicks>0 ||
+            (state.March!=null && state.March.Phase!="idle");
+        string ResolveObjectiveTarget()
+        {
+            var journey=Property(host,"Guidance");
+            var resolve=journey?.GetType().GetMethod("ObjectiveTarget",Type.EmptyTypes);
+            if(resolve==null)return null;
+            try{return resolve.Invoke(journey,null) as string;}
+            catch(TargetInvocationException){return null;}
         }
         bool EnsureVigiliaBuildingSelection(string canonical)
         {
