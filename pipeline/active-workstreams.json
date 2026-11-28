@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "policy": "docs/ELDORIA_PARALLEL_WORKSTREAM_PROTOCOL.md",
-  "updated_at": "2026-11-28T17:36:59.745689+00:00",
+  "updated_at": "2026-11-28T23:56:41.986782+00:00",
   "owner_production_pause": {
     "active": true,
     "requested_on": "2026-10-18",
@@ -26,7 +26,7 @@
       "title": "Sustitución artística integral de Main con arte compatible de Valoria",
       "owner": "codex-valoria-main-art-20261128",
       "ownership_state": "claimed",
-      "ownership_revision": 3,
+      "ownership_revision": 4,
       "write_scope_released": false,
       "status": "active",
       "branch": "integration/valoria-main-art-20261128",
@@ -37,13 +37,18 @@
         "docs/valoria-main-art-migration/**",
         ".github/workflows/valoria-main-art-inventory.yml"
       ],
-      "resources": [
-        "windows-runner-heavy"
-      ],
+      "resources": [],
       "delivery_definition": {
         "deliverable": "Sustitución visual en una PR dedicada con paridad jugable de Main.",
         "evidence": "Inventario, capturas reales comparables, recorrido I–V, paridad de controles, perfilado y dispositivos de aceptación.",
         "handoff": "PR única con excepciones, evidencias y recuperación."
+      },
+      "last_inventory_resource_return": {
+        "to": "eldoria-valoria-modular25d-bastion1-20261119",
+        "completed_at": "2026-11-28T23:56:41.986782+00:00",
+        "runs": [
+          46200165138
+        ]
       }
     },
     {
@@ -10060,7 +10065,7 @@
       },
       "owner": "chatgpt-corona-brecha-commercial-20261126",
       "ownership_state": "claimed",
-      "ownership_revision": 41,
+      "ownership_revision": 42,
       "write_scope_released": false,
       "branch": "experiment/valoria-ciudad-region-unificada-20261121",
       "status": "active",
@@ -10075,7 +10080,9 @@
         "tools/valoria-modular25d/**",
         ".github/workflows/valoria-modular25d-*.yml"
       ],
-      "resources": [],
+      "resources": [
+        "windows-runner-heavy"
+      ],
       "art_approved": false,
       "device_qa": "PENDING physical Safari iPhone",
       "delivery_definition": {
@@ -24618,12 +24625,12 @@
   "resource_rotation": {
     "resource": "windows-runner-heavy",
     "mode": "exclusive_one_workstream_at_a_time",
-    "current_workstream": "valoria-main-art-substitution-20261128",
+    "current_workstream": "eldoria-valoria-modular25d-bastion1-20261119",
     "current_run_id": null,
     "next_workstream": null,
-    "return_to": "eldoria-valoria-modular25d-bastion1-20261119",
-    "status": "main_art_inventory_reserved",
-    "authorized_by": "Owner-directed temporary rotation for PR 201; return to Corona after inventory",
+    "return_to": null,
+    "status": "corona_native_reserved",
+    "authorized_by": "Owner-directed return to Corona after the PR 201 inventory",
     "previous_rotation": {
       "resource": "windows-runner-heavy",
       "mode": "exclusive_one_workstream_at_a_time",
