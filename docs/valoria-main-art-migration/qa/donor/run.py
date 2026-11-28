@@ -94,7 +94,8 @@ def verify_region(folder,phase):
 
 
 def native(a,root,out,report):
-    need(not git(root,"status","--porcelain","--untracked-files=no"),"Disposable donor checkout is dirty.")
+    changed=git(root,"status","--porcelain","--untracked-files=no")
+    need(not changed,"Disposable donor checkout differs from source: "+changed[:1600])
     project=root/"Unity"; env=dict(os.environ,GITHUB_SHA=SHA)
     unity=a.unity.resolve(); blender=a.blender.resolve()
     need(unity.is_file() and blender.is_file(),"Local Unity and Blender required.")

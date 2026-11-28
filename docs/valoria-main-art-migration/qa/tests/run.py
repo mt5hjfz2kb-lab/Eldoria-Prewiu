@@ -30,8 +30,20 @@ def digest(p): return hashlib.sha256(p.read_bytes()).hexdigest()
 def need(ok,reason):
     if not ok: raise ValueError(reason)
 def git(root,*args): return subprocess.check_output(["git","-C",root,*args],text=True).strip()
+def text_blob(root,path):
+    if not (root/path).is_file():
+        return None
+    committed = git(root, "rev-parse", "HEAD:"+path)
+    original = subprocess.check_output(["git", "-C", root, "cat-file", "blob", committed])
+    working = (root/path).read_bytes()
+    need(working == original or (b"\0" not in original and
+         working.replace(b"\r\n", b"\n") == original.replace(b"\r\n", b"\n")),
+         "Working fixture differs from the pinned checkout: "+path)
+    return committed
+
+
 def blob(root,path,expected):
-    need(git(root,"hash-object","--no-filters",path)==expected,"Unpinned or missing fixture: "+path)
+    need(text_blob(root,path)==expected,"Unpinned or missing fixture: "+path)
 
 
 def parse_nunit(path,contract,mode):
@@ -99,13 +111,15 @@ def main():
         selected={k:v for k,v in contract.items() if v["mode"]==mode}
         different={}
         for path,f in selected.items():
-            current=git(root,"hash-object","--no-filters",path) if (root/path).is_file() else None
+            current=text_blob(root,path)
             if current!=f["blob"]: different[path]={"base":f["blob"],"checkout":current}
         assemblies=[v["assembly"] for v in selected.values() if "assembly" in v]
         xml=out/(mode+".xml")
         # Keep EditMode and PlayMode independent. Missing camera inputs can still
         # produce real NUnit results for the remaining PlayMode cases.
         extras={"ELDORIA_REGION1_CAPTURE_OUT":str(out/"region"),"ALDRIC_CITY_SCREENSHOT_DIR":str(out/"aldric")}
+        if mode=="PlayMode":
+            extras["VALORIA_QA_REGION_PARITY"]=str(out/"geography")
         exitcode=unity(mode,["-runTests","-testPlatform",mode,"-assemblyNames",";".join(assemblies),"-testResults",xml],extras)
         receipt=parse_nunit(xml,contract,mode)
         receipt["exit"]=exitcode
@@ -164,7 +178,23 @@ def main():
         record("EditMode",lambda:test("EditMode"))
         record("camera-input",lambda:(blob(root,CAMERA,"688183e3bf761191e25646ad8d5f14b2f397f010") or {"passed":True}))
         record("BastionIII-inputs",bake)
-        record("PlayMode",lambda:test("PlayMode"))
+        observer=HERE/"RegionParityObservation.cs"
+        staged=proj/"Assets/Eldoria/Tests/PlayMode"/observer.name
+        need(not staged.exists() and not staged.with_suffix(".cs.meta").exists(),"Geography observer path occupied.")
+        try:
+            shutil.copy2(observer,staged)
+            record("PlayMode",lambda:test("PlayMode"))
+            def geography():
+                files={name:out/"geography"/name for name in ("grid.bin","routes.bin")}
+                need(all(p.is_file() and p.stat().st_size>0 for p in files.values()),"Missing runtime geography output.")
+                case="Eldoria.Tests.RegionParityObservation.RecordRuntimeGeography"
+                need(any(c["id"]==case and c["result"]=="Passed" for c in report["runs"]["PlayMode"]["cases"]),
+                     "Missing geography observer NUnit success.")
+                return {"passed":True,"observerSha256":digest(observer),"files":{k:digest(p) for k,p in files.items()}}
+            record("geography",geography)
+        finally:
+            staged.unlink(missing_ok=True)
+            staged.with_suffix(".cs.meta").unlink(missing_ok=True)
         record("historical",historic)
         record("journey",journey)
         if all(r["passed"] for r in report["runs"].values()):report["status"]="VERIFIED"

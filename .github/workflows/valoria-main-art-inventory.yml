@@ -135,6 +135,8 @@ jobs:
           if ($LASTEXITCODE) { throw 'long-path setup failed' }
           git -C $tree config core.autocrlf false
           if ($LASTEXITCODE) { throw 'line-ending setup failed' }
+          # This disposable tree must reproduce even historical CRLF blobs byte for byte.
+          Set-Content -LiteralPath (Join-Path $tree '.git/info/attributes') -Value '* -text -eol' -Encoding ascii
           $inputs=@('/Unity/')
           $request=Get-Content (Join-Path $env:VM_ROOT 'kit/native-request.json') -Raw | ConvertFrom-Json
           if ($env:PHASE -in @('advanced','city-bake','WebGL','Android','regression')) { $inputs+='/tools/bastion-iii/author-frontier.py' }

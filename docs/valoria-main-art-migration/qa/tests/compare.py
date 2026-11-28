@@ -30,8 +30,16 @@ def main():
         left,right=states
         result["historical"][version]={"equal":left==right,
             "differentTopLevelFields":sorted(k for k in left.keys()|right.keys() if (k not in left or k not in right or left[k]!=right[k]))}
+    geography=[]
+    for directory,receipt in zip((args.baseline,args.candidate),sources):
+        capture=receipt["runs"]["geography"]
+        need(capture["passed"] and set(capture["files"])=={"grid.bin","routes.bin"},"Incomplete geography evidence.")
+        for name,expected in capture["files"].items():
+            need(digest(directory/"geography"/name)==expected,"Changed geography bytes: "+name)
+        geography.append(capture)
+    result["geography"]={"equal":geography[0]==geography[1],"main":geography[0],"candidate":geography[1]}
     result["passed"]=(base["status"]==candidate["status"]=="VERIFIED" and
-                      not any(result["suites"].values()) and all(x["equal"] for x in result["historical"].values()))
+                      result["geography"]["equal"] and not any(result["suites"].values()) and all(x["equal"] for x in result["historical"].values()))
     need(not args.output.exists(),"Use a fresh comparison output.")
     write(args.output,result)
     return 0 if result["passed"] else 1
