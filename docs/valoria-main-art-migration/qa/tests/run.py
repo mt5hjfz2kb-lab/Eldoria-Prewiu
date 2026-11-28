@@ -1,0 +1,175 @@
+"""Run pinned, unchanged Main Unity tests and certify each discovered case and campaign checkpoint."""
+import argparse
+from collections import Counter
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+import xml.etree.ElementTree as ET
+
+HERE=Path(__file__).resolve().parent
+BASE="d74f1a29d5472e9037d8534142768d4c13667ddd"
+SCENE="Assets/Eldoria/ArtTests/ValoriaReferenceClean/Integration/Valoria_City_World_UI.unity"
+CAMERA="docs/evidence/world4x-canon-20261022/authoring/matched-canon-camera-controls.json"
+SAVES={"v2":"5f536bdf734d4ee4f72993229fce5332eb2b0885","v3":"dc314fc65a58d1e8da6ab5aa2c53943266ea93fd"}
+CHECKPOINTS=["Royal I-II chapter complete and reload","canonical save byte hashes preserved",
+ "continuous journey preserves original I-II lineage","continuous IV real contextual council button",
+ "continuous V quarry real construction","continuous V actual two-hero mixed-tier preparation",
+ "continuous V preparation saved from genuine controls","continuous native I-V authored objectives complete",
+ "continuous I-V final saved state exact","six actual hero screens preserve gameplay save and return navigation"]
+CHECKPOINTS+=["continuous I-"+str(level)+" native progression and reopened save" for level in (3,4,5)]
+
+
+def read(p): return json.loads(p.read_text(encoding="utf-8-sig"))
+def write(p,obj): p.write_text(json.dumps(obj,ensure_ascii=False,indent=2),encoding="utf-8")
+def digest(p): return hashlib.sha256(p.read_bytes()).hexdigest()
+def need(ok,reason):
+    if not ok: raise ValueError(reason)
+def git(root,*args): return subprocess.check_output(["git","-C",root,*args],text=True).strip()
+def blob(root,path,expected):
+    need(git(root,"hash-object","--no-filters",path)==expected,"Unpinned or missing fixture: "+path)
+
+
+def parse_nunit(path,contract,mode):
+    xml=ET.parse(path).getroot()
+    need(xml.tag=="test-run","Missing NUnit test-run")
+    wanted={f["fixture"]+"."+method:n for f in contract.values() if f["mode"]==mode and "fixture" in f
+            for method,n in f["casesByMethod"].items()}
+    cases=[];observed=Counter();ids=set()
+    for node in xml.findall(".//test-case"):
+        full=node.attrib["fullname"]
+        need(full not in ids,"Duplicate NUnit test case "+full)
+        ids.add(full)
+        method=node.get("classname","")+"."+node.get("methodname","")
+        if method not in wanted:
+            method=full.split("(",1)[0]
+        observed[method]+=1
+        cases.append({"id":full,"method":method,"result":node.get("result"),"label":node.get("label"),
+                      "reason":node.findtext("failure/message") or node.findtext("reason/message"),
+                      "seconds":node.get("duration")})
+    need(cases and int(xml.attrib["total"])==len(cases),"Empty or incomplete NUnit XML.")
+    missing={m:n-observed[m] for m,n in wanted.items() if observed[m]<n}
+    failed=[c["id"] for c in cases if c["result"]!="Passed"]
+    passed=xml.get("result")=="Passed" and not missing and not failed and int(xml.get("passed","-1"))==len(cases)
+    return {"passed":passed,"xmlSha256":digest(path),"missing":missing,"notPassed":failed,"cases":cases}
+
+
+def journey_receipt(folder,sha):
+    receipt=folder/"integration-result.json"
+    r=read(receipt)
+    need(r.get("source")==sha and r.get("status")=="INTEGRATION_PASS_ART_REVIEW_REQUIRED" and r.get("scene")==SCENE
+         and not r.get("error"),"Journey source, scene or completion differs.")
+    missing=sorted(set(CHECKPOINTS)-set(r.get("checks",[])))
+    need(not missing,"Missing journey milestones: "+str(missing))
+    manifest=folder/"integration-input-manifest.txt"
+    signature=(folder/"integration-input-signature.txt").read_text(encoding="utf-8-sig").strip().replace("-","").lower()
+    need(signature==hashlib.sha256(manifest.read_text(encoding="utf-8-sig").encode()).hexdigest(),
+         "Integrated input signature does not authenticate the manifest.")
+    return {"passed":True,"receiptSha256":digest(receipt),"inputSignature":signature,"milestones":CHECKPOINTS,
+            "totalFixtureChecks":len(r["checks"])}
+
+
+def main():
+    p=argparse.ArgumentParser(description=__doc__)
+    for f in ("checkout","output","unity"): p.add_argument("--"+f,required=True,type=Path)
+    p.add_argument("--source",required=True)
+    p.add_argument("--blender",type=Path)
+    p.add_argument("--journey-from-webgl",type=Path)
+    a=p.parse_args();root=a.checkout.resolve();out=a.output.resolve();proj=root/"Unity"
+    need(out!=root and root not in out.parents and re.fullmatch(r"[0-9a-f]{40}",a.source),"Use a new external output and full SHA.")
+    out.mkdir(parents=True,exist_ok=False)
+    contract=read(HERE/"contract.json")
+    report={"status":"INCOMPLETE","source":a.source,"contractSource":BASE,"contractSha256":digest(HERE/"contract.json"),"runs":{}}
+    def record(name,action):
+        try: report["runs"][name]=action()
+        except Exception as error: report["runs"][name]={"passed":False,"error":str(error)}
+        write(out/"manifest.json",report)
+    env=dict(os.environ,GITHUB_SHA=a.source,VALORIA_GAMEPLAY_PROBE="1",VALORIA_CONTENT_PROBE="1")
+    # Royal integration regressions instantiate their original Editor presentation.
+    # The separate Vigilia inventory tests independently require the production presentation.
+    env.pop("ELDORIA_NEW_UI_ONLY",None)
+    def unity(label,opts,extras=None):
+        return subprocess.run([a.unity.resolve(),"-batchmode","-force-d3d11","-projectPath",proj,*opts,
+                "-logFile",out/(label+".log")],cwd=root,env=dict(env,**(extras or {}))).returncode
+    def test(mode):
+        selected={k:v for k,v in contract.items() if v["mode"]==mode}
+        different={}
+        for path,f in selected.items():
+            current=git(root,"hash-object","--no-filters",path) if (root/path).is_file() else None
+            if current!=f["blob"]: different[path]={"base":f["blob"],"checkout":current}
+        assemblies=[v["assembly"] for v in selected.values() if "assembly" in v]
+        xml=out/(mode+".xml")
+        # Keep EditMode and PlayMode independent. Missing camera inputs can still
+        # produce real NUnit results for the remaining PlayMode cases.
+        extras={"ELDORIA_REGION1_CAPTURE_OUT":str(out/"region"),"ALDRIC_CITY_SCREENSHOT_DIR":str(out/"aldric")}
+        exitcode=unity(mode,["-runTests","-testPlatform",mode,"-assemblyNames",";".join(assemblies),"-testResults",xml],extras)
+        receipt=parse_nunit(xml,contract,mode)
+        receipt["exit"]=exitcode
+        receipt["testSourceChangesRequiringReview"]=different
+        receipt["passed"] &= exitcode==0 and not different
+        return receipt
+    def bake():
+        recipe=root/"tools/bastion-iii/author-frontier.py"
+        need(a.blender and a.blender.is_file() and recipe.is_file(),"Need the pinned Blender recipe and executable for generated Bastion III assets.")
+        with (out/"author.log").open("w",encoding="utf-8") as io:
+            subprocess.run([a.blender.resolve(),"--background","--python-exit-code","1","--python",recipe],
+                           cwd=root,env=env,stdout=io,stderr=subprocess.STDOUT,check=True)
+        need(unity("bake",["-executeMethod","Eldoria.ReferenceClean.Editor.BastionIIIArtBake.Build"])==0,"Canonical Bastion III authoring failed.")
+        folder=proj/Path(SCENE).parent/"Resources/BastionIII"
+        paths=[folder/"PrivateFissure.glb"]+[folder/"Granary"/(item+".prefab") for item in ("Granary","StoneWorkshop","StockCrate","StockSack","StockBarrel")]
+        return {"passed":True,"generated":{f.name:digest(f) for f in paths}}
+    def historic():
+        for version,sha in SAVES.items():
+            path=f"docs/evidence/valoria-layered-construction-20261016/playable-entry-{version}/complete-playerstate-before-reset.json"
+            blob(root,path,sha)
+        stage=proj/"Assets/Editor/ValoriaMigrationHistoricalQA"
+        need(not stage.exists() and not stage.with_suffix(".meta").exists(),"Observer path is occupied.")
+        stage.mkdir(parents=True);folder=out/"historical"
+        try:
+            observer=HERE/"HistoricalSaveRoundtrip.cs";shutil.copy2(observer,stage/observer.name)
+            need(unity("historical",["-executeMethod","HistoricalSaveRoundtrip.Run"],{"VALORIA_QA_HISTORICAL":str(folder)})==0,"Historical save fixture failed.")
+            return {"passed":True,"observerSha256":digest(observer),"states":{v:digest(folder/v/"reopened.json") for v in SAVES}}
+        finally:
+            shutil.rmtree(stage);stage.with_suffix(".meta").unlink(missing_ok=True)
+    def journey():
+        if a.journey_from_webgl:
+            folder=a.journey_from_webgl.resolve();info=read(folder/"manifest.json")
+            need(info["source"]==a.source and info["status"]=="PRIVATE_PACKAGE_VERIFIED" and info["target"]=="WebGL","WebGL receipt is not for this source.")
+            result=journey_receipt(folder,a.source);result["privateBuildManifestSha256"]=digest(folder/"manifest.json")
+            return result
+        folder=root/"docs/evidence/valoria-reference-clean"
+        folder.mkdir(parents=True,exist_ok=True)
+        paths=[folder/n for n in ("integration-result.json","integration-input-manifest.txt","integration-input-signature.txt")]
+        originals={x:x.read_bytes() for x in paths if x.is_file()}
+        try:
+            for x in originals: x.unlink()
+            code=unity("journey",["-executeMethod","Eldoria.ReferenceClean.Editor.ValoriaIntegrationBuild.ValidateCurrent"])
+            for x in paths:
+                if x.exists(): shutil.copyfile(x,out/x.name)
+            need(code==0,"Main's original integrated I–V fixture failed.")
+            return journey_receipt(out,a.source)
+        finally:
+            for x in paths:
+                if x in originals:x.write_bytes(originals[x])
+                else:x.unlink(missing_ok=True)
+    try:
+        need(a.unity.is_file() and git(root,"rev-parse","HEAD")==a.source,"Unity executable or source mismatch.")
+        need(not git(root,"status","--porcelain","--untracked-files=no") and
+             not git(root,"ls-files","--others","--","Unity/Assets","Unity/Packages","Unity/ProjectSettings"),"Use a pristine disposable checkout.")
+        need("m_EditorVersion: 6000.3.23f1" in (proj/"ProjectSettings/ProjectVersion.txt").read_text(),"Unexpected project version.")
+        record("EditMode",lambda:test("EditMode"))
+        record("camera-input",lambda:(blob(root,CAMERA,"688183e3bf761191e25646ad8d5f14b2f397f010") or {"passed":True}))
+        record("BastionIII-inputs",bake)
+        record("PlayMode",lambda:test("PlayMode"))
+        record("historical",historic)
+        record("journey",journey)
+        if all(r["passed"] for r in report["runs"].values()):report["status"]="VERIFIED"
+    except Exception as error:report["error"]=str(error)
+    finally:write(out/"manifest.json",report)
+    return 0 if report["status"]=="VERIFIED" else 1
+
+if __name__=="__main__":sys.exit(main())

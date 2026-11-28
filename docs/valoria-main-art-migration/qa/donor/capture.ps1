@@ -19,6 +19,7 @@ if ($LASTEXITCODE) { throw 'Private Chromium or FFmpeg installation failed' }
 $chrome=& $python -c "from playwright.sync_api import sync_playwright; p=sync_playwright().start(); print(p.chromium.executable_path); p.stop()"
 if ($LASTEXITCODE -or !(Test-Path -LiteralPath $chrome -PathType Leaf)) { throw 'Private Chromium not found' }
 New-Item -ItemType Directory -Path $Evidence | Out-Null
+& "$Kit/donor/device-discovery.ps1" -Output (Join-Path $Evidence 'device-access.json')
 $native=Join-Path $Evidence 'region'
 $browser=Join-Path $Evidence 'screens'
 & $python "$Kit/donor/run.py" native --checkout $Tree --unity $env:UNITY_EDITOR_PATH --blender $blender --output $native

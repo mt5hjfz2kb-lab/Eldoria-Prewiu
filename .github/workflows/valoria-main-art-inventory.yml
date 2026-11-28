@@ -15,6 +15,7 @@ jobs:
     outputs:
       source: ${{ steps.guard.outputs.source }}
       target: ${{ steps.guard.outputs.target }}
+      phases: ${{ steps.phases.outputs.phases }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -28,6 +29,23 @@ jobs:
           script: |
             const qa = './docs/valoria-main-art-migration/qa/';
             await require(qa+'guard-native.cjs')({github,context,core},qa+'native-request.json');
+      - id: phases
+        shell: bash
+        run: |
+          set -euo pipefail
+          request=docs/valoria-main-art-migration/qa/native-request.json
+          target=$(jq -r .target "$request")
+          suite=$(jq -r '.suite // "inventory"' "$request")
+          case "$target/$suite" in
+            integration/certify) phases='["inventory","advanced","regression","WebGL","Android"]' ;;
+            main/reference) phases='["regression","WebGL","Android"]' ;;
+            main/advanced|integration/advanced) phases='["advanced"]' ;;
+            integration/city-bake) phases='["city-bake"]' ;;
+            donor/region) phases='["region"]' ;;
+            donor/inventory|main/inventory|integration/inventory) phases='["inventory"]' ;;
+            *) exit 1 ;;
+          esac
+          echo "phases=$phases" >> "$GITHUB_OUTPUT"
       - name: Package pinned measurement tools
         shell: bash
         env:
@@ -42,6 +60,7 @@ jobs:
           elif [[ "$TARGET" != donor ]]; then
             cp "$qa/ValoriaLiveInventory.cs" "$qa/native/"{run.py,ValoriaMigrationCapture.cs,EldoriaCityBaselineSnapshot.cs} "$RUNNER_TEMP/kit/"
             cp -r "$qa/native/advanced" "$RUNNER_TEMP/kit/"
+            cp -r "$qa/build" "$qa/tests" "$RUNNER_TEMP/kit/"
           fi
           (cd "$RUNNER_TEMP/kit" && find . -type f -printf '%P\n' | sort | xargs -d '\n' sha256sum > "$RUNNER_TEMP/kit.sha256")
           cp "$RUNNER_TEMP/kit.sha256" "$RUNNER_TEMP/kit/"
@@ -52,10 +71,17 @@ jobs:
           retention-days: 3
           if-no-files-found: error
   capture:
+    name: capture ${{ matrix.phase }}
+    strategy:
+      max-parallel: 1
+      fail-fast: false
+      matrix:
+        phase: ${{ fromJSON(needs.verify.outputs.phases) }}
     needs: verify
     runs-on: [self-hosted, windows, unity-6000-3-23f1]
-    timeout-minutes: 240
+    timeout-minutes: 300
     env:
+      PHASE: ${{ matrix.phase }}
       SOURCE: ${{ needs.verify.outputs.source }}
       TARGET: ${{ needs.verify.outputs.target }}
     steps:
@@ -111,7 +137,14 @@ jobs:
           if ($LASTEXITCODE) { throw 'line-ending setup failed' }
           $inputs=@('/Unity/')
           $request=Get-Content (Join-Path $env:VM_ROOT 'kit/native-request.json') -Raw | ConvertFrom-Json
-          if ($request.suite -eq 'advanced') { $inputs+='/tools/bastion-iii/author-frontier.py' }
+          if ($env:PHASE -in @('advanced','city-bake','WebGL','Android','regression')) { $inputs+='/tools/bastion-iii/author-frontier.py' }
+          if ($env:PHASE -eq 'city-bake') { $inputs+='/tools/valoria-main-art-migration/city/' }
+          if ($env:PHASE -eq 'Android') { $inputs+=@('/tools/valoria-reference-clean/request.json','/docs/evidence/valoria-reference-clean/android-existing-key-check.json') }
+          if ($env:PHASE -eq 'regression') {
+            $inputs+=@('/docs/evidence/world4x-canon-20261022/authoring/matched-canon-camera-controls.json',
+              '/docs/evidence/valoria-layered-construction-20261016/playable-entry-v2/complete-playerstate-before-reset.json',
+              '/docs/evidence/valoria-layered-construction-20261016/playable-entry-v3/complete-playerstate-before-reset.json')
+          }
           if ($env:TARGET -eq 'donor') {
             if ($request.suite -eq 'region') {
               $inputs+=@('/tools/valoria-modular25d/','/tools/bastion-iii/author-frontier.py')
@@ -163,17 +196,30 @@ jobs:
           $kit=Join-Path $env:VM_ROOT 'kit'
           $out=Join-Path $env:VM_ROOT 'evidence'
           foreach ($line in Get-Content "$kit/kit.sha256") {
-            if ($line -notmatch '^([0-9a-f]{64})  ((?:(?:advanced|donor)/)?[A-Za-z0-9._-]+)$') { throw 'Invalid kit manifest' }
+            if ($line -notmatch '^([0-9a-f]{64})  ((?:(?:advanced|donor|tests|build)/)?[A-Za-z0-9._-]+)$') { throw 'Invalid kit manifest' }
             if ((Get-FileHash (Join-Path $kit $Matches[2])).Hash -ne $Matches[1]) { throw 'Measurement kit mismatch' }
           }
           $request=Get-Content "$kit/native-request.json" -Raw | ConvertFrom-Json
-          if ($env:TARGET -eq 'donor' -and $request.suite -eq 'region') {
+          if ($env:PHASE -in @('regression','Android','WebGL')) {
+            $blender=(Get-Command blender.exe -ErrorAction SilentlyContinue).Source
+            if (!$blender) { $blender=Get-ChildItem 'C:\Program Files\Blender Foundation' -Recurse -Filter blender.exe | Sort-Object FullName -Descending | Select-Object -First 1 -ExpandProperty FullName }
+            if (!$blender) { throw 'Blender unavailable for canonical source generation' }
+            if ($env:PHASE -eq 'regression') {
+              python "$kit/tests/run.py" --checkout $tree --source $env:SOURCE --output $out --unity $env:UNITY_EDITOR_PATH --blender $blender
+              if ($LASTEXITCODE) { throw 'Functional regression suite incomplete or failed' }
+            } else {
+              & "$kit/build/package-local.ps1" -Kit $kit -Tree $tree -Evidence $out -Blender $blender -Platform $env:PHASE
+            }
+          } elseif ($env:PHASE -eq 'city-bake') {
+            Push-Location $tree
+            try { & "$tree/tools/valoria-main-art-migration/city/bake.ps1" -Evidence $out } finally { Pop-Location }
+          } elseif ($env:TARGET -eq 'donor' -and $request.suite -eq 'region') {
             & "$kit/donor/capture.ps1" -Kit $kit -Tree $tree -Evidence $out
           } elseif ($env:TARGET -ne 'donor') {
             $env:ISSUE186_VIGILIA_SOURCE=$env:SOURCE
-            $driver=if ($request.suite -eq 'advanced') { "$kit/advanced/run.py" } else { "$kit/run.py" }
+            $driver=if ($env:PHASE -eq 'advanced') { "$kit/advanced/run.py" } else { "$kit/run.py" }
             $extra=@()
-            if ($request.suite -eq 'advanced') {
+            if ($env:PHASE -eq 'advanced') {
               $blender=(Get-Command blender.exe -ErrorAction SilentlyContinue).Source
               if (!$blender) { $blender=Get-ChildItem 'C:\Program Files\Blender Foundation' -Recurse -Filter blender.exe | Sort-Object FullName -Descending | Select-Object -First 1 -ExpandProperty FullName }
               if (!$blender) { throw 'Blender missing for canonical chapter III source generation' }
@@ -209,7 +255,7 @@ jobs:
       - if: always() && env.VM_ROOT != ''
         uses: actions/upload-artifact@v4
         with:
-          name: valoria-inventory-${{ env.TARGET }}-${{ env.SOURCE }}-${{ github.run_id }}-${{ github.run_attempt }}
+          name: valoria-inventory-${{ env.TARGET }}-${{ env.PHASE }}-${{ env.SOURCE }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             ${{ env.VM_ROOT }}/evidence/
             !${{ env.VM_ROOT }}/evidence/**/private-player/**

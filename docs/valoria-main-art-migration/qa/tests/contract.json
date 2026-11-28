@@ -1,0 +1,542 @@
+{
+  "Unity/Assets/Eldoria/BetaMemoryProbe/Tests/PlayMode/Eldoria.BetaMemory.Tests.PlayMode.asmdef": {
+    "assembly": "Eldoria.BetaMemory.Tests.PlayMode",
+    "mode": "PlayMode",
+    "blob": "23007a85f8592885f4c98b51e1dcee6b37c75715"
+  },
+  "Unity/Assets/Eldoria/BetaMemoryProbe/Tests/PlayMode/LazyRegionStartupTests.cs": {
+    "fixture": "Eldoria.BetaMemory.Tests.LazyRegionStartupTests",
+    "mode": "PlayMode",
+    "blob": "980345eb2d92dea2b2d05f543c0170ed1fd460ee",
+    "casesByMethod": {
+      "RealWorldStartsOnFirstEligibleEntryWithoutSecondGatewayOrNewHUD": 1
+    }
+  },
+  "Unity/Assets/Eldoria/PlayerClarity/Tests/ChapterThreeRenewableSitePolicyTests.cs": {
+    "fixture": "Eldoria.PlayerClarity.Tests.ChapterThreeRenewableSitePolicyTests",
+    "mode": "EditMode",
+    "blob": "f0fc19340e00cfb39c2ade4fac68302823e03017",
+    "casesByMethod": {
+      "FirstGenerationPreservesExistingGeography": 4,
+      "NewGenerationTraversesAllValidCandidateIndicesWithoutRepetition": 4,
+      "StoryTargetNeverMovesAndActiveMarchPreventsTeleport": 1
+    }
+  },
+  "Unity/Assets/Eldoria/PlayerClarity/Tests/DistributedSiteOrderTests.cs": {
+    "fixture": "Eldoria.PlayerClarity.Tests.DistributedSiteOrderTests",
+    "mode": "EditMode",
+    "blob": "e70ae8a0abd4a948337dc5e688fe6dcf8733ba9a",
+    "casesByMethod": {
+      "VisitsEverySiteOnceEvenForCompositeCount": 6,
+      "SameIdentityAndGenerationAreStableAndIndependentOfClock": 1,
+      "MultipleEntitiesAndGenerationsDoNotShareOneFixedWalk": 1,
+      "RejectsInvalidRequests": 1
+    }
+  },
+  "Unity/Assets/Eldoria/PlayerClarity/Tests/Eldoria.PlayerClarity.Tests.asmdef": {
+    "assembly": "Eldoria.PlayerClarity.Tests",
+    "mode": "EditMode",
+    "blob": "6b1245b284a9d80663a3cbc9d207c0bb3395c6fe"
+  },
+  "Unity/Assets/Eldoria/PlayerClarity/Tests/PictogramGeometryTests.cs": {
+    "fixture": "Eldoria.PlayerClarity.Tests.PictogramGeometryTests",
+    "mode": "EditMode",
+    "blob": "31e14cb8b55d646c227c5a808e11d1e626a47aaf",
+    "casesByMethod": {
+      "EveryResourceHasNontrivialMultitoneGeometry": 3
+    }
+  },
+  "Unity/Assets/Eldoria/PlayerClarity/Tests/PlayerNameHeaderTests.cs": {
+    "fixture": "Eldoria.PlayerClarity.Tests.PlayerNameHeaderTests",
+    "mode": "EditMode",
+    "blob": "fef71dee868d5aa66b5abcb8f3878459cb92800d",
+    "casesByMethod": {
+      "NicknameUsesOriginalSingleHeaderLineWithoutMovingOrHidingPower": 1
+    }
+  },
+  "Unity/Assets/Eldoria/PlayerClarity/Tests/PlayerNameRulesTests.cs": {
+    "fixture": "Eldoria.PlayerClarity.Tests.PlayerNameRulesTests",
+    "mode": "EditMode",
+    "blob": "002bdc8335f9bbe18ded526f529d7cfa034e50c6",
+    "casesByMethod": {
+      "NamesAreNormalizedForThePersistedDisplay": 5,
+      "InvalidNamesNeverReachTheSave": 8,
+      "NamesAtTheMaximumLengthAreAccepted": 1
+    }
+  },
+  "Unity/Assets/Eldoria/PlayerClarity/Tests/RenewableRespawnRulesTests.cs": {
+    "fixture": "Eldoria.PlayerClarity.Tests.RenewableRespawnRulesTests",
+    "mode": "EditMode",
+    "blob": "303c36a86601da2945fdcaa6a1f6fbb5e61220c3",
+    "casesByMethod": {
+      "FiveMinutesAndOfflineTiming": 1,
+      "LegacyCooldownDoesNotRestartOnLogin": 2,
+      "AlreadyShorterAndUnrecordedCooldownsRemainUnchanged": 1
+    }
+  },
+  "Unity/Assets/Eldoria/PlayerClarity/Tests/RoyalPlayerNamePromptTests.cs": {
+    "fixture": "Eldoria.PlayerClarity.Tests.RoyalPlayerNamePromptTests",
+    "mode": "EditMode",
+    "blob": "68ab211ceaf8f8d2c8f5d703168cef9e6a05c989",
+    "casesByMethod": {
+      "InvalidNameCannotCloseFirstEntryOrInvokeSave": 1,
+      "ValidNameClosesOnlyAfterAuthoritativeSaveReturnsSuccess": 1,
+      "KeyboardDoneOrFocusLossDoesNotLockInAnUnconfirmedName": 1,
+      "PromptUsesActualInputFieldAndRealButtonsNotAnImageMockup": 1
+    }
+  },
+  "Unity/Assets/Eldoria/PlayerClarity/Tests/RoyalResourcePictogramInstallerTests.cs": {
+    "fixture": "Eldoria.PlayerClarity.Tests.RoyalResourcePictogramInstallerTests",
+    "mode": "EditMode",
+    "blob": "09ea507c447fbf1229de7d7f77e0fe894aff5e98",
+    "casesByMethod": {
+      "ExistingImageDoesNotConflictWithNewGraphic": 3,
+      "InactiveFoodDoesNotUnlockOrBecomeVisibleDuringInstallation": 1,
+      "NoSlotDoesNotCreateFakeResource": 1
+    }
+  },
+  "Unity/Assets/Eldoria/Tests/EditMode/BastionIIIProgressionTests.cs": {
+    "fixture": "Eldoria.Tests.BastionIIIProgressionTests",
+    "mode": "EditMode",
+    "blob": "512ddba38dc993fc14401dec884b1d9908738ea6",
+    "casesByMethod": {
+      "AscensionHonorsOriginalTroopBoundaryWithoutSpendingOnFailure": 2,
+      "Code16SaveAscendsOnceAfterFourMinutes": 1,
+      "InvestigationPersistsAndNeverRecruitsBeforeVictory": 1,
+      "ConstructionAndFoodAccrueAtActualOfflineDeadline": 1,
+      "ArcherTierTwoRequiresBarracksFourAndPreservesExistingTierOne": 1,
+      "BastionFiveStoryRareEnemyPersistsAndPaysItsMissionOnce": 1,
+      "SpeedupConsumesOneSavedChargeAndLeavesTheOtherQueuesIntact": 1,
+      "SnapshotDoesNotExposeMutableInventory": 1,
+      "MeatReserveOnlyRespawnsAtActualFiveMinuteUtcDeadlineAcrossOfflineReloads": 1,
+      "OfflineProductionPaysBothLevelsAcrossTwoHoursWithoutRepeat": 1,
+      "ModernEmptyLedgerNeverImportsAnotherPlaythroughGlobalFlags": 1,
+      "FissureDescriptionNeverSpoilsLyraBeforeContact": 1,
+      "StoryQueueShowsFissureConclusionBeforeCouncilAndKeepsExtractionAfterLevelFive": 1,
+      "ClosingFissureAtBastionThreeSkipsObsoleteFrontierIntro": 1,
+      "UnreadLyraConclusionSurvivesTransitionToBastionFive": 1,
+      "VigilantsFirstUseGuideEndsOnlyAfterRealVictory": 1,
+      "ScoutsFirstUseGuideTracksRealOrdersAndReports": 1,
+      "ContextHelpDoesNotIntroduceLyraBeforeTheMeeting": 1,
+      "ContextHelpTeachesRealTrainingAndMarchActions": 1,
+      "AutomaticNarrativeNeverInterruptsAnotherGameSurface": 1,
+      "IncompleteNarrativeIsNotRecordedAndAcknowledgementIsIdempotent": 1
+    }
+  },
+  "Unity/Assets/Eldoria/Tests/EditMode/CameraGestureTests.cs": {
+    "fixture": "Eldoria.Tests.EditMode.CameraGestureTests",
+    "mode": "EditMode",
+    "blob": "3cafc6cef6ff642b3356bc717e3d1f95ac660b78",
+    "casesByMethod": {
+      "PinchApartZoomsIn": 1,
+      "PinchTogetherZoomsOut": 1,
+      "PinchZoomClampsToApprovedRange": 1,
+      "InvalidPinchDataKeepsAClampedCamera": 1
+    }
+  },
+  "Unity/Assets/Eldoria/Tests/EditMode/EarlyRetentionRulesTests.cs": {
+    "fixture": "Eldoria.Tests.EarlyRetentionRulesTests",
+    "mode": "EditMode",
+    "blob": "0e55c43871b27599c704da21d7757706eb109125",
+    "casesByMethod": {
+      "UnlockingScoutsDoesNotInvalidateNextCanonicalFightCommand": 1,
+      "UnlockButtonsOnlyWhenGameplayTrulyTeachesFeatures": 1,
+      "TwentyFiveStagesPerChapterHaveAuthoredDistinctScenesAndBoss": 1,
+      "BattleUsesRealCombatAndNeverDuplicatesStageReward": 1,
+      "IdleExperienceAccruesOfflineWithEightHourCapAndNoDoubleClaim": 4,
+      "ScoutsRespectUnlockTimePersistenceAndSingleClaim": 1,
+      "ScoutBoardDoesNotManufactureInfiniteOfflineBacklog": 1,
+      "FiveGuardiansHaveRealDistinctStatStrengthsAndUsefulHints": 1,
+      "BattleAnalysisUsesActualSavedRoundsTroopsAndHero": 1,
+      "ScoutDiscoveriesAreDeterministicAndPersistAfterReloadWithoutDoubleClaim": 1,
+      "FirstChapterHasAnActualPowerWallBeforeTheFinalBoss": 1,
+      "AccumulatedHeroXpImprovesGenuineEarlyPveButHasSafeCap": 1,
+      "PairingLyraUsesEarnedBestMasteryWithoutReducingSoloLevels": 1,
+      "LegacyScoutClaimsKeepCountAndFamiliesAfterUtcCleanupAndReload": 1,
+      "SnapshotDoesNotExposeMutableOrderObjects": 1,
+      "ScoutStrategyTradesRealTroopsForRealUtcTimeAndPreservesLegacy": 1,
+      "ScoutStrategyRejectsUnknownModesAndInsufficientSpecialDetachment": 1
+    }
+  },
+  "Unity/Assets/Eldoria/Tests/EditMode/EconomyProductionV2GatewayTests.cs": {
+    "fixture": "Eldoria.Tests.EditMode.EconomyProductionV2GatewayTests",
+    "mode": "EditMode",
+    "blob": "8064e9ebc7cce8066360dda7b6e7299fe3b9816d",
+    "casesByMethod": {
+      "EightHoursOfAllThreeResourcesAreCreditedOnceAndSaved": 1,
+      "GranaryUpgradeWhileOfflineUsesBothRatesAndDoesNotRepay": 1,
+      "FractionalProductionSurvivesReload": 1,
+      "LegacyOneHourEntitlementMigratesExactlyOnceWithoutResettingTheWallet": 1,
+      "BastionIIIUnlockedDuringLongOfflineIntervalPaysWoodInFirstReopen": 1,
+      "FiveDaysAwayCreditsOnlyTwoDaysAndReopeningCannotPayAgain": 1,
+      "UpgradeCompletingDuringFiveDayAbsenceSharesSameFortyEightHourWindow": 1,
+      "RoyalBuildingProductionTextMatchesV2EconomyInsteadOfLegacyRates": 1,
+      "TimingsApplyOnlyToAuthoredBastionTwoThroughFive": 1
+    }
+  },
+  "Unity/Assets/Eldoria/Tests/EditMode/EconomyProductionV2Tests.cs": {
+    "fixture": "Eldoria.Tests.EditMode.EconomyProductionV2Tests",
+    "mode": "EditMode",
+    "blob": "f07112b1d2f4d73cc6106ddd3f9bd97e7ae1b14c",
+    "casesByMethod": {
+      "EightHoursOffline_AtSawmillThree": 1,
+      "ReopeningAtSameTimestampCannotPayAgain": 1,
+      "UpgradeDuringAbsenceSplitsProductionAtCompletion": 1,
+      "OneSecondIsFractionalAndTenSecondsPayOneUnit": 1,
+      "ClockRollbackDoesNotMintResources": 1,
+      "ThirtyDaysOfflineAtHighestProductionLevelStopsAfterFortyEightHours": 1,
+      "FortyEightHourBoundaryAndLongerAbsencePayIdenticalResources": 1,
+      "UpgradeAfterFortyEightHoursCannotBoostEarlierProduction": 1,
+      "UpgradingDuringAbsenceCannotResetFortyEightHourBudget": 1,
+      "HighBastionTimingsAreDefinedButNotAutomaticallyUnlocked": 1
+    }
+  },
+  "Unity/Assets/Eldoria/Tests/EditMode/Eldoria.Tests.EditMode.asmdef": {
+    "assembly": "Eldoria.Tests.EditMode",
+    "mode": "EditMode",
+    "blob": "d3424921a441ef7b9f5cb99ae5501c578239d691"
+  },
+  "Unity/Assets/Eldoria/Tests/EditMode/EldoriaV41ContractsTests.cs": {
+    "fixture": "Eldoria.Tests.EldoriaV41ContractsTests",
+    "mode": "EditMode",
+    "blob": "243337181947b6f3522fbe5655e809a7715a6373",
+    "casesByMethod": {
+      "PercentShareRetainsIntegerTotalAndStockLimits": 1,
+      "NarrativeLockAndHeroDuplicationCannotBeBypassed": 1,
+      "RealGatewayKeepsMailAfterBattleWithoutReclaimingReward": 1,
+      "MailboxPaginationReadDeleteAndEventLedgerSurviveSerialization": 1,
+      "ExplorationMessagePreservesAllFourSourceFamiliesAndLegacyDoesNotInventText": 1,
+      "TierStrengthComparisonIsNotEqualizedAway": 1
+    }
+  },
+  "Unity/Assets/Eldoria/Tests/EditMode/EldoriaV41EvolutionIntegrationTests.cs": {
+    "fixture": "Eldoria.Tests.EldoriaV41EvolutionIntegrationTests",
+    "mode": "EditMode",
+    "blob": "24935cb58f2bbe5b0795154a7ba882be9282511d",
+    "casesByMethod": {
+      "HistoricalSaveFieldsSurviveAdditiveRosterMigration": 1,
+      "ExperimentalResolverNeverChangesProductionAuthority": 1,
+      "SuperiorNumberCanBeatAHighTierSingleUnit": 1,
+      "SameCompositionUpgradeIsValuableButNeverAutomatic": 1,
+      "HistoricalCounterCycleIsPreservedAtEveryTier": 1,
+      "RuptureContinuesToImprovePastT3": 1,
+      "RoundLimitProducesActualDrawNotInventedVictory": 1,
+      "HeroesAreRealAndCannotBeDuplicated": 1,
+      "AddingLyraCannotEraseAldricsEarnedGuardian25Victory": 1,
+      "MailboxAnalysisNamesOnlyFamiliesActuallySent": 1,
+      "MailboxPreservesV41SimpleAndAdvancedWithoutSpoilersOrPayment": 1
+    }
+  },
+  "Unity/Assets/Eldoria/Tests/EditMode/EldoriaV41GatewayIntegrationTests.cs": {
+    "fixture": "Eldoria.Tests.EldoriaV41GatewayIntegrationTests",
+    "mode": "EditMode",
+    "blob": "010eb107ba9e8b1215d5306bb1a7cfb852762d3b",
+    "casesByMethod": {
+      "NativeSaveResolvesFrozenBattleOnce": 3,
+      "UnityLegacyEmptyMarchPlaceholderRetainsOriginalResolver": 2,
+      "RealCampaignCreatureSnapshotSurvivesUnitySerialization": 1,
+      "NativeVigilantResultAndEarnedMasterySurviveReloadWithoutDoubleReward": 1,
+      "ChapterThreeDrawKeepsTitleOutcomeAndNoRewardAfterNativeReload": 1,
+      "HistoricalReportsRetainOutcomeWithoutNewFields": 1
+    }
+  },
+  "Unity/Assets/Eldoria/Tests/EditMode/EldoriaV41MedicalTests.cs": {
+    "fixture": "Eldoria.Tests.EldoriaV41MedicalTests",
+    "mode": "EditMode",
+    "blob": "9bbcb4eb6a02d19836aa3b688ef38539626cf579",
+    "casesByMethod": {
+      "HospitalReceiptsAndTreatmentsSurviveUnitySerializationWithoutDuplicatingSoldiers": 1,
+      "MissingOperationalHospitalProtectsEveryDeployedTroop": 1,
+      "ReusedMedicalEventWithDifferentLossesIsRejectedBeforeMutation": 1
+    }
+  },
+  "Unity/Assets/Eldoria/Tests/EditMode/PlayerClarityDomainPoliciesTests.cs": {
+    "fixture": "Eldoria.Tests.PlayerClarityDomainPoliciesTests",
+    "mode": "EditMode",
+    "blob": "68d76d2cf257e88e8a33d5e33c0df3cd45f8a1d7",
+    "casesByMethod": {
+      "DisplayNameIsStableAndUnicodeAware": 3,
+      "InvalidNamesCannotBeCommitted": 5,
+      "TiersHaveIncreasingActualExtractionCapacity": 1,
+      "EachLevelAppearsWithinNumerousVerifiedSites": 1,
+      "SameSiteAndGenerationReproduceSavedTier": 1,
+      "InvalidTiersAndResourceTypesNeverSilentlyProduceCapacity": 1
+    }
+  },
+  "Unity/Assets/Eldoria/Tests/EditMode/PlayerClarityGatewayIntegrationTests.cs": {
+    "fixture": "Eldoria.Tests.PlayerClarityGatewayIntegrationTests",
+    "mode": "EditMode",
+    "blob": "43ec77c56539bb06b8fbd954359e3f0981ac945a",
+    "casesByMethod": {
+      "UnityJsonRoundTripPersistsNicknameAndBothPopulationTiers": 1,
+      "LegacyJsonSaveKeepsProgressAndSpawnsAfterActualFiveMinuteDeadline": 1,
+      "NameIsSavedOnceWithIdempotentReceiptsAndDoesNotChangeSaveOwnerId": 1
+    }
+  },
+  "Unity/Assets/Eldoria/Tests/EditMode/PlayerClarityGatewayTests.cs": {
+    "fixture": "Eldoria.Tests.EditMode.PlayerClarityGatewayTests",
+    "mode": "EditMode",
+    "blob": "606ef767f417debebfebd043d8eedbd7e42b08f8",
+    "casesByMethod": {
+      "NamingIsPersistedExactlyOnceWithSamePlayerIdAndExistingWallet": 1,
+      "InvalidNamesCannotChangeSaveOrRevision": 1,
+      "SchemaOneOldSaveWithNoPlayerNameCanStillOpenAndChoose": 1,
+      "LegacyExhaustedWoodIsRebasedToOriginalEventPlusFiveMinutesAndRerollsRealTier": 1,
+      "DefeatedBoarCannotReappearBeforeFiveMinutesButReturnsAcrossSaveReload": 1
+    }
+  },
+  "Unity/Assets/Eldoria/Tests/EditMode/RoyalGoldV3LayeredFinishTests.cs": {
+    "fixture": "Eldoria.Tests.RoyalGoldV3LayeredFinishTests",
+    "mode": "EditMode",
+    "blob": "9241573aa18c68a7cdf6b6482a709530403ba54c",
+    "casesByMethod": {
+      "ForegroundCannotStealTouchOrCreateAdditionalCanvas": 5
+    }
+  },
+  "Unity/Assets/Eldoria/Tests/EditMode/RoyalGoldV3ScoutPaperDepthTests.cs": {
+    "fixture": "Eldoria.Tests.RoyalGoldV3ScoutPaperDepthTests",
+    "mode": "EditMode",
+    "blob": "096f23dcb91082633b1c3f14f1a17149710f38dd",
+    "casesByMethod": {
+      "ThreeMaterialsRemainIndependentPassiveAndLiveStateDriven": 1,
+      "ContractMaterialsClampKindAndNeverChangeMissionAuthority": 1
+    }
+  },
+  "Unity/Assets/Eldoria/Tests/EditMode/RoyalGoldV3VigilantsDepthTests.cs": {
+    "fixture": "Eldoria.Tests.RoyalGoldV3VigilantsDepthTests",
+    "mode": "EditMode",
+    "blob": "0b98e6885274a8925bb96ed6da65a32f49b6f6df",
+    "casesByMethod": {
+      "ApprovedPainterlyArtIsReusedWithExactCoverCrop": 1,
+      "GuardianAndEngendroGroundingKeepTruePortraitAndAllTouches": 1,
+      "PainterlyPortraitPreservesAuthenticRawImageApiAndUvForStage15": 1,
+      "ScenicEnemyAndTerrainReuseOriginalArtworkWithoutAdditionalCanvas": 1,
+      "LiveStageLightUsesOnlyExistingRoadAndCannotTakeInput": 1,
+      "EngendroUsesOriginalAlphaWithSharedCardLighting": 1,
+      "GuardianReliefIsOriginalNonPhotographicArtAndNeverCapturesTaps": 6,
+      "LivingLandscapeUsesOneApprovedTextureAndAuthoritativeRealStages": 1,
+      "RealRoadStoneFoundationFollowsEveryActualStageAndNoTouch": 1,
+      "OriginalStageProjectionAndFiveGuardianCoordinatesRemain": 6
+    }
+  },
+  "Unity/Assets/Eldoria/Tests/EditMode/RoyalGoldV3VigilantsMultiplaneTests.cs": {
+    "fixture": "Eldoria.Tests.RoyalGoldV3VigilantsMultiplaneTests",
+    "mode": "EditMode",
+    "blob": "afe9b052628b102e89201abf08bc6bfeb7ed183e",
+    "casesByMethod": {
+      "SixSeparateOriginalPainterlyLayersCannotBecomeAnotherPhotoOrTouchBlocker": 1,
+      "TwentyFourActualStoneTerracesFollowExactlyTwentyFiveRealProgressionPositions": 1,
+      "ScoutsNeverReceiveVigilantsDepthAssets": 1
+    }
+  },
+  "Unity/Assets/Eldoria/Tests/EditMode/RoyalV3ManagementRulesTests.cs": {
+    "fixture": "Eldoria.Tests.RoyalV3ManagementRulesTests",
+    "mode": "EditMode",
+    "blob": "62c038727187a83adba3721919ebbd41d64e39f9",
+    "casesByMethod": {
+      "RecruitmentIsProportionalAndCostsAreAuthoritative": 1,
+      "TenArchersSurviveSaveReloadAndAreGrantedOnlyOnce": 1,
+      "TrainingWorksAfterTutorialProgressCompleted": 1,
+      "OverbudgetBusyMalformedAndStaleOrdersCannotSpend": 1,
+      "MarchSelectionUsesRealArchersAndAldricPower": 1,
+      "ExistingSaveAndLegacyRecruitmentStayCompatible": 1
+    }
+  },
+  "Unity/Assets/Eldoria/Tests/EditMode/SliceCoreTests.cs": {
+    "fixture": "Eldoria.Tests.SliceCoreTests",
+    "mode": "EditMode",
+    "blob": "76f8b6e1896d46a602db3202f529fd098d8a15c0",
+    "casesByMethod": {
+      "ThreeSimultaneousWorldMarchesHaveIndependentTroopsAndOfflineReturns": 1,
+      "HeroAndBarracksGrowthChangesOneAuthoritativeMarchCapacity": 1,
+      "ScoutsShareThreeMarchSlotsAndReturnRealTroopsBeforeClaims": 1,
+      "ReferenceNumbersDeriveFromOwnershipAndSingleMarch": 1,
+      "FullJourneySpendsOnceSurvivesOfflineAndChangesCity": 1,
+      "CombatUsesReservedMarchAndRejectsStaleRevision": 1,
+      "BastionTwoBuildRecruitAndEngendroArePersistentAndIdempotent": 1,
+      "PreparedMarchIsSnapshotSafeAndPersists": 1,
+      "QuarryGatherPersistsAndCountsStoneOnce": 1,
+      "ExistingFlagsNormalizeIntoMissionProgress": 1,
+      "BastionOneTwoObjectiveKeysFollowCanonicalTeachingOrder": 1,
+      "FreshSaveCompletesBastionOneAndTwoEndToEnd": 2,
+      "OwnerMissionRewardsMatchWebAndRemainIdempotentAfterReload": 1,
+      "OwnerCandidateIsIsolatedAndMatchesWebContract": 1,
+      "BastionProgressionCatalogOwnsRequirementsCostsAndUnlocks": 1,
+      "SnapshotCannotEditAuthoritativeState": 1,
+      "QaFreshSaveDeletesOnlySliceStateFiles": 1,
+      "DiskSaveReloadDoesNotDuplicateDelayedReward": 1
+    }
+  },
+  "Unity/Assets/Eldoria/Tests/PlayMode/AldricCityRoamingNativeTests.cs": {
+    "fixture": "Eldoria.Tests.AldricCityRoamingNativeTests",
+    "mode": "PlayMode",
+    "blob": "4c81f4861b86eaf4fb70d248bf53a75fcb1b9046",
+    "casesByMethod": {
+      "ApprovedFullBodyAldricWalksOnActualValoriaPaving": 1
+    }
+  },
+  "Unity/Assets/Eldoria/Tests/PlayMode/AldricDialogueBustPresentationTests.cs": {
+    "fixture": "Eldoria.Tests.AldricDialogueBustPresentationTests",
+    "mode": "PlayMode",
+    "blob": "0a9d1967f7d3ac6d97349e3a7a65128036f406e9",
+    "casesByMethod": {
+      "ApprovedChestUpAldricAppearsOnlyForHisSpeakerAndNeverForLyraOrOrin": 1,
+      "FourBustosHaveDistinctImportedTexturesWithIdenticalDimensions": 1
+    }
+  },
+  "Unity/Assets/Eldoria/Tests/PlayMode/Eldoria.Tests.PlayMode.asmdef": {
+    "assembly": "Eldoria.Tests.PlayMode",
+    "mode": "PlayMode",
+    "blob": "1611caa5686013747ab0e28acb3be480cfe7a284"
+  },
+  "Unity/Assets/Eldoria/Tests/PlayMode/NarrativeCoherencePlayModeTests.cs": {
+    "fixture": "Eldoria.Tests.NarrativeCoherencePlayModeTests",
+    "mode": "PlayMode",
+    "blob": "cad007c8a824a4dd12f2df0811481b0f4b82ae05",
+    "casesByMethod": {
+      "OpeningIsAcknowledgedOnlyAfterLastRealDialogueAndPersistsAfterReload": 1
+    }
+  },
+  "Unity/Assets/Eldoria/Tests/PlayMode/ParcelProgressionRuntimeTests.cs": {
+    "fixture": "Eldoria.Tests.ParcelProgressionRuntimeTests",
+    "mode": "PlayMode",
+    "blob": "74fa7d84a1c4486f4e5a328abdc8fe5639c64668",
+    "casesByMethod": {
+      "CoveredFramePanRevealsLandscapeBastionWithoutExposingEdges": 1,
+      "RealBuildingPanelDrivesExistingGatewayAndParcelLayers": 1,
+      "ProductionBuildingPickingReachesCertifiedDepthAndPrioritizesItsTarget": 1,
+      "WorldHotspotBindingsSurviveStablePrefabSerialization": 1,
+      "PresentedFrameProjectionAndPickingStayInverseAfterCropPanZoom": 1
+    }
+  },
+  "Unity/Assets/Eldoria/Tests/PlayMode/PlayerClaritySceneTests.cs": {
+    "fixture": "Eldoria.Tests.PlayerClaritySceneTests",
+    "mode": "PlayMode",
+    "blob": "f73243af80a85860bb551a85267495f05f68fc5a",
+    "casesByMethod": {
+      "FreshSaveShowsNameBeforeNarrativeAndReloadKeepsOriginalOwner": 1
+    }
+  },
+  "Unity/Assets/Eldoria/Tests/PlayMode/ReferenceUiArtPassTests.cs": {
+    "fixture": "Eldoria.Tests.ReferenceUiArtPassTests",
+    "mode": "PlayMode",
+    "blob": "8f5bbd01bb87dc3d2fe53e5cf3a997f475f94a2f",
+    "casesByMethod": {
+      "ApprovedReferenceSkinDecoratesPlayerHudWithoutReplacingControls": 1,
+      "OwnerFreshSaveCompletesIAndIIThroughGuidedHud": 1,
+      "ResourceStarvedSawmillGuidanceDepartsAndActuallyGathers": 1
+    }
+  },
+  "Unity/Assets/Eldoria/Tests/PlayMode/RegionOneCanonIntegratedAcceptanceTests.cs": {
+    "fixture": "Eldoria.Tests.RegionOneCanonIntegratedAcceptanceTests",
+    "mode": "PlayMode",
+    "blob": "278ea80472e0addd40fd13bfe635c86acaa56d51",
+    "casesByMethod": {
+      "TripoBoarAndEngendroLevelsKeepTheOriginalGatewayCombatAndOfflineSave": 1,
+      "TargetedEcotoneHasRealTwoDonorCanopiesAndDoesNotCreateGameplayNodes": 1,
+      "RealTerrainHasBothTripoFamiliesAcrossFiveDangerLevels": 1,
+      "BothTripoFamiliesRemainReadableInBothRegionalOrientations": 1,
+      "LegacySchemaOneJsonWithoutPopulationFieldPreservesTheWholeSnapshot": 1,
+      "RealGatewayResourceRespawnPersistsWithoutDuplicatingOrRevivingCampaign": 1,
+      "AdditionalResourcesUseRealGatherCommandAndPersistIndependentQuantities": 1,
+      "OfflineDepletionUsesSavedDeadlineInsteadOfRestartTime": 1,
+      "PanoramaHidesRealResourcesAndEncountersWithoutChangingSavedState": 1,
+      "ProductionResourcesHavePersistentDistinctTerrainSites": 1,
+      "RealTerrainRoutesReachPopulationAndReserveCities": 1,
+      "RealTerrainRespawnSurvivesGatewayRestartWithoutDuplicatingSites": 1,
+      "ContactQueriesMatchActualImportedTriangles": 1,
+      "ResourceModelsHaveMeasuredTerrainSupportWithoutMovingColliders": 1,
+      "OneGeographyAndNoInventedGameplayHotspots": 1,
+      "EachMobileWorldEntryResetsToNearViewWithoutRelocatingNodesOrSaves": 1,
+      "RealWoodNodeRemainsReachableWithBothMobileCameraAspects": 1,
+      "EnemyCampPlaceholdersAreVisuallyAbsentButRealTargetsRemain": 1,
+      "ThreeScalesUseSameWorldHomeWithoutCameraResetOrFakeBounds": 1,
+      "BreachIsGeologicalGroundGeometryNotTargetOrVerticalPortal": 1,
+      "PanoramaHidesOldSquareWithoutRemovingWorldGameObjects": 1,
+      "ActualPlayableWorldCapturesThreeZoomsOnDisposableProbe": 1
+    }
+  },
+  "Unity/Assets/Eldoria/Tests/PlayMode/RoyalGoldV3CinematicAcceptanceTests.cs": {
+    "fixture": "Eldoria.Tests.RoyalGoldV3CinematicAcceptanceTests",
+    "mode": "PlayMode",
+    "blob": "2d1ee0ed2608f23fd5621da241716516a770ff6f",
+    "casesByMethod": {
+      "CinematicManuscriptRetainsCanonicalButtonsAndRestoresRegularModal": 1
+    }
+  },
+  "Unity/Assets/Eldoria/Tests/PlayMode/RoyalGoldV3IntegratedAcceptanceTests.cs": {
+    "fixture": "Eldoria.Tests.RoyalGoldV3IntegratedAcceptanceTests",
+    "mode": "PlayMode",
+    "blob": "6cb0a13935f023c95315744c54725d4af8db170e",
+    "casesByMethod": {
+      "RepeatedCityFocusPreservesCameraAltitude": 1,
+      "MailboxKeepsReadingPositionAcrossPeriodicRefresh": 1,
+      "HuntingReportsNeverInventCombatRoundsOrZeroLoot": 1,
+      "ChronicleRealKeepsNativeBuildingIllustrationWithCanonicalOffer": 1,
+      "SettingsResetRequiresSecondExplicitTap": 1,
+      "BastionIIIWolfBodyMatchesBoarBodyScale": 1,
+      "NativeProbeResetStartsFreshWithoutDeletingAnyRealDeviceSave": 1,
+      "AuthoredWorldOpensWithMateriallyWiderStrategicFraming": 1,
+      "ActualPanoramaHasNoTinyUiMarkersButRegionalKeepsTheCityObjective": 1,
+      "SingleHudCompactObjectiveAndNoOverlayAtRest": 1,
+      "ApprovedCronicaRealUsesAuthenticParchmentAndSafeEdgeNavigation": 1,
+      "ClosingActualPrologueKeepsIntegratedNavigationOwnership": 1,
+      "BuildingSelectionRetainsAuthoritativeGatewayOffer": 1,
+      "RealSawmillPurchaseProjectsTimerInTheSameRenderedFrame": 1,
+      "ReducedWorldForestPreservesExistingHudAndNoninteractiveDecorations": 1
+    }
+  },
+  "Unity/Assets/Eldoria/Tests/PlayMode/RoyalV3ManagementIntegrationTests.cs": {
+    "fixture": "Eldoria.Tests.RoyalV3ManagementIntegrationTests",
+    "mode": "PlayMode",
+    "blob": "6909d75d41b9a26004b677bb2c2635a012919be1",
+    "casesByMethod": {
+      "FullScreenRoyalTrainingAndMarchesPreserveCameraAndDoNotWriteOwnerSave": 1
+    }
+  },
+  "Unity/Assets/Eldoria/Tests/PlayMode/SliceSceneSmokeTests.cs": {
+    "fixture": "Eldoria.Tests.SliceSceneSmokeTests",
+    "mode": "PlayMode",
+    "blob": "59e67b76ef1a3bb9cb81f92eeb97607edbc1fa35",
+    "casesByMethod": {
+      "ValoriaAndFrontierExposeVisibleSceneAndActions": 1,
+      "OwnerHudExposesOneGuidedPrimaryActionInsteadOfQaActionWall": 1,
+      "ValoriaPlayableDistrictSkeletonHasReadableLayersAndRealBuildingPanels": 1,
+      "ValoriaProgressionContractGatesCuartelVisualAndInteraction": 1,
+      "ValoriaArtPassPreservesGateTravelAndOfficialZoomEnvelope": 1,
+      "ValoriaMasterEnvelopeAndCameraPanAreProductionReady": 1,
+      "OwnerHudExposesGuidedReferenceFrameAndReadableLighting": 1,
+      "ValoriaGroundKitUsesReadableTiledSurfaceMaterials": 1,
+      "CityObjectiveFocusPreservesCameraAndBringsTargetIntoView": 1,
+      "IrregularTerrainCarriesReadableUvsAndTiling": 1,
+      "FrontierUsesSemanticGroundAndContinuousMarchTrail": 1,
+      "FrontierTrailUsesDarkerEarthThanValley": 1,
+      "OwnerHudMatchesReferenceMobileBudgets": 1,
+      "FrontierForestUsesEvergreenTallMass": 1,
+      "FrontierWorldRouteKitIsVisualOnlyAndReusable": 1
+    }
+  },
+  "Unity/Assets/Eldoria/Tests/PlayMode/SpawnlingAnimatedV4Tests.cs": {
+    "fixture": "Eldoria.Tests.SpawnlingAnimatedV4Tests",
+    "mode": "PlayMode",
+    "blob": "d8e21e8a87edc97774a9461cdb619c84c7ef2e29",
+    "casesByMethod": {
+      "ExistingEnemyRemainsSubstantiallyLegibleAcrossAuthenticCameraZoom": 1,
+      "OriginalGatewayArrivalDrivesVisualWithoutChangingCombatOrSave": 1
+    }
+  },
+  "Unity/Assets/Eldoria/Tests/PlayMode/WorldRegion1RuntimeTests.cs": {
+    "fixture": "Eldoria.Tests.WorldRegion1RuntimeTests",
+    "mode": "PlayMode",
+    "blob": "7ccc46eabd815fbea0f56787bcbd1e4b769e62fa",
+    "casesByMethod": {
+      "DedicatedWorldScreenBuildsCanonicalRegion1Layers": 1,
+      "TerrainReliefPreservesGameplayPlaneAndHasNoPhysicsAuthority": 1,
+      "WorldPanIsBoundedAndKeepsFixedCameraDirection": 1,
+      "SelectingWorldResourceOpensContextBeforeDispatchingMarch": 1,
+      "ValoriaMapCityReturnsToCityScreen": 1,
+      "MarchVisualReflectsAuthoritativeMarchPhaseWithoutOwningReward": 1,
+      "RebuildingRegionDoesNotLeakLooseWorldVisuals": 1
+    }
+  }
+}
