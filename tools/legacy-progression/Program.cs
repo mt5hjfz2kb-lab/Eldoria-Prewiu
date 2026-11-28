@@ -130,6 +130,17 @@ static class Program
         Check(invalidDetail,"page cannot masquerade as first page");
         invalidDetail=false;try{new RankingDetailSnapshot(RankingKind.Hunters,RankingDetailStatus.Ready,"QA",allRows.Skip(50),offset:50,hasMore:true);}catch(ArgumentException){invalidDetail=true;}
         Check(invalidDetail,"partial page cannot claim continuation");
+        var wire=new RankingPageWire{world_id="w",player_id="d",period_id="qa",category="hunters",cadence="weekly",rows=rows.Select(x=>new RankingPageWireRow{position=x.Position,player_id=x.PlayerId,display_name=x.DisplayName,score=x.Score}).ToArray(),own_row=new RankingPageWireRow{position=1,player_id="d",display_name="d",score=20}};
+        var wireSnapshot=wire.ToSnapshot("w","d","qa",RankingKind.Hunters,0);
+        Check(wireSnapshot.OwnRow.Position==1&&wireSnapshot.Rows.Count==4,"atomic wire page projection");
+        invalidDetail=false;try{wire.ToSnapshot("other","d","qa",RankingKind.Hunters,0);}catch(ArgumentException){invalidDetail=true;}
+        Check(invalidDetail,"wire rejects wrong world");
+        invalidDetail=false;try{wire.ToSnapshot("w","d","different",RankingKind.Hunters,0);}catch(ArgumentException){invalidDetail=true;}
+        Check(invalidDetail,"wire rejects stale period");
+        invalidDetail=false;try{wire.ToSnapshot("w","d","qa",RankingKind.Army,0);}catch(ArgumentException){invalidDetail=true;}
+        Check(invalidDetail,"wire rejects wrong category");
+        wire.own_row.player_id="c";invalidDetail=false;try{wire.ToSnapshot("w","d","qa",RankingKind.Hunters,0);}catch(ArgumentException){invalidDetail=true;}
+        Check(invalidDetail,"wire rejects foreign own rank");
         Check(ProfilePresentation.DiscoveryEntries(snapshot,"frontier").Count(x=>x.State==ProfileEntryState.Earned)==2,"collection detail from facts");
         Check(ProfilePresentation.DiscoveryEntries(snapshot,"frontier").Count(x=>x.Title=="Hallazgo desconocido")==2,"unseen lore hidden");
         Check(ProfilePresentation.DiscoveryEntries(fresh,"frontier").Count==0,"hidden collection not inspectable");

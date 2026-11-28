@@ -68,6 +68,50 @@ namespace Eldoria.LegacyProgression
         static bool Valid(RankingRow r)=>r!=null&&r.Position>0&&r.Score>=0&&!string.IsNullOrWhiteSpace(r.PlayerId)&&!string.IsNullOrWhiteSpace(r.DisplayName);
     }
 
+    // Wire DTO for the server-only read_page function. Identity/period must be
+    // supplied by the authenticated host; parsing is NOT proof of authentication.
+    // Field names intentionally match the SQL JSON contract and Unity JsonUtility.
+    [Serializable] public sealed class RankingPageWireRow
+    {
+        public int position;
+        public string player_id,display_name;
+        public long score;
+        public RankingRow ToRow()=>new RankingRow(position,new VerifiedScore {
+            PlayerId=player_id,DisplayName=display_name,Score=score});
+    }
+    [Serializable] public sealed class RankingPageWire
+    {
+        public string world_id,player_id,period_id,category,cadence;
+        public bool closed,has_more;
+        public int offset;
+        public RankingPageWireRow[] rows;
+        public RankingPageWireRow own_row;
+        public static string Category(RankingKind kind)
+        {
+            switch(kind){
+                case RankingKind.TotalPower:return "power";
+                case RankingKind.Kingdom:return "kingdom";
+                case RankingKind.Army:return "army";
+                case RankingKind.Vigilants:return "vigilants";
+                case RankingKind.Hunters:return "hunters";
+                case RankingKind.Explorers:return "explorers";
+                default:throw new ArgumentOutOfRangeException(nameof(kind));
+            }
+        }
+        public RankingDetailSnapshot ToSnapshot(string world,string player,string period,RankingKind kind,int requestedOffset)
+        {
+            if(string.IsNullOrWhiteSpace(world)||string.IsNullOrWhiteSpace(player)||string.IsNullOrWhiteSpace(period)||
+                world_id!=world||player_id!=player||period_id!=period||category!=Category(kind)||offset!=requestedOffset||
+                rows==null||rows.Any(r=>r==null)||own_row!=null&&own_row.player_id!=player||
+                (cadence!="weekly"&&cadence!="season"&&cadence!="permanent"))
+                throw new ArgumentException("Ranking response does not match authenticated request");
+            var label=(cadence=="weekly"?"Semana ":cadence=="season"?"Temporada ":"Clasificación permanente · ")+period;
+            if(closed)label+=" · Finalizada";
+            return new RankingDetailSnapshot(kind,RankingDetailStatus.Ready,label,rows.Select(r=>r.ToRow()),
+                own_row?.ToRow(),offset,has_more);
+        }
+    }
+
     public static class VerifiedRankings
     {
         // Reject ambiguous duplicate current scores instead of silently taking the larger.

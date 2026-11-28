@@ -162,6 +162,44 @@ CREATE FUNCTION eldoria_legacy.read_rows(w text,per text,cat text,lim int,offst 
   END IF;
  END $$;
 
+-- Atomic read of the requested page AND the authenticated player's actual rank.
+-- This is a trusted server-role function, not a client RPC. The API must derive
+-- w and p from its authenticated session, never from arbitrary client claims.
+CREATE FUNCTION eldoria_legacy.read_page(w text,p text,per text,cat text,offst int)
+ RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path=pg_catalog AS $
+ DECLARE win eldoria_legacy.period%ROWTYPE; result jsonb;
+ BEGIN
+  IF offst IS NULL OR offst<0 OR offst>100000 OR offst%50<>0
+   THEN RAISE EXCEPTION 'invalid page offset'; END IF;
+  IF NOT EXISTS(SELECT 1 FROM eldoria_legacy.player q WHERE q.world_id=w AND q.player_id=p)
+   THEN RAISE EXCEPTION 'player outside world'; END IF;
+  SELECT * INTO STRICT win FROM eldoria_legacy.period q
+   WHERE q.world_id=w AND q.period_id=per AND q.category=cat;
+  WITH all_rows AS MATERIALIZED (
+   SELECT f.rank_position,f.player_id,f.display_name,f.value,f.achieved_at
+   FROM eldoria_legacy.frozen f
+   WHERE win.closed_at IS NOT NULL AND f.world_id=w AND f.period_id=per AND f.category=cat
+   UNION ALL
+   SELECT r.* FROM eldoria_legacy.live_rows(w,per,cat) r WHERE win.closed_at IS NULL
+  ), page_plus AS (
+   SELECT * FROM all_rows ORDER BY rank_position LIMIT 51 OFFSET offst
+  ), page AS (
+   SELECT * FROM page_plus ORDER BY rank_position LIMIT 50
+  )
+  SELECT jsonb_build_object(
+   'world_id',w,'player_id',p,'period_id',per,'category',cat,
+   'cadence',win.cadence,'closed',win.closed_at IS NOT NULL,'offset',offst,
+   'has_more',(SELECT count(*)>50 FROM page_plus),
+   'rows',COALESCE((SELECT jsonb_agg(jsonb_build_object(
+     'position',r.rank_position,'player_id',r.player_id,'display_name',r.display_name,'score',r.value)
+     ORDER BY r.rank_position) FROM page r),'[]'::jsonb),
+   'own_row',(SELECT jsonb_build_object(
+     'position',r.rank_position,'player_id',r.player_id,'display_name',r.display_name,'score',r.value)
+     FROM all_rows r WHERE r.player_id=p)
+  ) INTO result;
+  RETURN result;
+ END $;
+
 CREATE FUNCTION eldoria_legacy.close_period(w text,per text,cat text)
  RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
  DECLARE win eldoria_legacy.period%ROWTYPE;
@@ -190,5 +228,6 @@ REVOKE ALL ON ALL FUNCTIONS IN SCHEMA eldoria_legacy FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION eldoria_legacy.record_receipt(text,text,text,text,text,timestamptz,bigint,int),
  eldoria_legacy.record_score(text,text,text,text,bigint,timestamptz,bigint),
  eldoria_legacy.close_period(text,text,text) TO eldoria_rank_writer;
-GRANT EXECUTE ON FUNCTION eldoria_legacy.read_rows(text,text,text,int,int) TO eldoria_rank_reader,eldoria_rank_writer;
+GRANT EXECUTE ON FUNCTION eldoria_legacy.read_rows(text,text,text,int,int),
+ eldoria_legacy.read_page(text,text,text,text,int) TO eldoria_rank_reader,eldoria_rank_writer;
 COMMIT;

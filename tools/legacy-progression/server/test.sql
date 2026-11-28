@@ -56,11 +56,45 @@ DO $$ DECLARE got text[]; scores bigint[]; BEGIN
  EXCEPTION WHEN insufficient_privilege THEN NULL; END;
 END $$;
 RESET ROLE;
+-- Add a separate test-only realm with 55 players to exercise real page boundaries.
+SET ROLE eldoria_rank_writer;
+INSERT INTO eldoria_legacy.player SELECT 'pagination','p'||lpad(i::text,2,'0'),'QA '||i FROM generate_series(1,55) i;
+INSERT INTO eldoria_legacy.period(world_id,period_id,category,cadence,starts_at,ends_at)
+ VALUES ('pagination','qa','power','season','2020-01-06 00:00:00+00','2020-01-13 00:00:00+00');
+DO $ BEGIN
+ FOR i IN 1..55 LOOP
+  PERFORM eldoria_legacy.record_score('pagination','qa','power','p'||lpad(i::text,2,'0'),100-i,'2020-01-06 00:00:00+00',1);
+ END LOOP;
+END $;
+RESET ROLE;
+SET ROLE eldoria_rank_reader;
+DO $ DECLARE page jsonb; BEGIN
+ page:=eldoria_legacy.read_page('pagination','p55','qa','power',0);
+ IF jsonb_array_length(page->'rows')<>50 OR (page->>'has_more')::boolean IS NOT TRUE OR
+   (page->'own_row'->>'position')::int<>55 OR (page->'rows'->0->>'position')::int<>1
+   THEN RAISE EXCEPTION 'first page or offpage own rank'; END IF;
+ page:=eldoria_legacy.read_page('pagination','p01','qa','power',50);
+ IF jsonb_array_length(page->'rows')<>5 OR (page->>'has_more')::boolean IS NOT FALSE OR
+   (page->'rows'->0->>'position')::int<>51 OR (page->'own_row'->>'position')::int<>1
+   THEN RAISE EXCEPTION 'global rank or final page'; END IF;
+ page:=eldoria_legacy.read_page('w','c','2020-W02','hunters',0);
+ IF page->'own_row' IS DISTINCT FROM 'null'::jsonb OR jsonb_array_length(page->'rows')<>2
+   THEN RAISE EXCEPTION 'unranked player'; END IF;
+ BEGIN
+  PERFORM eldoria_legacy.read_page('w','p01','2020-W02','hunters',0);
+  RAISE EXCEPTION 'cross-world page accepted';
+ EXCEPTION WHEN raise_exception THEN IF SQLERRM<>'player outside world' THEN RAISE; END IF; END;
+ BEGIN
+  PERFORM eldoria_legacy.read_page('w','a','2020-W02','hunters',1);
+  RAISE EXCEPTION 'unaligned offset accepted';
+ EXCEPTION WHEN raise_exception THEN IF SQLERRM<>'invalid page offset' THEN RAISE; END IF; END;
+END $;
+RESET ROLE;
 SET ROLE eldoria_untrusted_client;
 DO $$ BEGIN
  BEGIN
-  PERFORM * FROM eldoria_legacy.read_rows('w','2020-W02','hunters',100,0);
-  RAISE EXCEPTION 'unauthenticated client can read';
+  PERFORM * FROM eldoria_legacy.read_page('w','a','2020-W02','hunters',0);
+  RAISE EXCEPTION 'unauthenticated client can read atomic page';
  EXCEPTION WHEN insufficient_privilege THEN NULL; END;
 END $$;
 RESET ROLE;
@@ -72,6 +106,7 @@ DO $$ BEGIN
  UPDATE eldoria_legacy.player SET display_name='New A' WHERE world_id='w' AND player_id='a';
  IF (SELECT display_name FROM eldoria_legacy.read_rows('w','2020-W02','hunters',1,0)) IS DISTINCT FROM 'A' THEN RAISE EXCEPTION 'frozen changed'; END IF;
  IF (SELECT value FROM eldoria_legacy.read_rows('w','2020-W02','hunters',1,0)) IS DISTINCT FROM 5::bigint THEN RAISE EXCEPTION 'late event changed final'; END IF;
+ IF eldoria_legacy.read_page('w','a','2020-W02','hunters',0)->'own_row'->>'display_name' IS DISTINCT FROM 'A' THEN RAISE EXCEPTION 'frozen own rank changed'; END IF;
 END $$;
 RESET ROLE;
 DO $$ BEGIN
