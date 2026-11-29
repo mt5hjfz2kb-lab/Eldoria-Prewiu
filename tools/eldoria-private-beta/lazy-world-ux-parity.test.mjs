@@ -41,6 +41,16 @@ test('lazy-world game host restores exactly to unchanged 19-overlay UX baseline'
   exactlyOne(host,marker);
   let back=host.replace(front,oldReady).replace(city,'').replace(defer,'').replace(marker,'')
     .replace(navigation,'').replace(selectionCancel,'');
+  // PR201 replaces only the renderers and preserves their original focus
+  // corner geometry. Accept exactly this audited visual adapter, not a
+  // regex or arbitrary method-body change. Every other byte stays frozen.
+  const originalFocus="  static void AddFocusRenderers(GameObject root,System.Collections.Generic.List<Vector3> points){\n   if(!root||!root.activeInHierarchy)return;\n   foreach(var renderer in root.GetComponentsInChildren<Renderer>())\n    if(renderer.enabled&&!renderer.forceRenderingOff&&(renderer is MeshRenderer||renderer is SkinnedMeshRenderer))\n     AddFocusBox(renderer.localBounds,renderer.localToWorldMatrix,points);\n  }\n";
+  const migratedFocus="  static void AddFocusRenderers(GameObject root,System.Collections.Generic.List<Vector3> points){\n   if(!root||!root.activeInHierarchy)return;\n   var paintedBuildings=root.GetComponentsInChildren<ValoriaPaintedBuilding>();\n   foreach(var building in paintedBuildings)building.AppendCorners(points,true);\n   foreach(var renderer in root.GetComponentsInChildren<Renderer>())\n    if(!System.Array.Exists(paintedBuildings,b=>b.paint==renderer)&&renderer.enabled&&!renderer.forceRenderingOff&&(renderer is MeshRenderer||renderer is SkinnedMeshRenderer))\n     AddFocusBox(renderer.localBounds,renderer.localToWorldMatrix,points);\n  }\n";
+  if(back.includes(migratedFocus)){
+    exactlyOne(back,migratedFocus);
+    back=back.replace(migratedFocus,originalFocus);
+  }
+  exactlyOne(back,originalFocus);
   assert.equal(back,frozen,'Unrelated UX, telemetry, progress, mailbox or save behavior changed');
 });
 
