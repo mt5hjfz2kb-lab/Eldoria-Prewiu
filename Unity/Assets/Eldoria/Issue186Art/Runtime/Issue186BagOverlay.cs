@@ -119,7 +119,7 @@ namespace Eldoria.UI.RoyalGold.V2
             bool heading=name=="Issue186 bag title"||name=="Issue186 saved kind";
             var sharedFont=Resources.Load<Font>(heading?
                 "VigiliaArt/Fonts/CormorantGaramond-SemiBold":
-                "VigiliaArt/Fonts/LibreBaskerville-Regular");
+                "VigiliaArt/Fonts/SourceSans3-Regular");
             label.font=sharedFont?sharedFont:RoyalGoldV41SourceArt.Serif;
             label.fontSize=size;label.color=color;label.alignment=alignment;
             label.horizontalOverflow=HorizontalWrapMode.Wrap;
@@ -132,8 +132,7 @@ namespace Eldoria.UI.RoyalGold.V2
         {
             var rect=Rect(name,parent);
             rect.gameObject.AddComponent<CanvasRenderer>();
-            var authored=caption=="USAR"?Resources.Load<Sprite>(
-                "VigiliaArt/PremiumSurfaces/burgundy_action"):null;
+            var authored=Resources.Load<Sprite>("ValoriaModular25D/UI/CoronaBrecha/"+(caption=="USAR"?"action_arcane":"world_rune"));
             Graphic frame;
             if(authored)
             {
@@ -182,12 +181,12 @@ namespace Eldoria.UI.RoyalGold.V2
             panel=Rect("Issue186 saved resource bag",hud.transform);
             panel.anchorMin=Vector2.zero;panel.anchorMax=Vector2.one;
             panel.offsetMin=panel.offsetMax=Vector2.zero;
-            var sharedStone=Resources.Load<Sprite>("VigiliaArt/PremiumSurfaces/panel_fill");
+            var sharedStone=Resources.Load<Sprite>("ValoriaModular25D/UI/CoronaBrecha/wallet_inset");
             sharedTheme=sharedStone;
             var paper=Art(panel,sharedTheme?Color.white:Slate,true);
-            if(sharedTheme){paper.sprite=sharedStone;paper.type=Image.Type.Simple;paper.preserveAspect=false;}
+            if(sharedTheme){paper.sprite=sharedStone;paper.type=Image.Type.Sliced;paper.preserveAspect=false;}
             header=Rect("Issue186 burgundy title panel",panel);
-            Art(header,sharedTheme?Color.clear:Wine);
+            {var image=Art(header,Color.white);image.sprite=Resources.Load<Sprite>("ValoriaModular25D/UI/CoronaBrecha/top_velvet_ribbon");image.type=Image.Type.Sliced;image.color=Color.white;}
             rim=Rect("Issue186 antique outer trim",panel);
             rim.gameObject.AddComponent<CanvasRenderer>();
             var frame=rim.gameObject.AddComponent<RoyalGoldV2FrameGraphic>();
@@ -206,7 +205,7 @@ namespace Eldoria.UI.RoyalGold.V2
                     new Color(.105f,.066f,.070f,.98f));
                 r.Frame=Rect("Issue186 aged metal",r.Root);
                 if(sharedTheme)
-                    Art(r.Frame,new Color(.52f,.38f,.22f,.40f));
+                    {var image=Art(r.Frame,Color.white);image.sprite=Resources.Load<Sprite>("ValoriaModular25D/UI/CoronaBrecha/panel_obsidian");image.type=Image.Type.Sliced;image.color=Color.white;}
                 else
                 {
                     r.Frame.gameObject.AddComponent<CanvasRenderer>();
@@ -227,7 +226,7 @@ namespace Eldoria.UI.RoyalGold.V2
                     12,Gold,TextAnchor.MiddleCenter);
                 r.Name=TextAt("Issue186 saved kind",r.Root,20,Ivory);
                 r.Amount=TextAt("Issue186 readable saved amount",r.Root,22,Gold);
-                var amountFace=Resources.Load<Font>("VigiliaArt/Fonts/LibreBaskerville-Bold");
+                var amountFace=Resources.Load<Font>("VigiliaArt/Fonts/SourceSans3-Semibold");
                 if(amountFace)r.Amount.font=amountFace;
                 r.Detail=TextAt("Issue186 nonconsuming state",r.Root,13,Gold);
                 r.New=Art(Rect("Issue186 authentic novelty badge",r.Root),Color.white);

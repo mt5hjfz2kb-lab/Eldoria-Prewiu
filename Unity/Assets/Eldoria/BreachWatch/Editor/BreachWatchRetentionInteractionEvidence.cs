@@ -176,9 +176,11 @@ namespace Eldoria.BreachWatch.Editor
                     Need(ui.RealRetention.TryOpen(RoyalGoldV3EarlyRetentionScreens.Destination.Vigilants),"Real guardian composition opens: "+stage);
                     yield return null;Render(host,ui,"vigilants-guardian-"+stage);
                     var portraits=ui.RealRetention.LiveScreenRect.GetComponentsInChildren<RawImage>(true);
-                    Need(portraits.Any(x=>x.isActiveAndEnabled&&x.name=="Vigilia / current guardian standard"&&x.texture&&x.texture.name=="guardian-banner-v4")&&
-                        portraits.Where(x=>x.name=="Current guardian / reference skull banner").All(x=>!x.enabled),
-                        "Current guardian has transparent Vigilia standard and no retired stone replacement: "+stage);
+                    var banners=portraits.Where(x=>x.name=="Current guardian / reference skull banner" ||
+                        x.name=="Vigilia / current guardian standard" || (x.texture && x.texture.name=="guardian-banner-v4")).ToArray();
+                    Need(banners.Length==1 && banners[0].name=="Current guardian / reference skull banner" &&
+                        banners[0].isActiveAndEnabled && banners[0].texture && banners[0].texture.name=="guardian-banner-v4" &&
+                        !banners[0].raycastTarget,"Exactly one transparent banner follows the canonical guardian: "+stage);
                     Need(portraits.Any(x=>x.isActiveAndEnabled&&x.texture&&
                         x.texture.name==(stage==5?"vigilant-guardian-coraza-v5":"engendro-reference-v3")),"Actual canonical guardian portrait is visible: "+stage);
                     ui.RealRetention.Close();
@@ -223,8 +225,11 @@ namespace Eldoria.BreachWatch.Editor
                 ui.RealRetention.SynchronizeVisual();Render(host,ui,"scouts-three-real-discoveries");
                 var recovered=ui.RealRetention.LiveScreenRect.GetComponentInChildren<BreachWatchRecoveredRetentionArt>(true);
                 Need(recovered&&recovered.VisibleDiscoveryMask==earnedMask,"Vigilia displays exactly the genuinely discovered map families");
-                var retired=ui.RealRetention.LiveScreenRect.GetComponentInChildren<RoyalGoldV3ScoutDiscoverySeals>(true);
-                Need(retired&&!retired.enabled,"Original discovery painter remains retired");
+                var seals=ui.RealRetention.LiveScreenRect.GetComponentsInChildren<RoyalGoldV3ScoutDiscoverySeals>(true);
+                Need(seals.Length==1 && seals[0].isActiveAndEnabled && !seals[0].raycastTarget &&
+                    seals[0].mainTexture && seals[0].mainTexture.name=="scout-medallions-v5" &&
+                    seals[0].PaintedMask==earnedMask && seals[0].GetComponentsInChildren<Graphic>(true).Length==1,
+                    "The canonical discovery renderer must draw only earned atlas seals and own no duplicate renderers");
                 // New UTC periods create real contracts. Earn the remaining
                 // families through actual first-hit UI commands, never set a mask.
                 for(int n=0;n<3;n++)

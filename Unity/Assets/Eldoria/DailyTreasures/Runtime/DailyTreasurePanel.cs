@@ -486,9 +486,7 @@ namespace Eldoria.DailyTreasures
                 Place(dayHead[i].rectTransform,.5f,1f,.5f,1f,0,-6,150,26);
             }
             claimButton=ActionButton(NewRect("Claim exact daily reward",cardSurface),Oak,OnPrimaryPressed);
-            if(!ApplyAuthoredFrame((RectTransform)claimButton.transform,
-                "valoria_frame_button_512x128"))
-                Relief((RectTransform)claimButton.transform,false,true);
+            {var image=claimButton.targetGraphic as Image;image.sprite=Resources.Load<Sprite>("ValoriaModular25D/UI/CoronaBrecha/action_arcane");image.type=Image.Type.Sliced;image.color=Color.white;}
             claimCaption=Label(claimButton.transform,"Claim label","RECLAMAR TRIBUTO",19,Ivory,TextAnchor.MiddleCenter);
             Stretch(claimCaption.rectTransform);
 

@@ -83,7 +83,7 @@ namespace Eldoria.UI.RoyalGold.V2
         RoyalGoldV3VigilantsRoadFoundation pathFoundation;
         RoyalGoldV3EncounterGrounding enemyGroundBack, enemyGroundFront;
         RoyalGoldV3GuardianReliefGraphic guardianRelief;
-        Texture2D paintedVigilants, paintedVigilantsClean, paintedScouts, scoutParchment;
+        Texture2D patrolArt,paintedVigilants, paintedVigilantsClean, paintedScouts, scoutParchment;
         Sprite scoutParchmentSprite, encounterSkinSprite;
         Image encounterSkin;
         GameObject screen;
@@ -565,6 +565,7 @@ namespace Eldoria.UI.RoyalGold.V2
             guardianRelief.gameObject.SetActive(false);
             // The boss is a unique transparent image, not a cropped second
             // landscape. The stone niche belongs to the existing card.
+            patrolArt=Resources.Load<Texture2D>("EldoriaRetention/vigilant-corrupt-patrol");
             guardianArt[0]=Resources.Load<Texture2D>("EldoriaRetention/vigilant-guardian-coraza-v5");
             guardianArt[1]=Resources.Load<Texture2D>("EldoriaRetention/vigilant-guardian-umbral-v5");
             guardianArt[2]=Resources.Load<Texture2D>("EldoriaRetention/vigilant-guardian-centinela-v5");
@@ -1554,7 +1555,7 @@ namespace Eldoria.UI.RoyalGold.V2
                 Texture2D paintedBoss=info.Step==5?guardianArt[0]:
                     info.Step==10?guardianArt[1]:
                     info.Step==20?guardianArt[2]:
-                    info.Step==25?guardianArt[3]:null;
+                    info.Step==25?guardianArt[3]:!boss?patrolArt:null;
                 if(guardianRelief)
                 {
                     guardianRelief.SetStage(info.Step);

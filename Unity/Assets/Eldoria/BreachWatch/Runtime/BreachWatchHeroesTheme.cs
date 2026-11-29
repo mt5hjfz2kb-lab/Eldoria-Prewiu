@@ -105,8 +105,8 @@ namespace Eldoria.BreachWatch
         public bool Initialize(RectTransform heroRoot)
         {
             if(!heroRoot)return false;
-            stone=Resources.Load<Sprite>("VigiliaArt/PremiumSurfaces/panel_fill");
-            button=Resources.Load<Sprite>("VigiliaArt/PremiumSurfaces/burgundy_action");
+            stone=Resources.Load<Sprite>("ValoriaModular25D/UI/CoronaBrecha/wallet_inset");
+            button=Resources.Load<Sprite>("ValoriaModular25D/UI/CoronaBrecha/action_arcane");
             var shader=Resources.Load<Shader>(
                 "VigiliaArt/BreachWatchHallWarmStone");
             if(!stone || !button || !shader)return false;
@@ -155,6 +155,12 @@ namespace Eldoria.BreachWatch
             var frames=content.GetComponentsInChildren<RectTransform>(true);
             foreach(var rect in frames)
             {
+                var face=rect.GetComponent<Image>();
+                if (face && face.sprite && (face.sprite==stone || face.sprite==button))
+                {
+                    restyled++;
+                    continue;
+                }
                 bool paintedFrame=false;
                 foreach(Transform child in rect)
                 {

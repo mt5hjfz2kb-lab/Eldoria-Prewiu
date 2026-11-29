@@ -558,7 +558,7 @@ namespace Eldoria.BreachWatch
                 var returnGo=new GameObject("March / return to preparation",typeof(RectTransform),typeof(Image),typeof(Button));
                 returnGo.layer=root.gameObject.layer;returnGo.transform.SetParent(detailCard,false);
                 detailReturn=returnGo.GetComponent<Button>();var returnFace=returnGo.GetComponent<Image>();
-                returnFace.sprite=Resources.Load<Sprite>("VigiliaArt/PremiumSurfaces/burgundy_action");
+                returnFace.sprite=Resources.Load<Sprite>("ValoriaModular25D/UI/CoronaBrecha/action_arcane");
                 returnFace.type=Image.Type.Sliced;detailReturn.targetGraphic=returnFace;
                 detailReturn.onClick.AddListener(()=>detailSheet.gameObject.SetActive(false));
                 detailReturnText=OwnedLabel("Return label",returnGo.transform,font,18);

@@ -823,6 +823,31 @@ namespace Eldoria.UI.RoyalGold.V2
             if(!result.Ok && navLabel)navLabel.Put(result.Message);
         }
         static string HeroName(string id)=>id=="aldric+lyra"?"Sir Aldric y Lyra":id=="lyra"?"Lyra":id=="aldric"?"Sir Aldric":"—";
+        static readonly Sprite[] encounterSeals = new Sprite[6];
+        static Sprite EncounterSeal(string target)
+        {
+            int index;
+            switch (target)
+            {
+                case "fissure-valoria": index=0; break;
+                case "hunt-boar": index=1; break;
+                case "hunt-wolf": index=2; break;
+                case "engendro-valoria": index=3; break;
+                case "ash-stalker-valoria": index=4; break;
+                case "corrupt-scout": index=5; break;
+                default: return null;
+            }
+            if (!encounterSeals[index])
+            {
+                var atlas = Resources.Load<Texture2D>("ValoriaModular25D/UI/CoronaBrecha/informes_encuentros");
+                if (!atlas) return null;
+                int side = atlas.height;
+                encounterSeals[index] = Sprite.Create(atlas,new Rect(index*side,0,side,side),
+                    new Vector2(.5f,.5f),100,0,SpriteMeshType.FullRect);
+            }
+            return encounterSeals[index];
+        }
+
         static string TargetName(string id)
         {
             if((id??"").StartsWith("vigilant:",StringComparison.Ordinal)&&
@@ -1040,6 +1065,10 @@ namespace Eldoria.UI.RoyalGold.V2
                     messageSubtitles[i].color=msg.Read?
                         new Color(.38f,.33f,.29f):new Color(.28f,.22f,.16f);
                     messageDates[i].color=new Color(.38f,.31f,.24f);
+                    messageSurfaces[i].color=msg.Read?new Color(.23f,.27f,.28f):new Color(.27f,.33f,.36f);
+                    messageLabels[i].color=msg.Read?new Color(.76f,.72f,.66f):new Color(.96f,.92f,.83f);
+                    messageSubtitles[i].color=new Color(.76f,.72f,.66f);
+                    messageDates[i].color=new Color(.89f,.75f,.48f);
                     string preview=recordedBattle==null?msg.Subtitle:
                         (recordedBattle.EffectiveOutcome=="draw"?"Empate ante ":recordedBattle.EffectiveOutcome=="victory"?"Victoria contra ":"Derrota ante ")+TargetName(recordedBattle.TargetId);
                     // Let the measured two-line row wrap; a fixed 22-character
@@ -1048,7 +1077,8 @@ namespace Eldoria.UI.RoyalGold.V2
                     messageDates[i].Put(msg.OccurredAtUtcTicks>0?new DateTime(msg.OccurredAtUtcTicks,DateTimeKind.Utc).ToString("dd/MM HH:mm"):"");
                     string icon=msg.Category=="recompensas"?"mail-reward":msg.Category=="narrativa"?"mail-narrative":
                         msg.Category=="sistema"?"mail-system":msg.Type=="battle"?"mail-battle":"mail-march";
-                    messageIcons[i].sprite=RoyalGoldV41SourceArt.Get(icon);
+                    var encounter=recordedBattle!=null && msg.Category=="informes"?EncounterSeal(recordedBattle.TargetId):null;
+                    messageIcons[i].sprite=encounter?encounter:RoyalGoldV41SourceArt.Get(icon);
                 }
             }
             navLabel.Put(total==0?"No hay mensajes":

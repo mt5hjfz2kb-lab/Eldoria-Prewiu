@@ -212,13 +212,13 @@ namespace Eldoria.UI.RoyalGold.V2
     {
         public int Cleared, Chapter=1;
         Color Tint(Color c)=>new Color(c.r*color.r,c.g*color.g,c.b*color.b,c.a*color.a);
-        void Disc(VertexHelper vh,Vector2 center,float radius,Color tint)
+        void Disc(VertexHelper vh,Vector2 center,float radius,Color tint,float height=1f)
         {
             int k=vh.currentVertCount;
             vh.AddVert(center,Tint(tint),Vector2.zero);
             for(int i=0;i<=8;i++){
                 float a=i*Mathf.PI*2/8f;
-                vh.AddVert(center+new Vector2(Mathf.Cos(a),Mathf.Sin(a))*radius,
+                vh.AddVert(center+new Vector2(Mathf.Cos(a),Mathf.Sin(a)*height)*radius,
                     Tint(tint),Vector2.zero);
                 if(i>0)vh.AddTriangle(k,k+i,k+i+1);
             }
@@ -349,9 +349,34 @@ namespace Eldoria.UI.RoyalGold.V2
                 if(i>0)separation=Mathf.Min(separation,Vector2.Distance(nodes[i],nodes[i-1]));
                 if(i<24)separation=Mathf.Min(separation,Vector2.Distance(nodes[i],nodes[i+1]));
                 float r=Mathf.Clamp(separation*.31f,3,16);
-                if(boss)r*=1.3f;
+                if(boss)r*=1.36f;
+                else if(!current && !cleared)r*=.72f;
+                if(!boss && !current)
+                {
+                    // Low wayside stones sit in the road plane. Keep the tall
+                    // bronze seals for the selected encounter and guardians.
+                    float stone=Mathf.Max(4f,r*.93f);
+                    var foot=nodes[i]+Vector2.down*(stone*.20f);
+                    Disc(vh,foot,stone+2.2f,new Color(.095f,.10f,.11f,.93f),.63f);
+                    Disc(vh,nodes[i],stone,cleared?new Color(.25f,.37f,.28f):new Color(.56f,.55f,.46f),.58f);
+                    if(cleared)
+                    {
+                        // A pale inscription follows the horizontal face of the waystone.
+                        // Preserve the check shape as well as a distinct patinated colour.
+                        var joint=nodes[i]+new Vector2(-stone*.12f,-stone*.19f);
+                        var metal=new Color(.84f,.90f,.59f,1);
+                        float weight=Mathf.Max(1.25f,stone*.24f);
+                        Line(vh,nodes[i]+new Vector2(-stone*.53f,stone*.15f),joint,weight,metal);
+                        Line(vh,joint,nodes[i]+new Vector2(stone*.52f,stone*.29f),weight,metal);
+                        continue;
+                    }
+                    Line(vh,nodes[i]+new Vector2(-stone*.55f,stone*.20f),
+                        nodes[i]+new Vector2(stone*.34f,stone*.33f),
+                        Mathf.Max(1f,stone*.17f),new Color(.84f,.79f,.62f));
+                    continue;
+                }
                 var gold=new Color(.78f,.63f,.39f,1);
-                var dark=new Color(.12f,.15f,.17f,.92f);
+                var dark=current?new Color(.60f,.33f,.08f,1):cleared?new Color(.12f,.30f,.24f,1):new Color(.16f,.19f,.22f,1);
                 // Stone-mounted stage seal, not a floating UI dot. The
                 // bottom-offset dark lip casts onto its actual map position;
                 // top-left gold catches the sunset of the approved painting.
@@ -383,6 +408,25 @@ namespace Eldoria.UI.RoyalGold.V2
     public sealed class RoyalGoldV3ScoutDiscoverySeals : MaskableGraphic
     {
         public int DiscoveredMask;
+        Texture2D paintedAtlas;
+        public int PaintedMask=>paintedAtlas && rectTransform.rect.width>=100f &&
+            rectTransform.rect.height>=90f ? DiscoveredMask&15 : 0;
+        public override Texture mainTexture=>paintedAtlas?paintedAtlas:base.mainTexture;
+        public void SetPaintedAtlas(Texture2D atlas)
+        {
+            if(paintedAtlas==atlas)return;
+            paintedAtlas=atlas;SetAllDirty();
+        }
+        void AddPaintedSeal(VertexHelper vh,Vector2 center,int family,float radius)
+        {
+            int start=vh.currentVertCount;
+            float u=(family%2)*.5f,v=family<2?.5f:0f;
+            vh.AddVert(center+new Vector2(-radius,-radius),color,new Vector2(u,v));
+            vh.AddVert(center+new Vector2(-radius,radius),color,new Vector2(u,v+.5f));
+            vh.AddVert(center+new Vector2(radius,radius),color,new Vector2(u+.5f,v+.5f));
+            vh.AddVert(center+new Vector2(radius,-radius),color,new Vector2(u+.5f,v));
+            vh.AddTriangle(start,start+1,start+2);vh.AddTriangle(start,start+2,start+3);
+        }
         static readonly Vector2[] Points={
             new Vector2(.30f,.39f),new Vector2(.47f,.64f),
             new Vector2(.68f,.47f),new Vector2(.78f,.70f)
@@ -410,6 +454,7 @@ namespace Eldoria.UI.RoyalGold.V2
             {
                 if((DiscoveredMask&(1<<i))==0)continue;
                 var center=new Vector2(r.xMin+r.width*Points[i].x,r.yMin+r.height*Points[i].y);
+                if(paintedAtlas){AddPaintedSeal(vh,center,i,size*1.65f);continue;}
                 var gold=new Color(.99f,.78f,.40f,.98f);
                 Disc(vh,center,size*1.65f,new Color(.99f,.65f,.25f,.18f));
                 Disc(vh,center,size*1.22f,new Color(.19f,.11f,.10f,.96f));

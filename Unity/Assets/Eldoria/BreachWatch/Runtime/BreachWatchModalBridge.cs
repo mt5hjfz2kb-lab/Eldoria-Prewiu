@@ -17,8 +17,8 @@ namespace Eldoria.BreachWatch
     [DisallowMultipleComponent]
     public sealed class BreachWatchModalBridge : MonoBehaviour
     {
-        const string Stone="VigiliaArt/PremiumSurfaces/panel_fill";
-        const string Burgundy="VigiliaArt/PremiumSurfaces/burgundy_action";
+        const string Stone="ValoriaModular25D/UI/CoronaBrecha/activity_panel_wide";
+        const string Burgundy="ValoriaModular25D/UI/CoronaBrecha/action_arcane";
         const string CloseMetal="VigiliaArt/OwnerControls/close_medallion";
         readonly Dictionary<Text,Color> oldTextColors=new Dictionary<Text,Color>();
         readonly Dictionary<Text,UnityEngine.Events.UnityAction> inkCallbacks=

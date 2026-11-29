@@ -522,6 +522,12 @@ namespace Eldoria.BreachWatch.Editor
                     RoyalGoldV3EarlyRetentionScreens.Destination.Vigilants) &&
                     retention.ReplacedOldChrome,
                     "Real unlocked Vigilants still opens old HUD chrome");
+                var trails=retention.LiveScreenRect.GetComponentsInChildren<RoyalGoldV3StageTrailGraphic>(true);
+                var substitutes=retention.LiveScreenRect.GetComponentsInChildren<BreachWatchRetentionRoute>(true);
+                Need(trails.Length==1 && trails[0].isActiveAndEnabled && !trails[0].raycastTarget &&
+                    trails[0].Cleared==gateway.Snapshot().Retention.LastClearedStage &&
+                    substitutes.All(route=>!route.isActiveAndEnabled),
+                    "Exactly one visible trail must paint the canonical cleared, current and guardian stages");
                 CaptureMany(ui,folder,"vigilants",retentionShots,
                     ()=>retention.IsShowing && retention.ReplacedOldChrome && retention.RestoredPlaneCount==7);
                 retention.Close();
@@ -544,13 +550,11 @@ namespace Eldoria.BreachWatch.Editor
                 Need(ink.Length==6 && ink.All(label=>label.color.grayscale<.35f),
                     "Scout contract text must remain readable on recovered light paper");
                 var paper=retention.LiveScreenRect.GetComponentsInChildren<Image>(true)
-                    .Where(image=>image && image.name=="Vigilia / recovered blank cartographer paper").ToArray();
+                    .Where(image=>image && image.sprite && image.sprite.texture.name=="scout-parchment-v3").ToArray();
                 Need(paper.Length==3 && paper.All(image=>image.isActiveAndEnabled &&
-                    image.sprite && image.sprite.texture.name=="scout-parchment-v3" && !image.raycastTarget),
-                    "Scouts require three visible live paper contracts, without intercepting input");
-                var oldPaper=retention.LiveScreenRect.GetComponentsInChildren<Image>(true)
-                    .Where(image=>image && image.name=="Reference parchment / visual only").ToArray();
-                Need(oldPaper.All(image=>!image.enabled),"Retired Scout material renderer was reactivated");
+                    image.name=="Reference parchment / visual only" && !image.raycastTarget) &&
+                    paper.Select(image=>image.transform.parent).Distinct().Count()==3,
+                    "Each of the three real contracts must have exactly one active non-interactive paper renderer");
                 CaptureMany(ui,folder,"scouts",retentionShots,
                     ()=>retention.IsShowing && retention.ReplacedOldChrome &&
                         retention.HasSingleRestoredScoutsPainting);

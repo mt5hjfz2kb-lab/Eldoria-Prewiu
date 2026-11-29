@@ -17,8 +17,8 @@ namespace Eldoria.BreachWatch
     [DisallowMultipleComponent]
     public sealed class BreachWatchSharedTheme : MonoBehaviour
     {
-        const string StonePath = "VigiliaArt/PremiumSurfaces/panel_fill";
-        const string ActionPath = "VigiliaArt/PremiumSurfaces/burgundy_action";
+        const string StonePath = "ValoriaModular25D/UI/CoronaBrecha/activity_panel_wide";
+        const string ActionPath = "ValoriaModular25D/UI/CoronaBrecha/action_arcane";
 
         sealed class Original
         {
@@ -57,7 +57,7 @@ namespace Eldoria.BreachWatch
                        graphic is RoyalGoldV3ManagementBackdropGraphic ||
                        graphic is RoyalGoldV3LayeredFinish)
                         return graphic.name+" ("+graphic.GetType().Name+")";
-                    if(graphic is Image &&
+                    if(graphic is Image && !IsValoriaSurface(graphic) &&
                        (graphic.name=="Approved source / blue-panel" ||
                         graphic.name=="Approved source / gold-button" ||
                         graphic.name=="Approved source / training-courtyard-layer-v1" ||
@@ -86,7 +86,7 @@ namespace Eldoria.BreachWatch
                     if(item is RoyalGoldV3ManagementBackdrop ||
                        item is RoyalGoldV3ManagementBackdropGraphic ||
                        item is RoyalGoldV3LayeredFinish)return false;
-                    if(item is Image &&
+                    if(item is Image && !IsValoriaSurface(item) &&
                        (item.name=="Approved source / blue-panel" ||
                         item.name=="Approved source / gold-button" ||
                         item.name=="Approved source / training-courtyard-layer-v1" ||
@@ -101,6 +101,40 @@ namespace Eldoria.BreachWatch
                 }
                 return true;
             }
+        }
+
+        static bool IsValoriaSurface(Graphic graphic)
+        {
+            if (!(graphic is Image image) || !image.sprite) return false;
+            switch (image.sprite.texture.name)
+            {
+                case "top_velvet_ribbon":
+                case "panel_obsidian":
+                case "action_arcane":
+                case "wallet_inset":
+                case "patio_de_instruccion":
+                    return true;
+                default:
+                    return false;
+            }
+        }
+
+        static Image PaintedChild(RectTransform rect, string node)
+        {
+            var child = rect.Find(node);
+            var image = child ? child.GetComponent<Image>() : null;
+            return IsValoriaSurface(image) ? image : null;
+        }
+
+        readonly Dictionary<Image, bool> originalRaycasts = new Dictionary<Image, bool>();
+        readonly Dictionary<Image, (bool enabled, int sibling)> nativePanelState =
+            new Dictionary<Image, (bool, int)>();
+
+        static void ShowNativePanel(Image panel)
+        {
+            panel.enabled = true;
+            if (panel.transform.GetSiblingIndex() != 0)
+                panel.transform.SetAsFirstSibling();
         }
 
         public bool Apply(RectTransform destination)
@@ -147,7 +181,13 @@ namespace Eldoria.BreachWatch
                 if(!isFrame)continue;
                 var older=rect.GetComponent<RoyalGoldV2FrameGraphic>();
                 if(older) Hide(older);
-                AddSurface(rect,stone,"Vigilia / one stone panel",false);
+                var nativePanel = PaintedChild(rect, "Approved source / blue-panel");
+                if (nativePanel)
+                {
+                    nativePanelState.Add(nativePanel, (nativePanel.enabled, nativePanel.transform.GetSiblingIndex()));
+                    ShowNativePanel(nativePanel);
+                }
+                else AddSurface(rect,stone,"Vigilia / one stone panel",false);
                 RestyledPanels++;
             }
 
@@ -167,7 +207,9 @@ namespace Eldoria.BreachWatch
                 // A hero roster choice is a portrait card, not a giant
                 // stretched red command. Keep its real Button/callback.
                 bool heroChoice=rect.name.StartsWith("Hero slot ");
-                var paint=AddSurface(rect,heroChoice?stone:action,
+                var paint=PaintedChild(rect, "Approved source / gold-button");
+                if (paint) originalRaycasts[paint]=paint.raycastTarget;
+                else paint=AddSurface(rect,heroChoice?stone:action,
                     heroChoice?"Vigilia / hero selection stone":
                     "Vigilia / burgundy action",true);
                 paint.raycastTarget=true;
@@ -196,7 +238,7 @@ namespace Eldoria.BreachWatch
             var original=destination.GetComponentsInChildren<Graphic>(true);
             foreach(var graphic in original)
             {
-                if(!graphic || graphic.transform==destination)continue;
+                if(!graphic || graphic.transform==destination || IsValoriaSurface(graphic))continue;
                 bool obsoleteBackdrop=graphic is RoyalGoldV3ManagementBackdrop ||
                     graphic is RoyalGoldV3ManagementBackdropGraphic ||
                     graphic is RoyalGoldV3LayeredFinish;
@@ -265,7 +307,7 @@ namespace Eldoria.BreachWatch
             foreach(var graphic in GetComponentsInChildren<Graphic>(true))
             {
                 if(!graphic || !graphic.gameObject.activeInHierarchy ||
-                    !graphic.enabled)continue;
+                    !graphic.enabled || IsValoriaSurface(graphic))continue;
                 bool legacyStage=graphic is RoyalGoldV3ManagementBackdrop ||
                     graphic is RoyalGoldV3ManagementBackdropGraphic ||
                     graphic is RoyalGoldV3LayeredFinish;
@@ -301,6 +343,8 @@ namespace Eldoria.BreachWatch
             // character BEHIND our opaque stone panel, leaving an enormous
             // empty block. Keep the ONE new panel behind its genuine content.
             // Do this after each canonical layout, not by adding hero art twice.
+            foreach (var panel in nativePanelState.Keys)
+                if (panel) ShowNativePanel(panel);
             foreach(var surface in createdSurfaces)
                 if(surface && surface.name=="Vigilia / one stone panel")
                     surface.transform.SetAsFirstSibling();
@@ -384,6 +428,16 @@ namespace Eldoria.BreachWatch
             foreach(var pair in originalButtonTargets)
                 if(pair.Key)pair.Key.targetGraphic=pair.Value;
             originalButtonTargets.Clear();
+            foreach (var pair in originalRaycasts)
+                if (pair.Key) pair.Key.raycastTarget=pair.Value;
+            originalRaycasts.Clear();
+            foreach (var pair in nativePanelState)
+            {
+                if (!pair.Key) continue;
+                pair.Key.enabled = pair.Value.enabled;
+                pair.Key.transform.SetSiblingIndex(pair.Value.sibling);
+            }
+            nativePanelState.Clear();
             foreach(var pair in originalTransitions)
                 if(pair.Key)pair.Key.transition=pair.Value;
             originalTransitions.Clear();

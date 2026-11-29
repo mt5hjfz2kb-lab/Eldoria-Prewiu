@@ -17,8 +17,8 @@ namespace Eldoria.BreachWatch
     [DisallowMultipleComponent]
     public sealed class BreachWatchMailboxTheme : MonoBehaviour
     {
-        const string Stone = "VigiliaArt/PremiumSurfaces/panel_fill";
-        const string Burgundy = "VigiliaArt/PremiumSurfaces/burgundy_action";
+        const string Stone = "ValoriaModular25D/UI/CoronaBrecha/activity_panel_wide";
+        const string Burgundy = "ValoriaModular25D/UI/CoronaBrecha/action_arcane";
         readonly Dictionary<Graphic, bool> originalEnabled =
             new Dictionary<Graphic, bool>();
         readonly Dictionary<Button, Graphic> originalTargets =

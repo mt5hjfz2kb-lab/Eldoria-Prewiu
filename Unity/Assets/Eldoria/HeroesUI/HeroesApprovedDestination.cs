@@ -109,24 +109,15 @@ namespace Eldoria.HeroesUI
         RectTransform Frame(string name,Transform parent,float x,float y,float w,float h)
         {
             var r=Surface(name,parent,x,y,w,h,Color.clear);
-            // Native 41198120660 proves the custom panel mesh was invisible
-            // while ordinary Images rendered correctly on the same Canvas.
-            // Use the proven uGUI path for actual readable cards and controls.
-            var ink=Surface("Royal Gold / translucent ink",r,2,2,w-4,h-4,
-                new Color(.018f,.030f,.048f,.79f));
-            ink.GetComponent<Image>().raycastTarget=false;
-            float edge=1.5f;
-            Surface("Royal Gold / top rim",r,0,0,w,edge,gold).GetComponent<Image>().raycastTarget=false;
-            Surface("Royal Gold / bottom rim",r,0,h-edge,w,edge,gold).GetComponent<Image>().raycastTarget=false;
-            Surface("Royal Gold / left rim",r,0,0,edge,h,gold).GetComponent<Image>().raycastTarget=false;
-            Surface("Royal Gold / right rim",r,w-edge,0,edge,h,gold).GetComponent<Image>().raycastTarget=false;
+            var image=r.GetComponent<Image>();
+            image.sprite=Resources.Load<Sprite>("ValoriaModular25D/UI/CoronaBrecha/wallet_inset");
+            image.type=Image.Type.Sliced;
+            image.color=Color.white;
             return r;
         }
         void TintFrame(RectTransform frame,Color tint)
         {
-            foreach(Transform child in frame)
-                if(child.name.StartsWith("Royal Gold /")&&child.name.EndsWith("rim"))
-                    child.GetComponent<Image>().color=tint;
+            frame.GetComponent<Image>().color=tint;
         }
         Text Label(string name,Transform parent,string value,float x,float y,float w,float h,int size,TextAnchor align=TextAnchor.MiddleLeft)
         {
@@ -429,14 +420,11 @@ namespace Eldoria.HeroesUI
         // screenshot into a live control.
         void HallControlArt(Transform parent,string asset,float w,float h,bool button=false)
         {
-            var source=Resources.Load<Texture2D>("EldoriaV41/"+asset);
-            if(!source)return;
-            var layer=Rect("Hall / authored control material "+asset,parent);
-            Place(layer,0,0,w,h);
-            var visual=layer.gameObject.AddComponent<RawImage>();
-            visual.texture=source;visual.raycastTarget=false;
-            // Real Button caption always remains above the authored plate.
-            if(button)layer.SetSiblingIndex(Mathf.Min(5,parent.childCount-1));
+            var plate=parent.GetComponent<Image>();
+            plate.sprite=Resources.Load<Sprite>("ValoriaModular25D/UI/CoronaBrecha/"+
+                (asset=="gold-button" || asset=="tab-active" ? "action_arcane":"world_rune"));
+            plate.color=Color.white;
+            plate.type=Image.Type.Sliced;
         }
         void HallNavIcon(Button button,int iconId,float cell,float height,bool selected)
         {
@@ -691,11 +679,9 @@ namespace Eldoria.HeroesUI
                         .GetComponent<Image>().raycastTarget=false;
                 }
             }
-            Surface("Hall / elevated header veil",content,0,0,w,headerH-8f,
-                new Color(.014f,.022f,.037f,widePhone ? .53f : .43f))
-                .GetComponent<Image>().raycastTarget=false;
-            Surface("Hall / header gilding",content,12f,5f,w-24f,2f,
-                new Color(.81f,.60f,.29f,.75f)).GetComponent<Image>().raycastTarget=false;
+            var headerRibbon=Surface("Hall / elevated header veil",content,0,0,w,headerH-8f,Color.white).GetComponent<Image>();
+            headerRibbon.sprite=Resources.Load<Sprite>("ValoriaModular25D/UI/CoronaBrecha/top_velvet_ribbon");
+            headerRibbon.raycastTarget=false;
         }
 
         // Block03: independent layered scenery for hero profiles, installed
@@ -1131,7 +1117,9 @@ namespace Eldoria.HeroesUI
                 // approved illustrated bust must be FIT inside the aperture.
                 // Applying cover to both enlarged Aldric's face to a cropped
                 // forehead at 1600x900; the two sources are not interchangeable.
-                float imageW=fullBody?Mathf.Max(w,h*ratio):
+                bool paintedGuardian=slot==0 && sprite.texture.name=="aldric_guardian";
+                bool cover=fullBody||paintedGuardian;
+                float imageW=cover?Mathf.Max(w,h*ratio):
                     Mathf.Max(Mathf.Min(w,h*ratio),w*.64f);
                 float imageH=imageW/ratio;
                 // The previous centered bust cropped Aldric above his
@@ -1139,7 +1127,7 @@ namespace Eldoria.HeroesUI
                 // A portrait photograph is not an ornamental texture: keep
                 // his identity, hairline and face entirely in the visible
                 // upper aperture, while lower armour may crop naturally.
-                float top=fullBody?-(imageH-h)*(w>h?.12f:.27f):
+                float top=cover?-(imageH-h)*(w>h?.12f:.27f):
                     imageH>h?-Mathf.Min(6f,(imageH-h)*.06f):
                     (h-imageH)*.5f;
                 Place(image.rectTransform,(w-imageW)*.5f,top,imageW,imageH);
@@ -1160,7 +1148,7 @@ namespace Eldoria.HeroesUI
                             hideFlags=HideFlags.DontSave};
                         hallPortraitPaintMaterial.SetFloat("_Strength",.12f);
                     }
-                    if(slot==0){
+                    if(slot==0 && !paintedGuardian){
                         if(!hallAldricMatteMaterial){
                             hallAldricMatteMaterial=new Material(hallPortraitPaintMaterial){
                                 name="Eldoria / authored Aldric soft-edge stage",
@@ -1171,7 +1159,7 @@ namespace Eldoria.HeroesUI
                         image.material=hallAldricMatteMaterial;
                     }else image.material=hallPortraitPaintMaterial;
                 }
-                if(slot==0){
+                if(slot==0 && !paintedGuardian){
                     // Aldric's genuine illustrated bust has an originally
                     // baked bright sky. This separate feathered material stage
                     // eliminates the visibly pasted rectangular photo edge
