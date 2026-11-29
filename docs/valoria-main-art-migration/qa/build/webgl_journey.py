@@ -198,9 +198,12 @@ def exercise_locked(site,source,package_identity,out,private,port,stop,software,
                     exe=find_browser(w);need(exe,'Existing Chromium needed')
                     receipt['browserSha256']=digest(exe)
                     @contextmanager
-                    def session():
+                    def session(observe_closed_save=False):
                         ctx=w.chromium.launch_persistent_context(str(profile),executable_path=str(exe),viewport={'width':WIDTH,'height':HEIGHT},device_scale_factor=1,service_workers='block',args=['--enable-webgl','--disable-dev-shm-usage']+(['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'] if software else []))
                         try:
+                            if observe_closed_save:
+                                from read_closed_save import watch_reopen
+                                watch_reopen(ctx)
                             ctx.route('**/*',lambda r:r.continue_() if r.request.url.startswith((identity['origin']+'/','data:','blob:')) else r.abort())
                             pg=ctx.pages[0] if ctx.pages else ctx.new_page();p=Player(pg,out)
                             pg.on('console',p.receive)
@@ -215,10 +218,12 @@ def exercise_locked(site,source,package_identity,out,private,port,stop,software,
                             yield p
                         finally:ctx.close()
 
-                    with session() as p:
+                    observe_closed_save=verify_resume and (private/'closed-save-proof.json').is_file()
+                    with session(observe_closed_save) as p:
                         if verify_resume:
                             from resume_receipts import verify_observed_reopen
-                            verify_observed_reopen(out, p.frame, p.save, source, package_identity)
+                            extras={'private_state':private,'page':p.page} if observe_closed_save else {}
+                            verify_observed_reopen(out, dict(p.frame), dict(p.save), source, package_identity, **extras)
                         p.log('start',p.state())
                         ledger_path=private/'journey-origin.json'
                         if not ledger_path.exists():

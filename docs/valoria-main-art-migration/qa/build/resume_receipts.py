@@ -344,7 +344,7 @@ def prepare(archive, source, delivery, previous_sha256, previous_run, out, state
             stage.rename(out)
 
 
-def verify_observed_reopen(out, frame, save, source, package_identity):
+def verify_observed_reopen(out, frame, save, source, package_identity, private_state=None, page=None):
     proof = read((Path(out) / "resume-origin.json").read_bytes())
     run = proof["previousRun"]
     require(run in ARCHIVES and (source, package_identity, proof["source"], proof["previousArchiveSha256"],
@@ -353,16 +353,15 @@ def verify_observed_reopen(out, frame, save, source, package_identity):
     last = proof["lastObserved"]
     require(save["PlayerName"] == proof["playerName"] == "Valoria QA", "Copied protagonist differs before input")
     if run == RUN_III:
-        observed = {key: frame[key] for key in last}
-        options = [(last, "prior-incomplete-receipt.json", proof["previousJourneyReceiptSha256"]),
-                   (proof["lastScreenshotObservation"], "navigation-incomplete", proof["lastScreenshotSha256"])]
-        matched = [(label, digest) for state, label, digest in options if observed == state]
-        require(len(matched) == 1, "Reopened state matches neither measured checkpoint: " + str(observed))
+        from read_closed_save import verify_elapsed
+        require(private_state is not None and page is not None, "Missing closed checkpoint and persistence observer")
+        measured = verify_elapsed(Path(out), Path(private_state), page, frame, save, proof)
+        observed = measured["observed"]
         chapter = save["ChapterThree"]
         require((frame["sawmill"], frame["barracks"], chapter["GranaryLevel"], chapter["LyraRecruited"]) ==
                 (3, 3, 3, True), "Tier III buildings or Lyra differ before input")
-        label, digest = matched[0]
-        extra = dict(matchedEvidence=label, matchedEvidenceSha256=digest, granary=chapter["GranaryLevel"],
+        extra = dict(matchedEvidence="closed-save-evidence.json", matchedEvidenceSha256=measured["closedSha256"],
+                     measuredOfflineProduction=measured, granary=chapter["GranaryLevel"],
                      lyraRecruited=chapter["LyraRecruited"])
     else:
         keys = ("bastion", "objective", "revision", "wood", "stone", "trained", "march", "clock", "timeScale")

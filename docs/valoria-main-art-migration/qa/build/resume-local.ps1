@@ -45,6 +45,12 @@ try {
       if ((Get-FileHash -LiteralPath $from).Hash -ne (Get-FileHash -LiteralPath $to).Hash) { throw 'Historical evidence differs from the verified local package' }
     } else { Copy-Item -LiteralPath $from -Destination $to }
   }
+  if ($request.resume -eq 46273369162) {
+    $privateProof=Join-Path $state 'closed-save-proof.json'
+    $closedEvidence=Join-Path (Join-Path $Evidence 'ordinary-journey') 'closed-save-evidence.json'
+    & $python "$Kit/build/read_closed_save.py" --state $state --output $privateProof --evidence $closedEvidence
+    if ($LASTEXITCODE) { throw 'Cannot authenticate the original closed save before starting Unity' }
+  }
   & $python "$Kit/build/webgl_journey.py" --package $delivery --source $source --private-state $state --output (Join-Path $Evidence 'ordinary-journey') --verify-resume
   if ($LASTEXITCODE) { throw 'Private ordinary-input continuation did not reach verified Bastion V' }
   & $python "$Kit/build/council_player.py" --package $delivery --source $source --evidence $Evidence --request (Join-Path $Kit 'native-request.json')

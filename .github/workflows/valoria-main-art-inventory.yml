@@ -64,7 +64,8 @@ jobs:
               if (typeof res.data.content !== "string") throw Error("Cannot classify active workflow " + run.id);
               const yaml = Buffer.from(res.data.content, "base64").toString("utf8");
               const labels = Array.from(yaml.matchAll(/^\s*runs-on:\s*(.+?)\s*$/gm), m => m[1]);
-              if (!labels.length || yaml.includes("/.github/workflows/") || !labels.every(v => /^ubuntu-(latest|2[02468]\.04)$/.test(v))) throw Error("Concurrent native or unclassified job " + run.id);
+              const reusable = /^\s*uses:\s*["\']?(?:\.\/|[\w.-]+\/[\w.-]+\/)[.]github\/workflows\//m.test(yaml);
+              if (!labels.length || reusable || !labels.every(v => /^ubuntu-(latest|2[02468]\.04)$/.test(v))) throw Error("Concurrent native or unclassified job " + run.id);
             }
       - id: phases
         shell: bash
@@ -162,6 +163,9 @@ jobs:
             cp -r "$qa/native/"{advanced,city-contract} "$RUNNER_TEMP/kit/"
             cp tools/valoria-main-art-migration/city/{CityPortraitEvidence.cs,compare_focus.py,compare_portraits.py,compare_city_contract.py} "$RUNNER_TEMP/kit/city-contract/"
             cp -r "$qa/build" "$qa/tests" "$RUNNER_TEMP/kit/"
+            if [[ '${{ steps.guard.outputs.resume_run }}' == '46273369162' ]]; then
+              (cd "$RUNNER_TEMP/kit/build" && echo 'e088d28c7796cd91519ef90a1175f6f4da122dd84a0f03d3f9d36bc5acf238d4  previous-closed-copy.json' | sha256sum -c -)
+            fi
             git show HEAD:tools/eldoria-private-beta/deduplicate_exact_textures.py > "$RUNNER_TEMP/kit/build/deduplicate_exact_textures.py"
             (cd "$RUNNER_TEMP/kit/build" && echo '3cd73786ecb0a1f6fd6fdff2942d561902cfc156a7309c3c53993549ab6a5a9e  deduplicate_exact_textures.py' | sha256sum -c -)
           fi
