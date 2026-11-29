@@ -41,8 +41,23 @@ def canonical(p,b):
     if p.endswith((".meta",".cs",".shader",".mat",".prefab")) or (p.endswith(".asset") and b.startswith(b"%YAML")):
         return b.replace(b"\r\n",b"\n")
     return b
+# Unity initializes its own Temp directory on cold startup. Keep the four hull
+# inputs in the private checkout, outside the Unity project and player assets.
+HULL_ARCHIVE_ROOT = "Unity/Temp/ValoriaCreatureBake/"
+HULL_STAGE_ROOT = ".valoria-world-bake-hulls/"
+CREATURE_RECIPE = WORLD + "Editor/BakeValoriaCreaturePaint.cs"
+STAGED_RECIPE_SHA256 = "a74cf065a563e0befe50a82f77f3ea38d5454125c066f429d1a3995268d51ce6"
+
+def staged_path(path):
+    if path.startswith(HULL_ARCHIVE_ROOT):
+        return HULL_STAGE_ROOT + path.removeprefix(HULL_ARCHIVE_ROOT)
+    return path
+
 def temp_table():
-    return dict(TEMPS,**{WRAPPER:sha((HERE/"BakeValoriaWorldProduct.cs").read_bytes())})
+    inputs = {staged_path(p): h for p,h in TEMPS.items()}
+    inputs[CREATURE_RECIPE] = STAGED_RECIPE_SHA256
+    inputs[WRAPPER] = sha((HERE/"BakeValoriaWorldProduct.cs").read_bytes())
+    return inputs
 def changed(a):
     paths=set()
     for cmd in (("diff","--name-only","-z","HEAD"),("ls-files","-o","--exclude-standard","-z")):
@@ -57,6 +72,7 @@ def stage(a):
         require(base.get(p)==h and blob(canonical(p,(a.checkout/p).read_bytes()))==h,"Wrong retired preimage "+p)
     for p in SPEC["nativeOutputs"]:
         require(p not in base and not (a.checkout/p).exists(),"Output already exists "+p)
+    require(not (a.checkout/HULL_STAGE_ROOT).exists(),"Hull staging directory already exists")
     for p in temp_table():
         for candidate in ((p,p+".meta") if p.endswith(".cs") else (p,)):
             require(not (a.checkout/candidate).exists() and candidate not in base,"Existing temporary path "+candidate)
@@ -68,11 +84,17 @@ def stage(a):
                 if v["archive"]!=name:continue
                 m=tf.getmember(v["member"]); require(m.isfile(),"Expected regular input")
                 b=tf.extractfile(m).read();require(sha(b)==v["sha256"] and blob(b)==v["blob"],"Input digest "+p)
-                f=a.checkout/p
+                if p == CREATURE_RECIPE:
+                    old = b'"Temp/ValoriaCreatureBake/"'
+                    require(b.count(old) == 1, "Unexpected hull reader")
+                    b = b.replace(old, b'"../.valoria-world-bake-hulls/"')
+                    require(sha(b) == STAGED_RECIPE_SHA256, "Private hull reader differs")
+                target = staged_path(p)
+                f=a.checkout/target
                 if v["kind"]=="look":
                     require(base.get(p) in (v["before"],v["blob"]) and blob(canonical(p,f.read_bytes()))==base[p],"Look preimage "+p)
                 elif f.exists():require(blob(canonical(p,f.read_bytes()))==v["blob"],"Staged product collision "+p)
-                files[p]=b
+                files[target]=b
     terrain=LANDSCAPE["path"]
     patch=HERE/"landscape.patch"
     require(sha(patch.read_bytes())==LANDSCAPE["deltaSha256"],"Landscape delta differs")
@@ -98,6 +120,8 @@ def clean(a):
     for p in j["temporary"]:
         f=a.checkout/p;f.unlink(missing_ok=True)
         if p.endswith(".cs"):Path(str(f)+".meta").unlink(missing_ok=True)
+    directory=a.checkout/HULL_STAGE_ROOT
+    if directory.exists():directory.rmdir()
 def pack(a):
     pinned(a);marker=native_marker(a)
     base=source(a.checkout,a.sha)
