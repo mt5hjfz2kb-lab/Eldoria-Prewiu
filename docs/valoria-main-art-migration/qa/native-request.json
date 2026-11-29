@@ -3,12 +3,12 @@
   "suite": "council-player",
   "repair_pr": 202,
   "source_commit": "0e648caac31f272e9b09b385839f847f3581a9ac",
-  "ownership_revision": 44,
-  "request_id": "pr202-durable-330c78cb",
+  "ownership_revision": 45,
+  "request_id": "pr202-retained-bastion-v-46284645647",
   "reuse": {
     "build_run_id": 46251571201,
     "build_attempt": 1,
     "package_manifest_sha256": "28251bb3a96d52133b6c7534f768f0909045d549ac547c11731f2cfc1b0344f1"
   },
-  "resume": 46273369162
+  "resume": 46284645647
 }
