@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "policy": "docs/ELDORIA_PARALLEL_WORKSTREAM_PROTOCOL.md",
-  "updated_at": "2026-11-29T01:18:42.175224+00:00",
+  "updated_at": "2026-11-29T01:28:42.336754+00:00",
   "owner_production_pause": {
     "active": true,
     "requested_on": "2026-10-18",
@@ -371,7 +371,9 @@
           ],
           "revision": 85
         }
-      ]
+      ],
+      "art_production_routing": "required",
+      "art_production_request": "pipeline/art-production-requests/valoria-main-art-substitution-20261128.json"
     },
     {
       "id": "eldoria-runner-storage-recovery-20261114",
