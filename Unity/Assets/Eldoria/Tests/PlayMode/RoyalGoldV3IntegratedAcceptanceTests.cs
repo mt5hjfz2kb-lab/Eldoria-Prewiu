@@ -102,6 +102,101 @@ namespace Eldoria.Tests
             Assert.Fail("Consolidated Valoria scene did not create its one real HUD");
         }
 
+        static void ClickCouncilControl(Button intended, Camera camera)
+        {
+            Assert.That(intended && intended.isActiveAndEnabled && intended.IsInteractable(),Is.True);
+            Canvas.ForceUpdateCanvases();
+            var rect=(RectTransform)intended.transform;
+            var pointer=new PointerEventData(EventSystem.current) {
+                button=PointerEventData.InputButton.Left,
+                position=RectTransformUtility.WorldToScreenPoint(camera,rect.TransformPoint(rect.rect.center))
+            };
+            var hits=new List<RaycastResult>();
+            EventSystem.current.RaycastAll(pointer,hits);
+            Assert.That(hits.Count,Is.GreaterThan(0),intended.name);
+            var handler=ExecuteEvents.GetEventHandler<IPointerClickHandler>(hits[0].gameObject);
+            Assert.That(handler,Is.SameAs(intended.gameObject),intended.name+" must be the first pointer target");
+            Assert.That(ExecuteEvents.Execute(handler,pointer,ExecuteEvents.pointerDownHandler),Is.True);
+            Assert.That(ExecuteEvents.Execute(handler,pointer,ExecuteEvents.pointerUpHandler),Is.True);
+            Assert.That(ExecuteEvents.Execute(handler,pointer,ExecuteEvents.pointerClickHandler),Is.True);
+        }
+
+        [UnityTest]
+        public IEnumerator CityObjectiveOffersTheThreeCouncilPrioritiesOnTheActiveCanvas()
+        {
+            if(Environment.GetEnvironmentVariable("VALORIA_GAMEPLAY_PROBE")!="1" ||
+               Environment.GetEnvironmentVariable("ELDORIA_NEW_UI_ONLY")!="1")
+                Assert.Ignore("Requires the disposable gameplay-probe save and the Vigilia player presentation");
+            Component host=null,hud=null;
+            yield return Boot((h,v)=>{host=h;hud=v;});
+            var city=Member(host,"City") as Component;
+            Assert.That(Member(city,"Probe"),Is.EqualTo(true));
+            string saveFile=System.IO.Path.GetFullPath((string)Member(city,"SaveFile"));
+            Assert.That(saveFile.StartsWith(System.IO.Path.GetFullPath(System.IO.Path.GetTempPath()),
+                StringComparison.OrdinalIgnoreCase),Is.True,"Refuse a non-probe save");
+            var guide=Member(host,"Guidance") as Behaviour;
+            if(guide)guide.enabled=false;
+            var modal=Member(hud,"Modal") as Component;
+            if(modal && modal.gameObject.activeSelf)Call(modal,"Hide");
+            var uiType=host.GetType().Assembly.GetType("Eldoria.BreachWatch.BreachWatchHud",true);
+            var ui=(Component)uiType.GetMethod("Install").Invoke(null,new object[]{host});
+            var oldCanvas=hud.GetComponent<Canvas>();
+            var camera=(Camera)Member(host,"PlayerCamera");
+            var objective=ui.GetComponentsInChildren<Button>(true).Single(b=>b.name=="Chapter side tablet");
+            var buildingController=FindComponent(hud.gameObject,"RoyalGoldV3BuildingScreens");
+            var gateway=(Eldoria.Application.LocalGateway)Member(city,"Gateway");
+            var state=gateway.GetType().GetField("state",BindingFlags.Instance|BindingFlags.NonPublic);
+            Assert.That(state,Is.Not.Null);
+            var initial=(Eldoria.Domain.PlayerState)state.GetValue(gateway);
+            var files=new[]{saveFile,saveFile+".bak",saveFile+".tmp"};
+            var backups=files.Select(path=>System.IO.File.Exists(path)?System.IO.File.ReadAllBytes(path):null).ToArray();
+            try
+            {
+                foreach(var choice in new[]{"production","defense","civil"})
+                {
+                    var fixture=JsonUtility.FromJson<Eldoria.Domain.PlayerState>(JsonUtility.ToJson(initial));
+                    fixture.BastionLevel=4;
+                    state.SetValue(gateway,fixture);
+                    Call(city,"Apply",fixture);
+                    Call(hud,"Refresh");
+                    Call(ui,"SelectBuilding","bastion");
+                    yield return null;
+                    Assert.That((bool)Member(buildingController,"IsOpen"),Is.False);
+                    var building=(RectTransform)Member(ui,"BuildingPanel");
+                    Assert.That(building.gameObject.activeInHierarchy,Is.True);
+                    var action=(Button)Member(ui,"BuildingAction");
+                    Assert.That(action.gameObject.activeInHierarchy,Is.True);
+                    Call(ui,"SelectBuilding","");
+                    yield return null;
+                    ClickCouncilControl(objective,camera);
+                    yield return null;
+                    var selector=Member(buildingController,"VisibleRoot") as RectTransform;
+                    Assert.That(selector && selector.IsChildOf(ui.transform),Is.True,"Selector belongs to the active HUD");
+                    Assert.That(oldCanvas.enabled,Is.False);
+                    Assert.That(building.gameObject.activeSelf,Is.False);
+                    var choices=selector.GetComponentsInChildren<Button>()
+                        .Where(b=>b.name.StartsWith("Choose ",StringComparison.Ordinal)).ToArray();
+                    CollectionAssert.AreEquivalent(new[]{"Choose production","Choose defense","Choose civil"},choices.Select(b=>b.name));
+                    ClickCouncilControl(choices.Single(b=>b.name=="Choose "+choice),camera);
+                    yield return null;
+                    Assert.That(gateway.Snapshot().ChapterThree.DevelopmentPriority,Is.EqualTo(choice));
+                    Assert.That(new Eldoria.Infrastructure.FileStateStore(saveFile).Load().ChapterThree.DevelopmentPriority,Is.EqualTo(choice));
+                    Assert.That((bool)Member(buildingController,"IsOpen"),Is.False);
+                    ClickCouncilControl(objective,camera);
+                    Assert.That((bool)Member(buildingController,"IsOpen"),Is.False,"Chosen priority cannot be awarded again");
+                }
+            }
+            finally
+            {
+                state.SetValue(gateway,initial);
+                for(int i=0;i<files.Length;i++)
+                {
+                    if(backups[i]==null)System.IO.File.Delete(files[i]);else System.IO.File.WriteAllBytes(files[i],backups[i]);
+                }
+                if(guide)guide.enabled=true;
+            }
+        }
+
         [UnityTest]
         public IEnumerator RepeatedCityFocusPreservesCameraAltitude()
         {

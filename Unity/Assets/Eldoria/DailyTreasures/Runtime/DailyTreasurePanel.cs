@@ -293,10 +293,11 @@ namespace Eldoria.DailyTreasures
             return icon?icon:Resources.Load<Sprite>(
                 "DailyTreasureArt/"+fallback);
         }
-        static bool ApplyAuthoredFrame(RectTransform rect,string resource)
+        static bool ApplyAuthoredFrame(RectTransform rect,string resource,string preferred=null)
         {
             var shared=MatchingVigiliaSurface(resource);
-            var sprite=shared==null?null:Resources.Load<Sprite>(shared);
+            var sprite=string.IsNullOrEmpty(preferred)?null:Resources.Load<Sprite>(preferred);
+            if(!sprite) sprite=shared==null?null:Resources.Load<Sprite>(shared);
             if(!sprite)
                 sprite=Resources.Load<Sprite>("DailyTreasureArt/"+resource);
             if(!sprite)return false;
@@ -486,7 +487,9 @@ namespace Eldoria.DailyTreasures
                 Place(dayHead[i].rectTransform,.5f,1f,.5f,1f,0,-6,150,26);
             }
             claimButton=ActionButton(NewRect("Claim exact daily reward",cardSurface),Oak,OnPrimaryPressed);
-            {var image=claimButton.targetGraphic as Image;image.sprite=Resources.Load<Sprite>("ValoriaModular25D/UI/CoronaBrecha/action_arcane");image.type=Image.Type.Sliced;image.color=Color.white;}
+            if(!ApplyAuthoredFrame((RectTransform)claimButton.transform,
+                "valoria_frame_button_512x128","ValoriaModular25D/UI/CoronaBrecha/action_arcane"))
+                Relief((RectTransform)claimButton.transform,false,true);
             claimCaption=Label(claimButton.transform,"Claim label","RECLAMAR TRIBUTO",19,Ivory,TextAnchor.MiddleCenter);
             Stretch(claimCaption.rectTransform);
 

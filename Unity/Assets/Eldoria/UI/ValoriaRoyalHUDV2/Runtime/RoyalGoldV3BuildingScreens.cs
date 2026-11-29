@@ -14,6 +14,7 @@ namespace Eldoria.UI.RoyalGold.V2 {
   RoyalText title,kicker,description,costs,status,notice,artCaption,actionLabel;
   RoyalButton action,ranking,training,back,speedChoice;int speedMinutes=1;RoyalText speedLabel;RoyalGoldV3RankingScreen rankings;readonly RoyalButton[] priority=new RoyalButton[3];readonly RoyalButton[] tabs=new RoyalButton[5];
   string selected="",message="";float refresh,lastW,lastH;Rect lastSafe;bool suspended;
+  Transform councilHome;
   public bool IsOpen=>root&&root.gameObject.activeSelf;
   public RectTransform VisibleRoot=>IsOpen?root:null;
   public RoyalButton VisibleAction=>IsOpen&&action.gameObject.activeInHierarchy?action:null;
@@ -31,8 +32,28 @@ namespace Eldoria.UI.RoyalGold.V2 {
    gateway=g;read=building;refreshed=changed;
    rankings=h.GetComponent<RoyalGoldV3RankingScreen>();if(!rankings)rankings=h.gameObject.AddComponent<RoyalGoldV3RankingScreen>();rankings.Initialize(h,g);
   }
-  void OnDestroy(){if(hud){hud.SelectionChanged-=Select;hud.NarrativeOpening-=Suspend;}}
-  void Suspend(){if(IsOpen){root.gameObject.SetActive(false);suspended=true;}}
+  void OnDestroy(){ReleaseObjectiveCouncil();if(hud){hud.SelectionChanged-=Select;hud.NarrativeOpening-=Suspend;}}
+  public bool TryOpenObjectiveCouncil(RectTransform visibleParent){
+   if(!visibleParent||!hud||hud.NarrativeOpen||(hud.Modal&&hud.Modal.gameObject.activeSelf)||
+      !InlineCouncilNeeded("bastion"))return false;
+   if(councilHome&&IsOpen)return true;
+   hud.SelectBuilding("");
+   Ensure();
+   councilHome=root.parent;
+   root.SetParent(visibleParent,false);
+   selected="bastion";message="";suspended=false;
+   root.gameObject.SetActive(true);
+   root.SetAsLastSibling();
+   SynchronizeLayout();
+   return true;
+  }
+  bool ReleaseObjectiveCouncil(){
+   if(!councilHome)return false;
+   if(root){root.gameObject.SetActive(false);root.SetParent(councilHome,false);}
+   councilHome=null;selected="";suspended=false;
+   return true;
+  }
+  void Suspend(){if(ReleaseObjectiveCouncil())return;if(IsOpen){root.gameObject.SetActive(false);suspended=true;}}
   public bool InlineCouncilNeeded(string id){
    if(id!="bastion"||gateway==null)return false;
    var s=gateway.Snapshot();
@@ -63,6 +84,7 @@ namespace Eldoria.UI.RoyalGold.V2 {
    message=result.Message;refreshed?.Invoke();return result.Ok;
   }
   bool NeedsInlineControl(string id){
+   if(councilHome)return InlineCouncilNeeded(id);
    // When the canonical city parchment exists, ALL building controls must
    // remain inside that one bottom sheet: no second modal for boosts/council.
    var chronicle=hud?hud.GetComponent<RoyalGoldV2Hud>():null;
@@ -76,6 +98,7 @@ namespace Eldoria.UI.RoyalGold.V2 {
       (state.SpeedupOneMinute>0||state.SpeedupFiveMinutes>0);
   }
   void Select(string id){
+   ReleaseObjectiveCouncil();
    if(!NeedsInlineControl(id)){
     if(root)root.gameObject.SetActive(false);
     selected="";suspended=false;return;
@@ -88,6 +111,7 @@ namespace Eldoria.UI.RoyalGold.V2 {
    lastW=-1;SynchronizeLayout();
   }
   public void Close(){
+   if(ReleaseObjectiveCouncil())return;
    suspended=false;if(root)root.gameObject.SetActive(false);
    if(hud)hud.SelectBuilding("");
   }
@@ -96,7 +120,7 @@ namespace Eldoria.UI.RoyalGold.V2 {
    if(hud.NarrativeOpen||(hud.Modal&&hud.Modal.gameObject.activeSelf)){Suspend();return;}
    if(suspended&&!string.IsNullOrEmpty(selected)){suspended=false;Select(selected);}
    if(!IsOpen||rankings&&rankings.IsOpen)return;
-   if(!NeedsInlineControl(selected)){root.gameObject.SetActive(false);selected="";return;}
+   if(!NeedsInlineControl(selected)){if(!ReleaseObjectiveCouncil()){root.gameObject.SetActive(false);selected="";}return;}
    if(Keyboard.current!=null&&Keyboard.current.escapeKey.wasPressedThisFrame){Close();return;}
    if(Time.unscaledTime>=refresh){refresh=Time.unscaledTime+.2f;Refresh();}
    if(Mathf.Abs(root.rect.width-lastW)>.5f||Mathf.Abs(root.rect.height-lastH)>.5f||lastSafe!=Screen.safeArea)SynchronizeLayout();
@@ -139,7 +163,15 @@ namespace Eldoria.UI.RoyalGold.V2 {
    speedChoice=Button("Choose speedup duration",footer,"1 MIN",()=>{speedMinutes=speedMinutes==1?5:1;Refresh();},out speedLabel);
    back=Button("Back to city",footer,"VOLVER A VALORIA",Close,out _);back.name="Back";root.gameObject.SetActive(false);
   }
-  void Choose(string value){var s=gateway.Snapshot();var result=gateway.Execute(new GameCommand(Guid.NewGuid().ToString("N"),s.PlayerId,"ChooseDevelopment",value,s.Revision));message=result.Ok?"Prioridad guardada. Valoria recibe los recursos elegidos.":result.Message;refreshed?.Invoke();SynchronizeLayout();}
+  void Choose(string value){
+   if(!IsOpen||!InlineCouncilNeeded(selected))return;
+   var s=gateway.Snapshot();
+   var result=gateway.Execute(new GameCommand(Guid.NewGuid().ToString("N"),s.PlayerId,"ChooseDevelopment",value,s.Revision));
+   message=result.Ok?"Prioridad guardada. Valoria recibe los recursos elegidos.":result.Message;
+   if(result.Ok&&councilHome)ReleaseObjectiveCouncil();
+   refreshed?.Invoke();
+   if(IsOpen)SynchronizeLayout();
+  }
   int SpeedMinutes(PlayerState s){if(speedMinutes==5&&s.SpeedupFiveMinutes==0)speedMinutes=1;if(speedMinutes==1&&s.SpeedupOneMinute==0)speedMinutes=5;return speedMinutes;}
   void Submit(){
    var b=read(selected);if(b==null)return;
