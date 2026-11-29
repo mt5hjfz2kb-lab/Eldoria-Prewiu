@@ -135,7 +135,7 @@ namespace Eldoria.LegacyProgression.UI
                 panel.ConfigureNative(tabs,rows,tabButton,closeButton,normal,back,own,podium,player,gallery,heading,feedback,backdrop,heroIcon,grid,tabHeight,heroHeight);
                 panel.Bind(authority);return panel;
             }
-            catch {root.gameObject.SetActive(false);UnityEngine.Object.Destroy(root.gameObject);throw;}
+            catch {root.gameObject.SetActive(false);LegacyProfilePanel.DisposeCandidateObject(root.gameObject);throw;}
         }
     }
 }

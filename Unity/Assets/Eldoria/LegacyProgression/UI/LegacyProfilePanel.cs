@@ -137,8 +137,16 @@ namespace Eldoria.LegacyProgression.UI
         }
         static void Clear(List<GameObject> objects)
         {
-            foreach(var go in objects)if(go){go.SetActive(false);Destroy(go);}
+            foreach(var go in objects)if(go){go.SetActive(false);DisposeCandidateObject(go);}
             objects.Clear();
+        }
+        // Native QA is an isolated Editor batch scene; production stays deferred.
+        internal static void DisposeCandidateObject(GameObject go)
+        {
+#if UNITY_EDITOR
+            if(!UnityEngine.Application.isPlaying){DestroyImmediate(go);return;}
+#endif
+            Destroy(go);
         }
         void RebuildTabs()
         {
@@ -148,7 +156,7 @@ namespace Eldoria.LegacyProgression.UI
                 var tab=Instantiate(tabTemplate,tabsRoot,false);
                 tab.onClick.RemoveAllListeners();
                 var label=tab.GetComponentInChildren<Text>(true);
-                if(!label){Destroy(tab.gameObject);throw new InvalidOperationException("Tab template needs a text label");}
+                if(!label){DisposeCandidateObject(tab.gameObject);throw new InvalidOperationException("Tab template needs a text label");}
                 label.supportRichText=false;label.text=ProfilePresentation.Label(s);
                 tab.onClick.AddListener(()=>{section=s;collectionId=null;rankingKind=null;rankOffset=0;Render();ScrollTo(1f);});
                 generatedTabs.Add(tab.gameObject);tab.gameObject.SetActive(true);
