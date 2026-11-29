@@ -72,6 +72,18 @@ def project(frame,target):
     px,py=[sum(a*b for a,b in zip(row,delta))*frame['height']/(2*cam['zoom']) for row in basis['rotation']]
     return frame['width']/2+px,frame['height']/2-py
 
+def project_stoneworks(frame,attempt=0):
+    # The original B5 site has a BoxCollider centered 3 units above its
+    # base, size 11 x 6 x 10. Project interior points, not the ground anchor.
+    if frame['inWorld'] or frame['bastion']!=5:
+        raise ValueError('Stoneworks projection requires the original city at V')
+    offsets=((0,3,0),(0,4.5,0),(2,3,0),(-2,3,0),(0,1.5,0))
+    anchor=ANCHORS['city']['targets']['stoneworks']; cam=frame['camera']
+    dx,dy,dz=offsets[attempt]
+    delta=[anchor[k]+v-cam[k] for k,v in zip('xyz',(dx,dy,dz))]
+    px,py=[sum(a*b for a,b in zip(row,delta))*frame['height']/(2*cam['zoom']) for row in ANCHORS['city']['rotation']]
+    return frame['width']/2+px,frame['height']/2-py
+
 V_REWARDS={'c5-stoneworks','c5-stone','c5-army','c5-rare'}
 
 class Route:
@@ -202,6 +214,7 @@ class Route:
         last=None
         wheel_attempts=0
         reset_view=False
+        stoneworks_attempt=0
         for _ in range(50):
             # A chapter can reveal another narrative mid-pan. Finish it before
             # using coordinates from the newly exposed world or city.
@@ -209,7 +222,7 @@ class Route:
                 self.story()
                 last=None
                 continue
-            x,y=project(self.frame,id)
+            x,y=project_stoneworks(self.frame,stoneworks_attempt) if id=="stoneworks" else project(self.frame,id)
             if self.frame['inWorld'] and max(abs(x-195),abs(y-422))>1600 and wheel_attempts<8:
                 self.p.page.mouse.move(*self.p.canvas_point(195,410))
                 self.p.page.mouse.wheel(0,1200)
@@ -217,12 +230,22 @@ class Route:
                 wheel_attempts+=1
                 continue
             if 27<x<361 and 145<y<662:
+                if id=='stoneworks':
+                    self.p.log('stoneworks-projection',dict(attempt=stoneworks_attempt,point=[round(x),round(y)],
+                        camera=self.frame['camera'],revision=self.frame['revision']))
                 self.p.click(round(x),round(y))
                 if not self.frame['selected'] and not self.frame['narrative'] and id in LABELS:
                     self.p.click(round(x),round(y-34))
                 try:
-                    self.wait(lambda:self.frame['selected'] in accepted or self.frame['narrative'],'select '+id)
+                    self.wait(lambda:self.frame['selected'] in accepted or self.frame['narrative'] or
+                        (id=='stoneworks' and bool(self.frame['selected'])),'select '+id,8 if id=='stoneworks' else 30)
                 except TimeoutError:
+                    if id=='stoneworks':
+                        self.p.record('stoneworks-miss-'+str(self.frame['revision']))
+                        if stoneworks_attempt>=4:raise
+                        stoneworks_attempt+=1
+                        self.fresh_frame();last=None
+                        continue
                     if id not in LABELS or reset_view:raise
                     # A previously focused node leaves a different world camera.
                     # Re-enter through the same visible controls to restore Main's
@@ -234,6 +257,9 @@ class Route:
                     last=None
                     continue
                 if self.frame['selected'] in accepted:return
+                if id=='stoneworks' and self.frame['selected']:
+                    self.p.record('stoneworks-wrong-target-'+str(self.frame['revision']))
+                    raise RuntimeError('Original city ray selected another entity: '+str(self.frame['selected']))
                 last=None
                 continue
             if last and math.dist(last,(x,y))<3:raise RuntimeError('Camera pan failed for '+id)

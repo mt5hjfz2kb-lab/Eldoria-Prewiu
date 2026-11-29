@@ -17,7 +17,7 @@ from threading import Thread
 from xml.etree import ElementTree
 
 from copy_journey_checkpoint import census, extended
-from resume_receipts import DELIVERY, ORIGIN, RUN_III, SOURCE, read, record, require, sha
+from resume_receipts import DELIVERY, ORIGIN, RUN_III, RUN_V, SOURCE, read, record, require, sha
 
 PREF = "eldoria.save.eldoria-unity-slice-owner-i-ii-v1.json"
 SOURCE_DIR = "Unity/Assets/Eldoria/Scripts/"
@@ -175,7 +175,7 @@ def capture_closed(state, output, evidence):
     require(not output.exists() and not evidence.exists(), "Occupied proof destination")
     root = state / "profile/Default/IndexedDB"
     observed = read((evidence.parent/"resume-origin.json").read_bytes())
-    require(observed["previousRun"] == RUN_III and
+    require(observed["previousRun"] in (RUN_III,RUN_V) and
             read((state/"identity.json").read_bytes()) == BASE, "Wrong private checkpoint")
     before = census(state)
     public_copy = evidence.parent.parent / "checkpoint-copy.json"
@@ -210,6 +210,18 @@ def capture_closed(state, output, evidence):
     require(len(candidates) == 1, "Expected one owner save in measured IDBFS; preference files="+str(len(found))+
             ", identified="+str(len(candidates)))
     entry, raw, value = candidates[0]
+    if observed["previousRun"] == RUN_V:
+        from resume_v import check_closed_v
+        route=read((evidence.parent/"prior-incomplete-receipt.json").read_bytes())
+        events=[json.loads(line) for line in (evidence.parent/"events.ndjson").read_bytes().splitlines()]
+        literal=check_closed_v(value,observed,route,events)
+        proof=dict(**BASE, db=entry["db"], path=entry["key"], treeSha256=fingerprint(before),
+            playerPrefsSha256=sha(raw),saveSha256=fingerprint(value),revision=value["Revision"],
+            wood=value["Resources"]["Wood"],stone=value["Resources"]["Stone"],canonicalKey=PREF,
+            observedWith="readonly IndexedDB on a separate offline clone",previousRun=RUN_V,
+            closedCopySha256=sha(public_copy.read_bytes()),literalStop=literal)
+        record(output,dict(public=proof,save=value));record(evidence,proof)
+        return
     require((value["PlayerName"], value["BastionLevel"], value["ChapterProgress"]["TrainedArchers"],
             value["March"]["Phase"], value["ChapterThree"]["LyraRecruited"]) ==
             ("Valoria QA",3,40,"idle",True), "Closed save identity/progression mismatch")
