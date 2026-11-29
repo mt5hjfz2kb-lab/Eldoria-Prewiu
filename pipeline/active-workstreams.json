@@ -12291,7 +12291,8 @@
         "Unity/Assets/Eldoria/LegacyProgression.meta",
         "tools/legacy-progression/**",
         "docs/legacy-progression/**",
-        ".github/workflows/eldoria-legacy-progression-domain.yml"
+        ".github/workflows/eldoria-legacy-progression-domain.yml",
+        "pipeline/art-production-requests/eldoria-collections-rankings-prestige-20261124.json"
       ],
       "resources": [],
       "status": "active",
@@ -12314,7 +12315,9 @@
           "reason": "Owner expressly requests actual implementation of six ranking details and improved artwork in existing PR198; no Unity lease or changes to other workstreams."
         }
       ],
-      "next": "Implement six category detail routes and read-only verified server response presentation, keep no-provider unavailable state. Preserve earlier approved visual hub; native integration after migration/tutorial."
+      "next": "Implement six category detail routes and read-only verified server response presentation, keep no-provider unavailable state. Preserve earlier approved visual hub; native integration after migration/tutorial.",
+      "art_production_routing": "required",
+      "art_production_request": "pipeline/art-production-requests/eldoria-collections-rankings-prestige-20261124.json"
     },
     {
       "id": "eldoria-openai-development-studio-20261125",
@@ -12491,7 +12494,8 @@
         ".github/workflows/studio-v3-rankings-premium.yml",
         ".github/workflows/studio-v3-rankings-pivot.yml",
         ".github/workflows/studio-v3-rankings-native.yml",
-        ".github/workflows/studio-v3-rankings-atelier.yml"
+        ".github/workflows/studio-v3-rankings-atelier.yml",
+        "pipeline/art-production-requests/eldoria-studio-v3-autonomous-execution-20261126.json"
       ],
       "resources": [],
       "delivery_definition": {
@@ -12986,7 +12990,9 @@
           "transferred_at": "2026-11-28",
           "reason": "Owner expressly requests continued studio art work for PR198 while #201 and tutorial are separate. Hosted only; no Windows, no change to PR198 source."
         }
-      ]
+      ],
+      "art_production_routing": "required",
+      "art_production_request": "pipeline/art-production-requests/eldoria-studio-v3-autonomous-execution-20261126.json"
     }
   ],
   "history": [
