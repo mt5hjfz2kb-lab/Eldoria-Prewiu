@@ -3,13 +3,43 @@ on:
   push:
     branches: [integration/valoria-main-art-20261128]
     paths: [docs/valoria-main-art-migration/qa/native-request.json]
+  pull_request:
+    types: [synchronize]
+    paths: [docs/valoria-main-art-migration/qa/build/inspect_council_checkpoint.py]
 permissions:
   contents: read
 concurrency:
   group: valoria-main-art-native-inventory
   cancel-in-progress: false
 jobs:
+  inspect-checkpoint:
+    if: github.event_name == 'pull_request' && github.event.pull_request.number == 201 && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /docs/valoria-main-art-migration/qa/build/inspect_council_checkpoint.py
+      - name: Inspect the authenticated Bastion III observation
+        shell: bash
+        env:
+          READ_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if ! command -v tesseract >/dev/null; then
+            sudo apt-get -qq update
+            sudo apt-get -qq install --no-install-recommends tesseract-ocr
+          fi
+          python3 -B docs/valoria-main-art-migration/qa/build/inspect_council_checkpoint.py
   verify:
+    if: github.event_name == 'push'
     permissions:
       actions: read
       contents: read
