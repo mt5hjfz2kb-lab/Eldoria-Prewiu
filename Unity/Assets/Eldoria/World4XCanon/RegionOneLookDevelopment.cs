@@ -19,10 +19,13 @@ namespace Eldoria.World4XCanon
         readonly List<Renderer> fineDetails=new List<Renderer>();
         readonly List<Light> interiorLights=new List<Light>();bool interiorLighting=true;
         MaterialPropertyBlock fineProperties;float fineFade=-1f;
+        readonly Dictionary<(Mesh,int),Material> paintedBroadleaf=new Dictionary<(Mesh,int),Material>();
+        readonly Texture2D[] broadleafPaint=new Texture2D[3];
         readonly Dictionary<Material,Material> cache=new Dictionary<Material,Material>();
         Shader authoredShader;Vector3 origin;Texture basinPigment;
         Texture2D faultPigment;
         Material groundPaint;
+        Texture2D regionalGrass, regionalEarth, regionalSlate, regionalWater, regionalRelief;
         public static void Install(GameObject artwork,Camera camera)
         {
             var scope=artwork.AddComponent<RegionOneLookDevelopment>();scope.worldCamera=camera;
@@ -33,6 +36,15 @@ namespace Eldoria.World4XCanon
             if(!scope.groundPaint || !scope.groundPaint.GetTexture("_MeadowBrush") ||
                !scope.groundPaint.GetTexture("_PathEarth") || !scope.groundPaint.GetTexture("_PathCobble"))
                 throw new InvalidOperationException("Missing approved city ground pigments for regional terrain");
+            scope.regionalGrass=Resources.Load<Texture2D>("World4X/ValoriaRegionGrass");
+            scope.regionalEarth=Resources.Load<Texture2D>("World4X/ValoriaRegionEarth");
+            scope.regionalSlate=Resources.Load<Texture2D>("World4X/ValoriaRegionSlate");
+            scope.regionalWater=Resources.Load<Texture2D>("World4X/ValoriaRegionWater");
+            scope.broadleafPaint[0]=Resources.Load<Texture2D>("World4X/ValoriaRegionGrove");
+            scope.broadleafPaint[1]=Resources.Load<Texture2D>("World4X/ValoriaRegionArbolAntiguo");
+            scope.broadleafPaint[2]=Resources.Load<Texture2D>("World4X/ValoriaRegionArboledaAntigua");
+            scope.regionalRelief=Resources.Load<Texture2D>("World4X/ValoriaRegionalRelief");
+            if(!scope.regionalRelief)throw new InvalidOperationException("Missing regional relief lighting");
             scope.authoredShader=shader;scope.origin=artwork.transform.position;scope.ApplyMaterials(artwork);
             var fillObject=new GameObject("Region 1 scoped sky fill");fillObject.transform.SetParent(artwork.transform,false);fillObject.layer=29;
             scope.fill=fillObject.AddComponent<Light>();scope.fill.type=LightType.Directional;scope.fill.shadows=LightShadows.None;
@@ -72,6 +84,8 @@ namespace Eldoria.World4XCanon
                 renderer.sharedMaterials=renderer.sharedMaterials.Select(source=>{
                     // Native creature and worksite surfaces already own their final painted materials.
                     if(source.shader.name=="Eldoria/World4X/PaintedCreature" || source.shader.name=="Eldoria/World4X/PaintedWorksite" || source.shader.name=="Eldoria/Region1/Workyard")return source;
+                    if(source.name.StartsWith("Player broadleaf crown shade ",StringComparison.Ordinal))
+                        return BroadleafMaterial(renderer,source);
                     if(cache.TryGetValue(source,out var existing))return existing;
                     var material=new Material(authoredShader){name=source.name+" AG look",enableInstancing=true};
                     Color colour=source.HasProperty("baseColorFactor")?source.GetColor("baseColorFactor"):source.HasProperty("_BaseColor")?source.GetColor("_BaseColor"):Color.white;
@@ -92,8 +106,14 @@ namespace Eldoria.World4XCanon
                     material.SetColor("_BaseColor",colour);material.SetVector("_RegionOrigin",origin);
                     bool geologicalRock=source.name.StartsWith("Breach fractured basalt",StringComparison.Ordinal)||
                         source.name.StartsWith("Breach shaded stratified",StringComparison.Ordinal);
-                    if(geologicalRock)material.SetFloat("_GeologicalRock",1f);
-                    if(source.name.StartsWith("Original river turquoise shallow ford continuity",StringComparison.Ordinal))material.SetFloat("_WaterSurface",1f);
+                    if(geologicalRock){
+                        material.SetFloat("_GeologicalRock",1f);
+                        material.SetTexture("_RegionalSlate",regionalSlate);
+                    }
+                    if(source.name.StartsWith("Original river turquoise shallow ford continuity",StringComparison.Ordinal)){
+                        material.SetFloat("_WaterSurface",1f);
+                        material.SetTexture("_RegionalWater",regionalWater);
+                    }
                     if(source.name.StartsWith("Breach naturally graded exposed mineral",StringComparison.Ordinal)){material.SetFloat("_MineralEmission",.65f);minerals.Add(material);}
                     if(source.name.StartsWith("Approved exposed quarry floor",StringComparison.Ordinal))material.SetFloat("_QuarryFloor",1f);
                     bool meadow=source.name.Contains("Region1 open meadows")||source.name.StartsWith("Ochre meadow",StringComparison.Ordinal)||
@@ -101,6 +121,7 @@ namespace Eldoria.World4XCanon
                     if((meadow || geologicalRock) && faultPigment){
                         material.SetTexture("_FaultPigment",faultPigment);
                         material.SetFloat("_ValoriaLandFinish",1f);
+                        material.SetTexture("_RegionalRelief",regionalRelief);
                     }
                     if(meadow){material.SetFloat("_MeadowFinish",source.name.Contains("Region1 open meadows")?2f:1f);meadows.Add(material);}
                     if(meadow){
@@ -113,6 +134,8 @@ namespace Eldoria.World4XCanon
                         material.SetVector("_MeadowSourceMean",QualitySettings.activeColorSpace==ColorSpace.Linear?sourceMean.linear:sourceMean);
                         material.SetTexture("_BasinPigment",basinPigment);material.SetFloat("_BasinPigmentEnabled",1);
                         material.SetTexture("_MeadowBrush",groundPaint.GetTexture("_MeadowBrush"));
+                        material.SetTexture("_RegionalGrass",regionalGrass);
+                        material.SetTexture("_RegionalEarth",regionalEarth);
                         material.SetTexture("_PathEarth",groundPaint.GetTexture("_PathEarth"));
                         material.SetTexture("_PathCobble",groundPaint.GetTexture("_PathCobble"));
                         material.SetFloat("_MeadowBrushEnabled",1);
@@ -150,6 +173,33 @@ namespace Eldoria.World4XCanon
             var properties=new MaterialPropertyBlock();properties.SetColor("_InstanceTint",Color.white);
             foreach(var renderer in artwork.GetComponentsInChildren<MeshRenderer>(true))
                 if(renderer.name.StartsWith("BLD_Forest")||renderer.name.StartsWith("Pilot_Pine")||renderer.name.StartsWith("Far_Pilot_Pine"))renderer.SetPropertyBlock(properties);
+        }
+        Material BroadleafMaterial(MeshRenderer renderer,Material source)
+        {
+            // Both canonical LODs of a tree have identical positions. Share the material
+            // by the existing mesh and its geographically stable painting variant.
+            var mesh=renderer.GetComponent<MeshFilter>().sharedMesh;
+            var position=renderer.transform.position-origin;
+            int cellX=Mathf.RoundToInt(position.x),cellZ=Mathf.RoundToInt(position.z);
+            int variant=((cellX*31+cellZ)&int.MaxValue)%broadleafPaint.Length;
+            var key=(mesh,variant);
+            if(paintedBroadleaf.TryGetValue(key,out var existing))return existing;
+            var pigment=broadleafPaint[variant];
+            if(!pigment)throw new InvalidOperationException("Missing regional broadleaf painting "+variant);
+            var material=new Material(authoredShader){name=source.name+" AG look",enableInstancing=true};
+            var box=mesh.bounds;
+            material.EnableKeyword("VALORIA_PAINTED_CANOPY");
+            material.SetTexture("_BaseMap",pigment);
+            material.SetColor("_BaseColor",Color.white);
+            material.SetVector("_CanopyCenterAspect",new Vector4(box.center.x,box.center.y,box.center.z,(float)pigment.width/pigment.height));
+            material.SetVector("_CanopyHalfSize",box.extents);
+            material.SetFloat("_CanopyFoot",variant==0?.104387f:variant==1?.09f:.08f);
+            material.SetFloat("_PaintedSoftEdge",1f);
+            material.SetVector("_RegionOrigin",origin);
+            paintedBroadleaf.Add(key,material);
+            canopies.Add(material);
+            owned.Add(material);
+            return material;
         }
         public void SetMeadowFinish(bool enabled){foreach(var material in meadows)material.SetFloat("_MeadowFinish",enabled?(material.name.Contains("Region1 open meadows")?2f:1f):0f);}
         public void SetInteriorLighting(bool enabled){interiorLighting=enabled;}

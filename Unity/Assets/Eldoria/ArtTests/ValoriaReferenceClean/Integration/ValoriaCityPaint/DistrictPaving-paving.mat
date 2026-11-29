@@ -27,8 +27,13 @@ Material:
         m_Texture: {fileID: 2800000, guid: 832bd194e94d4799a8559b0695e7961c, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
+    - _Earth:
+        m_Texture: {fileID: 2800000, guid: b226650166c149e18575251914c3a680, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
+    - _CityRoad: 0
     - _Meters: 3
     m_Colors: []
   m_BuildTextureStacks: []

@@ -46,17 +46,19 @@ namespace Eldoria.ReferenceClean {
     Hotspot(root,id,id=="fissure-valoria"?new Vector3(9,2,4):new Vector3(7,4,5));
     if(id=="fissure-valoria")Model("BastionIII/PrivateFissure",root.transform,Vector3.zero,8);
     else if(id=="ash-stalker-valoria"){
-     // Existing licensed wolf geometry is a provisional encounter stand-in, NOT an approved new asset.
-     Model("BastionIII/AshWolf",root.transform,Vector3.zero,8.2f);
+     // The two encounter coats share Main's skinned geometry and idle clip.
+     var stalker=Model("BastionIII/AshWolf",root.transform,Vector3.zero,8.2f);
+     if(stalker)PaintAshStalker(stalker);
     }
     else if(id=="hunt-wolf"){
      // Match the boar encounter\u0027s actual rendered world width (5m), not its imported prefab scale.
      // Keep the two wolves separated so equal-sized animated silhouettes do not collide.
      Model("BastionIII/AshWolf",root.transform,new Vector3(-3.0f,0,-.6f),5f);
      var second=Model("BastionIII/AshWolf",root.transform,new Vector3(3.0f,0,1.5f),5f);if(second)second.transform.Rotate(0,24,0);
+    }else if(id=="meat-valoria"){
+     ValoriaFoodReservePaint.Install(root);
     }else{
-     Model("World4X/Creatures/RockBoarNear",root.transform,Vector3.zero,id=="hunt-boar"?5:3.6f);
-     if(id=="meat-valoria")Model("World4X/Creatures/RockBoarNear",root.transform,new Vector3(2,0,2.8f),2.6f);
+     Model("World4X/Creatures/RockBoarNear",root.transform,Vector3.zero,5f);
     }
     root.SetActive(false);
    }
@@ -117,6 +119,7 @@ namespace Eldoria.ReferenceClean {
      if(!idle)Debug.LogError("BASTION_III_WOLF_IDLE_MISSING");
     }
    }
+   if(path=="BastionIII/PrivateFissure")ValoriaFissurePaint.Bind(model);
    var renderers=model.GetComponentsInChildren<Renderer>(true);if(renderers.Length==0){Debug.LogError("BASTION_III_EMPTY_ART "+path);return model;}
    var paint=model.GetComponent<ValoriaPaintedBuilding>();
    var b=paint?paint.OriginalBounds():Bounds(renderers);model.transform.localScale*=width/Mathf.Max(b.size.x,b.size.z);b=paint?paint.OriginalBounds():Bounds(renderers);
@@ -127,15 +130,10 @@ namespace Eldoria.ReferenceClean {
   // renderers of an encounter actually unlocked/visible by the real gateway.
   // A raycastable hotspot without active renderers is not playable artwork.
   static void EnsureVisibleImportedArt(GameObject encounter,bool closingScar=false){
+   if(encounter.TryGetComponent<ValoriaFissurePaint>(out var painted)){painted.SetClosed(closingScar);return;}
    foreach(var renderer in encounter.GetComponentsInChildren<Renderer>(true)){
     for(var node=renderer.transform;node&&node!=encounter.transform;node=node.parent)
      if(!node.gameObject.activeSelf)node.gameObject.SetActive(true);
-    // After the ONE-TIME encounter closes, the void and its sparse ether
-    // illumination must disappear immediately, leaving a short-lived low
-    // soil/stone scar. Do not ever reactivate a closed private fissure.
-    bool extinguished=closingScar&&(renderer.name=="Dark split floor"||
-       renderer.name.StartsWith("Faint isolated ether vein",StringComparison.Ordinal));
-    if(extinguished){renderer.enabled=false;continue;}
     if(!renderer.enabled)renderer.enabled=true;
    }
   }
@@ -171,7 +169,23 @@ namespace Eldoria.ReferenceClean {
    }
    placed=true;
   }
-  void OnDestroy(){foreach(var mesh in terrainMeshes)if(mesh)Destroy(mesh);}
+  Material stalkerCoat;
+  void PaintAshStalker(GameObject model){
+   var pigment=Resources.Load<Texture2D>("BastionIII/ValoriaAshStalkerCoat");
+   if(!pigment)throw new InvalidOperationException("Missing Ash Stalker coat");
+   var skins=model.GetComponentsInChildren<SkinnedMeshRenderer>(true);
+   if(skins.Length==0)throw new InvalidOperationException("Missing Ash Stalker skin");
+   stalkerCoat=new Material(skins[0].sharedMaterial){name="Valoria Ash Stalker coat"};
+   // glTFast exposes its base-colour texture through the imported shader.
+   // Preserve material transforms and lighting for both the field and portrait.
+   string slot=stalkerCoat.GetTexturePropertyNames().FirstOrDefault(key=>
+    stalkerCoat.GetTexture(key)&&key.IndexOf("basecolor",StringComparison.OrdinalIgnoreCase)>=0);
+   if(slot==null)slot=stalkerCoat.HasProperty("_BaseMap")?"_BaseMap":"_MainTex";
+   if(!stalkerCoat.HasProperty(slot))throw new InvalidOperationException("Missing imported wolf coat slot");
+   stalkerCoat.SetTexture(slot,pigment);
+   foreach(var skin in skins)skin.sharedMaterial=stalkerCoat;
+  }
+  void OnDestroy(){foreach(var mesh in terrainMeshes)if(mesh)Destroy(mesh);if(stalkerCoat)Destroy(stalkerCoat);}
   void Update(){if(host&&host.Ready&&Time.unscaledTime>=refresh){refresh=Time.unscaledTime+.2f;Apply();}}
   // Animated glTF imports may restore their authored disabled renderer flags
   // AFTER Update(), between the 0.2s presentation refreshes. The native

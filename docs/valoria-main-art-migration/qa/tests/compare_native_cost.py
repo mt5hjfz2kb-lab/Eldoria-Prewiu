@@ -1,12 +1,12 @@
 """Compare matched Editor samples, retaining unavailable measurements and capture-method differences."""
 import argparse
+import re
 import hashlib
 import json
 from pathlib import Path
 from statistics import median
 from math import ceil
 
-BASE="d74f1a29d5472e9037d8534142768d4c13667ddd"
 STATES=[f"{view}-{cycle}" for cycle in range(3) for view in ("city","world")]
 HARDWARE=("scene","unity","environment","device","api","driver","qualityLevel","vSync","targetFPS",
           "width","height","editorWidth","editorHeight","explicitCameraRender","frameTimingsEnabled",
@@ -44,11 +44,19 @@ def summary(values):
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     for name in ("main","candidate","output"):p.add_argument("--"+name,type=Path,required=True)
+    p.add_argument("--baseline-sha", default="d74f1a29d5472e9037d8534142768d4c13667ddd")
     p.add_argument("--source",required=True);args=p.parse_args()
-    need(args.source!=BASE and not args.output.exists(),"Use the distinct candidate and fresh output")
-    a,main=load(args.main,BASE);b,candidate=load(args.candidate,args.source)
+    if args.baseline_sha != "d74f1a29d5472e9037d8534142768d4c13667ddd":
+        receipt = json.loads((args.main / "capture-source.json").read_text(encoding="utf-8-sig"))
+        need(re.fullmatch(r"[0-9a-f]{40}", args.baseline_sha)
+             and receipt.get("target") == "main" and receipt.get("source") == args.baseline_sha
+             and receipt.get("verifiedMainRepairPR") == 202,
+             "Missing provenance for the verified merge of Council PR 202")
+
+    need(args.source!=args.baseline_sha and not args.output.exists(),"Use the distinct candidate and fresh output")
+    a,main=load(args.main,args.baseline_sha);b,candidate=load(args.candidate,args.source)
     need(a==b,"Observer differs")
-    result={"main":BASE,"candidate":args.source,"observerSha256":a,"states":{}}
+    result={"main":args.baseline_sha,"candidate":args.source,"observerSha256":a,"states":{}}
     for state in STATES:
         left,right=main[state],candidate[state]
         need(all(left[k]==right[k] for k in HARDWARE),"Capture conditions differ at "+state)

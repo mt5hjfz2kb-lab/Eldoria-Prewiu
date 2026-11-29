@@ -1,5 +1,7 @@
 """Compare private player observations captured with matching browser and measurement settings."""
 import argparse
+import re
+import json
 from pathlib import Path
 from webgl_player import read, digest, need, write
 
@@ -22,9 +24,17 @@ def inspect(folder):
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     for label in ("main","candidate","output"):p.add_argument("--"+label,required=True,type=Path)
+    p.add_argument("--baseline-sha", default="d74f1a29d5472e9037d8534142768d4c13667ddd")
     p.add_argument("--candidate-sha",required=True);args=p.parse_args()
+    if args.baseline_sha != "d74f1a29d5472e9037d8534142768d4c13667ddd":
+        receipt = json.loads((args.main.parent / "capture-source.json").read_text(encoding="utf-8-sig"))
+        need(re.fullmatch(r"[0-9a-f]{40}", args.baseline_sha)
+             and receipt.get("target") == "main" and receipt.get("source") == args.baseline_sha
+             and receipt.get("verifiedMainRepairPR") == 202,
+             "Missing provenance for the verified merge of Council PR 202")
+
     base,candidate=(inspect(d) for d in (args.main,args.candidate))
-    need(base["source"]=="d74f1a29d5472e9037d8534142768d4c13667ddd" and
+    need(base["source"]==args.baseline_sha and
          base["source"]!=args.candidate_sha==candidate["source"],"Wrong baseline or candidate SHA")
     need(all(base[k]==candidate[k] for k in ("driverSha256","observerSha256","browserSha256","playwright","softwareRequested")),
          "Driver, browser or measurement settings differ")

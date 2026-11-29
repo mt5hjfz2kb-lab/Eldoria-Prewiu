@@ -74,11 +74,13 @@ namespace Eldoria.World4XCanon
     Create(name,new[]{foot,foot,foot,foot},new[]{Vector2.zero,Vector2.right,Vector2.one,Vector2.up},
      new[]{new Vector2(-width*anchor.u,-h*anchor.v),new Vector2(width*(1-anchor.u),-h*anchor.v),new Vector2(width*(1-anchor.u),h*(1-anchor.v)),new Vector2(-width*anchor.u,h*(1-anchor.v))},new[]{0,1,2,0,2,3},material,gate);return;
    }
-   // Measured alpha bounds in the original2172x724asset, no destructive cropping.
-   var boxes=new[]{new Vector4(56,16,675,681),new Vector4(773,111,1420,643),new Vector4(1515,129,2130,650)};
+   // The first cell retains the existing city fallback. The other cells contain
+   // full donor paintings copied at native resolution, with their original ground pivot.
+   var boxes=new[]{new Vector4(56,16,675,681),new Vector4(738,12,1153,382),new Vector4(1175,12,1556,418)};
    var b=boxes[cell];float height=width*(b.w-b.y)/(b.z-b.x);
+   float bottom=cell==0?0f:-height*.104387f;
    var uv=new[]{new Vector2(b.x/2172f,1-b.w/724f),new Vector2(b.z/2172f,1-b.w/724f),new Vector2(b.z/2172f,1-b.y/724f),new Vector2(b.x/2172f,1-b.y/724f)};
-   Create(name,new[]{foot,foot,foot,foot},uv,new[]{new Vector2(-width/2,0),new Vector2(width/2,0),new Vector2(width/2,height),new Vector2(-width/2,height)},new[]{0,1,2,0,2,3},nodes,gate);
+   Create(name,new[]{foot,foot,foot,foot},uv,new[]{new Vector2(-width/2,bottom),new Vector2(width/2,bottom),new Vector2(width/2,height+bottom),new Vector2(-width/2,height+bottom)},new[]{0,1,2,0,2,3},nodes,gate);
   }
   void BuildWoodGrove(Vector3 centre)
   {

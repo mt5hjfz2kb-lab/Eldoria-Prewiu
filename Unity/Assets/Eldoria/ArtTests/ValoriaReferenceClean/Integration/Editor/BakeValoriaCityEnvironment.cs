@@ -96,6 +96,16 @@ public static class BakeValoriaCityEnvironment {
         if(!material) {
             material=new Material(shader){mainTexture=map};
             material.SetFloat("_Meters",meters);
+            var earth = AssetDatabase.LoadAssetAtPath<Texture2D>(Art+"HaulersEarth.jpg");
+            if (!earth) throw new InvalidOperationException("Missing donor earth paint");
+            material.SetTexture("_Earth",earth);
+            if (filename=="OrganicCobbleRoad.png") {
+                var cobble = AssetDatabase.LoadAssetAtPath<Texture2D>(Art+"DistrictPaving.jpg");
+                if (!cobble) throw new InvalidOperationException("Missing donor cobble paint");
+                material.SetTexture("_DistrictPaving",cobble);
+                material.SetFloat("_CityRoad",1f);
+                material.EnableKeyword("_CITY_ROAD");
+            }
             AssetDatabase.CreateAsset(material,path);
         }
         renderer.sharedMaterials=Enumerable.Repeat(material,renderer.sharedMaterials.Length).ToArray();

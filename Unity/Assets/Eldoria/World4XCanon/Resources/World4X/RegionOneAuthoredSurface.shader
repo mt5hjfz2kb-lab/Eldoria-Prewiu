@@ -4,6 +4,13 @@ Shader "Eldoria/RegionOneAuthoredSurface" {
  [HideInInspector] _CanopyHalfSize("Canopy local half-size",Vector)=(0,0,0,0)
  [HideInInspector] _CanopyRight("World camera right",Vector)=(1,0,0,0)
  [HideInInspector] _CanopyUp("World camera up",Vector)=(0,1,0,0)
+ [HideInInspector] _CanopyFoot("Registered foot",Float)=.08
+ [HideInInspector] _PaintedSoftEdge("Painted alpha edge",Float)=0
+ _RegionalGrass("Regional grass pigment",2D)="white"{}
+ _RegionalEarth("Regional earth pigment",2D)="white"{}
+ _RegionalSlate("Regional slate pigment",2D)="white"{}
+ _RegionalRelief("Regional relief luminance",2D)="white"{}
+ _RegionalWater("Regional water pigment",2D)="white"{}
  _PathEarth("City road earth",2D)="white"{}
  _PathCobble("City cobblestones",2D)="white"{}
  _FaultPigment("Existing geological fractures",2D)="black"{}
@@ -17,20 +24,25 @@ Shader "Eldoria/RegionOneAuthoredSurface" {
  TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
  TEXTURE2D(_GroundDetail); SAMPLER(sampler_GroundDetail);
  TEXTURE2D(_MeadowBrush); SAMPLER(sampler_MeadowBrush);
+ TEXTURE2D(_RegionalGrass); SAMPLER(sampler_RegionalGrass);
+ TEXTURE2D(_RegionalEarth); SAMPLER(sampler_RegionalEarth);
+ TEXTURE2D(_RegionalSlate); SAMPLER(sampler_RegionalSlate);
+ TEXTURE2D(_RegionalRelief); SAMPLER(sampler_RegionalRelief);
+ TEXTURE2D(_RegionalWater); SAMPLER(sampler_RegionalWater);
  TEXTURE2D(_PathEarth); TEXTURE2D(_PathCobble);
  TEXTURE2D(_BasinPigment); SAMPLER(sampler_BasinPigment);
  TEXTURE2D(_ExistingPathDistance); SAMPLER(sampler_ExistingPathDistance);
  CBUFFER_START(UnityPerMaterial)
  float4 _CanopyCenterAspect, _CanopyHalfSize, _CanopyRight, _CanopyUp;
  float _ValoriaLandFinish;
- float4 _HiddenCrossing;float4 _BaseColor;float4 _BaseMap_ST;float4 _RegionOrigin;float4 _BoundaryColour;float _Fade;float _Baked;float _BoundaryWeight;float _GroundDetailStrength;float _MineralEmission;float _MeadowFinish;float _WaterSurface;float _GeologicalRock;float _QuarryFloor;float _MeadowBrushEnabled;float4 _MeadowSourceMean;float _ExistingPathEnabled;float _BasinPigmentEnabled;
+ float _CanopyFoot;float _PaintedSoftEdge;float4 _HiddenCrossing;float4 _BaseColor;float4 _BaseMap_ST;float4 _RegionOrigin;float4 _BoundaryColour;float _Fade;float _Baked;float _BoundaryWeight;float _GroundDetailStrength;float _MineralEmission;float _MeadowFinish;float _WaterSurface;float _GeologicalRock;float _QuarryFloor;float _MeadowBrushEnabled;float4 _MeadowSourceMean;float _ExistingPathEnabled;float _BasinPigmentEnabled;
  CBUFFER_END
  UNITY_INSTANCING_BUFFER_START(PerTree)
  UNITY_DEFINE_INSTANCED_PROP(float4, _InstanceTint)
  UNITY_INSTANCING_BUFFER_END(PerTree)
  struct A{float4 positionOS:POSITION;float3 normalOS:NORMAL;float2 uv:TEXCOORD0;UNITY_VERTEX_INPUT_INSTANCE_ID};
- struct V{float4 p:SV_POSITION;float3 normal:TEXCOORD0;float2 uv:TEXCOORD1;float3 world:TEXCOORD2;UNITY_VERTEX_INPUT_INSTANCE_ID};
- V vert(A a){V o;UNITY_SETUP_INSTANCE_ID(a);UNITY_TRANSFER_INSTANCE_ID(a,o);o.world=TransformObjectToWorld(a.positionOS.xyz);
+ struct V{float4 p:SV_POSITION;float3 normal:TEXCOORD0;float2 uv:TEXCOORD1;float3 world:TEXCOORD2;half geographicLight:TEXCOORD3;UNITY_VERTEX_INPUT_INSTANCE_ID};
+ V vert(A a){V o;o.geographicLight=1;UNITY_SETUP_INSTANCE_ID(a);UNITY_TRANSFER_INSTANCE_ID(a,o);o.world=TransformObjectToWorld(a.positionOS.xyz);
  o.normal=TransformObjectToWorldNormal(a.normalOS);
  #if defined(VALORIA_PAINTED_CANOPY)
  // Fit the painting inside the orthographic projection of its canonical volume.
@@ -45,11 +57,11 @@ Shader "Eldoria/RegionOneAuthoredSurface" {
  float3 center=TransformObjectToWorld(_CanopyCenterAspect.xyz);
  float2 footOffset=-float2(dot(y,right),dot(y,up));
  float maxWidth=2*max(0,extent.x-abs(footOffset.x));
- float maxHeight=max(0,min((extent.y+footOffset.y)/.08,(extent.y-footOffset.y)/.92));
+ float maxHeight=max(0,min((extent.y+footOffset.y)/_CanopyFoot,(extent.y-footOffset.y)/(1-_CanopyFoot)));
  float width=min(maxWidth,maxHeight*aspect);
  float height=width/aspect;
  float left=footOffset.x-width*.5;
- float bottom=footOffset.y-height*.08;
+ float bottom=footOffset.y-height*_CanopyFoot;
  // Derive the vertical coordinate from geometry instead of imported glTF UV orientation.
  float top=saturate(.5+.5*(a.positionOS.y-_CanopyCenterAspect.y)/max(_CanopyHalfSize.y,.0001));
  a.uv.y=top;
@@ -60,7 +72,8 @@ Shader "Eldoria/RegionOneAuthoredSurface" {
  ENDHLSL
  Pass { Name "ForwardLit" Tags {"LightMode"="UniversalForward"} Cull Off Blend SrcAlpha OneMinusSrcAlpha
  HLSLPROGRAM
- #pragma vertex vert
+ #pragma target 3.0
+ #pragma vertex forwardVert
  #pragma multi_compile_instancing
  #pragma multi_compile_local _ VALORIA_PAINTED_CANOPY
  #pragma fragment frag
@@ -69,6 +82,20 @@ Shader "Eldoria/RegionOneAuthoredSurface" {
  #pragma multi_compile_fragment _ _SHADOWS_SOFT
  #pragma multi_compile _ _ADDITIONAL_LIGHTS_VERTEX _ADDITIONAL_LIGHTS
  #pragma multi_compile _ _CLUSTER_LIGHT_LOOP
+ V forwardVert(A a){
+     V o=vert(a);
+     if(_ValoriaLandFinish>.5){
+         float2 uv=saturate((o.world.xz-_RegionOrigin.xz)/float2(1820,3600)+.5);
+         half2 light=SAMPLE_TEXTURE2D_LOD(_RegionalRelief,sampler_RegionalRelief,uv,0).rg;
+         #if defined(UNITY_COLORSPACE_GAMMA)
+         half geographic=light.g;
+         #else
+         half geographic=light.r;
+         #endif
+         o.geographicLight=clamp(.93+(.5-geographic)*-.16,.85,1.10);
+     }
+     return o;
+ }
  half4 frag(V i):SV_Target {
  UNITY_SETUP_INSTANCE_ID(i);
  // Only the original timber material instances enable this local replacement.
@@ -77,7 +104,7 @@ Shader "Eldoria/RegionOneAuthoredSurface" {
  float lodDither=frac(52.9829189*frac(dot(floor(i.p.xy),float2(.06711056,.00583715))));
  clip(unity_LODFade.x-(unity_LODFade.x<0?-lodDither:lodDither));
  #endif
- half4 c=SAMPLE_TEXTURE2D(_BaseMap,sampler_BaseMap,i.uv)*_BaseColor*UNITY_ACCESS_INSTANCED_PROP(PerTree,_InstanceTint);clip(c.a-.35);
+ half4 c=SAMPLE_TEXTURE2D(_BaseMap,sampler_BaseMap,i.uv)*_BaseColor*UNITY_ACCESS_INSTANCED_PROP(PerTree,_InstanceTint);clip(c.a-lerp(.35h,.025h,_PaintedSoftEdge));
  float d=frac(52.9829189*frac(dot(floor(i.p.xy),float2(.06711056,.00583715))));clip(_Baked>.5?_Fade-d:d-_Fade);
  #if defined(_MAIN_LIGHT_SHADOWS_SCREEN)
  float4 shadowCoord=ComputeScreenPos(TransformWorldToHClip(i.world));
@@ -147,6 +174,10 @@ Shader "Eldoria/RegionOneAuthoredSurface" {
          half strategic=smoothstep(.65,7.2,metresPerPixel);
          half tint=clamp(1+dot(farPaint-closePaint,half3(.25,.64,.11))*.36,.89,1.11);
          unified=lerp(closePaint,farPaint,strategic*.67)*lerp(1,tint,strategic*.48);
+         float2 terrainUV=q/15;
+         half3 continental=SAMPLE_TEXTURE2D(_RegionalGrass,sampler_RegionalGrass,terrainUV).rgb;
+         half3 variety=SAMPLE_TEXTURE2D(_RegionalGrass,sampler_RegionalGrass,rotated*(6.5/15)*.37).rgb;
+         unified=lerp(lerp(continental,variety,.29),unified,lerp(.98,.84,strategic));
      }
      c.rgb=lerp(c.rgb,unified,groundWeight);
      // Use one soft meadow light response. Keep real cast shadows and the
@@ -156,7 +187,9 @@ Shader "Eldoria/RegionOneAuthoredSurface" {
          float distanceMetres=SAMPLE_TEXTURE2D(_ExistingPathDistance,sampler_ExistingPathDistance,i.uv).r*16;
          float width=lerp(.35,3.3,smoothstep(.3,4.5,metresPerPixel));
          float readable=(1-smoothstep(width,width+1.8,distanceMetres))*smoothstep(.15,.7,metresPerPixel)*.32;
-         half3 earth=SAMPLE_TEXTURE2D(_PathEarth,sampler_MeadowBrush,q/6.5+float2(.17,.09)).rgb;
+         half4 cityDirt=SAMPLE_TEXTURE2D(_PathEarth,sampler_MeadowBrush,q/6.5+float2(.17,.09));
+         half3 soil=SAMPLE_TEXTURE2D(_RegionalEarth,sampler_RegionalEarth,q*(.94/15)).rgb;
+         half3 earth=lerp(soil,cityDirt.rgb,cityDirt.a*.75);
          float2 pavingUV=q/float2(5.7,11.4)+float2(.12,.24);
          pavingUV.x=.22+.56*abs(frac(pavingUV.x*.5)*2-1);
          half4 cobble=SAMPLE_TEXTURE2D(_PathCobble,sampler_MeadowBrush,pavingUV);
@@ -179,21 +212,42 @@ Shader "Eldoria/RegionOneAuthoredSurface" {
 
 
  }
- if(_ValoriaLandFinish>.5 && (_MeadowFinish>.5 || _GeologicalRock>.5)){
-     // The linear RGB mask was baked from Region 1's existing fault segments.
-     float2 faultUV=(groundPosition-float2(-430,0))/float2(320,288);
-     float2 faultDx=ddx(faultUV),faultDy=ddy(faultUV);
-     if(all(faultUV>=0) && all(faultUV<=1)){
-         half3 mark=SAMPLE_TEXTURE2D_GRAD(_FaultPigment,sampler_FaultPigment,faultUV,faultDx,faultDy).rgb;
-         half3 slate=half3(.27,.235,.255),seam=half3(.34,.18,.395);
-         #ifndef UNITY_COLORSPACE_GAMMA
-         slate=SRGBToLinear(slate);seam=SRGBToLinear(seam);
-         #endif
-         c.rgb=lerp(c.rgb,slate,mark.g*.33h);
-         c.rgb*=1-mark.r*.48h;
-         c.rgb+=mark.b*seam*.6h;
-     }
+ if(_GeologicalRock>.5){
+     half3 slatePigment=SAMPLE_TEXTURE2D(_RegionalSlate,sampler_RegionalSlate,groundPosition*(.61/15)).rgb;
+     c.rgb=lerp(c.rgb,slatePigment,.34);
  }
+ if(_ValoriaLandFinish>.5 && (_MeadowFinish>.5 || _GeologicalRock>.5)){
+     // The donor atlas is registered against Main's identical production-region faults.
+     // Only the pigment reaches these triangles; the physical relief supplies their depth.
+     float2 faultUV=(groundPosition-float2(-416,0))/float2(320,288);
+     float2 dx=ddx(faultUV),dy=ddy(faultUV);
+     if(all(faultUV>=0) && all(faultUV<=1)){
+         half4 fault=SAMPLE_TEXTURE2D_GRAD(_FaultPigment,sampler_FaultPigment,faultUV,dx,dy);
+         half4 apron=SAMPLE_TEXTURE2D_LOD(_FaultPigment,sampler_FaultPigment,faultUV,5);
+         half shattered=smoothstep(.018,.39,apron.a)*(1-fault.a);
+         half3 weathered=lerp(c.rgb,apron.rgb,.66)*half3(.74,.67,.85);
+         c.rgb=lerp(c.rgb,weathered,shattered*.79);
+   half glow=smoothstep(.021,.43,min(fault.b-fault.g,fault.r-fault.g));
+   // Pigment isolates the interior seam. Preserve the illuminated rock lip
+   // while violet reflected light reaches the near wall of the opening.
+   half violetExcess=max(0,min(fault.b-fault.g,fault.r-fault.g));
+   half bounce=smoothstep(.002,.026,violetExcess);
+   half pulse=.88+.12*sin(_Time.y*.71+faultUV.x*11-faultUV.y*5);
+   fault.rgb=fault.rgb*lerp(half3(1,1,1),half3(.86,.81,1.08),bounce)
+          +half3(.34,.069,.53)*glow*pulse+half3(.032,.009,.054)*bounce;
+   half rockValue=dot(fault.rgb,half3(.29,.57,.14));
+   half seam=smoothstep(.03,.33,violetExcess);
+   fault.rgb*=lerp(.83,1.10,smoothstep(.018,.28,rockValue));
+   fault.rgb+=half3(.14,.022,.23)*seam*pulse;
+   fault.rgb+=half3(.047,.006,.087)*smoothstep(.004,.045,violetExcess)*bounce;
+   c.rgb=lerp(c.rgb,fault.rgb,fault.a);
+  }
+ }
+ if(_WaterSurface>.5){
+     half3 currentPaint=SAMPLE_TEXTURE2D(_RegionalWater,sampler_RegionalWater,groundPosition*(.81/15)+float2(0,_Time.y*.012)).rgb;
+     c.rgb=lerp(c.rgb,currentPaint,.72);
+ }
+ c.rgb*=i.geographicLight;
  half3 originalPigment=c.rgb;
  #if !defined(VALORIA_PAINTED_CANOPY)
  if(_Baked<.5)c.rgb*=(half3(.40,.43,.46)+half3(.60,.57,.54)*diffuse*shadow);
@@ -235,7 +289,7 @@ Shader "Eldoria/RegionOneAuthoredSurface" {
  // Existing sea remains, but no ink-dark stripe at the edge of the continental view.
  float coastHaze=smoothstep(560,940,region.x+35*sin(region.y*.002+1));
  atmosphere=max(atmosphere,coastHaze*_BoundaryWeight);
- return half4(lerp(c.rgb,_BoundaryColour.rgb,atmosphere),1);
+ return half4(lerp(c.rgb,_BoundaryColour.rgb,atmosphere),lerp(1.0h,c.a,_PaintedSoftEdge));
  }
  ENDHLSL
  }
