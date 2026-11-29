@@ -81,7 +81,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          PYTHONPATH=docs/valoria-main-art-migration/qa/build python3 - <<'PYTHON'
+          PYTHONPATH=docs/valoria-main-art-migration/qa/build python3 -B - <<'PYTHON'
           import os
           from pathlib import Path
           from resume_receipts import authenticated_archive
@@ -120,6 +120,10 @@ jobs:
             (cd "$RUNNER_TEMP/kit/build" && echo '3cd73786ecb0a1f6fd6fdff2942d561902cfc156a7309c3c53993549ab6a5a9e  deduplicate_exact_textures.py' | sha256sum -c -)
           fi
           (cd "$RUNNER_TEMP/kit" && find . -type f -printf '%P\n' | sort | xargs -d '\n' sha256sum > "$RUNNER_TEMP/kit.sha256")
+          if grep -Ev '^[0-9a-f]{64}  ((advanced|city-contract|donor|tests|build)/)?[A-Za-z0-9._-]+$' "$RUNNER_TEMP/kit.sha256"; then
+            echo 'Unexpected measurement kit member' >&2
+            exit 1
+          fi
           cp "$RUNNER_TEMP/kit.sha256" "$RUNNER_TEMP/kit/"
       - uses: actions/upload-artifact@v4
         with:
