@@ -12,4 +12,7 @@ foreach(var path in files)
 string factory=File.ReadAllText(root+"/LegacyProfileViewFactory.cs");
 string panel=File.ReadAllText(root+"/LegacyProfilePanel.cs");
 if(!factory.Contains("GetComponentInParent<Canvas>()")||!factory.Contains("panel.Bind(authority)")||!factory.Contains("ScrollRect")||!panel.Contains("MakeGroup(\"Podium\"")||!panel.Contains("MakeGroup(\"Gallery\"")||!panel.Contains("heroIcon.sprite"))throw new Exception("Native source contract");
+string row=File.ReadAllText(root+"/LegacyProfileRow.cs");
+if(!row.Contains("[SerializeField] Image nativeIcon,nativeFrame")||!row.Contains("[SerializeField] Text nativeState,nativeRank")||!row.Contains("[SerializeField] bool nativePodium"))throw new Exception("Template clone would lose visual bindings");
+if(!panel.Contains("nativeTabsHeight.minHeight=nativeTabsHeight.preferredHeight")||!panel.Contains("nativeHeroHeight.minHeight=nativeHeroHeight.preferredHeight"))throw new Exception("Responsive layout minimum blocks landscape shrink");
 Console.WriteLine("PR198_UI_SYNTAX_PASS "+files.Length+" sources; no Unity compile or native approval");

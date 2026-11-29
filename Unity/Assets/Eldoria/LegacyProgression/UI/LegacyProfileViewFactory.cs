@@ -125,12 +125,12 @@ namespace Eldoria.LegacyProgression.UI
                 var tl=Rect(tab,"Label");Stretch(tl,3,2,3,2);Label(tl,bodyFont,14,Paper,TextAnchor.MiddleCenter);
                 tab.gameObject.SetActive(false);
                 var normal=Row(templates,"Normal",titleFont,bodyFont,88);
-                var back=Row(templates,"Back",titleFont,bodyFont,64,plain:true);
+                var back=Row(templates,"Back",titleFont,bodyFont,70,plain:true);
                 var own=Row(templates,"Own rank",titleFont,bodyFont,78,plain:true);
                 own.GetComponent<Image>().color=LegacyProfileArt.ColorOf("#384038");
                 var podium=Row(templates,"Podium",titleFont,bodyFont,128,podium:true);
-                var player=Row(templates,"Player",titleFont,bodyFont,64,plain:true);
-                var gallery=Row(templates,"Gallery",titleFont,bodyFont,158,gallery:true);
+                var player=Row(templates,"Player",titleFont,bodyFont,70,plain:true);
+                var gallery=Row(templates,"Gallery",titleFont,bodyFont,176,gallery:true);
                 var panel=root.gameObject.AddComponent<LegacyProfilePanel>();
                 panel.ConfigureNative(tabs,rows,tabButton,closeButton,normal,back,own,podium,player,gallery,heading,feedback,backdrop,heroIcon,grid,tabHeight,heroHeight);
                 panel.Bind(authority);return panel;

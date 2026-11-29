@@ -46,9 +46,9 @@ namespace Eldoria.LegacyProgression.UI
             float cell=Mathf.Max(44,(rect.rect.width-24f-5f*(cols-1))/cols);
             nativeTabs.constraintCount=cols;nativeTabs.cellSize=new Vector2(cell,42);
             float wanted=Mathf.Ceil(count/(float)cols)*47f-5f;
-            if(!Mathf.Approximately(nativeTabsHeight.preferredHeight,wanted))nativeTabsHeight.preferredHeight=wanted;
+            if(!Mathf.Approximately(nativeTabsHeight.preferredHeight,wanted))nativeTabsHeight.minHeight=nativeTabsHeight.preferredHeight=wanted;
             float hero=wide?82:114;
-            if(!Mathf.Approximately(nativeHeroHeight.preferredHeight,hero))nativeHeroHeight.preferredHeight=hero;
+            if(!Mathf.Approximately(nativeHeroHeight.preferredHeight,hero))nativeHeroHeight.minHeight=nativeHeroHeight.preferredHeight=hero;
         }
         [SerializeField] GameObject panelRoot;
         readonly List<GameObject> generatedTabs=new List<GameObject>();
@@ -227,7 +227,7 @@ namespace Eldoria.LegacyProgression.UI
                 else if(!string.IsNullOrEmpty(row.CommandKind))action=()=>Select(row);
                 if(nativeLayout&&galleryTemplate&&(section==ProfileSection.Trophies||section==ProfileSection.Monuments)&&!row.Key.StartsWith("clear:",StringComparison.Ordinal))
                 {
-                    if(galleryCount%2==0)gallery=MakeGroup("Gallery",158);
+                    if(galleryCount%2==0)gallery=MakeGroup("Gallery",176);
                     AddRow(row,action,gallery,galleryTemplate);galleryCount++;
                 }
                 else {gallery=null;galleryCount=0;AddRow(row,action);}

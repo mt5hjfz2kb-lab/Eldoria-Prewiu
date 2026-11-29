@@ -12,9 +12,11 @@ namespace Eldoria.LegacyProgression.UI
         [SerializeField] GameObject earnedMark,lockedMark,unavailableMark;
         // Optional themed rank marks in the shared row template, no new canvas.
         [SerializeField] GameObject firstPlaceMark,secondPlaceMark,thirdPlaceMark;
-        Image nativeIcon,nativeFrame;
-        Text nativeState,nativeRank;
-        bool nativePodium;
+        // Unity clones serialized references inside the inactive template; plain
+        // private fields would be lost when Instantiate creates the live row.
+        [SerializeField] Image nativeIcon,nativeFrame;
+        [SerializeField] Text nativeState,nativeRank;
+        [SerializeField] bool nativePodium;
         internal void ConfigureNative(Text main,Text secondary,Button click,Image icon,Image frame,Text state,Text rank,bool podium)
         {title=main;detail=secondary;button=click;nativeIcon=icon;nativeFrame=frame;nativeState=state;nativeRank=rank;nativePodium=podium;}
         public void Bind(ProfileEntry entry,Action activate)
