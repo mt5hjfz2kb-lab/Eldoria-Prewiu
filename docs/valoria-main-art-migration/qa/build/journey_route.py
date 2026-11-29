@@ -38,8 +38,16 @@ class Route:
         self.wait(lambda:self.p.frame_serial>observed,'fresh Unity telemetry',30)
 
     def story(self):
+        seen_at_start='fissure-closed' in self.p.save['ChapterProgress']['SeenNarrative']
         for _ in range(20):
-            if not self.frame['narrative']:return
+            if not self.frame['narrative']:
+                # Completing the fissure story opens Lyra's canonical recruitment
+                # portrait. Close the visible card at its measured 390x844 control.
+                if not seen_at_start and 'fissure-closed' in self.p.save['ChapterProgress']['SeenNarrative']:
+                    self.p.record('lyra-recruitment-portrait')
+                    self.p.click(346,38)
+                    self.fresh_frame()
+                return
             self.p.click(270,780)
             # The final Continue and Explore occupy overlapping touch areas.
             # Consume a new Unity observation before another narrative press.
@@ -109,6 +117,7 @@ class Route:
         self.view(id in WORLD)
         last=None
         wheel_attempts=0
+        reset_view=False
         for _ in range(50):
             # A chapter can reveal another narrative mid-pan. Finish it before
             # using coordinates from the newly exposed world or city.
@@ -127,7 +136,19 @@ class Route:
                 self.p.click(round(x),round(y))
                 if not self.frame['selected'] and not self.frame['narrative'] and id in LABELS:
                     self.p.click(round(x),round(y-34))
-                self.wait(lambda:self.frame['selected'] in accepted or self.frame['narrative'],'select '+id)
+                try:
+                    self.wait(lambda:self.frame['selected'] in accepted or self.frame['narrative'],'select '+id)
+                except TimeoutError:
+                    if id not in LABELS or reset_view:raise
+                    # A previously focused node leaves a different world camera.
+                    # Re-enter through the same visible controls to restore Main's
+                    # canonical near view, then project the same entity again.
+                    reset_view=True
+                    self.view(False)
+                    self.view(True)
+                    wheel_attempts=0
+                    last=None
+                    continue
                 if self.frame['selected'] in accepted:return
                 last=None
                 continue
@@ -239,7 +260,10 @@ class Route:
             self.building('granary',lambda:chapter('GranaryLevel') or 0,3)
             self.wait(lambda:chapter('FissureExplored'),'ordinary investigation timer',1350)
             if not chapter('LyraContacted'):
-                self.select('fissure-valoria');self.action();self.wait(lambda:chapter('LyraContacted'),'Lyra contact');self.story()
+                self.select('fissure-valoria');self.action()
+                self.wait(lambda:f['narrative'],'visible Lyra encounter')
+                self.story()
+                self.wait(lambda:chapter('LyraContacted'),'Lyra contact after conversation')
             if not chapter('FissureClosed'):
                 self.select('fissure-valoria');self.action()
                 self.wait(lambda:chapter('FissureClosed') and chapter('LyraRecruited') and f['march']=='idle','Fissure and return',120)

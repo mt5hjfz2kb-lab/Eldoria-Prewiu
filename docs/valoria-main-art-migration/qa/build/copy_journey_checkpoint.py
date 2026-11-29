@@ -1,4 +1,4 @@
-"""Make a byte-identical private copy of an inactive, authenticated browser checkpoint."""
+"""Copy and verify the closed Chromium origin database and durable profile settings."""
 import argparse
 import hashlib
 import json
@@ -35,9 +35,47 @@ def lock_existing(path):
         yield
 
 
+ORIGIN_DB = "http_127.0.0.1_8211.indexeddb"
+DURABLE_REQUIRED = ("identity.json", "journey-origin.json", f"profile/Default/IndexedDB/{ORIGIN_DB}.leveldb")
+DURABLE_OPTIONAL = (f"profile/Default/IndexedDB/{ORIGIN_DB}.blob", "profile/Default/Local Storage/leveldb",
+                    "profile/Local State", "profile/Default/Preferences", "profile/Default/Secure Preferences")
+
+
+def windows_path(name):
+    if name.startswith("\\\\?\\"):
+        return name
+    if name.startswith("\\\\"):
+        return "\\\\?\\UNC\\" + name[2:]
+    return "\\\\?\\" + name
+
+
+def extended(path):
+    raw = os.path.abspath(path)
+    return Path(windows_path(raw)) if os.name == "nt" else Path(raw)
+
+
+def durable_roots(root):
+    # Chromium service workers, caches, graphics data, cookies and other origins
+    # are unrelated to the saved game. Only inspect the dedicated origin and settings.
+    chosen=[]
+    for name in (*DURABLE_REQUIRED, *DURABLE_OPTIONAL):
+        path=root
+        for part in Path(name).parts:
+            path=path/part
+            try:
+                nonlink(path)
+            except FileNotFoundError:
+                if name in DURABLE_REQUIRED:
+                    raise ValueError("Required durable checkpoint component missing: "+name)
+                break
+        else:
+            chosen.append(name)
+    return chosen
+
+
 def census(root):
-    names = ("identity.json", "journey-origin.json", "profile")
-    result = {}
+    roots=durable_roots(root)
+    result={}
     def visit(path):
         nonlink(path)
         if path.is_dir():
@@ -47,12 +85,13 @@ def census(root):
             result[path.relative_to(root).as_posix()] = (path.stat().st_size, sha(path))
         else:
             raise ValueError("Unsupported checkpoint entry")
-    for name in names:
+    for name in roots:
         visit(root/name)
     return result
 
 
 def copy_checkpoint(original, destination):
+    original,destination=extended(original),extended(destination)
     nonlink(original)
     if destination.exists() or destination.parent.resolve() != original.parent.resolve():
         raise ValueError("Expected a fresh sibling checkpoint destination")
@@ -66,16 +105,20 @@ def copy_checkpoint(original, destination):
         with tempfile.TemporaryDirectory(dir=destination.parent,prefix="cp-journey-") as scratch:
             temp=Path(scratch)/"state"
             temp.mkdir()
-            for name in ("identity.json", "journey-origin.json"):
-                shutil.copyfile(original/name, temp/name)
-            shutil.copytree(profile, temp/"profile")
+            for name in durable_roots(original):
+                target=temp/name
+                target.parent.mkdir(parents=True,exist_ok=True)
+                if (original/name).is_dir():
+                    shutil.copytree(original/name,target)
+                else:
+                    shutil.copyfile(original/name,target)
             if census(temp) != initial or census(original) != initial:
                 raise ValueError("Private source changed or copy was incomplete")
             if destination.exists():
                 raise ValueError("Concurrent checkpoint destination")
             temp.rename(destination)
         packed=json.dumps(initial,sort_keys=True,separators=(",",":")).encode()
-        return {"files":len(initial),"bytes":sum(size for size,_ in initial.values()),"treeSha256":hashlib.sha256(packed).hexdigest()}
+        return {"scope":"original-origin-indexeddb-and-durable-settings","roots":durable_roots(original),"files":len(initial),"bytes":sum(size for size,_ in initial.values()),"treeSha256":hashlib.sha256(packed).hexdigest()}
 
 
 if __name__ == "__main__":
