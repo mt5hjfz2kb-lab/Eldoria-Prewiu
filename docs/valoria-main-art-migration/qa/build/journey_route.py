@@ -495,8 +495,14 @@ class Route:
                          ('stoneworks',lambda:p.save['ChapterThree']['StoneworksLevel'])]:
             while level()<5:
                 current=level()
-                self.stock('wood',(140 if id=='barracks' else 120)*current)
-                self.stock('stone',(90 if id=='barracks' else 78)*current)
+                if id=='stoneworks' and current==4 and f['objective']=='b5.complete':
+                    # All V objectives and the other buildings are already done.
+                    # Use Main's normal passive production instead of a redundant world pan.
+                    self.view(False)
+                    self.wait(lambda:f['wood']>=480 and f['stone']>=312,'ordinary passive final quarry funds',1000)
+                else:
+                    self.stock('wood',(140 if id=='barracks' else 120)*current)
+                    self.stock('stone',(90 if id=='barracks' else 78)*current)
                 self.building(id,level,current+1)
         self.view(False)
         p.record('v-objectives-complete')

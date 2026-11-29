@@ -17,7 +17,7 @@ from threading import Thread
 from xml.etree import ElementTree
 
 from copy_journey_checkpoint import census, extended
-from resume_receipts import DELIVERY, ORIGIN, RUN_III, RUN_V, SOURCE, read, record, require, sha
+from resume_receipts import DELIVERY, ORIGIN, RUN_III, RUN_V, RUN_FINAL, SOURCE, read, record, require, sha
 
 PREF = "eldoria.save.eldoria-unity-slice-owner-i-ii-v1.json"
 SOURCE_DIR = "Unity/Assets/Eldoria/Scripts/"
@@ -175,7 +175,7 @@ def capture_closed(state, output, evidence):
     require(not output.exists() and not evidence.exists(), "Occupied proof destination")
     root = state / "profile/Default/IndexedDB"
     observed = read((evidence.parent/"resume-origin.json").read_bytes())
-    require(observed["previousRun"] in (RUN_III,RUN_V) and
+    require(observed["previousRun"] in (RUN_III,RUN_V,RUN_FINAL) and
             read((state/"identity.json").read_bytes()) == BASE, "Wrong private checkpoint")
     before = census(state)
     public_copy = evidence.parent.parent / "checkpoint-copy.json"
@@ -210,15 +210,17 @@ def capture_closed(state, output, evidence):
     require(len(candidates) == 1, "Expected one owner save in measured IDBFS; preference files="+str(len(found))+
             ", identified="+str(len(candidates)))
     entry, raw, value = candidates[0]
-    if observed["previousRun"] == RUN_V:
+    if observed["previousRun"] in (RUN_V,RUN_FINAL):
         from resume_v import check_closed_v
+        from resume_final import check_closed
+        if observed["previousRun"]==RUN_FINAL:check_closed_v=check_closed
         route=read((evidence.parent/"prior-incomplete-receipt.json").read_bytes())
         events=[json.loads(line) for line in (evidence.parent/"events.ndjson").read_bytes().splitlines()]
         literal=check_closed_v(value,observed,route,events)
         proof=dict(**BASE, db=entry["db"], path=entry["key"], treeSha256=fingerprint(before),
             playerPrefsSha256=sha(raw),saveSha256=fingerprint(value),revision=value["Revision"],
             wood=value["Resources"]["Wood"],stone=value["Resources"]["Stone"],canonicalKey=PREF,
-            observedWith="readonly IndexedDB on a separate offline clone",previousRun=RUN_V,
+            observedWith="readonly IndexedDB on a separate offline clone",previousRun=observed["previousRun"],
             closedCopySha256=sha(public_copy.read_bytes()),literalStop=literal)
         record(output,dict(public=proof,save=value));record(evidence,proof)
         return
@@ -288,7 +290,7 @@ def replay_interval(prior, actual):
     require(commits == 1 or elapsed_ticks <= 48*3600*10_000_000,
             "Coalesced interval crosses the offline production limit")
     require(ledger["EconomyVersion"] == 2 and start > 0 and end-start >= 10_000_000 and
-            (prior["SawmillLevel"],ledger["StoneworksLevel"],ledger["GranaryLevel"]) == (3,0,3),
+            (prior["SawmillLevel"],ledger["StoneworksLevel"],ledger["GranaryLevel"]) in ((3,0,3),(5,4,5)),
             "Unsupported or missing economic commit")
     require(not any(prior[k] for k in ("BuildingCompletesUtcTicks","BastionUpgradeCompletesUtcTicks",
                                        "RecruitmentCompletesUtcTicks")) and
@@ -296,7 +298,8 @@ def replay_interval(prior, actual):
             "Pending interactive task at the measured checkpoint")
     elapsed = min(end-start,48*3600*10_000_000)
     # Integrate in fixed-point microunits, with the same two integer divisions as C#.
-    for resource, rate in (("Wood",360000),("Stone",0),("Food",310000)):
+    rates=((750000,380000,640000) if (prior["SawmillLevel"],ledger["StoneworksLevel"],ledger["GranaryLevel"])==(5,4,5) else (360000,0,310000))
+    for resource, rate in zip(("Wood","Stone","Food"),rates):
         key = resource+"ProductionMicro"
         whole, remainder = divmod(elapsed,10_000_000)
         units, ledger[key] = divmod(ledger[key]+whole*rate+remainder*rate//10_000_000,1_000_000)
@@ -335,7 +338,9 @@ def verify_elapsed(out, private, page, frame, save, proof):
             all(closed[k] == v for k,v in BASE.items()) and fingerprint(local["save"]) == closed["saveSha256"],
             "Wrong measured PlayerPrefs preimage")
     observed = {k:frame[k] for k in proof["lastObserved"]}
-    stable = set(observed) - {"wood","revision"}
+    late=proof.get("previousRun")==RUN_FINAL
+    stable = set(observed) - ({"wood","revision","stone","selected"} if late else {"wood","revision"})
+    if late:require(not frame["selected"],"Unexpected selection at V reopening")
     require(all(observed[k] == proof["lastObserved"][k] for k in stable) and
             (frame["wood"],frame["revision"],frame["stone"]) ==
             (save["Resources"]["Wood"],save["Revision"],save["Resources"]["Stone"]),

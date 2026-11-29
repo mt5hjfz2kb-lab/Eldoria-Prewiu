@@ -21,11 +21,12 @@ EXPECTED = ("name", "sawmill-1", "bastion-2")
 
 
 from resume_v import RUN_V, ARCHIVE_V, MEMBERS_V
+from resume_final import RUN_FINAL, ARCHIVE_FINAL, MEMBERS_FINAL
 
 RUN_III = 46273369162
 ARCHIVE_III = "2a9301c24eea8201e1c1f09021dc39c6ac09480a4d279379c0b8a3b445d628a4"
-ARCHIVES = {RUN: ARCHIVE, RUN_III: ARCHIVE_III, RUN_V: ARCHIVE_V}
-MEMBER_HASHES = {RUN_V: MEMBERS_V, RUN: "482b45ded27cd73c473103fac0986161b6a52bd302a4494e15d51fd809543584",
+ARCHIVES = {RUN: ARCHIVE, RUN_III: ARCHIVE_III, RUN_V: ARCHIVE_V, RUN_FINAL: ARCHIVE_FINAL}
+MEMBER_HASHES = {RUN_FINAL: MEMBERS_FINAL, RUN_V: MEMBERS_V, RUN: "482b45ded27cd73c473103fac0986161b6a52bd302a4494e15d51fd809543584",
                  RUN_III: "b6bee70e62f2a9391c242a54a3ca58c09f6faa7868c8e7db8e87a364475a576d"}
 TIERS_III = {
     "name": 1,
@@ -239,7 +240,7 @@ def verify_inherited(z, last, route, events, files, original):
 
 
 def prepare(archive, source, delivery, previous_sha256, previous_run, out, state, copy_receipt=None):
-    if previous_run == RUN_V:
+    if previous_run in (RUN_V,RUN_FINAL):
         from resume_v import prepare as prepare_v
         return prepare_v(archive, source, delivery, previous_sha256, previous_run, out, state, copy_receipt)
     require(previous_run in ARCHIVES and (source, previous_sha256) == (SOURCE, ARCHIVES[previous_run]),
@@ -357,14 +358,16 @@ def verify_observed_reopen(out, frame, save, source, package_identity, private_s
             "Wrong resumed player")
     last = proof["lastObserved"]
     require(save["PlayerName"] == proof["playerName"] == "Valoria QA", "Copied protagonist differs before input")
-    if run in (RUN_III,RUN_V):
+    if run in (RUN_III,RUN_V,RUN_FINAL):
         from read_closed_save import verify_elapsed
         require(private_state is not None and page is not None, "Missing closed checkpoint and persistence observer")
         measured = verify_elapsed(Path(out), Path(private_state), page, frame, save, proof)
         observed = measured["observed"]
         chapter = save["ChapterThree"]
-        require((frame["sawmill"], frame["barracks"], chapter["GranaryLevel"], chapter["LyraRecruited"]) ==
-                (3, 3, 3, True), "Tier III buildings or Lyra differ before input")
+        expected_levels=(5,5,5,True) if run==RUN_FINAL else (3,3,3,True)
+        require((frame["sawmill"],frame["barracks"],chapter["GranaryLevel"],chapter["LyraRecruited"])==expected_levels,"Buildings or Lyra differ before input")
+        if run==RUN_FINAL:
+            require((frame["bastion"],chapter["StoneworksLevel"],chapter["DevelopmentPriority"],chapter["AshStalkerDefeated"])==(5,4,"production",True),"Late V progression differs before input")
         if run == RUN_V:
             require((frame["bastion"],chapter["StoneworksLevel"],chapter["DevelopmentPriority"]) == (5,0,"production"), "V priority or quarry changed before input")
         extra = dict(matchedEvidence="closed-save-evidence.json", matchedEvidenceSha256=measured["closedSha256"],

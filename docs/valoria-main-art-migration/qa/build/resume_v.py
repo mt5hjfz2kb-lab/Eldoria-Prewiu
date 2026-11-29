@@ -8,6 +8,7 @@ import json
 from pathlib import Path
 import shutil
 import tempfile
+import resume_final
 
 RUN_V = 46284645647
 ARTIFACT_V = 15319304545
@@ -68,7 +69,9 @@ def verify_archive(z):
 def prepare(archive, source, delivery, previous_sha256, previous_run, out, state, copy_receipt):
     from resume_receipts import (SOURCE, ORIGIN, DELIVERY, RAW, authenticated_archive, verify_closed_copy,
                                  file_sha, read, require, sha, record)
-    require((source,previous_sha256,previous_run)==(SOURCE,ARCHIVE_V,RUN_V),'Wrong V source or archive')
+    final=previous_run==resume_final.RUN_FINAL
+    expected_run,expected_archive,expected_artifact,expected_members=(resume_final.RUN_FINAL,resume_final.ARCHIVE_FINAL,resume_final.ARTIFACT_FINAL,resume_final.MEMBERS_FINAL) if final else (RUN_V,ARCHIVE_V,ARTIFACT_V,MEMBERS_V)
+    require((source,previous_sha256,previous_run)==(SOURCE,expected_archive,expected_run),'Wrong V source or archive')
     require(not out.exists() or (out.is_dir() and not any(out.iterdir())), 'Occupied V evidence destination')
     roots=[p.resolve() for p in (out,state,delivery)]
     require(len(set(roots))==3 and not any(a.is_relative_to(b) for a in roots for b in roots if a!=b),'Overlapping private roots')
@@ -76,15 +79,15 @@ def prepare(archive, source, delivery, previous_sha256, previous_run, out, state
     require(file_sha(delivery/'manifest.json')==DELIVERY and file_sha(delivery/'raw-manifest.json')==RAW,'Local package changed')
     identity=read((state/'identity.json').read_bytes()); ledger_bytes=(state/'journey-origin.json').read_bytes(); ledger=read(ledger_bytes)
     require(identity==dict(source=SOURCE,origin=ORIGIN,packageIdentity=DELIVERY) and ledger['identity']==identity and ledger['startedUnnamed'] is True,'Wrong retained private origin')
-    with authenticated_archive(archive,RUN_V) as z:
-        last, rows, files = verify_archive(z)
+    with authenticated_archive(archive,expected_run) as z:
+        last, rows, files = resume_final.verify_archive(z) if final else verify_archive(z)
         require(set(ledger['milestones'])=={r['label'] for r in rows}, 'Private ledger differs from V event history')
         for row in rows:
             cp=ledger['milestones'][row['label']]
             require(cp['sha256']==row['sha256'] and cp['tier']==row['state']['bastion'],'Private milestone differs')
-        j='ordinary-journey/'; history=j+f'history/{RUN_V}/'
-        proof=dict(previousRun=RUN_V,previousArtifact=ARTIFACT_V,previousArchiveSha256=ARCHIVE_V,
-            memberManifestSha256=MEMBERS_V,source=SOURCE,origin=ORIGIN,packageIdentity=DELIVERY,rawPackageIdentity=RAW,
+        j='ordinary-journey/'; history=j+f'history/{expected_run}/'
+        proof=dict(previousRun=expected_run,previousArtifact=expected_artifact,previousArchiveSha256=expected_archive,
+            memberManifestSha256=expected_members,source=SOURCE,origin=ORIGIN,packageIdentity=DELIVERY,rawPackageIdentity=RAW,
             physicalIphone=False,playerName='Valoria QA',lastObserved=last,
             milestones=[r['label'] for r in rows],previousEventsSha256=sha(z.read(j+'events.ndjson')),
             previousJourneyReceiptSha256=sha(z.read(j+'receipt.json')),copiedLedgerSha256=sha(ledger_bytes),

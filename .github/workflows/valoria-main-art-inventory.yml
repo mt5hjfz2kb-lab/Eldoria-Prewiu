@@ -45,7 +45,7 @@ jobs:
             const qa = './docs/valoria-main-art-migration/qa/';
             await require(qa+'guard-native.cjs')({github,context,core},qa+'native-request.json');
       - name: Check competing Windows jobs for the private continuation
-        if: steps.guard.outputs.resume_run == '46273369162' || steps.guard.outputs.resume_run == '46284645647'
+        if: steps.guard.outputs.resume_run == '46273369162' || steps.guard.outputs.resume_run == '46284645647' || steps.guard.outputs.resume_run == '46290583737'
         uses: actions/github-script@v7
         with:
           script: |
@@ -126,7 +126,10 @@ jobs:
               raise ValueError('Unexpected private evidence layout')
           run=int(os.environ["PRIOR_RUN"])
           with authenticated_archive(paths[0], run) as archive:
-              if run == 46284645647:
+              if run == 46290583737:
+                  from resume_final import verify_archive
+                  verify_archive(archive)
+              elif run == 46284645647:
                   from resume_v import verify_archive
                   verify_archive(archive)
               elif run == 46273369162:
@@ -350,7 +353,7 @@ jobs:
             if ((Get-FileHash (Join-Path $kit $Matches[2])).Hash -ne $Matches[1]) { throw 'Measurement kit mismatch' }
           }
           $request=Get-Content "$kit/native-request.json" -Raw | ConvertFrom-Json
-          if ($request.resume -in @(46259971429,46273369162,46284645647)) {
+          if ($request.resume -in @(46259971429,46273369162,46284645647,46290583737)) {
             & "$kit/build/resume-local.ps1" -Kit $kit -Evidence $out
           } elseif ($env:PHASE -in @('regression','Android','WebGL','council-check','council-player')) {
             $blender=(Get-Command blender.exe -ErrorAction SilentlyContinue).Source
