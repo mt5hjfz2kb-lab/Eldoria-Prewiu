@@ -157,7 +157,9 @@ def build(args, manifest):
         project/GENERATED/"Granary"/(n+".prefab") for n in ("Granary","StoneWorkshop","StockCrate","StockSack","StockBarrel")]
     manifest["generatedInputs"]={p.relative_to(project).as_posix():digest(p) for p in inputs}
     proof_files=[evidence/name for name in ("integration-input-signature.txt","integration-input-manifest.txt","integration-result.json")]
-    with fresh_receipts([evidence/receipt]+(proof_files if target=="WebGL" else [])):
+    from terrain_input import TAPE, prepared
+    terrain = prepared(root, project, out, unity, env, run_command, digest, manifest) if target=="WebGL" else contextlib.nullcontext()
+    with terrain, fresh_receipts([evidence/receipt]+(proof_files if target=="WebGL" else [])):
         if target=="WebGL":
             unity_step("native-proof","ValoriaIntegrationBuild.ValidateCurrent","Win64")
             for item in proof_files:
@@ -184,6 +186,9 @@ def build(args, manifest):
     data=read(packed)
     need((data["source"],data["target"],data["unity"])==(args.source,target,manifest["unityExpected"])
          and data["entries"],"Packed BuildReport identity mismatch or missing asset records.")
+    if target=="WebGL":
+        need(any(row["source"].replace(chr(92),"/")==TAPE and row["bytes"]>0 for row in data["entries"]),
+             "BuildReport omitted the verified terrain tape.")
     manifest.update(packedSha256=digest(packed),packedRows=len(data["entries"]),receiptSha256=digest(out/receipt))
     if target=="WebGL":
         need((destination/"index.html").is_file() and list(destination.rglob("*.wasm*")) and
