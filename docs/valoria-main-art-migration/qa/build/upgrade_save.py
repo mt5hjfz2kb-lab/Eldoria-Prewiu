@@ -1,5 +1,6 @@
 """Read an existing IndexedDB copy with two authenticated players at the same origin."""
 from pathlib import Path
+from historical_archive import ZIP_SHA, member_map, validate
 import argparse,hashlib,json,shutil,sys,tempfile,threading,zipfile
 from contextlib import contextmanager
 from http.server import ThreadingHTTPServer
@@ -11,15 +12,13 @@ def digest(path):
 def tree(path):
     return {p.relative_to(path).as_posix():digest(p) for p in sorted(path.rglob('*')) if p.is_file()}
 def historical(site,archive):
-    identity=digest(archive);assert identity=='6cd0be1f1894ac470302e84dd131b89f07360f399bb3ee078c669e3249c2957f'
-    with zipfile.ZipFile(archive) as z:
-        files={}
-        for info in z.infolist():
-            if info.is_dir():continue
-            with z.open(info) as f:files[info.filename]=digest_file(f)
-    assert tree(site)==files
+    transport=validate(archive)
+    files={name: row[1] for name,row in member_map().items()}
+    if transport=="verified-zip" or site.resolve()!=archive.resolve():
+        if tree(site)!=files:raise ValueError("Served historical member bytes differ")
     source=json.loads((site/'release-identity.json').read_text())['source_sha']
-    return site,source,identity,files
+    if source!="a2e956e11bc837a081c3eab1eb05c8ff094f4e05":raise ValueError("Historical source mismatch")
+    return site,source,ZIP_SHA,files
 def candidate(package,source,identity):
     m=package/'manifest.json';assert digest(m)==identity
     data=json.loads(m.read_text(encoding='utf-8-sig'))
@@ -48,6 +47,7 @@ def main(a):
     db=Path('Default/IndexedDB/http_127.0.0.1_8198.indexeddb.leveldb')
     src=seed/db
     report={'status':'INCOMPLETE','origin':'http://127.0.0.1:8198','historicalSource':orig[1],'historicalZipSha256':orig[2],
+            'historicalTransport':'verified-zip' if a.archive.is_file() else 'verified-extracted-members',
             'targetSource':target[1],'targetIdentitySha256':target[2],'samePlayerControl':orig==target,'sessions':[]}
     receipt=a.out/'observation.json'
     with sync_playwright() as w:
@@ -130,8 +130,10 @@ if __name__=='__main__':
     with tempfile.TemporaryDirectory(prefix='eldoria-save-qa-') as work:
         a.work=Path(work)
         if not a.site:
-            if digest(a.archive)!='6cd0be1f1894ac470302e84dd131b89f07360f399bb3ee078c669e3249c2957f':
-                p.error('Historical ZIP fingerprint mismatch before extraction')
-            a.site=a.work/'historical-player'
-            with zipfile.ZipFile(a.archive) as archive:archive.extractall(a.site)
+            if a.archive.is_dir():
+                a.site=a.archive
+            else:
+                validate(a.archive)
+                a.site=a.work/'historical-player'
+                with zipfile.ZipFile(a.archive) as archive:archive.extractall(a.site)
         main(a)

@@ -110,6 +110,12 @@ class Route:
         last=None
         wheel_attempts=0
         for _ in range(50):
+            # A chapter can reveal another narrative mid-pan. Finish it before
+            # using coordinates from the newly exposed world or city.
+            if self.frame['narrative']:
+                self.story()
+                last=None
+                continue
             x,y=project(self.frame,id)
             if self.frame['inWorld'] and max(abs(x-195),abs(y-422))>1600 and wheel_attempts<8:
                 self.p.page.mouse.move(*self.p.canvas_point(195,410))
@@ -119,9 +125,12 @@ class Route:
                 continue
             if 27<x<361 and 145<y<662:
                 self.p.click(round(x),round(y))
-                if not self.frame['selected'] and id in LABELS:self.p.click(round(x),round(y-34))
-                self.wait(lambda:self.frame['selected'] in accepted,'select '+id)
-                return
+                if not self.frame['selected'] and not self.frame['narrative'] and id in LABELS:
+                    self.p.click(round(x),round(y-34))
+                self.wait(lambda:self.frame['selected'] in accepted or self.frame['narrative'],'select '+id)
+                if self.frame['selected'] in accepted:return
+                last=None
+                continue
             if last and math.dist(last,(x,y))<3:raise RuntimeError('Camera pan failed for '+id)
             last=(x,y)
             dx=int(max(-265,min(265,195-x)));dy=int(max(-420,min(420,415-y)))

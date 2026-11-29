@@ -1,6 +1,6 @@
 """Run a bounded, private, same-origin upgrade test with the already-built WebGL player."""
 import argparse
-import hashlib
+from historical_archive import validate
 import json
 import os
 from pathlib import Path
@@ -38,9 +38,7 @@ def execute(args):
         if archive is None:
             archive = work / "original.zip"
             retrieve(archive)
-        with archive.open("rb") as stream:
-            if archive.stat().st_size != ZIP_BYTES or hashlib.file_digest(stream, "sha256").hexdigest() != ZIP_SHA:
-                raise ValueError("Incorrect historical ZIP")
+        validate(archive)
         env = dict(os.environ, TMP=str(work), TEMP=str(work), TMPDIR=str(work))
         cmd = [sys.executable, str(Path(__file__).with_name("upgrade_save.py")),
                "--archive", str(archive), "--package", str(args.package), "--source", args.source,
@@ -68,5 +66,5 @@ if __name__ == "__main__":
     parser.add_argument("--source", required=True)
     parser.add_argument("--manifest", required=True)
     parser.add_argument("--out", type=Path, required=True)
-    parser.add_argument("--archive", type=Path, help="Optional previously downloaded authentic GitHub ZIP")
+    parser.add_argument("--archive", type=Path, help="Optional previously downloaded authenticated ZIP or exact extracted members")
     execute(parser.parse_args())

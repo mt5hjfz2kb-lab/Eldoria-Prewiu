@@ -10,9 +10,10 @@ $roots=Join-Path $env:LOCALAPPDATA ("Eldoria/PrivateQA/PR201/"+$source+"/WebGL")
 $delivery=Join-Path $roots '46259971429-1-delivery'
 $old=Join-Path $roots '46259971429-1-ordinary-journey-private'
 $state=Join-Path $roots ($env:GITHUB_RUN_ID+'-'+$env:GITHUB_RUN_ATTEMPT+'-ordinary-journey-private')
-$archive=Join-Path $env:VM_ROOT 'authenticated-council.zip'
-if ((Get-FileHash -LiteralPath $archive).Hash -ne $previousHash -or
-    (Get-FileHash -LiteralPath (Join-Path $delivery 'manifest.json')).Hash -ne '2dfab14f5fcdffdf33d2f766ec9851d783c22587fc15a8fdab65ec62d8fdce37') {
+$inputRoot=Join-Path $env:VM_ROOT 'council-input'
+$archive=Join-Path $inputRoot 'previous.zip'
+if (!(Test-Path -LiteralPath $archive -PathType Leaf)) { $archive=Join-Path $inputRoot 'members' }
+if ((Get-FileHash -LiteralPath (Join-Path $delivery 'manifest.json')).Hash -ne '2dfab14f5fcdffdf33d2f766ec9851d783c22587fc15a8fdab65ec62d8fdce37') {
   throw 'Prior evidence or private delivery manifest changed'
 }
 $python=(Get-Command python -ErrorAction Stop).Source

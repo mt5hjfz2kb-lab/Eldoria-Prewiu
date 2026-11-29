@@ -10,6 +10,9 @@ concurrency:
   cancel-in-progress: false
 jobs:
   verify:
+    permissions:
+      actions: read
+      contents: read
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     outputs:
@@ -54,6 +57,49 @@ jobs:
             *) exit 1 ;;
           esac
           echo "phases=$phases" >> "$GITHUB_OUTPUT"
+      - name: Authenticate the prior private Council observations
+        id: prior
+        if: steps.guard.outputs.resume == 'true'
+        shell: bash
+        env:
+          READ_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 docs/valoria-main-art-migration/qa/build/private_archive.py council "$RUNNER_TEMP/council-input/previous.zip"
+      - name: Retrieve original members if the signed archive is unavailable
+        if: steps.guard.outputs.resume == 'true' && steps.prior.outputs.raw == 'false'
+        uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          run-id: 46259971429
+          artifact-ids: 15310183432
+          merge-multiple: true
+          path: ${{ runner.temp }}/council-input/members
+      - name: Verify the complete Council evidence before starting Windows
+        if: steps.guard.outputs.resume == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          PYTHONPATH=docs/valoria-main-art-migration/qa/build python3 - <<'PYTHON'
+          import os
+          from pathlib import Path
+          from resume_receipts import authenticated_archive
+          root=Path(os.environ['RUNNER_TEMP'])/'council-input'
+          paths=list(root.iterdir())
+          if len(paths)!=1 or paths[0].name not in ('previous.zip','members'):
+              raise ValueError('Unexpected private evidence layout')
+          with authenticated_archive(paths[0]):
+              print('Original private evidence authenticated')
+          PYTHON
+      - name: Transfer verified observation receipts to this attempt
+        if: steps.guard.outputs.resume == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: authenticated-council-input-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/council-input/
+          if-no-files-found: error
+          retention-days: 1
       - name: Package pinned measurement tools
         shell: bash
         env:
@@ -206,37 +252,32 @@ jobs:
             const path = require('node:path');
             const kit = path.join(process.env.VM_ROOT, 'kit');
             await require(path.join(kit,'guard-native.cjs'))({github,context,core},path.join(kit,'native-request.json'));
-      - name: Verify the archived original for the integration WebGL save test
+      - name: Authenticate the archived original for the integration WebGL save test
+        id: original
         if: needs.verify.outputs.target == 'integration' && matrix.phase == 'WebGL'
         shell: powershell
         env:
           READ_TOKEN: ${{ github.token }}
         run: |
           $ErrorActionPreference='Stop'
-          $endpoint='https://api.github.com/repos/mt5hjfz2kb-lab/Eldoria-Prewiu/actions/artifacts/14041881312'
-          $meta=Invoke-RestMethod -Uri $endpoint -Headers @{Authorization="Bearer $env:READ_TOKEN"} -TimeoutSec 45
-          if ($meta.id -ne 14041881312 -or $meta.workflow_run.id -ne 43428539668 -or $meta.size_in_bytes -ne 480127184 -or $meta.expired) {
-            throw 'Archived original artifact identity unavailable'
-          }
-          $zip=Join-Path $env:VM_ROOT 'authenticated-original.zip'
-          "Authorization: Bearer $env:READ_TOKEN" | curl.exe --silent --show-error --fail --location --proto '=https' --proto-redir '=https' --max-time 300 --header '@-' --output $zip "$endpoint/zip"
-          if ($LASTEXITCODE -or (Get-FileHash -LiteralPath $zip).Hash -ne '6cd0be1f1894ac470302e84dd131b89f07360f399bb3ee078c669e3249c2957f') { throw 'Original archive verification failed' }
-      - name: Authenticate the previous ordinary journey and browser receipts
+          python "$env:VM_ROOT/kit/build/private_archive.py" original "$env:VM_ROOT/authenticated-original.zip"
+          if ($LASTEXITCODE) { throw 'Historical original artifact identity unavailable' }
+      - name: Retrieve the complete original if the signed archive is unavailable
+        if: needs.verify.outputs.target == 'integration' && matrix.phase == 'WebGL' && steps.original.outputs.raw == 'false'
+        uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          run-id: 43428539668
+          artifact-ids: 14041881312
+          merge-multiple: true
+          path: ${{ env.VM_ROOT }}/authenticated-original-members
+      - name: Retrieve the authenticated Council evidence for this attempt
         if: needs.verify.outputs.resume == 'true' && matrix.phase == 'council-player'
-        shell: powershell
-        env:
-          READ_TOKEN: ${{ github.token }}
-        run: |
-          $ErrorActionPreference='Stop'
-          $endpoint='https://api.github.com/repos/mt5hjfz2kb-lab/Eldoria-Prewiu/actions/artifacts/15310183432'
-          $meta=Invoke-RestMethod -Uri $endpoint -Headers @{Authorization="Bearer $env:READ_TOKEN"} -TimeoutSec 45
-          $hash='4f33c5cb6020f002f3f8026bc68ad78bc3d3e9a637889fd8c34d02ef34dc4bc3'
-          if ($meta.id -ne 15310183432 -or $meta.workflow_run.id -ne 46259971429 -or $meta.workflow_run.head_sha -cne '75d8aececb98a07f82664ad372b2e7c57c83eaa8' -or $meta.digest -cne ('sha256:'+$hash) -or $meta.size_in_bytes -ne 8689169 -or $meta.expired) {
-            throw 'Prior private observation artifact identity mismatch'
-          }
-          $zip=Join-Path $env:VM_ROOT 'authenticated-council.zip'
-          "Authorization: Bearer $env:READ_TOKEN" | curl.exe --silent --show-error --fail --location --proto '=https' --proto-redir '=https' --max-time 120 --header '@-' --output $zip "$endpoint/zip"
-          if ($LASTEXITCODE -or (Get-FileHash -LiteralPath $zip).Hash -ne $hash) { throw 'Prior private archive digest mismatch' }
+        uses: actions/download-artifact@v4
+        with:
+          name: authenticated-council-input-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ env.VM_ROOT }}/council-input
       - name: Capture the native source
         shell: powershell
         run: |

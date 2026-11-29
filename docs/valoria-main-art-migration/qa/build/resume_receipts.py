@@ -1,10 +1,11 @@
 """Verify Council run 46259971429 and carry its measured evidence to an isolated continuation."""
+from contextlib import contextmanager
 import argparse
 import ast
 import hashlib
 import json
 import re
-import shutil
+import stat
 import tempfile
 import zipfile
 from datetime import datetime
@@ -46,6 +47,55 @@ def read(data):
     return json.loads(data.decode("utf-8-sig"))
 
 
+def member_map():
+    encoded = Path(__file__).with_name("resume-46259971429-members.json").read_bytes()
+    require(sha(encoded) == "482b45ded27cd73c473103fac0986161b6a52bd302a4494e15d51fd809543584", "Unexpected prior artifact member manifest")
+    return read(encoded)
+
+
+class ExtractedArchive:
+    def __init__(self, folder, members):
+        self.folder = folder
+        self.members = members
+
+    def namelist(self):
+        return list(self.members)
+
+    def read(self, name):
+        size, expected = self.members[name]
+        data = (self.folder / name).read_bytes()
+        require(len(data) == size and sha(data) == expected, "Artifact member changed: " + name)
+        return data
+
+
+@contextmanager
+def authenticated_archive(path):
+    if path.is_file():
+        require(file_sha(path) == ARCHIVE, "Unexpected prior archive bytes")
+        with zipfile.ZipFile(path) as archive:
+            yield archive
+        return
+    require(path.is_dir() and not path.is_symlink(), "Missing prior evidence directory")
+    members = member_map()
+    allowed_directories = {str(parent) for name in members for parent in Path(name).parents}
+    require(not (getattr(path.lstat(), "st_file_attributes", 0) & 0x400), "Linked archive root")
+    found = set()
+    for child in path.rglob("*"):
+        info = child.lstat()
+        require(not stat.S_ISLNK(info.st_mode) and not (getattr(info, "st_file_attributes", 0) & 0x400),
+                "Linked archive member")
+        name = child.relative_to(path).as_posix()
+        if stat.S_ISDIR(info.st_mode):
+            require(str(child.relative_to(path)) in allowed_directories, "Unexpected artifact directory: " + name)
+            continue
+        require(stat.S_ISREG(info.st_mode) and name in members, "Unexpected artifact member: " + name)
+        expected_size, expected_hash = members[name]
+        require(info.st_size == expected_size and file_sha(child) == expected_hash, "Altered artifact member: " + name)
+        found.add(name)
+    require(found == set(members), "Missing prior artifact members")
+    yield ExtractedArchive(path, members)
+
+
 def small_png(z, name, expected):
     require(re.fullmatch(r"(?:ordinary-journey/[0-9]+|(?:browser|webkit)/(?:fresh|reopened))-[a-z0-9-]+\.png", name),
             "Unexpected screenshot path")
@@ -79,7 +129,7 @@ def verify_browser(z, directory, engine, package_bytes):
 
 
 def prepare(archive, source, delivery, previous_sha256, previous_run, out, state):
-    require((source, previous_sha256, previous_run) == (SOURCE, ARCHIVE, RUN) and file_sha(archive) == ARCHIVE,
+    require((source, previous_sha256, previous_run) == (SOURCE, ARCHIVE, RUN),
             "Unexpected prior run, source or archive")
     require(not out.exists() or (out.is_dir() and not any(out.iterdir())), "Continuation evidence destination occupied")
     require(all(not path.is_relative_to(other) for path in (out.resolve(), state.resolve(), delivery.resolve())
@@ -97,7 +147,7 @@ def prepare(archive, source, delivery, previous_sha256, previous_run, out, state
     indexed = state / "profile/Default/IndexedDB"
     require(any(p.is_dir() and p.name == "http_127.0.0.1_8211.indexeddb.leveldb" for p in indexed.iterdir()),
             "Original private database absent")
-    with zipfile.ZipFile(archive) as z:
+    with authenticated_archive(archive) as z:
         names = z.namelist()
         require(len(names) == len(set(names)) and sha(z.read("manifest.json")) == DELIVERY
                 and sha(z.read("raw-manifest.json")) == RAW, "Archive manifests differ")
@@ -136,7 +186,8 @@ def prepare(archive, source, delivery, previous_sha256, previous_run, out, state
         files.add(events_path)
         require({n for n in names if n.startswith("ordinary-journey/")} == {n for n in files if n.startswith("ordinary-journey/")} | {receipt_path},
                 "Unlinked prior journey evidence")
-        proof = dict(previousRun=RUN, previousArtifact=15310183432, previousArchiveSha256=ARCHIVE, source=SOURCE,
+        proof = dict(previousArchiveTransport=("verified-zip" if archive.is_file() else "verified-extracted-members"),
+                     memberManifestSha256="482b45ded27cd73c473103fac0986161b6a52bd302a4494e15d51fd809543584", previousRun=RUN, previousArtifact=15310183432, previousArchiveSha256=ARCHIVE, source=SOURCE,
                      packageIdentity=DELIVERY, rawPackageIdentity=RAW, origin=ORIGIN,
                      milestones=list(EXPECTED), previousEventsSha256=sha(z.read(events_path)),
                      previousJourneyReceiptSha256=sha(z.read(receipt_path)), copiedLedgerSha256=sha(ledger_bytes),
