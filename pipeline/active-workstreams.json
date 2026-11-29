@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "policy": "docs/ELDORIA_PARALLEL_WORKSTREAM_PROTOCOL.md",
-  "updated_at": "2026-11-29T01:59:32.161803+00:00",
+  "updated_at": "2026-11-29T02:45:13.712112+00:00",
   "owner_production_pause": {
     "active": true,
     "requested_on": "2026-10-18",
@@ -156,7 +156,7 @@
       "title": "Sustitución artística integral de Main con arte compatible de Valoria",
       "owner": "codex-valoria-main-art-20261128",
       "ownership_state": "claimed",
-      "ownership_revision": 14,
+      "ownership_revision": 15,
       "write_scope_released": false,
       "status": "active",
       "branch": "integration/valoria-main-art-20261128",
@@ -607,7 +607,9 @@
         "tools/valoria-main-art-migration/world/world_product.py",
         "tools/valoria-main-art-migration/world/world_transfer.py"
       ],
-      "resources": [],
+      "resources": [
+        "windows-runner-heavy"
+      ],
       "delivery_definition": {
         "deliverable": "Sustitución visual en una PR dedicada con paridad jugable de Main.",
         "evidence": "Inventario, capturas reales comparables, recorrido I–V, paridad de controles, perfilado y dispositivos de aceptación.",
@@ -10803,7 +10805,7 @@
       },
       "owner": "chatgpt-corona-brecha-commercial-20261126",
       "ownership_state": "claimed",
-      "ownership_revision": 50,
+      "ownership_revision": 51,
       "write_scope_released": false,
       "branch": "experiment/valoria-ciudad-region-unificada-20261121",
       "status": "active",
@@ -10818,9 +10820,7 @@
         "tools/valoria-modular25d/**",
         ".github/workflows/valoria-modular25d-*.yml"
       ],
-      "resources": [
-        "windows-runner-heavy"
-      ],
+      "resources": [],
       "art_approved": false,
       "device_qa": "PENDING physical Safari iPhone",
       "delivery_definition": {
@@ -25369,12 +25369,12 @@
   "resource_rotation": {
     "resource": "windows-runner-heavy",
     "mode": "exclusive_one_workstream_at_a_time",
-    "current_workstream": "eldoria-valoria-modular25d-bastion1-20261119",
+    "current_workstream": "valoria-main-art-substitution-20261128",
     "current_run_id": null,
-    "next_workstream": null,
-    "return_to": null,
-    "status": "corona_native_reserved",
-    "authorized_by": "Verified return after the sole PR 202 Council PlayMode check via the isolated PR 201 runner.",
+    "next_workstream": "eldoria-valoria-modular25d-bastion1-20261119",
+    "return_to": "eldoria-valoria-modular25d-bastion1-20261119",
+    "status": "pr201_council_player_only",
+    "authorized_by": "One bounded council-player with the PR 201 measurement kit against the exact independent PR 202 source. Return to Corona on terminal cleanup; no scope handoff.",
     "previous_rotation": {
       "resource": "windows-runner-heavy",
       "mode": "exclusive_one_workstream_at_a_time",
