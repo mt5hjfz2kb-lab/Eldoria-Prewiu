@@ -602,7 +602,7 @@ namespace Eldoria.BreachWatch
             chapterObjective.verticalOverflow=VerticalWrapMode.Overflow;
             chapterProgress.verticalOverflow=VerticalWrapMode.Overflow;
             var questPlate=objective.GetComponent<BreachWatchPlate>();questPlate.raycastTarget=true;
-            var questHit=Button(objective,()=>{fullObjective=!fullObjective;Reflow(lastWidth,lastHeight);});
+            var questHit=Button(objective,OpenChapterObjective);
             questHit.targetGraphic=questPlate;
             questHit.interactable=true;
             utilityRail=Rect("Freestanding secondary seals",uiRoot);
@@ -935,6 +935,17 @@ namespace Eldoria.BreachWatch
             mailUtilityButton.interactable=show;
             for(int i=1;i<utilityRail.childCount;i++)
                 utilityRail.GetChild(i).gameObject.SetActive(false);
+        }
+
+        void OpenChapterObjective()
+        {
+            if(host && !host.InWorld && host.Hud)
+            {
+                var council=host.Hud.GetComponent<Eldoria.UI.RoyalGold.V2.RoyalGoldV3BuildingScreens>();
+                if(council && council.TryOpenObjectiveCouncil(uiRoot))return;
+            }
+            fullObjective=!fullObjective;
+            Reflow(lastWidth,lastHeight);
         }
 
         void OpenActualMailbox()
