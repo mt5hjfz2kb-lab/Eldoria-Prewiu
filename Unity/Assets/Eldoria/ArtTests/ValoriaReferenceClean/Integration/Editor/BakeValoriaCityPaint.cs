@@ -32,8 +32,6 @@ public static class BakeValoriaCityPaint {
             ("granary", "BastionIII/Granary/Granary", "granary")
         };
         city.gameObject.AddComponent<ValoriaCityModelPaint>();
-        if(!AssetDatabase.IsValidFolder(Folder+"Resources/ValoriaPaintedCity"))
-            AssetDatabase.CreateFolder(Folder+"Resources","ValoriaPaintedCity");
         foreach(var input in inputs) BakeModel(input.Item1,input.Item2,input.Item3,city.PlayerCamera);
         BakeValoriaCityEnvironment.Apply(scene,city.PlayerCamera);
         EditorSceneManager.MarkSceneDirty(scene);

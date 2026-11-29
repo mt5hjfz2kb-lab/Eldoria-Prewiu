@@ -38,6 +38,53 @@ public static class BakeValoriaCityEnvironment {
         var terrain=scene.GetRootGameObjects().SelectMany(root=>root.GetComponentsInChildren<Terrain>(true))
             .Single(t=>(long)GlobalObjectId.GetGlobalObjectIdSlow(t).targetObjectId==1423032818);
         ReplaceMeadow(terrain);
+        BindBakedLightingToCity(scene);
+    }
+
+    // The original LightingDataAsset links back to Valoria_Reference_Clean.unity.
+    // That scene references retired shrub meshes. Preserve the Unity 6.3 bake
+    // verbatim except for its one external scene GUID in the serialized file header.
+    static void BindBakedLightingToCity(Scene scene) {
+        const string historicalGuid = "05b7642946ba5934ba822f4204a83e1a";
+        const string cityGuid = "844fa996370938f43b54f155a88571f5";
+        const string sourceGuid = "6edb5fc6af13c8847b361eabe53f6c1c";
+        const string expectedSource = "35a5505c8e3271acfa2acb9c0ea39b798aa547233f9b764424f10033141f4fbd";
+        const string expectedCity = "d44f85afd7a4a3707293cf091c961451c204a29387de8744af57442d0fa683c5";
+        const string destination = Art + "CityBakedLighting.asset";
+        var original = Lightmapping.GetLightingDataAssetForScene(scene);
+        var source = AssetDatabase.GUIDToAssetPath(sourceGuid);
+        if (!original || AssetDatabase.GetAssetPath(original) != source || AssetDatabase.AssetPathToGUID(scene.path) != cityGuid)
+            throw new InvalidOperationException("Unexpected city or baked lighting input");
+        if (File.Exists(destination)) throw new InvalidOperationException("City lighting output already exists");
+        var bytes = File.ReadAllBytes(source);
+        if (GroupedCityPaint.Sha(bytes) != expectedSource)
+            throw new InvalidOperationException("Baked lighting layout changed; review its external scene reference");
+        const int sceneGuidOffset = 0x4355;
+        var expected = UnityGuidBytes(historicalGuid);
+        if (!bytes.Skip(sceneGuidOffset).Take(expected.Length).SequenceEqual(expected))
+            throw new InvalidOperationException("Original lighting backlink differs");
+        UnityGuidBytes(cityGuid).CopyTo(bytes,sceneGuidOffset);
+        if (GroupedCityPaint.Sha(bytes) != expectedCity) throw new InvalidOperationException("Baked lighting content changed");
+        File.WriteAllBytes(destination,bytes);
+        AssetDatabase.ImportAsset(destination,ImportAssetOptions.ForceSynchronousImport);
+        var lighting = AssetDatabase.LoadAssetAtPath<LightingDataAsset>(destination);
+        if (!lighting) throw new InvalidOperationException("City lighting could not be imported");
+        var direct = AssetDatabase.GetDependencies(destination,false);
+        if (!direct.Contains(scene.path) || direct.Contains(AssetDatabase.GUIDToAssetPath(historicalGuid)))
+            throw new InvalidOperationException("Imported lighting has the wrong scene backlink");
+        Lightmapping.SetLightingDataAssetForScene(scene,lighting);
+        if (Lightmapping.GetLightingDataAssetForScene(scene) != lighting)
+            throw new InvalidOperationException("City lighting could not be assigned");
+    }
+
+    static byte[] UnityGuidBytes(string guid) {
+        // Binary FileIdentifier GUIDs store the low nibble first in each pair.
+        var bytes = new byte[16];
+        for (int i=0; i<bytes.Length; i++) {
+            int value = Convert.ToInt32(guid.Substring(2*i,2),16);
+            bytes[i] = (byte)((value>>4) | ((value&15)<<4));
+        }
+        return bytes;
     }
 
     static void ReplacePaving(MeshRenderer renderer,string filename,float meters) {
@@ -132,7 +179,7 @@ static class GroupedCityPaint {
     }
     [Serializable] sealed class Catalog { public Group[] groups; public SpriteSource[] sprites; }
 
-    static string Sha(byte[] bytes) {
+    internal static string Sha(byte[] bytes) {
         using (var hash = System.Security.Cryptography.SHA256.Create())
             return BitConverter.ToString(hash.ComputeHash(bytes)).Replace("-", "").ToLowerInvariant();
     }
@@ -181,7 +228,12 @@ static class GroupedCityPaint {
     }
 
     public static void VerifySavedScene(string path) {
+        AssetDatabase.ImportAsset(path,ImportAssetOptions.ForceSynchronousImport);
         var dependencies = new HashSet<string>(AssetDatabase.GetDependencies(path, true));
+        if (dependencies.Contains(AssetDatabase.GUIDToAssetPath("05b7642946ba5934ba822f4204a83e1a")) ||
+            dependencies.Contains(AssetDatabase.GUIDToAssetPath("6edb5fc6af13c8847b361eabe53f6c1c")) ||
+            !dependencies.Contains(Art+"CityBakedLighting.asset"))
+            throw new InvalidOperationException("Saved city lighting still resolves historical scene content");
         var file = Path.GetFullPath(Path.Combine(Application.dataPath,"../../tools/valoria-main-art-migration/city/city-foliage.json"));
         var catalog = JsonUtility.FromJson<Catalog>(File.ReadAllText(file));
         foreach (var group in catalog.groups) {
@@ -191,7 +243,7 @@ static class GroupedCityPaint {
             if (dependencies.Contains(original) || !dependencies.Contains(replacement) || !mesh ||
                 mesh.vertexCount != 4*group.pieces.Length || mesh.subMeshCount != group.textures.Length ||
                 mesh.triangles.Length != 6*group.pieces.Length)
-                throw new InvalidOperationException("Incorrect saved foliage dependency: " + group.name);
+                throw new InvalidOperationException($"Incorrect saved foliage {group.name}: original={dependencies.Contains(original)}, replacement={dependencies.Contains(replacement)}, vertices={(mesh ? mesh.vertexCount : -1)}, submeshes={(mesh ? mesh.subMeshCount : -1)}, indices={(mesh ? mesh.triangles.Length : -1)}");
             Debug.Log("VALORIA_FOLIAGE_REPLACED "+group.name+" anchors="+group.pieces.Length+" previous="+original+" current="+replacement);
         }
     }

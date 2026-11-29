@@ -1,0 +1,143 @@
+sala	orientacion	nivel	id_muestra	nombre	x_normalizada	y_normalizada	x_px	y_px	dentro_viewport
+training	vertical	5	1	Chapter III management	0.72775000	0.10197693	283.82	86.07	1
+training	vertical	5	2	Switch destination	0.27225003	0.10197693	106.18	86.07	1
+training	vertical	5	3	Training unit card T1	0.78380013	0.34840518	305.68	294.05	1
+training	vertical	5	4	Reduce quantity	0.10200004	0.68835181	39.78	580.97	1
+training	vertical	5	5	Confirm military command	0.50000006	0.89686787	195.0	756.96	1
+training	vertical	5	6	Return to Valoria	0.21620004	0.95116287	84.32	802.78	1
+training	horizontal	5	1	Chapter III management	0.82637000	0.12233329	697.46	47.71	1
+training	horizontal	5	2	Switch destination	0.82636994	0.05900002	697.46	23.01	1
+training	horizontal	5	3	Training unit card T1	0.10247397	0.39693332	86.49	154.8	1
+training	horizontal	5	4	Reduce quantity	0.58872098	0.29652673	496.88	115.65	1
+training	horizontal	5	5	Increase quantity	0.94103914	0.29652673	794.24	115.65	1
+training	horizontal	5	6	Confirm military command	0.76488006	0.82433343	645.56	321.49	1
+training	horizontal	5	7	Return to Valoria	0.16890007	0.93433332	142.55	364.39	1
+heroes	vertical	5	1	Close heroes	0.88717949	0.04502368	346.0	38.0	1
+heroes	vertical	5	2	Select hero aldric	0.27179486	0.40765214	106.0	344.06	1
+heroes	vertical	5	3	Select hero lyra	0.72820514	0.40765214	284.0	344.06	1
+heroes	vertical	5	4	Hall / nav return	0.17350426	0.94549763	67.67	798.0	1
+heroes	vertical	5	5	Hall / nav heroes	0.50000000	0.94549763	195.0	798.0	1
+heroes	vertical	5	6	Hall / nav marches	0.82649583	0.94549763	322.33	798.0	1
+heroes	horizontal	5	1	Close heroes	0.94786727	0.09743589	800.0	38.0	1
+heroes	horizontal	5	2	Select hero aldric	0.26045734	0.37973231	219.83	148.1	1
+heroes	horizontal	5	3	Select hero lyra	0.73954260	0.37973231	624.17	148.1	1
+heroes	horizontal	5	4	Hall / nav return	0.17377570	0.91538459	146.67	357.0	1
+heroes	horizontal	5	5	Hall / nav heroes	0.50000000	0.91538459	422.0	357.0	1
+heroes	horizontal	5	6	Hall / nav marches	0.82622439	0.91538459	697.33	357.0	1
+daily	vertical	5	1	Claim exact daily reward	0.50000000	0.84444439	195.0	712.71	1
+daily	vertical	5	2	Close tributes	0.89419949	0.14666671	348.74	123.79	1
+daily	horizontal	5	1	Claim exact daily reward	0.50000000	0.68888891	422.0	268.67	1
+daily	horizontal	5	2	Close tributes	0.67353868	0.30222225	568.47	117.87	1
+mail	vertical	5	1	Issue186 resource BAG entry	0.50000000	0.50000000	195.0	422.0	1
+mail	vertical	5	2	Volver	0.08656409	0.05400008	33.76	45.58	1
+mail	vertical	5	3	Buzón informes	0.14213249	0.14450002	55.43	121.96	1
+mail	vertical	5	4	Buzón recompensas	0.38071081	0.14450002	148.48	121.96	1
+mail	vertical	5	5	Buzón sistema	0.61928916	0.14450002	241.52	121.96	1
+mail	vertical	5	6	Buzón narrativa	0.85786754	0.14450002	334.57	121.96	1
+mail	vertical	5	7	Buzón / mensaje 0	0.50000000	0.28137779	195.0	237.48	1
+mail	vertical	5	8	Buzón / mensaje 1	0.50000000	0.41435558	195.0	349.72	1
+mail	vertical	5	9	Buzón / mensaje 2	0.50000000	0.54733336	195.0	461.95	1
+mail	vertical	5	10	Buzón / mensaje 3	0.50000000	0.68031108	195.0	574.18	1
+mail	vertical	5	11	Buzón / mensaje 4	0.50000000	0.81328887	195.0	686.42	1
+mail	horizontal	5	1	Issue186 resource BAG entry	0.50000000	0.50000000	422.0	195.0	1
+mail	horizontal	5	2	Volver	0.05159242	0.08307689	43.54	32.4	1
+mail	horizontal	5	3	Buzón informes	0.14150000	0.21838456	119.43	85.17	1
+mail	horizontal	5	4	Buzón recompensas	0.38050005	0.21838456	321.14	85.17	1
+mail	horizontal	5	5	Buzón sistema	0.61950004	0.21838456	522.86	85.17	1
+mail	horizontal	5	6	Buzón narrativa	0.85850006	0.21838456	724.57	85.17	1
+mail	horizontal	5	7	Buzón / mensaje 0	0.50000000	0.42589229	422.0	166.1	1
+mail	horizontal	5	8	Buzón / mensaje 1	0.50000000	0.62896919	422.0	245.3	1
+mail	horizontal	5	9	Página anterior	0.04945974	0.92730772	41.74	361.65	1
+mail	horizontal	5	10	Página siguiente	0.95054036	0.92730772	802.26	361.65	1
+march	vertical	5	1	Switch destination	0.50000006	0.10833061	195.0	91.43	1
+march	vertical	5	2	Return to Valoria	0.07700000	0.05576843	30.03	47.07	1
+march	vertical	5	3	Reduce quantity	0.64234281	0.52349401	250.51	441.83	1
+march	vertical	5	4	Hero slot 0	0.28223312	0.25569683	110.07	215.81	1
+march	vertical	5	5	Hero slot 1	0.74496317	0.19045138	290.54	160.74	1
+march	vertical	5	6	Edit march by percent	0.46389955	0.52349401	180.92	441.83	1
+march	vertical	5	7	Confirm military command	0.50000006	0.94856369	195.0	800.59	1
+march	horizontal	5	1	Switch destination	0.82636994	0.05900002	697.46	23.01	1
+march	horizontal	5	2	Return to Valoria	0.05780572	0.09566665	48.79	37.31	1
+march	horizontal	5	3	Reduce quantity	0.37003395	0.77927667	312.31	303.92	1
+march	horizontal	5	4	Hero slot 0	0.12143461	0.40580499	102.49	158.26	1
+march	horizontal	5	5	Hero slot 1	0.29722491	0.40580499	250.86	158.26	1
+march	horizontal	5	6	Edit march by percent	0.26530308	0.77927667	223.92	303.92	1
+march	horizontal	5	7	Confirm military command	0.50000006	0.92454159	422.0	360.57	1
+vigilants	vertical	5	1	Live Vigilants unlocked access	0.21400566	0.77888888	83.46	657.38	1
+vigilants	vertical	5	2	Live Scouts unlocked access	0.60835326	0.77888888	237.26	657.38	1
+vigilants	vertical	5	3	Battle against next unique stage	0.72379994	0.93357521	282.28	787.94	1
+vigilants	vertical	5	4	Return to actual kingdom	0.09625001	0.03869963	37.54	32.66	1
+vigilants	vertical	5	5	Prepare actual march or choose scout strategy	0.85374999	0.03869963	332.96	32.66	1
+vigilants	horizontal	5	1	Live Vigilants unlocked access	0.05005924	0.82999998	42.25	323.7	1
+vigilants	horizontal	5	2	Live Scouts unlocked access	0.14298975	0.82999998	120.68	323.7	1
+vigilants	horizontal	5	3	Battle against next unique stage	0.86996430	0.82833338	734.25	323.05	1
+vigilants	horizontal	5	4	Return to actual kingdom	0.05699049	0.09499997	48.1	37.05	1
+vigilants	horizontal	5	5	Prepare actual march or choose scout strategy	0.90989339	0.09499997	767.95	37.05	1
+scouts	vertical	5	1	Live Vigilants unlocked access	0.21400566	0.77888888	83.46	657.38	1
+scouts	vertical	5	2	Live Scouts unlocked access	0.60835326	0.77888888	237.26	657.38	1
+scouts	vertical	5	3	Dispatch or claim scout 1	0.83000004	0.69329083	323.7	585.14	1
+scouts	vertical	5	4	Dispatch or claim scout 2	0.83000004	0.80534649	323.7	679.71	1
+scouts	vertical	5	5	Dispatch or claim scout 3	0.83000004	0.91740221	323.7	774.29	1
+scouts	vertical	5	6	Return to actual kingdom	0.09625001	0.03869963	37.54	32.66	1
+scouts	vertical	5	7	Prepare actual march or choose scout strategy	0.85374999	0.03869963	332.96	32.66	1
+scouts	horizontal	5	1	Live Vigilants unlocked access	0.05005924	0.82999998	42.25	323.7	1
+scouts	horizontal	5	2	Live Scouts unlocked access	0.14298975	0.82999998	120.68	323.7	1
+scouts	horizontal	5	3	Dispatch or claim scout 1	0.18515012	0.81000000	156.27	315.9	1
+scouts	horizontal	5	4	Dispatch or claim scout 2	0.50000000	0.81000000	422.0	315.9	1
+scouts	horizontal	5	5	Dispatch or claim scout 3	0.81484985	0.81000000	687.73	315.9	1
+scouts	horizontal	5	6	Return to actual kingdom	0.05699049	0.09499997	48.1	37.05	1
+scouts	horizontal	5	7	Prepare actual march or choose scout strategy	0.90989339	0.09499997	767.95	37.05	1
+bag	vertical	5	1	Issue186 bag close	0.18196508	0.04355550	70.97	36.76	1
+bag	vertical	5	2	Issue186 card - mark seen only	0.20301564	0.23244447	79.18	196.18	1
+bag	vertical	5	3	Issue186 saved packet USE 0	0.20301564	0.27855557	79.18	235.1	1
+bag	vertical	5	4	Issue186 card - mark seen only	0.50000000	0.23244447	195.0	196.18	1
+bag	vertical	5	5	Issue186 saved packet USE 1	0.50000000	0.27855557	195.0	235.1	1
+bag	vertical	5	6	Issue186 card - mark seen only	0.79698431	0.23244447	310.82	196.18	1
+bag	vertical	5	7	Issue186 saved packet USE 2	0.79698431	0.27855557	310.82	235.1	1
+bag	vertical	5	8	Issue186 card - mark seen only	0.20301564	0.40493572	79.18	341.77	1
+bag	vertical	5	9	Issue186 saved packet USE 3	0.20301564	0.45104682	79.18	380.68	1
+bag	vertical	5	10	Issue186 card - mark seen only	0.50000000	0.40493572	195.0	341.77	1
+bag	vertical	5	11	Issue186 saved packet USE 4	0.50000000	0.45104682	195.0	380.68	1
+bag	vertical	5	12	Issue186 card - mark seen only	0.79698431	0.40493572	310.82	341.77	1
+bag	vertical	5	13	Issue186 saved packet USE 5	0.79698431	0.45104682	310.82	380.68	1
+bag	vertical	5	14	Issue186 card - mark seen only	0.20301564	0.57742697	79.18	487.35	1
+bag	vertical	5	15	Issue186 saved packet USE 6	0.20301564	0.62353802	79.18	526.27	1
+bag	vertical	5	16	Issue186 card - mark seen only	0.50000000	0.57742697	195.0	487.35	1
+bag	vertical	5	17	Issue186 saved packet USE 7	0.50000000	0.62353802	195.0	526.27	1
+bag	vertical	5	18	Issue186 card - mark seen only	0.79698431	0.57742697	310.82	487.35	1
+bag	vertical	5	19	Issue186 saved packet USE 8	0.79698431	0.62353802	310.82	526.27	1
+bag	vertical	5	20	Issue186 card - mark seen only	0.20301564	0.74991822	79.18	632.93	1
+bag	vertical	5	21	Issue186 saved packet USE 9	0.20301564	0.79602933	79.18	671.85	1
+bag	vertical	5	22	Issue186 card - mark seen only	0.50000000	0.74991822	195.0	632.93	1
+bag	vertical	5	23	Issue186 saved packet USE 10	0.50000000	0.79602933	195.0	671.85	1
+bag	vertical	5	24	Issue186 card - mark seen only	0.79698431	0.74991822	310.82	632.93	1
+bag	vertical	5	25	Issue186 saved packet USE 11	0.79698431	0.79602933	310.82	671.85	1
+bag	vertical	5	26	Issue186 bag next	0.82284397	0.94422221	320.91	796.92	1
+bag	vertical	5	27	Issue186 dismiss first-use guidance	0.50000000	0.94422221	195.0	796.92	1
+bag	horizontal	5	1	Issue186 bag close	0.24533965	0.04355556	207.07	16.99	1
+bag	horizontal	5	2	Issue186 card - mark seen only	0.25890270	0.26179630	218.51	102.1	1
+bag	horizontal	5	3	Issue186 saved packet USE 0	0.25890270	0.33259261	218.51	129.71	1
+bag	horizontal	5	4	Issue186 card - mark seen only	0.35534161	0.26179630	299.91	102.1	1
+bag	horizontal	5	5	Issue186 saved packet USE 1	0.35534161	0.33259261	299.91	129.71	1
+bag	horizontal	5	6	Issue186 card - mark seen only	0.45178056	0.26179630	381.3	102.1	1
+bag	horizontal	5	7	Issue186 saved packet USE 2	0.45178056	0.33259261	381.3	129.71	1
+bag	horizontal	5	8	Issue186 card - mark seen only	0.54821944	0.26179630	462.7	102.1	1
+bag	horizontal	5	9	Issue186 saved packet USE 3	0.54821944	0.33259261	462.7	129.71	1
+bag	horizontal	5	10	Issue186 card - mark seen only	0.64465839	0.26179630	544.09	102.1	1
+bag	horizontal	5	11	Issue186 saved packet USE 4	0.64465839	0.33259261	544.09	129.71	1
+bag	horizontal	5	12	Issue186 card - mark seen only	0.74109727	0.26179630	625.49	102.1	1
+bag	horizontal	5	13	Issue186 saved packet USE 5	0.74109727	0.33259261	625.49	129.71	1
+bag	horizontal	5	14	Issue186 card - mark seen only	0.25890270	0.47049999	218.51	183.49	1
+bag	horizontal	5	15	Issue186 saved packet USE 6	0.25890270	0.54129624	218.51	211.11	1
+bag	horizontal	5	16	Issue186 card - mark seen only	0.35534161	0.47049999	299.91	183.49	1
+bag	horizontal	5	17	Issue186 saved packet USE 7	0.35534161	0.54129624	299.91	211.11	1
+bag	horizontal	5	18	Issue186 card - mark seen only	0.45178056	0.47049999	381.3	183.49	1
+bag	horizontal	5	19	Issue186 saved packet USE 8	0.45178056	0.54129624	381.3	211.11	1
+bag	horizontal	5	20	Issue186 card - mark seen only	0.54821944	0.47049999	462.7	183.49	1
+bag	horizontal	5	21	Issue186 saved packet USE 9	0.54821944	0.54129624	462.7	211.11	1
+bag	horizontal	5	22	Issue186 card - mark seen only	0.64465839	0.47049999	544.09	183.49	1
+bag	horizontal	5	23	Issue186 saved packet USE 10	0.64465839	0.54129624	544.09	211.11	1
+bag	horizontal	5	24	Issue186 card - mark seen only	0.74109727	0.47049999	625.49	183.49	1
+bag	horizontal	5	25	Issue186 saved packet USE 11	0.74109727	0.54129624	625.49	211.11	1
+bag	horizontal	5	26	Issue186 bag next	0.74644548	0.94422221	630.0	368.25	1
+bag	horizontal	5	27	Issue186 dismiss first-use guidance	0.50000000	0.94422221	422.0	368.25	1

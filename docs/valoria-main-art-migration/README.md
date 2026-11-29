@@ -15,7 +15,7 @@ El aserradero aprobado es sawmill_i_hd.png, variante C, SHA-256 c3376fe92c5fc253
 
 ## Estado de aceptación
 
-Inventario en curso. No se ha modificado el contenido jugable. Pendientes el inventario observado por estado, la sustitución, las tres comparativas, el recorrido integrado I–V, el perfilado comparado, la revisión artística y las pruebas de plataforma. Ninguna calificación se ha extrapolado de ejecuciones históricas.
+El inventario original de Main registra 105 observaciones de Unity y las pruebas complementarias del jugador WebGL que se detallan debajo. El [informe del donante exacto](donor-final/README.md) documenta su captura independiente. La primera adaptación de ciudad se encuentra en el commit de la PR `c71ea9c5115b5a73e9a3957688c98c44dfe76b67`. Las comparativas de la candidata, el recorrido I–V, el perfilado y las pruebas de plataforma requieren sus propios resultados.
 
 ## Recuperación
 
@@ -51,3 +51,5 @@ Las zonas táctiles del jugador se comprueban con eventos de entrada al tamaño 
 ### Evidencia complementaria del inventario
 
 El [inventario de Bastiones IV–V y las tres escalas del mundo](main-advanced/README.md) añade 16 observaciones nativas a las 89 primeras. El [inventario del lanzador y los estados de error](main-runtime-edges/README.md) recoge las zonas de interacción del control bloqueado y el aviso de Android. La [revisión histórica de región y ventanas](donor-history/README.md) identifica la revisión exacta de cada referencia y qué fondos cambiaron después. El [perfil de presentación](qa/native-frame-costs.md) distingue la memoria observada del Editor de las mediciones que requieren el jugador compilado.
+
+El [recorrido del jugador hasta Bastión IV](main-original-journey/README.md) documenta las acciones y el bloqueo del selector de Consejo detectado en Main original.

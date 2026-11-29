@@ -1,5 +1,6 @@
 """Validate a native Unity city bake against its pre-bake text scene."""
 import argparse
+import hashlib
 import json
 import re
 from pathlib import Path
@@ -49,6 +50,19 @@ def normalize_old(body, introduced, removed):
 def guid(path):
     return re.search(r"^guid: (\w+)",path.read_text(),re.M)[1]
 
+def verify_lighting(before,after,art):
+    source_guid="6edb5fc6af13c8847b361eabe53f6c1c"
+    output=art/"CityBakedLighting.asset"
+    digest=hashlib.sha256(output.read_bytes()).hexdigest()
+    must(digest=="d44f85afd7a4a3707293cf091c961451c204a29387de8744af57442d0fa683c5",
+         "Baked lighting bytes differ beyond the verified scene backlink")
+    line="  m_LightingDataAsset: {fileID: 112000000, guid: %s, type: 2}"
+    original=line%source_guid
+    replacement=line%guid(Path(str(output)+".meta"))
+    must(before.splitlines().count(original)==1 and after.splitlines().count(replacement)==1,
+         "Lighting asset reference mismatch")
+    return after.replace(replacement,original)
+
 def run(before,scene,out):
     a,b=read(before),read(scene)
     folder=scene.parent
@@ -75,6 +89,8 @@ def run(before,scene,out):
     for n in set(a)&set(b):
         t,prev=a[n]; nt,cur=b[n]
         must(t==nt,f"Object type changed {n}")
+        if n==3 and t==157:
+            cur=verify_lighting(prev,cur,art)
         if t in (1,4,224):
             prev=normalize_old(prev,new,old); cur=normalize_old(cur,new,old)
         if n in render_inputs or n in group_materials:

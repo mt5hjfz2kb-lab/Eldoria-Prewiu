@@ -19,7 +19,7 @@ def git(*args):
 
 def inputs():
     found={SCENE}
-    for name in ("ValoriaCityPaint","Resources/ValoriaPaintedCity","Resources/BastionIII/Granary","RetiredCityModels"):
+    for name in ("ValoriaCityPaint","Resources/BastionIII/Granary","RetiredCityModels"):
         folder=BASE/name
         require(folder.is_dir(),f"Missing city source {folder}")
         found.add(Path(str(folder)+".meta"))
@@ -31,18 +31,44 @@ def inputs():
         found.update((prefab,Path(str(prefab)+".meta")))
     for key in III:
         require((BASE/"Resources/BastionIII/Granary"/(key+".prefab")).is_file(),f"Missing canonical {key}")
-    for key in ("Granary","StoneWorkshop"):
-        require(not (BASE/"Resources/ValoriaPaintedCity"/(key+".prefab")).exists(),f"Duplicate canonical III asset {key}")
+    redundant = BASE/"Resources/ValoriaPaintedCity"
+    require(not redundant.exists() and not Path(str(redundant)+".meta").exists(),
+            "Unexpected alternate city resource directory or orphaned metadata")
     require(not list((BASE/"Resources/BastionIII/Granary").glob("part-*.asset")),"Retired original still in Resources")
     for path in found:require(path.is_file(),f"Missing city output {path}")
     return sorted(found)
 
+
+def save_failure_diagnostics(output):
+    """Keep the native scene and its integration-side GUID index after a failed bake."""
+    folders = ("ValoriaCityPaint", "Resources/BastionIII/Granary", "Resources/BastionIVV/Models",
+               "RetiredCityModels", "RetiredGranaryBake")
+    paths = {SCENE}
+    for name in folders:
+        folder = BASE/name
+        if folder.is_dir():
+            paths.update(folder.rglob("*.meta"))
+            paths.add(Path(str(folder)+".meta"))
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with zipfile.ZipFile(output, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+        for path in sorted(paths):
+            if path.is_file():
+                archive.write(path,path.as_posix())
+
 def main():
     p=argparse.ArgumentParser()
-    p.add_argument("--manifest",type=Path,required=True)
+    p.add_argument("--manifest",type=Path)
+    p.add_argument("--failure-diagnostics",type=Path)
     p.add_argument("--zip",type=Path)
     p.add_argument("--require-head",action="store_true")
     args=p.parse_args()
+    if args.failure_diagnostics:
+        if args.manifest or args.zip or args.require_head:
+            p.error("Failure diagnostics must be requested separately")
+        save_failure_diagnostics(args.failure_diagnostics)
+        return
+    if not args.manifest:
+        p.error("--manifest is required when exporting the product")
     files=inputs()
     rows={}
     for path in files:

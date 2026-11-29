@@ -15,25 +15,34 @@ function Run-Editor([string]$method,[string]$log,[bool]$quit) {
     $p=Start-Process $env:UNITY_EDITOR_PATH -ArgumentList $argsList -Wait -PassThru
     if ($p.ExitCode -ne 0) { throw "$method failed with $($p.ExitCode)" }
 }
-if (!(Test-Path "$res/BastionIII/Granary/Granary.prefab") -or !(Test-Path "$res/BastionIII/Granary/StoneWorkshop.prefab")) {
-    if (!(Test-Path "$res/BastionIII/PrivateFissure.glb")) {
-        $blender=(Get-Command blender.exe -ErrorAction SilentlyContinue).Source
-        if(!$blender){$blender=Get-ChildItem 'C:\Program Files\Blender Foundation' -Recurse -Filter blender.exe | Select-Object -First 1 -ExpandProperty FullName}
-        & $blender --background --python-exit-code 1 --python tools/bastion-iii/author-frontier.py
-        if($LASTEXITCODE){throw 'Main frontier preparation failed'}
+try {
+    if (!(Test-Path "$res/BastionIII/Granary/Granary.prefab") -or !(Test-Path "$res/BastionIII/Granary/StoneWorkshop.prefab")) {
+        if (!(Test-Path "$res/BastionIII/PrivateFissure.glb")) {
+            $blender=(Get-Command blender.exe -ErrorAction SilentlyContinue).Source
+            if(!$blender){$blender=Get-ChildItem 'C:\Program Files\Blender Foundation' -Recurse -Filter blender.exe | Select-Object -First 1 -ExpandProperty FullName}
+            & $blender --background --python-exit-code 1 --python tools/bastion-iii/author-frontier.py
+            if($LASTEXITCODE){throw 'Main frontier preparation failed'}
+        }
+        Run-Editor 'Eldoria.ReferenceClean.Editor.BastionIIIArtBake.Build' 'main-granary.log' $false
     }
-    Run-Editor 'Eldoria.ReferenceClean.Editor.BastionIIIArtBake.Build' 'main-granary.log' $false
+    Run-Editor 'BakeValoriaCityPaint.Bake' 'city-paint.log' $true
+    python tools/valoria-main-art-migration/city/audit_bake.py $before $scene (Join-Path $Evidence 'city-structural-parity.json')
+    if($LASTEXITCODE){throw 'City structural parity check failed'}
+    # Exercise the ordinary preparation entry again with the committed-art layout.
+    # Its normal output must still resolve to exactly the same paintings.
+    $canonical=@("$res/BastionIII/Granary/Granary.prefab","$res/BastionIII/Granary/StoneWorkshop.prefab")
+    $prior=@($canonical | ForEach-Object { (Get-FileHash $_ -Algorithm SHA256).Hash })
+    Run-Editor 'Eldoria.ReferenceClean.Editor.BastionIIIArtBake.Build' 'main-granary-rebuild.log' $false
+    for ($i=0;$i -lt $prior.Count;$i++){
+        if ((Get-FileHash $canonical[$i] -Algorithm SHA256).Hash -ne $prior[$i]) { throw "Canonical bake replaced painted input $($canonical[$i])" }
+    }
+    python tools/valoria-main-art-migration/city/product_files.py --manifest (Join-Path $Evidence 'city-product-manifest.json') --zip (Join-Path $Evidence 'city-product.zip')
+    if($LASTEXITCODE){throw 'Incomplete city product'}
+} catch {
+    $originalFailure = $_
+    try {
+        python tools/valoria-main-art-migration/city/product_files.py --failure-diagnostics (Join-Path $Evidence 'failed-city-diagnostics.zip')
+        if ($LASTEXITCODE) { Write-Warning 'Partial scene diagnostics could not be archived' }
+    } catch { Write-Warning "Partial scene diagnostics: $_" }
+    throw $originalFailure
 }
-Run-Editor 'BakeValoriaCityPaint.Bake' 'city-paint.log' $true
-python tools/valoria-main-art-migration/city/audit_bake.py $before $scene (Join-Path $Evidence 'city-structural-parity.json')
-if($LASTEXITCODE){throw 'City structural parity check failed'}
-# Exercise the ordinary preparation entry again with the committed-art layout.
-# Its normal output must still resolve to exactly the same paintings.
-$canonical=@("$res/BastionIII/Granary/Granary.prefab","$res/BastionIII/Granary/StoneWorkshop.prefab")
-$prior=@($canonical | ForEach-Object { (Get-FileHash $_ -Algorithm SHA256).Hash })
-Run-Editor 'Eldoria.ReferenceClean.Editor.BastionIIIArtBake.Build' 'main-granary-rebuild.log' $false
-for ($i=0;$i -lt $prior.Count;$i++){
-    if ((Get-FileHash $canonical[$i] -Algorithm SHA256).Hash -ne $prior[$i]) { throw "Canonical bake replaced painted input $($canonical[$i])" }
-}
-python tools/valoria-main-art-migration/city/product_files.py --manifest (Join-Path $Evidence 'city-product-manifest.json') --zip (Join-Path $Evidence 'city-product.zip')
-if($LASTEXITCODE){throw 'Incomplete city product'}
