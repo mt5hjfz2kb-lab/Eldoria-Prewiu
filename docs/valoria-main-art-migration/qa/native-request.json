@@ -1,8 +1,8 @@
 {
   "target": "council",
-  "suite": "council-check",
+  "suite": "council-player",
   "repair_pr": 202,
   "source_commit": "0e648caac31f272e9b09b385839f847f3581a9ac",
-  "ownership_revision": 12,
-  "request_id": "pr202-council-check-0e648caa"
+  "ownership_revision": 15,
+  "request_id": "pr202-council-player-0e648caa"
 }
