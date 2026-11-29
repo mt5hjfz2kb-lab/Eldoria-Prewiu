@@ -25,8 +25,11 @@ try {
     if($p.ExitCode -ne 0 -or -not (Test-Path $marker)){throw "World bake failed ($($p.ExitCode))"}
 } finally {
     Remove-Item Env:VALORIA_WORLD_BAKE_RESULT,Env:VALORIA_WORLD_BAKE_COMMIT -ErrorAction SilentlyContinue
+    python "$PSScriptRoot/world_product.py" capture @common
+    $captureStatus=$LASTEXITCODE
     python "$PSScriptRoot/world_product.py" clean @common
     if($LASTEXITCODE){throw 'Temporary world tools could not be cleaned safely'}
+    if($captureStatus){throw 'Could not preserve native world output and metadata diagnostics'}
 }
 python "$PSScriptRoot/world_product.py" pack @common
 if($LASTEXITCODE){throw 'World product did not pass packaging checks'}

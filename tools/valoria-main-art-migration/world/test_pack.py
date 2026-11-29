@@ -60,6 +60,37 @@ with tempfile.TemporaryDirectory() as folder:
         assert all(not n.endswith((".glb",".cs")) for n in z.namelist())
         assert all("blobs/"+k not in z.namelist() for k in manifest["donorBlobs"])
         assert len(z.namelist())==len(set(z.namelist()))
+    # A reserialized importer is accepted only with a matching dual-import receipt.
+    rel=p.relative_to(tree).as_posix()
+    rewritten=old+b"\n# fixture serializer\n";p.write_bytes(rewritten)
+    native=a.evidence/"world-importers/native";native.mkdir()
+    fake={"textureSettings":json.dumps({str(i):i for i in range(12)}),"width":128,"height":64,"mipLevels":4,
+          "textureFileId":2800000,"decodedPixels":"f"*64,"sRGB":True,"mips":True,"filter":"Bilinear",
+          "wrapU":"Clamp","wrapV":"Clamp","wrapW":"Clamp","alphaSource":"FromInput","alphaIsTransparency":True,
+          "platforms":[dict(name=name,maximumSize=2048,format=-1,compression=0,quality=100,alphaSplit=False,
+                            resizeAlgorithm=0,crunch=False,overridden=False) for name in ["DefaultTexturePlatform","Android","iPhone","WebGL","Standalone"]]}
+    import re,copy
+    receipt=dict(path=rel,commit=a.sha,unityVersion="6000.3.23f1",sourceImage=m.STAGED[rel[:-5]]["sha256"],
+                 actualMeta=m.sha(rewritten),canonicalMeta=m.sha(old),guid=re.search(rb"(?m)^guid: ([0-9a-f]+)",old)[1].decode(),
+                 referenceGuid="0"*31+"1",actual=copy.deepcopy(fake),reference=copy.deepcopy(fake))
+    report=native/"Timber.png.json"
+    for mutate in (lambda r:r["reference"].update(decodedPixels="0"*64),
+                   lambda r:r["reference"]["platforms"][1].update(overridden=True),
+                   lambda r:r.update(sourceImage="0"*64),
+                   lambda r:r.update(actualMeta="0"*64),
+                   lambda r:r.update(guid="0"*32)):
+        invalid=copy.deepcopy(receipt);mutate(invalid);report.write_text(json.dumps(invalid));must_fail(m.pack)
+    report.write_text(json.dumps(receipt))
+    m.recover_native(a)
+    with zipfile.ZipFile(a.evidence/"world-native-generated.zip") as z:
+        assert set(m.SPEC["nativeOutputs"])<=set(z.namelist()) and z.read("changed/"+rel)==rewritten
+    diffs=json.loads((a.evidence/"world-importers/metadata-differences.json").read_bytes())
+    assert diffs[rel]["inputSha256"]==m.sha(old) and diffs[rel]["nativeSha256"]==m.sha(rewritten)
+    m.pack(a);m.verify(a)
+    with zipfile.ZipFile(a.evidence/"world-product.zip") as z:
+        rows=json.loads(z.read("world-product-manifest.json"))
+        assert rows["normalizedTextureImporters"]=={rel:receipt}
+        assert rows["files"][rel]["gitBlob"]==m.blob(old) and rows["files"][rel]["workingSha256"]==m.sha(rewritten)
     # Failure must be detected even if an unexpected upload is named like a valid blob.
     with zipfile.ZipFile(a.evidence/"world-product.zip","a") as z:z.writestr("blobs/"+("a"*40),"new")
     must_fail(m.verify)

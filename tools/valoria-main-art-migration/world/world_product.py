@@ -106,6 +106,15 @@ def stage(a):
     files[WRAPPER]=(HERE/"BakeValoriaWorldProduct.cs").read_bytes()
     a.evidence.mkdir(parents=True,exist_ok=True)
     (a.evidence/"world-stage.json").write_bytes(json_bytes({"commit":a.sha,"temporary":temp_table()}))
+    originals=a.evidence/"world-importers/source"
+    originals.mkdir(parents=True,exist_ok=False)
+    original_names=set()
+    for path in STAGED:
+        if path.endswith(".meta"):
+            filename=Path(path).name
+            require(filename not in original_names,"Duplicate staged importer basename")
+            original_names.add(filename)
+            (originals/filename).write_bytes(files[path])
     for p,b in files.items():
         f=a.checkout/p
         if not f.exists() or canonical(p,f.read_bytes())!=b:
@@ -122,17 +131,84 @@ def clean(a):
         if p.endswith(".cs"):Path(str(f)+".meta").unlink(missing_ok=True)
     directory=a.checkout/HULL_STAGE_ROOT
     if directory.exists():directory.rmdir()
+# Only these five approved donor importers can be canonically represented by
+# their archived source bytes after Unity independently reimports and compares them.
+TEXTURE_METAS = {p for p,v in STAGED.items() if v.get("donorPath") and p.endswith((".png.meta", ".jpg.meta"))}
+
+def checked_importer(row, path, source_commit, actual_hash):
+    image = path.removesuffix(".meta")
+    require(row["path"]==path and row["commit"]==source_commit and row["unityVersion"]=="6000.3.23f1", "Wrong importer evidence source "+path)
+    require(row["canonicalMeta"]==STAGED[path]["sha256"] and row["actualMeta"]==actual_hash and
+            row["sourceImage"]==STAGED[image]["sha256"], "Importer or source pixels changed "+path)
+    require(re.fullmatch("[0-9a-f]{32}",row["guid"]) and re.fullmatch("[0-9a-f]{32}",row["referenceGuid"]) and
+            row["referenceGuid"]!=row["guid"],"Importer reference was not independently imported "+path)
+    state=row["actual"]
+    require(state==row["reference"] and re.fullmatch("[a-f0-9]{64}",state["decodedPixels"]) and
+            state["width"]>0 and state["height"]>0 and state["mipLevels"]>=1 and state["textureFileId"]!=0,"Native decoded pixels, dimensions or settings differ "+path)
+    require(len(json.loads(state["textureSettings"]))>=10 and
+            {"sRGB","mips","filter","wrapU","wrapV","wrapW","alphaSource","alphaIsTransparency"}<=state.keys(),
+            "Incomplete native texture settings "+path)
+    platforms=state["platforms"]
+    require({"DefaultTexturePlatform","Standalone","Android","iPhone","WebGL"}<={p["name"] for p in platforms} and
+            all({"maximumSize","compression","overridden","format","quality","alphaSplit","resizeAlgorithm","crunch"}<=p.keys()
+                for p in platforms),"Incomplete platform overrides "+path)
+    return row
+
+def recover_native(a):
+    """Preserve exact generated assets and metadata differences before packaging or cleanup."""
+    import difflib
+    pinned(a)
+    if not (a.evidence/"world-native-result.json").exists():return
+    native_marker(a)
+    folder=a.evidence/"world-importers"
+    folder.mkdir(exist_ok=True)
+    diagnostics={}
+    with zipfile.ZipFile(a.evidence/"world-native-generated.zip","x",compression=zipfile.ZIP_DEFLATED) as z:
+        for p in sorted(SPEC["nativeOutputs"]):
+            f=a.checkout/p
+            if f.is_file():z.write(f,p)
+        for p,v in sorted(STAGED.items()):
+            if not p.endswith(".meta"):continue
+            f=a.checkout/p
+            if not f.exists():continue
+            raw=f.read_bytes()
+            if sha(canonical(p,raw))==v["sha256"]:continue
+            source=folder/"source"/Path(p).name
+            # All staged metadata is saved from the verified input archives.
+            expected=source.read_bytes()
+            require(sha(expected)==v["sha256"],"Wrong stored input metadata "+p)
+            z.writestr("changed/"+p,raw)
+            diagnostics[p]=dict(inputSha256=sha(expected),nativeSha256=sha(raw),
+                diff=list(difflib.unified_diff(expected.decode("utf-8-sig").splitlines(),raw.decode("utf-8-sig").splitlines(),
+                                               fromfile="source",tofile="serialized",lineterm="")))
+    (folder/"metadata-differences.json").write_bytes(json_bytes(diagnostics))
+
+def choose_input_meta(a, path, raw, receipts):
+    source_path=a.evidence/"world-importers/source"/Path(path).name
+    original=source_path.read_bytes()
+    require(sha(original)==STAGED[path]["sha256"] and blob(original)==STAGED[path]["blob"],"Archived donor importer differs "+path)
+    proof=a.evidence/"world-importers/native"/(Path(path).name.removesuffix(".meta")+".json")
+    row=checked_importer(json.loads(proof.read_bytes()),path,a.sha,sha(raw))
+    guid=re.search(rb"(?m)^guid: ([0-9a-f]{32})\s*$",original)
+    actual_guid=re.search(rb"(?m)^guid: ([0-9a-f]{32})\s*$",raw)
+    require(guid and actual_guid and row["guid"]==guid[1].decode()==actual_guid[1].decode(),"Donor GUID differs "+path)
+    receipts[path]=row
+    return original
+
 def pack(a):
     pinned(a);marker=native_marker(a)
     base=source(a.checkout,a.sha)
     for p in temp_table():
         require(not (a.checkout/p).exists() and not (a.checkout/(p+".meta")).exists(),"Temporary input remained: "+p)
     require(changed(a)<=PRODUCT|set(REMOVED),"Unexpected world product paths: "+str(changed(a)-PRODUCT-set(REMOVED)))
-    folder_metas=0;ids={};known={};table={};payload={};rows=[]
+    folder_metas=0;ids={};known={};table={};payload={};rows=[];importers={}
     for p in sorted(PRODUCT):
         f=a.checkout/p
         require(f.is_file(),"Missing product "+p)
-        raw=f.read_bytes();b=canonical(p,raw);h=blob(b)
+        raw=f.read_bytes();b=canonical(p,raw)
+        if p in TEXTURE_METAS and blob(b)!=STAGED[p]["blob"]:
+            b=choose_input_meta(a,p,raw,importers)
+        h=blob(b)
         if p==LANDSCAPE["path"]:
             require(base.get(p)==LANDSCAPE["before"] and h==LANDSCAPE["after"] and sha(b)==LANDSCAPE["sha256"],"Landscape identity changed")
         if p in STAGED:
@@ -161,7 +237,7 @@ def pack(a):
         rows.append({"path":p,"mode":"100644","type":"blob","sha":None})
     require(folder_metas==3,"Expected folder metas for near paint, Generated and creature paint")
     result={"version":1,"sourceCommit":a.sha,"originalMain":SPEC["main"],"native":marker,"files":table,
-            "removed":REMOVED,"entries":sorted(rows,key=lambda r:r["path"]),"donorBlobs":known}
+            "normalizedTextureImporters":importers,"removed":REMOVED,"entries":sorted(rows,key=lambda r:r["path"]),"donorBlobs":known}
     a.evidence.mkdir(parents=True,exist_ok=True)
     dest=a.evidence/"world-product.zip";temp=dest.with_suffix(".tmp")
     with zipfile.ZipFile(temp,"w",compression=zipfile.ZIP_DEFLATED,allowZip64=True) as z:
@@ -176,6 +252,12 @@ def verify(a):
         result=json.loads(z.read("world-product-manifest.json"));files=result["files"]
         require(result["version"]==1 and result["sourceCommit"]==a.sha and result["removed"]==REMOVED and set(files)==PRODUCT,"World manifest scope/commit")
         require(result["native"]==native_marker(a),"Native marker mismatch")
+        importers=result.get("normalizedTextureImporters",{})
+        require(set(importers)<=TEXTURE_METAS,"Unexpected importer normalization")
+        for p,r in importers.items():
+            checked_importer(r,p,a.sha,files[p]["workingSha256"])
+            require(files[p]["sha256"]==STAGED[p]["sha256"] and files[p]["gitBlob"]==STAGED[p]["blob"],
+                    "Published importer is not the donor source "+p)
         require(all(base.get(p)==h for p,h in REMOVED.items()),"Retirement preimages changed")
         rows=[];known={};needed=set()
         for p,info in STAGED.items():
@@ -204,11 +286,11 @@ def verify(a):
     print("Verified",len(PRODUCT),"product files,",len(REMOVED),"retirements,",len(rows),"tree entries at",a.sha)
 def main():
     parser=argparse.ArgumentParser()
-    parser.add_argument("action",choices=["stage","clean","pack","verify"])
+    parser.add_argument("action",choices=["stage","clean","capture","pack","verify"])
     for key in ("checkout","evidence"):parser.add_argument("--"+key,type=Path,required=True)
     parser.add_argument("--sha",required=True)
     for key in ("fauna","nodes"):parser.add_argument("--"+key,type=Path)
     a=parser.parse_args();a.checkout=a.checkout.resolve();a.evidence=a.evidence.resolve()
     require(not a.evidence.is_relative_to(a.checkout),"Evidence must be outside the checkout")
-    {"stage":stage,"clean":clean,"pack":pack,"verify":verify}[a.action](a)
+    {"stage":stage,"clean":clean,"capture":recover_native,"pack":pack,"verify":verify}[a.action](a)
 if __name__=="__main__":main()
