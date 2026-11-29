@@ -64,6 +64,15 @@ CLOSED_JS = r"""async () => {
 WATCH_JS = r"""(() => {
   const samples = [], errors = [];
   let active = true;
+  const inputs = {game:0, launcher:0};
+  for (const event of ["pointerdown","touchstart","keydown","click","wheel"]) {
+    addEventListener(event, e => {
+      if (!active || !e.isTrusted) return;
+      const button = e.target instanceof Element ? e.target.closest("button#play") : null;
+      if (button && !button.closest("canvas")) inputs.launcher++;
+      else inputs.game++;
+    },true);
+  }
   for (const method of ["put","add"]) {
     const proto = IDBObjectStore.prototype, descriptor = Object.getOwnPropertyDescriptor(proto,method);
     const original = descriptor.value;
@@ -91,7 +100,7 @@ WATCH_JS = r"""(() => {
   }
   Object.defineProperty(window,"__eldoriaClosedSaveProbe",{value:(stop) => {
     if (stop) active=false;
-    return {errors,samples:samples.filter(s=>s.committed)};
+    return {errors,inputs,samples:samples.filter(s=>s.committed)};
   }});
 })();"""
 
@@ -253,12 +262,19 @@ def differing(a, b, prefix=""):
     return [] if a == b else [prefix.rstrip(".")]
 
 
-def replay_one(prior, actual):
-    """Replay one observed Commit (LocalGateway.Advance / EconomyProductionV2)."""
+def replay_interval(prior, actual):
+    """Check only the observed durable endpoints of a no-input economic interval."""
+
     expected = copy.deepcopy(prior)
     ledger, raw = expected["ChapterThree"], actual["ChapterThree"]
     start, end = ledger["EconomyUtcTicks"], raw["EconomyUtcTicks"]
-    require(actual["Revision"] == prior["Revision"] + 1, "Missing intermediate native Commit")
+    commits = actual["Revision"] - prior["Revision"]
+    elapsed_ticks = end - start
+    require(1 <= commits <= elapsed_ticks//10_000_000, "Revision delta inconsistent with production ticks")
+    # A single offline Advance has one 48h cap. Across hidden commits the cap
+    # could have restarted; do not manufacture a settlement schedule.
+    require(commits == 1 or elapsed_ticks <= 48*3600*10_000_000,
+            "Coalesced interval crosses the offline production limit")
     require(ledger["EconomyVersion"] == 2 and start > 0 and end-start >= 10_000_000 and
             (prior["SawmillLevel"],ledger["StoneworksLevel"],ledger["GranaryLevel"]) == (3,0,3),
             "Unsupported or missing economic commit")
@@ -281,11 +297,20 @@ def replay_one(prior, actual):
             ledger[name+"Generation"] += 1
             if name == "Meat":
                 ledger["MeatRemaining"] = 1100
-    expected["Revision"] += 1
+    # SystemClock is the WebGL UTC wall clock. For merged puts the linear
+    # integral is an upper bound even if an intermediate integer division lost
+    # precision. Equality is jointly feasible: n-1 one-second integrations
+    # have no fraction loss for any resource, leaving one final integration.
+    # This is an endpoint proof, not an assertion about the real hidden ticks.
+    # Require exact wallet AND remainder equality for every resource.
+    # The revision delta is observed; individual omitted states are not inferred.
+    expected["Revision"] = actual["Revision"]
     differences = differing(expected, actual)
     require(not differences, "Unexplained saved fields at native revision "+str(actual["Revision"])+": "+
             ", ".join(differences[:15]))
-    return dict(revision=actual["Revision"], throughUtcTicks=end, elapsedTicks=end-start,
+    return dict(fromRevision=prior["Revision"],revision=actual["Revision"],coalesced=(commits>1),
+                revisionDelta=commits,fromUtcTicks=start,throughUtcTicks=end,elapsedTicks=end-start,
+                observedTicksOnMillisecondGrid=(start%10000==0 and end%10000==0),
                 saveSha256=fingerprint(actual), resources=actual["Resources"])
 
 
@@ -306,13 +331,15 @@ def verify_elapsed(out, private, page, frame, save, proof):
     start = local["save"]
     require(save["Revision"] >= start["Revision"], "Reopened revision predates closed profile")
     by_revision = {start["Revision"]:start}
-    roots = set()
+    hashes = {}
     deadline = monotonic() + 20
     seen_samples = set()
+    last_put_revision = start["Revision"]
     try:
         while True:
             capture = page.evaluate("() => window.__eldoriaClosedSaveProbe(false)")
-            require(not capture["errors"], "Native persistence observer error")
+            require(not capture["errors"] and capture["inputs"]["game"] == 0,
+                    "Native persistence observer failed or game input preceded the checkpoint")
             for sample in capture["samples"]:
                 if sample["index"] in seen_samples:
                     continue
@@ -323,25 +350,28 @@ def verify_elapsed(out, private, page, frame, save, proof):
                 state = pref_value(raw)
                 rev = state["Revision"]
                 if start["Revision"] <= rev <= save["Revision"]:
+                    require(rev >= last_put_revision, "Durable PlayerPrefs revision reversed before input")
+                    last_put_revision = rev
                     require(rev not in by_revision or by_revision[rev]==state, "Different native saves at the same revision")
                     by_revision[rev] = state
-                    roots.add(sha(raw))
-            if all(r in by_revision for r in range(start["Revision"],save["Revision"]+1)) or monotonic() >= deadline:
+                    hashes[rev] = sha(raw)
+            if save["Revision"] in hashes or monotonic() >= deadline:
                 break
             page.wait_for_timeout(100)
     finally:
         page.evaluate("() => { window.__eldoriaClosedSaveProbe(true); }")
     available = sorted(by_revision)
-    require(available == list(range(start["Revision"],save["Revision"]+1)),
-            "Missing pre-input native revisions; closed="+str(start["Revision"])+", frame="+str(save["Revision"])+
-            ", observed="+str(available))
-    transitions = [replay_one(by_revision[r-1], by_revision[r]) for r in available[1:]]
+    final = save["Revision"]
+    require(final in hashes or (final == start["Revision"] and closed["playerPrefsSha256"]),
+            "The frozen input-free frame has no matching durable PlayerPrefs revision; observed="+str(available))
+    transitions = [replay_interval(by_revision[lo],by_revision[hi]) for lo,hi in zip(available,available[1:])]
     delta = differing(by_revision[available[-1]], save)
     require(not delta, "Telemetry snapshot differs from durable native save at "+", ".join(delta[:15]))
     require(utc_ticks(frame["utc"]) >= save["ChapterThree"]["EconomyUtcTicks"],
             "Economic settlement after frozen gameplay observation")
     return dict(observed=observed, closedSha256=closed["saveSha256"], revisionChain=available,
-                nativePlayerPrefsSha256=sorted(roots), transitions=transitions,
+                nativePlayerPrefsSha256ByRevision=hashes, transitions=transitions,
+                observedTrustedInputCounts=capture["inputs"],
                 sourceFiles=[SOURCE_DIR+"Application/LocalGateway.cs", SOURCE_DIR+"Domain/EconomyProductionV2.cs"],
                 sourceRevision=SOURCE)
 

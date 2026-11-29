@@ -338,7 +338,8 @@ class Route:
                     self.wait(lambda:(chapter('Hunts') or 0)>=idx and f['march']=='idle','hunt '+id,100)
             if not chapter('FissureExplored') and not chapter('InvestigationEndsUtcTicks'):
                 self.select('fissure-valoria');self.action();self.wait(lambda:chapter('InvestigationEndsUtcTicks'),'investigation started')
-            self.stock('wood',1650);self.stock('stone',1600)
+            if min(f['sawmill'],f['barracks'],chapter('GranaryLevel') or 0)<3:
+                self.stock('wood',1650);self.stock('stone',1600)
             self.building('sawmill',lambda:f['sawmill'],3)
             self.building('barracks',lambda:f['barracks'],3)
             self.building('granary',lambda:chapter('GranaryLevel') or 0,3)
