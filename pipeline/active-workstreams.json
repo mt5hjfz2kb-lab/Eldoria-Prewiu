@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "policy": "docs/ELDORIA_PARALLEL_WORKSTREAM_PROTOCOL.md",
-  "updated_at": "2026-11-29T11:20:05.472678+00:00",
+  "updated_at": "2026-11-29T11:21:04.538987+00:00",
   "owner_production_pause": {
     "active": true,
     "requested_on": "2026-10-18",
@@ -156,7 +156,7 @@
       "title": "Sustitución artística integral de Main con arte compatible de Valoria",
       "owner": "codex-valoria-main-art-20261128",
       "ownership_state": "claimed",
-      "ownership_revision": 18,
+      "ownership_revision": 19,
       "write_scope_released": false,
       "status": "active",
       "branch": "integration/valoria-main-art-20261128",
@@ -605,7 +605,8 @@
         "tools/valoria-main-art-migration/world/store_blobs.py",
         "tools/valoria-main-art-migration/world/test_pack.py",
         "tools/valoria-main-art-migration/world/world_product.py",
-        "tools/valoria-main-art-migration/world/world_transfer.py"
+        "tools/valoria-main-art-migration/world/world_transfer.py",
+        "tools/valoria-main-art-migration/world/world-margin.patch"
       ],
       "resources": [],
       "delivery_definition": {
