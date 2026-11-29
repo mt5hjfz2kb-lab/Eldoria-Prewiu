@@ -1,1 +1,8 @@
-{"target":"integration","suite":"city-bake","ownership_revision":9,"request_id":"city-serialized-parity-and-prefabs"}
+{
+  "target": "council",
+  "suite": "council-check",
+  "repair_pr": 202,
+  "source_commit": "0e648caac31f272e9b09b385839f847f3581a9ac",
+  "ownership_revision": 12,
+  "request_id": "pr202-council-check-0e648caa"
+}
