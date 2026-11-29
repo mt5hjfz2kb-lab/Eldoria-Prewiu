@@ -1,5 +1,8 @@
 """Replay observed production inputs from a fresh save. All predicates read the game."""
+import base64
+import hashlib
 import json
+import os
 import math
 import time
 from pathlib import Path
@@ -7,6 +10,57 @@ from pathlib import Path
 ANCHORS=json.loads(Path(__file__).with_name('journey-anchors.json').read_text())
 WORLD={'forest-valoria','quarry-valoria','corrupt-scout','engendro-valoria','meat-valoria','hunt-wolf','hunt-boar','fissure-valoria','ash-stalker-valoria'}
 LABELS={'meat-valoria','hunt-wolf','hunt-boar','fissure-valoria','ash-stalker-valoria'}
+
+LYRA_CEREMONY_FRAME_SHA256='2b85931a5ad60c3e695685519b3833449fd3003a7c925555028a8f835de42364'
+LYRA_CEREMONY_FRAME='1795966294284215100-navigation-incomplete.png'
+
+
+def ceremony_reference(output):
+    candidates=[output/LYRA_CEREMONY_FRAME]
+    if os.environ.get('VALORIA_LYRA_CEREMONY_FRAME'):
+        candidates.append(Path(os.environ['VALORIA_LYRA_CEREMONY_FRAME']))
+    for candidate in candidates:
+        if candidate.is_file() and candidate.stat().st_size<4_000_000:
+            data=candidate.read_bytes()
+            if hashlib.sha256(data).hexdigest()==LYRA_CEREMONY_FRAME_SHA256:
+                return data
+    return None
+
+
+# Word boxes in the authenticated 390x844 Windows frame from run 46273369162.
+# Compare local text edges so a change in the illustration cannot generate a tap.
+CEREMONY_TEXT_EDGES="""async ([reference, observation]) => {
+    async function pixels(png) {
+        const image = new Image();
+        image.src = 'data:image/png;base64,' + png;
+        await image.decode();
+        if (image.width !== 390 || image.height !== 844) return null;
+        const canvas = document.createElement('canvas');
+        canvas.width = image.width; canvas.height = image.height;
+        const ctx = canvas.getContext('2d', {willReadFrequently:true});
+        ctx.drawImage(image,0,0);
+        return ctx.getImageData(0,0,canvas.width,canvas.height).data;
+    }
+    const [a,b] = await Promise.all([pixels(reference),pixels(observation)]);
+    if (!a || !b) return [];
+    function luminance(image,i) {
+        return (image[i]*.299 + image[i+1]*.587 + image[i+2]*.114);
+    }
+    function score([x,y,w,h]) {
+        let cross=0, energyA=0, energyB=0;
+        for (let row=y;row<y+h;row++) for (let col=x;col<x+w;col++) {
+            const i=4*(390*row+col);
+            for (const offset of [4,390*4]) {
+                const da=luminance(a,i+offset)-luminance(a,i);
+                const db=luminance(b,i+offset)-luminance(b,i);
+                cross+=da*db; energyA+=da*da; energyB+=db*db;
+            }
+        }
+        return energyA && energyB ? cross/Math.sqrt(energyA*energyB) : 0;
+    }
+    return [[68,229,210,16],[98,553,193,21],[91,616,207,21]].map(score);
+}"""
+
 
 def project(frame,target):
     for p in frame['hotspots']:
@@ -89,6 +143,34 @@ class Route:
         slots={3:(121,195,266),4:(84,158,232,306),5:(48,121,195,269,342)}
         self.p.click(slots[len(buttons)][buttons.index(destination)],760)
 
+    def close_lyra_ceremony(self):
+        f=self.frame
+        chapter=self.p.save.get('ChapterThree') or {}
+        mail=(self.p.save.get('Mailbox') or {}).get('Messages') or []
+        if ((f['width'],f['height'])!=(390,844) or not f['inWorld'] or
+                f['bastion']!=3 or f['objective']!='b3.complete' or f['narrative'] or
+                f['selected'] or f['march']!='idle' or not chapter.get('FissureClosed') or
+                not chapter.get('LyraRecruited') or
+                not any(m and m.get('EventId')=='milestone:hero:lyra' and m.get('Type')=='hero-unlocked' for m in mail)):
+            return False
+        reference=ceremony_reference(self.p.out)
+        self.p.record('lyra-ceremony-check')
+        if reference is None:
+            self.p.log('lyra-ceremony-match',{'matched':False,'reason':'private reference unavailable'})
+            return False
+        observed=max(self.p.out.glob('*-lyra-ceremony-check.png')).read_bytes()
+        scores=self.p.page.evaluate(CEREMONY_TEXT_EDGES,[
+            base64.b64encode(image).decode('ascii') for image in (reference,observed)])
+        matched=len(scores)==3 and min(scores)>=.80
+        self.p.log('lyra-ceremony-match',{'matched':matched,'textEdgeScores':scores,
+            'referenceSha256':LYRA_CEREMONY_FRAME_SHA256})
+        if matched:
+            # DailyTreasurePanel.Close tributes, 48x48 with an 8px inset
+            # inside the centered 366x700 NarrativeTheatreFrame.
+            self.p.click(346,104)
+            self.fresh_frame()
+        return matched
+
     def view(self,world):
         self.close_panel()
         if self.frame['inWorld']==world:return
@@ -106,6 +188,8 @@ class Route:
                 self.wait(lambda:self.frame['inWorld']==world,'enter world' if world else 'return to city',25 if not attempt else 75)
                 break
             except TimeoutError:
+                if not attempt and not world:
+                    self.close_lyra_ceremony()
                 if attempt:
                     self.p.record('navigation-incomplete')
                     raise

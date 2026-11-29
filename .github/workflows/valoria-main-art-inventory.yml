@@ -3,46 +3,18 @@ on:
   push:
     branches: [integration/valoria-main-art-20261128]
     paths: [docs/valoria-main-art-migration/qa/native-request.json]
-  pull_request:
-    types: [synchronize]
-    paths: [docs/valoria-main-art-migration/qa/build/inspect_council_checkpoint.py]
 permissions:
   contents: read
 concurrency:
   group: valoria-main-art-native-inventory
   cancel-in-progress: false
 jobs:
-  inspect-checkpoint:
-    if: github.event_name == 'pull_request' && github.event.pull_request.number == 201 && github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: ubuntu-24.04
-    timeout-minutes: 8
-    permissions:
-      contents: read
-      actions: read
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.pull_request.head.sha }}
-          persist-credentials: false
-          sparse-checkout-cone-mode: false
-          sparse-checkout: |
-            /docs/valoria-main-art-migration/qa/build/inspect_council_checkpoint.py
-      - name: Inspect the authenticated Bastion III observation
-        shell: bash
-        env:
-          READ_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          if ! command -v tesseract >/dev/null; then
-            sudo apt-get -qq update
-            sudo apt-get -qq install --no-install-recommends tesseract-ocr
-          fi
-          python3 -B docs/valoria-main-art-migration/qa/build/inspect_council_checkpoint.py
   verify:
-    if: github.event_name == 'push'
     permissions:
       actions: read
       contents: read
+      statuses: write
+
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     outputs:
@@ -60,12 +32,40 @@ jobs:
             /docs/valoria-main-art-migration/qa/
             /tools/valoria-main-art-migration/city/
             /tools/eldoria-private-beta/deduplicate_exact_textures.py
+      - name: Record the private request run URL
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const url = `${process.env.GITHUB_SERVER_URL}/${process.env.GITHUB_REPOSITORY}/actions/runs/${context.runId}`;
+            await github.rest.repos.createCommitStatus({...context.repo, sha: context.sha, state: "success", context: "Valoria / request recorded", description: "Request received; native test results are recorded in the linked run.", target_url: url});
       - id: guard
         uses: actions/github-script@v7
         with:
           script: |
             const qa = './docs/valoria-main-art-migration/qa/';
             await require(qa+'guard-native.cjs')({github,context,core},qa+'native-request.json');
+      - name: Check competing Windows jobs for the private continuation
+        if: steps.guard.outputs.resume_run == '46273369162'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const pending = new Map();
+            for (const status of ["requested", "pending", "queued", "waiting", "in_progress"]) {
+              const runs = await github.paginate(github.rest.actions.listWorkflowRunsForRepo, {...context.repo, status, per_page: 100});
+              for (const run of runs) if (String(run.id) !== String(context.runId)) pending.set(run.id, run);
+            }
+            for (const run of pending.values()) {
+              const jobs = await github.paginate(github.rest.actions.listJobsForWorkflowRun, {...context.repo, run_id: run.id, per_page: 100});
+              if (jobs.length && jobs.every(j => j.status === 'completed')) continue;
+              if (!jobs.length && [37642384303, 37642364289].includes(run.id)) continue;
+              const path = run.path;
+              if (!/^\.github\/workflows\/[\w.-]+\.ya?ml$/.test(path)) throw Error("Unclassified active workflow " + run.id);
+              const res = await github.rest.repos.getContent({...context.repo, ref: run.head_sha, path});
+              if (typeof res.data.content !== "string") throw Error("Cannot classify active workflow " + run.id);
+              const yaml = Buffer.from(res.data.content, "base64").toString("utf8");
+              const labels = Array.from(yaml.matchAll(/^\s*runs-on:\s*(.+?)\s*$/gm), m => m[1]);
+              if (!labels.length || yaml.includes("/.github/workflows/") || !labels.every(v => /^ubuntu-(latest|2[02468]\.04)$/.test(v))) throw Error("Concurrent native or unclassified job " + run.id);
+            }
       - id: phases
         shell: bash
         run: |
@@ -95,32 +95,48 @@ jobs:
           READ_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          python3 docs/valoria-main-art-migration/qa/build/private_archive.py council "$RUNNER_TEMP/council-input/previous.zip"
+          python3 docs/valoria-main-art-migration/qa/build/private_archive.py "${{ steps.guard.outputs.resume_kind }}" "$RUNNER_TEMP/council-input/previous.zip"
       - name: Retrieve original members if the signed archive is unavailable
         if: steps.guard.outputs.resume == 'true' && steps.prior.outputs.raw == 'false'
         uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
           repository: ${{ github.repository }}
-          run-id: 46259971429
-          artifact-ids: 15310183432
+          run-id: ${{ steps.guard.outputs.resume_run }}
+          artifact-ids: ${{ steps.guard.outputs.resume_artifact }}
           merge-multiple: true
           path: ${{ runner.temp }}/council-input/members
       - name: Verify the complete Council evidence before starting Windows
         if: steps.guard.outputs.resume == 'true'
+        env:
+          PRIOR_RUN: ${{ steps.guard.outputs.resume_run }}
         shell: bash
         run: |
           set -euo pipefail
           PYTHONPATH=docs/valoria-main-art-migration/qa/build python3 -B - <<'PYTHON'
-          import os
+          import ast, os
           from pathlib import Path
           from resume_receipts import authenticated_archive
+          for script in Path("docs/valoria-main-art-migration/qa/build").glob("*.py"):
+              ast.parse(script.read_text(encoding="utf-8-sig"), filename=script.name)
           root=Path(os.environ['RUNNER_TEMP'])/'council-input'
           paths=list(root.iterdir())
           if len(paths)!=1 or paths[0].name not in ('previous.zip','members'):
               raise ValueError('Unexpected private evidence layout')
-          with authenticated_archive(paths[0]):
-              print('Original private evidence authenticated')
+          run=int(os.environ["PRIOR_RUN"])
+          with authenticated_archive(paths[0], run) as archive:
+              if run == 46273369162:
+                  import json
+                  from resume_receipts import RUN, member_map, verify_browser, verify_inherited
+                  trace=[json.loads(line) for line in archive.read("ordinary-journey/events.ndjson").splitlines()]
+                  receipt=json.loads(archive.read("ordinary-journey/receipt.json"))
+                  last=ast.literal_eval(receipt["error"].removeprefix("return to city "))
+                  observed={"ordinary-journey/events.ndjson"}
+                  observed.update("ordinary-journey/"+e["payload"]["image"] for e in trace if e["kind"]=="evidence")
+                  for folder,engine in (("browser","chromium"),("webkit","webkit")):
+                      observed.update(verify_browser(archive,folder,engine,830229000)[0])
+                  verify_inherited(archive,last,receipt,trace,observed,member_map(RUN))
+              print("Authenticated private observations and predecessor chain")
           PYTHON
       - name: Transfer verified observation receipts to this attempt
         if: steps.guard.outputs.resume == 'true'
@@ -327,7 +343,7 @@ jobs:
             if ((Get-FileHash (Join-Path $kit $Matches[2])).Hash -ne $Matches[1]) { throw 'Measurement kit mismatch' }
           }
           $request=Get-Content "$kit/native-request.json" -Raw | ConvertFrom-Json
-          if ($request.resume -eq 46259971429) {
+          if ($request.resume -in @(46259971429,46273369162)) {
             & "$kit/build/resume-local.ps1" -Kit $kit -Evidence $out
           } elseif ($env:PHASE -in @('regression','Android','WebGL','council-check','council-player')) {
             $blender=(Get-Command blender.exe -ErrorAction SilentlyContinue).Source

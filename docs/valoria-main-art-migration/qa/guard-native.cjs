@@ -49,10 +49,13 @@ module.exports = async function verify({ github, context, core }, requestPath) {
       throw new Error('Unrecognized private build identity');
     }
   }
-  if (request.resume !== undefined && (request.resume !== 46259971429 || request.reuse === undefined)) {
+  if (request.resume !== undefined && (![46259971429, 46273369162].includes(request.resume) || request.reuse === undefined)) {
     throw new Error('Unrecognized private checkpoint or missing raw build identity');
   }
-  core.setOutput('resume', request.resume === 46259971429 ? 'true' : 'false');
+  core.setOutput('resume', request.resume === undefined ? 'false' : 'true');
+  core.setOutput('resume_run', String(request.resume || ''));
+  core.setOutput('resume_artifact', request.resume === 46273369162 ? '15317023994' : '15310183432');
+  core.setOutput('resume_kind', request.resume === 46273369162 ? 'council-iii' : 'council');
   const councilCandidate = request.target === 'council';
   const promotedMain = request.target === 'main' && request.repair_pr !== undefined;
   if (councilCandidate || promotedMain) {

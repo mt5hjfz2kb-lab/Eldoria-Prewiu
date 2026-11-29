@@ -1,4 +1,4 @@
-"""Verify Council run 46259971429 and carry its measured evidence to an isolated continuation."""
+"""Authenticate and carry retained private Council checkpoints to isolated continuations."""
 from contextlib import contextmanager
 import argparse
 import ast
@@ -18,6 +18,35 @@ DELIVERY = "2dfab14f5fcdffdf33d2f766ec9851d783c22587fc15a8fdab65ec62d8fdce37"
 RAW = "28251bb3a96d52133b6c7534f768f0909045d549ac547c11731f2cfc1b0344f1"
 ORIGIN = "http://127.0.0.1:8211"
 EXPECTED = ("name", "sawmill-1", "bastion-2")
+
+
+RUN_III = 46273369162
+ARCHIVE_III = "2a9301c24eea8201e1c1f09021dc39c6ac09480a4d279379c0b8a3b445d628a4"
+ARCHIVES = {RUN: ARCHIVE, RUN_III: ARCHIVE_III}
+MEMBER_HASHES = {RUN: "482b45ded27cd73c473103fac0986161b6a52bd302a4494e15d51fd809543584",
+                 RUN_III: "b6bee70e62f2a9391c242a54a3ca58c09f6faa7868c8e7db8e87a364475a576d"}
+TIERS_III = {
+    "name": 1,
+    "sawmill-1": 1,
+    "bastion-2": 2,
+    "barracks-1": 2,
+    "trained-20": 2,
+    "ii-second-recruitment-offer": 2,
+    "trained-40": 2,
+    "sawmill-2": 2,
+    "barracks-2": 2,
+    "army-confirmed": 2,
+    "engendro-victory": 2,
+    "bastion-3": 3,
+    "granary-1": 3,
+    "granary-2": 3,
+    "sawmill-3": 3,
+    "barracks-3": 3,
+    "granary-3": 3,
+    "lyra-recruited": 3,
+    "lyra-recruitment-portrait": 3,
+    "navigation-incomplete": 3,
+}
 
 
 def require(condition, reason):
@@ -47,9 +76,9 @@ def read(data):
     return json.loads(data.decode("utf-8-sig"))
 
 
-def member_map():
-    encoded = Path(__file__).with_name("resume-46259971429-members.json").read_bytes()
-    require(sha(encoded) == "482b45ded27cd73c473103fac0986161b6a52bd302a4494e15d51fd809543584", "Unexpected prior artifact member manifest")
+def member_map(run=RUN):
+    encoded = Path(__file__).with_name(f"resume-{run}-members.json").read_bytes()
+    require(sha(encoded) == MEMBER_HASHES[run], "Unexpected prior artifact member manifest")
     return read(encoded)
 
 
@@ -69,14 +98,15 @@ class ExtractedArchive:
 
 
 @contextmanager
-def authenticated_archive(path):
+def authenticated_archive(path, previous_run=RUN):
+    require(previous_run in ARCHIVES, "Unrecognized archive run")
     if path.is_file():
-        require(file_sha(path) == ARCHIVE, "Unexpected prior archive bytes")
+        require(file_sha(path) == ARCHIVES[previous_run], "Unexpected prior archive bytes")
         with zipfile.ZipFile(path) as archive:
             yield archive
         return
     require(path.is_dir() and not path.is_symlink(), "Missing prior evidence directory")
-    members = member_map()
+    members = member_map(previous_run)
     allowed_directories = {str(parent) for name in members for parent in Path(name).parents}
     require(not (getattr(path.lstat(), "st_file_attributes", 0) & 0x400), "Linked archive root")
     found = set()
@@ -128,8 +158,86 @@ def verify_browser(z, directory, engine, package_bytes):
     return paths, session_set
 
 
-def prepare(archive, source, delivery, previous_sha256, previous_run, out, state):
-    require((source, previous_sha256, previous_run) == (SOURCE, ARCHIVE, RUN),
+def verify_closed_copy(state, receipt_path):
+    from copy_journey_checkpoint import census, durable_roots, extended
+
+    require(receipt_path is not None and receipt_path.is_file(), "Missing offline copy receipt")
+    root = extended(state)
+    require(not (root / "runner.lock").exists() and
+            not any((root / "profile" / name).exists() or (root / "profile" / name).is_symlink()
+                    for name in ("SingletonLock", "SingletonSocket", "SingletonCookie")),
+            "Copied profile is already in use")
+    files = census(root)
+    packed = json.dumps(files, sort_keys=True, separators=(",", ":")).encode()
+    expected = dict(scope="original-origin-indexeddb-and-durable-settings", roots=durable_roots(root),
+                    files=len(files), bytes=sum(size for size, _ in files.values()), treeSha256=sha(packed))
+    require(read(receipt_path.read_bytes()) == expected, "Closed profile differs from offline copy receipt")
+
+
+def verify_inherited(z, last, route, events, files, original):
+    journey = "ordinary-journey/"
+    origin_path = journey + "resume-origin.json"
+    reopened_path = journey + "observed-reopen.json"
+    old_receipt = journey + "prior-incomplete-receipt.json"
+    event_path = journey + "events.ndjson"
+    origin = read(z.read(origin_path))
+    reopened = read(z.read(reopened_path))
+    old_route = read(z.read(old_receipt))
+    require((origin["previousRun"], origin["previousArtifact"], origin["previousArchiveSha256"],
+             origin["memberManifestSha256"], origin["milestones"]) ==
+            (RUN, 15310183432, ARCHIVE, MEMBER_HASHES[RUN], list(EXPECTED)), "Wrong ancestor checkpoint")
+    require((origin["source"], origin["origin"], origin["packageIdentity"], origin["rawPackageIdentity"],
+             origin["physicalIphone"]) == (SOURCE, ORIGIN, DELIVERY, RAW, False), "Wrong ancestor identity")
+    require(sha(z.read(old_receipt)) == origin["previousJourneyReceiptSha256"] == original[journey+"receipt.json"][1],
+            "Ancestor receipt changed")
+    require((old_route["source"], old_route["origin"], old_route["packageIdentity"], old_route["status"]) ==
+            (SOURCE, ORIGIN, DELIVERY, "INCOMPLETE") and old_route["error"].startswith("enter world {"),
+            "Ancestor stopping receipt changed")
+    old_last = ast.literal_eval(old_route["error"].removeprefix("enter world "))
+    require(origin["lastObserved"] == old_last and (reopened["source"], reopened["packageIdentity"],
+            reopened["previousRun"], reopened["playerName"], reopened["sawmill"], reopened["barracks"]) ==
+            (SOURCE, DELIVERY, RUN, "Valoria QA", 1, 0), "Ancestor reopening differs")
+    require(reopened["observedBeforeInput"] == {k: old_last[k] for k in
+            ("bastion", "objective", "revision", "wood", "stone", "trained", "march", "clock", "timeScale")},
+            "Ancestor state did not reopen")
+    length, prefix_sha = original[event_path]
+    data = z.read(event_path)
+    require(len(data) > length and sha(data[:length]) == origin["previousEventsSha256"] == prefix_sha,
+            "Ancestor event prefix changed")
+    appended = [json.loads(line) for line in data[length:].splitlines() if line]
+    require(appended and appended[0]["kind"] == "start" and
+            all(appended[0]["payload"][k] == v for k,v in reopened["observedBeforeInput"].items()),
+            "Continued event log did not begin on the verified ancestor")
+    for name in original:
+        if name in files and name != event_path:
+            require(sha(z.read(name)) == original[name][1], "Ancestor evidence changed: " + name)
+    for key, name in (("previousChromiumReceiptSha256", "browser/playtest.json"),
+                      ("previousWebKitReceiptSha256", "webkit/playtest.json")):
+        require(origin[key] == original[name][1], "Ancestor browser receipt differs")
+    copy = read(z.read("checkpoint-copy.json"))
+    require(copy["scope"] == "original-origin-indexeddb-and-durable-settings" and copy["files"] > 0 and
+            copy["bytes"] > 0 and re.fullmatch("[a-f0-9]{64}", copy["treeSha256"]), "Invalid prior offline copy")
+    # TimeoutError kept the last tick at 1397; the screenshot sampled the next tick.
+    # The exact log records one final capture after the last ordinary input.
+    tail = events[-2:]
+    require(len(tail) == 2 and tail[0]["kind"] == "click" and
+            tail[0]["payload"] == {"point":[48,760], "revisionBefore":1331} and
+            tail[1]["kind"] == "evidence" and tail[1]["payload"]["label"] == "navigation-incomplete",
+            "Unexpected terminal input sequence")
+    alternate = tail[1]["payload"]["state"]
+    require((last["wood"], last["stone"], last["trained"], last["march"]) == (1242, 1332, 40, "idle") and
+            alternate == dict(last, revision=1398) and
+            datetime.fromisoformat(route["began"]) <= datetime.fromisoformat(tail[0]["utc"]) <=
+            datetime.fromisoformat(tail[1]["utc"]) <= datetime.fromisoformat(route["ended"]),
+            "Terminal observations disagree")
+    historical = journey + f"history/{RUN_III}/"
+    return alternate, {origin_path: historical+"resume-origin.json", reopened_path: historical+"observed-reopen.json",
+                       old_receipt: historical+"prior-incomplete-receipt.json",
+                       "checkpoint-copy.json": historical+"checkpoint-copy.json"}
+
+
+def prepare(archive, source, delivery, previous_sha256, previous_run, out, state, copy_receipt=None):
+    require(previous_run in ARCHIVES and (source, previous_sha256) == (SOURCE, ARCHIVES[previous_run]),
             "Unexpected prior run, source or archive")
     require(not out.exists() or (out.is_dir() and not any(out.iterdir())), "Continuation evidence destination occupied")
     require(all(not path.is_relative_to(other) for path in (out.resolve(), state.resolve(), delivery.resolve())
@@ -147,13 +255,22 @@ def prepare(archive, source, delivery, previous_sha256, previous_run, out, state
     indexed = state / "profile/Default/IndexedDB"
     require(any(p.is_dir() and p.name == "http_127.0.0.1_8211.indexeddb.leveldb" for p in indexed.iterdir()),
             "Original private database absent")
-    with authenticated_archive(archive) as z:
+    with authenticated_archive(archive, previous_run) as z:
         names = z.namelist()
-        require(len(names) == len(set(names)) and sha(z.read("manifest.json")) == DELIVERY
-                and sha(z.read("raw-manifest.json")) == RAW, "Archive manifests differ")
+        require(len(names) == len(set(names)), "Duplicate archive entries")
+        tier_three = previous_run == RUN_III
+        original_members = member_map(RUN)
+        if tier_three:
+            require(set(names) == set(member_map(RUN_III)), "Unexpected tier III archive roster")
+            verify_closed_copy(state, copy_receipt)
+            require(file_sha(delivery / "raw-manifest.json") == RAW, "Wrong local raw receipt")
+        else:
+            require(sha(z.read("manifest.json")) == DELIVERY and sha(z.read("raw-manifest.json")) == RAW,
+                    "Archive manifests differ")
         for name, expected in (("packed-assets.json", manifest["packedSha256"]), ("web-build.json", manifest["receiptSha256"]),
                                ("delivery-integrity.json", manifest["deliveryIntegritySha256"])):
-            require(file_sha(delivery / name) == sha(z.read(name)) == expected, "Local delivery evidence differs: " + name)
+            require(file_sha(delivery / name) == expected and original_members[name][1] == expected and
+                    (tier_three or sha(z.read(name)) == expected), "Local delivery evidence differs: " + name)
         files, chromium = verify_browser(z, "browser", "chromium", manifest["packageBytes"])
         wk_files, wk = verify_browser(z, "webkit", "webkit", manifest["packageBytes"])
         files |= wk_files
@@ -161,10 +278,12 @@ def prepare(archive, source, delivery, previous_sha256, previous_run, out, state
         route = read(z.read(receipt_path))
         require((route["status"],route["source"],route["origin"],route["packageIdentity"],route["stageRequested"]) ==
                 ("INCOMPLETE", SOURCE, ORIGIN, DELIVERY, "v"), "Prior journey identity mismatch")
-        require(route["error"].startswith("enter world {"), "Unexpected stopping point")
-        last = ast.literal_eval(route["error"].removeprefix("enter world "))
-        require((last["bastion"],last["objective"],last["revision"],last["clock"],last["timeScale"]) ==
-                (2, "b2.build-barracks", 35, "SystemClock", 1), "Unexpected last observed state")
+        prefix = "return to city " if tier_three else "enter world "
+        require(route["error"].startswith(prefix + "{"), "Unexpected stopping point")
+        last = ast.literal_eval(route["error"].removeprefix(prefix))
+        expected_stop = (3, "b3.complete", 1397) if tier_three else (2, "b2.build-barracks", 35)
+        require((last["bastion"], last["objective"], last["revision"]) == expected_stop and
+                (last["clock"], last["timeScale"]) == ("SystemClock", 1), "Unexpected last observed state")
         events_path = "ordinary-journey/events.ndjson"
         events = [json.loads(ln) for ln in z.read(events_path).splitlines() if ln]
         require(events[0]["kind"] == "start" and events[0]["payload"]["bastion"] == 1 and
@@ -172,7 +291,8 @@ def prepare(archive, source, delivery, previous_sha256, previous_run, out, state
         stamps = [datetime.fromisoformat(e["utc"]) for e in events]
         require(stamps == sorted(stamps), "Prior event order changed")
         milestones = [e["payload"] for e in events if e["kind"] == "evidence"]
-        require(tuple(row["label"] for row in milestones) == EXPECTED and set(ledger["milestones"]) == set(EXPECTED),
+        expected = tuple(TIERS_III) if tier_three else EXPECTED
+        require(tuple(row["label"] for row in milestones) == expected and set(ledger["milestones"]) == set(expected),
                 "Mismatch between prior event log and private progression ledger")
         for row in milestones:
             label = row["label"]
@@ -180,25 +300,40 @@ def prepare(archive, source, delivery, previous_sha256, previous_run, out, state
             require(re.fullmatch(r"[0-9]+-" + re.escape(label) + r"\.png", row["image"]), "Invalid milestone filename")
             require(row["sha256"] == saved["sha256"] and row["state"]["bastion"] == saved["tier"]
                     and row["state"]["clock"] == "SystemClock" and row["state"]["timeScale"] == 1, "Milestone mismatch: " + label)
+            if tier_three:
+                require(saved["tier"] == TIERS_III[label], "Wrong ledger tier: " + label)
             pic = "ordinary-journey/" + row["image"]
             small_png(z, pic, saved["sha256"])
             files.add(pic)
         files.add(events_path)
-        require({n for n in names if n.startswith("ordinary-journey/")} == {n for n in files if n.startswith("ordinary-journey/")} | {receipt_path},
+        inherited = {}
+        if tier_three:
+            alternate, inherited = verify_inherited(z, last, route, events, files, original_members)
+        require({n for n in names if n.startswith("ordinary-journey/")} ==
+                {n for n in files | set(inherited) if n.startswith("ordinary-journey/")} | {receipt_path},
                 "Unlinked prior journey evidence")
         proof = dict(previousArchiveTransport=("verified-zip" if archive.is_file() else "verified-extracted-members"),
-                     memberManifestSha256="482b45ded27cd73c473103fac0986161b6a52bd302a4494e15d51fd809543584", previousRun=RUN, previousArtifact=15310183432, previousArchiveSha256=ARCHIVE, source=SOURCE,
+                     memberManifestSha256=MEMBER_HASHES[previous_run], previousRun=previous_run,
+                     previousArtifact=15317023994 if tier_three else 15310183432, previousArchiveSha256=previous_sha256, source=SOURCE,
                      packageIdentity=DELIVERY, rawPackageIdentity=RAW, origin=ORIGIN,
-                     milestones=list(EXPECTED), previousEventsSha256=sha(z.read(events_path)),
+                     milestones=list(expected), previousEventsSha256=sha(z.read(events_path)),
                      previousJourneyReceiptSha256=sha(z.read(receipt_path)), copiedLedgerSha256=sha(ledger_bytes),
                      lastObserved=last, playerName="Valoria QA", previousChromiumReceiptSha256=sha(z.read("browser/playtest.json")),
                      previousWebKitReceiptSha256=sha(z.read("webkit/playtest.json")), physicalIphone=False)
+        if tier_three:
+            proof["lastScreenshotObservation"] = alternate
+            proof["lastScreenshotSha256"] = events[-1]["payload"]["sha256"]
+            proof["closedCheckpointCopySha256"] = file_sha(copy_receipt)
         require(chromium["sessions"]["reopened"]["checkpoints"][0]["playerName"] == wk["sessions"]["reopened"]["checkpoints"][0]["playerName"] == proof["playerName"], "Unexpected test name")
         out.parent.mkdir(exist_ok=True, parents=True)
         with tempfile.TemporaryDirectory(dir=out.parent) as tmp:
             stage = Path(tmp) / "evidence"
             for name in sorted(files):
                 dest = stage / name
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                dest.write_bytes(z.read(name))
+            for name, target in inherited.items():
+                dest = stage / target
                 dest.parent.mkdir(parents=True, exist_ok=True)
                 dest.write_bytes(z.read(name))
             (stage / "ordinary-journey/prior-incomplete-receipt.json").write_bytes(z.read(receipt_path))
@@ -211,16 +346,33 @@ def prepare(archive, source, delivery, previous_sha256, previous_run, out, state
 
 def verify_observed_reopen(out, frame, save, source, package_identity):
     proof = read((Path(out) / "resume-origin.json").read_bytes())
-    require((source, package_identity, proof["source"], proof["previousArchiveSha256"], proof["packageIdentity"]) ==
-            (SOURCE, DELIVERY, SOURCE, ARCHIVE, DELIVERY), "Wrong resumed player")
+    run = proof["previousRun"]
+    require(run in ARCHIVES and (source, package_identity, proof["source"], proof["previousArchiveSha256"],
+            proof["packageIdentity"], proof["origin"]) == (SOURCE, DELIVERY, SOURCE, ARCHIVES[run], DELIVERY, ORIGIN),
+            "Wrong resumed player")
     last = proof["lastObserved"]
-    keys = ("bastion", "objective", "revision", "wood", "stone", "trained", "march", "clock", "timeScale")
-    observed = {key: frame[key] for key in keys}
-    require(all(observed[k] == last[k] for k in keys), "Reopened progression differs from prior observation: " + str(observed))
-    require(save["PlayerName"] == proof["playerName"] and frame["sawmill"] == 1 and frame["barracks"] == 0,
-            "Copied protagonist or buildings differ before input")
+    require(save["PlayerName"] == proof["playerName"] == "Valoria QA", "Copied protagonist differs before input")
+    if run == RUN_III:
+        observed = {key: frame[key] for key in last}
+        options = [(last, "prior-incomplete-receipt.json", proof["previousJourneyReceiptSha256"]),
+                   (proof["lastScreenshotObservation"], "navigation-incomplete", proof["lastScreenshotSha256"])]
+        matched = [(label, digest) for state, label, digest in options if observed == state]
+        require(len(matched) == 1, "Reopened state matches neither measured checkpoint: " + str(observed))
+        chapter = save["ChapterThree"]
+        require((frame["sawmill"], frame["barracks"], chapter["GranaryLevel"], chapter["LyraRecruited"]) ==
+                (3, 3, 3, True), "Tier III buildings or Lyra differ before input")
+        label, digest = matched[0]
+        extra = dict(matchedEvidence=label, matchedEvidenceSha256=digest, granary=chapter["GranaryLevel"],
+                     lyraRecruited=chapter["LyraRecruited"])
+    else:
+        keys = ("bastion", "objective", "revision", "wood", "stone", "trained", "march", "clock", "timeScale")
+        observed = {key: frame[key] for key in keys}
+        require(all(observed[k] == last[k] for k in keys), "Reopened progression differs: " + str(observed))
+        require(frame["sawmill"] == 1 and frame["barracks"] == 0, "Copied buildings differ before input")
+        extra = {}
     record(Path(out) / "observed-reopen.json", dict(source=source, packageIdentity=package_identity,
-           previousRun=RUN, observedBeforeInput=observed, sawmill=1, barracks=0, playerName=save["PlayerName"]))
+           previousRun=run, observedBeforeInput=observed, sawmill=frame["sawmill"], barracks=frame["barracks"],
+           playerName=save["PlayerName"], **extra))
 
 
 if __name__ == "__main__":
@@ -230,5 +382,6 @@ if __name__ == "__main__":
     p.add_argument("--source",required=True)
     p.add_argument("--previous-run",required=True,type=int)
     p.add_argument("--previous-sha256",required=True)
+    p.add_argument("--copy-receipt", type=Path)
     a=p.parse_args()
-    prepare(a.archive,a.source,a.delivery,a.previous_sha256,a.previous_run,a.out,a.state)
+    prepare(a.archive,a.source,a.delivery,a.previous_sha256,a.previous_run,a.out,a.state,a.copy_receipt)
