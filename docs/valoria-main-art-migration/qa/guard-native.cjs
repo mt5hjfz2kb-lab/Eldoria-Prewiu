@@ -10,9 +10,11 @@ module.exports = async function verify({ github, context, core }, requestPath) {
     donor: '6057c2604de84ae27f47ede44eafa294c96bcd24',
     integration: context.sha
   };
+  const councilBranch = 'fix/eldoria-bastion-iv-council-priority-20261129';
+  const councilWorkstream = 'eldoria-bastion-iv-council-priority-20261129';
   const request = JSON.parse(fs.readFileSync(requestPath, 'utf8'));
   if (context.eventName !== 'push' || context.ref !== 'refs/heads/' + branch ||
-      !Object.hasOwn(source, request.target) ||
+      (!Object.hasOwn(source, request.target) && request.target !== 'council') ||
       !Number.isSafeInteger(request.ownership_revision) || request.ownership_revision < 1 ||
       typeof request.request_id !== 'string' || !/^[a-z0-9-]{1,64}$/.test(request.request_id)) {
     throw new Error('Malformed or inapplicable native capture request');
@@ -36,6 +38,43 @@ module.exports = async function verify({ github, context, core }, requestPath) {
       rotation?.resource !== resource || rotation.current_workstream !== id ||
       (rotation.current_run_id != null && String(rotation.current_run_id) !== String(context.runId))) {
     throw new Error('Windows lease, owner, revision or resource rotation no longer matches this run');
+  }
+  const councilCandidate = request.target === 'council';
+  const promotedMain = request.target === 'main' && request.repair_pr !== undefined;
+  if (councilCandidate || promotedMain) {
+    if (!Number.isSafeInteger(request.repair_pr) || request.repair_pr < 1 ||
+        !/^[a-f0-9]{40}$/.test(request.source_commit || '')) {
+      throw new Error('Council reference requires the explicit repair PR number and source SHA');
+    }
+    const {data: pr} = await github.rest.pulls.get({...context.repo, pull_number: request.repair_pr});
+    const repo = context.repo.owner + '/' + context.repo.repo;
+    if (pr.number !== request.repair_pr || pr.base.ref !== 'main' || pr.base.repo.full_name !== repo ||
+        pr.head.repo?.full_name !== repo || pr.head.ref !== councilBranch) {
+      throw new Error('Repair PR identity mismatch');
+    }
+    if (councilCandidate) {
+      const {data: live} = await github.rest.git.getRef({...context.repo, ref: 'heads/' + councilBranch});
+      if (request.suite !== 'council-check' || pr.state !== 'open' || pr.merged ||
+          pr.head.sha !== request.source_commit || live.object.sha !== request.source_commit ||
+          !reg.active.some(w => w.id === councilWorkstream && w.branch === councilBranch &&
+            w.status === 'active' && w.ownership_state === 'claimed' && w.owner && !w.write_scope_released)) {
+        throw new Error('Council test source or active repair claim changed');
+      }
+    } else {
+      if (!pr.merged || pr.state !== 'closed' || pr.merge_commit_sha !== request.source_commit) {
+        throw new Error('Main reference is not the verified merge of the council repair');
+      }
+      const {data: relation} = await github.rest.repos.compareCommits({
+        ...context.repo, base: request.source_commit, head: latest.object.sha
+      });
+      if (!['ahead', 'identical'].includes(relation.status) ||
+          relation.merge_base_commit?.sha !== request.source_commit) {
+        throw new Error('Council repair merge is not an ancestor of live Main');
+      }
+    }
+    source[request.target] = request.source_commit;
+  } else if (request.source_commit !== undefined || request.repair_pr !== undefined) {
+    throw new Error('Source overrides are restricted to the verified council repair');
   }
   core.setOutput('target', request.target);
   core.setOutput('source', source[request.target]);

@@ -17,6 +17,8 @@ El aserradero aprobado es sawmill_i_hd.png, variante C, SHA-256 c3376fe92c5fc253
 
 El inventario original de Main registra 105 observaciones de Unity y las pruebas complementarias del jugador WebGL que se detallan debajo. El [informe del donante exacto](donor-final/README.md) documenta su captura independiente. La primera adaptación de ciudad se encuentra en el commit de la PR `c71ea9c5115b5a73e9a3957688c98c44dfe76b67`. Las comparativas de la candidata, el recorrido I–V, el perfilado y las pruebas de plataforma requieren sus propios resultados.
 
+El [producto nativo de ciudad](city-native-product/README.md) incluye la escena guardada, sus prefabs, los recursos gráficos y el cotejo de archivos de la primera sustitución de ciudad.
+
 ## Recuperación
 
 Antes de fusionar, basta mantener esta PR en borrador para conservar el producto de Main. Tras una eventual integración, revertir mediante una PR el cambio artístico integrado, conservando los cambios posteriores de otros trabajos. Validar la compilación recuperada con una copia del guardado anterior y con una copia guardada por la candidata. La referencia de seguridad permite reconstruir el contenido original o comparar archivos por GUID. Los canales publicados requieren una autorización propia.
