@@ -1,13 +1,6 @@
 {
-  "target": "council",
-  "suite": "council-player",
-  "repair_pr": 202,
-  "source_commit": "0e648caac31f272e9b09b385839f847f3581a9ac",
-  "ownership_revision": 22,
-  "request_id": "pr202-delivery-1b6fde87",
-  "reuse": {
-    "build_run_id": 46251571201,
-    "build_attempt": 1,
-    "package_manifest_sha256": "28251bb3a96d52133b6c7534f768f0909045d549ac547c11731f2cfc1b0344f1"
-  }
+  "target": "integration",
+  "suite": "world-bake",
+  "ownership_revision": 24,
+  "request_id": "world-bake-7810a4b19f"
 }
