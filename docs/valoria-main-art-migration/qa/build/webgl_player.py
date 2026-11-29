@@ -62,6 +62,29 @@ def run_session(browser,profile,uri,output,receipt,second,software,mobile_templa
         context.add_init_script("""window.valoriaQAContextEvents=[];
             for(const name of ['webglcontextlost','webglcontextrestored'])
                 document.addEventListener(name,e=>window.valoriaQAContextEvents.push({name,time:performance.now()}),true);""")
+        if webkit:
+            # Record public API estimates and error provenance. The listeners never
+            # cancel an event or alter the player's storage/cache behaviour.
+            context.add_init_script(r"""window.valoriaStorageDiagnostics = {events:[], start:null};
+                window.valoriaReadStorageEstimate = async () => {
+                    if (!navigator.storage || !navigator.storage.estimate) return {unavailable: "StorageManager.estimate"};
+                    try {
+                        const {quota, usage} = await navigator.storage.estimate();
+                        return {quota, usage};
+                    } catch (error) { return {unavailable: error.name}; }
+                };
+                window.valoriaReadStorageEstimate().then(v => window.valoriaStorageDiagnostics.start = v);
+                function record(type, error) {
+                    const data = window.valoriaStorageDiagnostics.events;
+                    if (data.length >= 12) return;
+                    const trace = String(error?.stack || "").split("\n").slice(0,6)
+                        .map(line => line.replace(/https?:\/\/[^/ ]+/g, "[origin]").replace(/[?#][^ )]+/g, ""));
+                    data.push({type, name:String(error?.name || "").slice(0,80), trace,
+                               elapsedMs:Math.round(performance.now())});
+                }
+                addEventListener("error", event => record("error", event.error));
+                addEventListener("unhandledrejection", event => record("unhandledrejection", event.reason));
+            """)
         page=context.pages[0] if context.pages else context.new_page()
         cdp=None if webkit else context.new_cdp_session(page)
         # The canonical Unity Minimal template chooses responsive canvas size on mobile clients.
@@ -242,6 +265,13 @@ def run_session(browser,profile,uri,output,receipt,second,software,mobile_templa
     finally:
         try:
             if "page" in locals() and not page.is_closed():
+                if webkit:
+                    try:
+                        session["storageDiagnostics"] = page.evaluate("""async () => ({
+                            ...window.valoriaStorageDiagnostics, end:await window.valoriaReadStorageEstimate()
+                        })""")
+                    except Exception as exc:
+                        session["storageObservationError"] = str(exc)[:180]
                 try:session["contextEvents"]=page.evaluate("window.valoriaQAContextEvents")
                 except Exception as exc:session["contextTraceError"]=str(exc)[:240]
         finally:context.close()

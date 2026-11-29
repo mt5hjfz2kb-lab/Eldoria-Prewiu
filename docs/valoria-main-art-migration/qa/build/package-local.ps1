@@ -4,9 +4,23 @@ $ErrorActionPreference='Stop'
 $local=Join-Path $env:LOCALAPPDATA ("Eldoria/PrivateQA/PR201/"+$env:SOURCE+"/"+$Platform+"/"+$env:GITHUB_RUN_ID+"-"+$env:GITHUB_RUN_ATTEMPT)
 if (Test-Path -LiteralPath $local) { throw 'This attempt already has local player output' }
 New-Item -Type Directory -Path (Split-Path $local) -Force | Out-Null
+$attemptRoot=$local
+$rawRoot=$local
+$request=Get-Content -LiteralPath (Join-Path $Kit 'native-request.json') -Raw | ConvertFrom-Json
+if ($null -ne $request.reuse) {
+  if ($Platform -ne 'WebGL' -or $env:TARGET -ne 'council' -or $request.suite -ne 'council-player' -or
+      $request.repair_pr -ne 202 -or $env:SOURCE -cne '0e648caac31f272e9b09b385839f847f3581a9ac' -or
+      $request.reuse.build_run_id -ne 46251571201 -or $request.reuse.build_attempt -ne 1 -or
+      $request.reuse.package_manifest_sha256 -cne '28251bb3a96d52133b6c7534f768f0909045d549ac547c11731f2cfc1b0344f1') {
+    throw 'Unexpected private package reuse request'
+  }
+  $rawRoot=Join-Path (Split-Path $attemptRoot) '46251571201-1'
+}
 try {
-  python "$Kit/build/private_build.py" --checkout $Tree --source $env:SOURCE --unity $env:UNITY_EDITOR_PATH --blender $Blender --target $Platform --output $local
-  if ($LASTEXITCODE) { throw "$Platform private build failed" }
+  if ($null -eq $request.reuse) {
+    python "$Kit/build/private_build.py" --checkout $Tree --source $env:SOURCE --unity $env:UNITY_EDITOR_PATH --blender $Blender --target $Platform --output $local
+    if ($LASTEXITCODE) { throw "$Platform private build failed" }
+  }
   if ($Platform -eq 'Android') {
     $mode=if ($env:VALORIA_ANDROID_RUNTIME_MODE -eq 'preflight') { 'preflight' } else { 'smoke' }
     python "$Kit/build/android_runtime.py" --unity $env:UNITY_EDITOR_PATH --package $local --source $env:SOURCE --output (Join-Path $Evidence 'android-runtime') --mode $mode
@@ -15,17 +29,28 @@ try {
   if ($Platform -eq 'WebGL') {
     # Install only the Python driver if needed. Prefer Chromium already available on this machine.
     $python=(Get-Command python -ErrorAction Stop).Source
+    $integrationSave=$env:TARGET -eq 'integration' -and $env:PHASE -eq 'WebGL'
     $driverEnv=$null
     try {
-      & $python -c "import importlib.util,sys;sys.exit(0 if importlib.util.find_spec('playwright') else 1)"
+      & $python -c "from importlib.metadata import version; assert all(version(k)==v for k,v in [('playwright','1.56.0'),('UnityPy','1.25.4'),('lz4','4.4.5'),('Brotli','1.2.1')])"
       if ($LASTEXITCODE) {
         $driverEnv=Join-Path $env:RUNNER_TEMP ("valoria-webdriver-"+[guid]::NewGuid().ToString('N'))
         & $python -m venv $driverEnv
         if ($LASTEXITCODE) { throw 'Cannot create the private Python environment' }
         $python=Join-Path $driverEnv 'Scripts/python.exe'
-        & $python -m pip install --disable-pip-version-check --no-cache-dir playwright==1.56.0
+        & $python -m pip install --disable-pip-version-check --no-cache-dir playwright==1.56.0 UnityPy==1.25.4 lz4==4.4.5 Brotli==1.2.1
         if ($LASTEXITCODE) { throw 'Cannot prepare the Chromium automation driver' }
       }
+      $rawHash=(Get-FileHash -LiteralPath (Join-Path $rawRoot 'manifest.json')).Hash.ToLowerInvariant()
+      if ($null -ne $request.reuse -and $rawHash -cne $request.reuse.package_manifest_sha256) { throw 'Historical manifest changed' }
+      & $python "$Kit/build/check_raw_package.py" --package $rawRoot --source $env:SOURCE --manifest-sha256 $rawHash
+      if ($LASTEXITCODE) { throw 'Private package verification failed' }
+      $deliveryRoot=$attemptRoot+'-delivery'
+      if (Test-Path -LiteralPath $deliveryRoot) { throw 'Private delivery destination already exists' }
+      & $python "$Kit/build/private_webgl_delivery.py" --raw-package $rawRoot --source $env:SOURCE --raw-manifest-sha256 $rawHash --output $deliveryRoot
+      if ($LASTEXITCODE) { throw 'Private WebGL delivery preparation failed' }
+      $local=$deliveryRoot
+      $builtManifest=(Get-FileHash -LiteralPath (Join-Path $local 'manifest.json')).Hash.ToLowerInvariant()
       & $python "$Kit/build/webgl_player.py" --package $local --source $env:SOURCE --output (Join-Path $Evidence 'browser')
       $chromiumExit=$LASTEXITCODE
       # Reuse a matching installed browser. If absent, isolate the free tool download
@@ -45,16 +70,27 @@ try {
         $env:PLAYWRIGHT_BROWSERS_PATH=$priorBrowserCache
         if ($attemptCache -and (Test-Path -LiteralPath $attemptCache)) { Remove-Item -LiteralPath $attemptCache -Recurse -Force }
       }
+      $saveExit=0
+      if ($integrationSave) {
+        $saveEvidence=Join-Path $env:VM_ROOT 'save-test-local'
+        $original=Join-Path $env:VM_ROOT 'authenticated-original.zip'
+        & $python "$Kit/build/certify_existing_save.py" --archive $original --package $local --source $env:SOURCE --manifest $builtManifest --out $saveEvidence
+        $saveExit=$LASTEXITCODE
+        $receipt=Join-Path $saveEvidence 'observation.json'
+        if (Test-Path -LiteralPath $receipt -PathType Leaf) {
+          Copy-Item -LiteralPath $receipt -Destination (Join-Path $Evidence 'existing-save-upgrade.json')
+        }
+      }
       $journeyExit=0
       $councilPlayer=$env:TARGET -eq 'council' -and $env:PHASE -eq 'council-player'
       if ($env:TARGET -eq 'integration' -or $councilPlayer) {
-        $state=Join-Path $local 'ordinary-journey-private'
+        $state=$attemptRoot+'-ordinary-journey-private'
         $journey=Join-Path $Evidence 'ordinary-journey'
         & $python "$Kit/build/webgl_journey.py" --package $local --source $env:SOURCE --private-state $state --output $journey
         $journeyExit=$LASTEXITCODE
       }
-      if ($chromiumExit -or $webkitExit -or $journeyExit) {
-        throw "Private WebGL QA incomplete (Chromium $chromiumExit, WebKit $webkitExit, journey $journeyExit). Inspect each independent receipt."
+      if ($chromiumExit -or $webkitExit -or $journeyExit -or $saveExit) {
+        throw "Private WebGL QA incomplete (Chromium $chromiumExit, WebKit $webkitExit, journey $journeyExit, existing save $saveExit). Inspect each independent receipt."
       }
       if ($councilPlayer) {
         & $python "$Kit/build/council_player.py" --package $local --source $env:SOURCE --evidence $Evidence --request "$Kit/native-request.json"
@@ -66,9 +102,13 @@ try {
   }
 } finally {
   New-Item -Type Directory -Path $Evidence -Force | Out-Null
+  if (Test-Path -LiteralPath (Join-Path $rawRoot 'manifest.json')) {
+    Copy-Item -LiteralPath (Join-Path $rawRoot 'manifest.json') -Destination (Join-Path $Evidence 'raw-manifest.json')
+  }
   if (Test-Path -LiteralPath $local) {
-    foreach ($name in @('manifest.json','packed-assets.json','web-build.json','android-build.json','integration-result.json','integration-input-signature.txt','integration-input-manifest.txt')) {
-      $path=Join-Path $local $name
+    foreach ($name in @('manifest.json','delivery-integrity.json','exact-dedup-integrity.json','packed-assets.json','web-build.json','android-build.json','integration-result.json','integration-input-signature.txt','integration-input-manifest.txt')) {
+      $inputs=if ($name -in @('manifest.json','delivery-integrity.json','exact-dedup-integrity.json')) { $local } else { $rawRoot }
+      $path=Join-Path $inputs $name
       if (Test-Path -LiteralPath $path -PathType Leaf) { Copy-Item -LiteralPath $path -Destination $Evidence }
     }
     # Native logs stay private on the PC. Export only relevant compiler diagnostics on failure.

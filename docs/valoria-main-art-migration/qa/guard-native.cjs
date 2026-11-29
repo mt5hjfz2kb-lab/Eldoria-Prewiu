@@ -39,6 +39,16 @@ module.exports = async function verify({ github, context, core }, requestPath) {
       (rotation.current_run_id != null && String(rotation.current_run_id) !== String(context.runId))) {
     throw new Error('Windows lease, owner, revision or resource rotation no longer matches this run');
   }
+  if (request.reuse !== undefined) {
+    const reuse = request.reuse;
+    if (request.suite !== 'council-player' || request.target !== 'council' || request.repair_pr !== 202 ||
+        request.source_commit !== '0e648caac31f272e9b09b385839f847f3581a9ac' ||
+        !reuse || Object.keys(reuse).sort().join(',') !== 'build_attempt,build_run_id,package_manifest_sha256' ||
+        reuse.build_run_id !== 46251571201 || reuse.build_attempt !== 1 ||
+        reuse.package_manifest_sha256 !== '28251bb3a96d52133b6c7534f768f0909045d549ac547c11731f2cfc1b0344f1') {
+      throw new Error('Unrecognized private build identity');
+    }
+  }
   const councilCandidate = request.target === 'council';
   const promotedMain = request.target === 'main' && request.repair_pr !== undefined;
   if (councilCandidate || promotedMain) {

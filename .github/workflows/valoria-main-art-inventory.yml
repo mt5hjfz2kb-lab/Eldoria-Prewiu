@@ -21,9 +21,11 @@ jobs:
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
+          sparse-checkout-cone-mode: false
           sparse-checkout: |
-            docs/valoria-main-art-migration/qa
-            tools/valoria-main-art-migration/city
+            /docs/valoria-main-art-migration/qa/
+            /tools/valoria-main-art-migration/city/
+            /tools/eldoria-private-beta/deduplicate_exact_textures.py
       - id: guard
         uses: actions/github-script@v7
         with:
@@ -67,6 +69,8 @@ jobs:
             cp -r "$qa/native/"{advanced,city-contract} "$RUNNER_TEMP/kit/"
             cp tools/valoria-main-art-migration/city/{CityPortraitEvidence.cs,compare_focus.py,compare_portraits.py,compare_city_contract.py} "$RUNNER_TEMP/kit/city-contract/"
             cp -r "$qa/build" "$qa/tests" "$RUNNER_TEMP/kit/"
+            git show HEAD:tools/eldoria-private-beta/deduplicate_exact_textures.py > "$RUNNER_TEMP/kit/build/deduplicate_exact_textures.py"
+            (cd "$RUNNER_TEMP/kit/build" && echo '3cd73786ecb0a1f6fd6fdff2942d561902cfc156a7309c3c53993549ab6a5a9e  deduplicate_exact_textures.py' | sha256sum -c -)
           fi
           (cd "$RUNNER_TEMP/kit" && find . -type f -printf '%P\n' | sort | xargs -d '\n' sha256sum > "$RUNNER_TEMP/kit.sha256")
           cp "$RUNNER_TEMP/kit.sha256" "$RUNNER_TEMP/kit/"
@@ -77,6 +81,9 @@ jobs:
           retention-days: 3
           if-no-files-found: error
   capture:
+    permissions:
+      actions: read
+      contents: read
     outputs:
       artifact_id: ${{ steps.native_artifact.outputs.artifact-id }}
       artifact_digest: ${{ steps.native_artifact.outputs.artifact-digest }}
@@ -197,6 +204,21 @@ jobs:
             const path = require('node:path');
             const kit = path.join(process.env.VM_ROOT, 'kit');
             await require(path.join(kit,'guard-native.cjs'))({github,context,core},path.join(kit,'native-request.json'));
+      - name: Verify the archived original for the integration WebGL save test
+        if: needs.verify.outputs.target == 'integration' && matrix.phase == 'WebGL'
+        shell: powershell
+        env:
+          READ_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference='Stop'
+          $endpoint='https://api.github.com/repos/mt5hjfz2kb-lab/Eldoria-Prewiu/actions/artifacts/14041881312'
+          $meta=Invoke-RestMethod -Uri $endpoint -Headers @{Authorization="Bearer $env:READ_TOKEN"} -TimeoutSec 45
+          if ($meta.id -ne 14041881312 -or $meta.workflow_run.id -ne 43428539668 -or $meta.size_in_bytes -ne 480127184 -or $meta.expired) {
+            throw 'Archived original artifact identity unavailable'
+          }
+          $zip=Join-Path $env:VM_ROOT 'authenticated-original.zip'
+          "Authorization: Bearer $env:READ_TOKEN" | curl.exe --silent --show-error --fail --location --proto '=https' --proto-redir '=https' --max-time 300 --header '@-' --output $zip "$endpoint/zip"
+          if ($LASTEXITCODE -or (Get-FileHash -LiteralPath $zip).Hash -ne '6cd0be1f1894ac470302e84dd131b89f07360f399bb3ee078c669e3249c2957f') { throw 'Original archive verification failed' }
       - name: Capture the native source
         shell: powershell
         run: |

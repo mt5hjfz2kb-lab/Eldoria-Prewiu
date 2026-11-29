@@ -46,10 +46,27 @@ class Route:
             self.wait(lambda:not self.frame['selected'],'close building or node')
         self.story()
 
+    def navbar(self,destination):
+        # The 390x844 footer centers only the unlocked buttons. This journey
+        # first uses it after constructing the sawmill, when Explore is shown.
+        f=self.frame
+        if (f['width'],f['height'])!=(390,844) or not f['sawmill']:
+            raise RuntimeError('Unexpected viewport or early navigation state')
+        buttons=['kingdom','resources']
+        seen=self.p.save['ChapterProgress']['SeenNarrative']
+        if f['bastion']>=2 and f['barracks'] and 'march-preparation' in seen:
+            buttons.append('army')
+        buttons.append('explore')
+        if self.p.save['ChapterThree']['LyraRecruited']:
+            buttons.append('heroes')
+        # Main's measured portrait slots, including the verified early Explore tap.
+        slots={3:(121,195,266),4:(84,158,232,306),5:(48,121,195,269,342)}
+        self.p.click(slots[len(buttons)][buttons.index(destination)],760)
+
     def view(self,world):
         self.close_panel()
         if self.frame['inWorld']!=world:
-            self.p.click(305 if world else 48,760)
+            self.navbar('explore' if world else 'kingdom')
             self.wait(lambda:self.frame['inWorld']==world,'enter world' if world else 'return to city',75)
             self.close_panel()
 
@@ -109,7 +126,7 @@ class Route:
         if not self.p.save.get('BastionUpgradeCompletesUtcTicks'):
             self.stock('wood',wood);self.stock('stone',stone)
             self.view(False)
-            self.p.click(48,760);self.wait(lambda:self.frame['selected']=='bastion','kingdom opens Bastion')
+            self.navbar('kingdom');self.wait(lambda:self.frame['selected']=='bastion','kingdom opens Bastion')
             self.action()
         self.wait(lambda:self.frame['bastion']>=level,'complete Bastion '+str(level),600)
         self.p.record('bastion-'+str(level))
@@ -152,7 +169,7 @@ class Route:
             self.building('sawmill',lambda:f['sawmill'],2)
             self.building('barracks',lambda:f['barracks'],2)
             if not f['configured']:
-                self.view(False);p.click(234,762);p.click(193,680)
+                self.view(False);self.navbar('army');p.click(193,680)
                 self.wait(lambda:f['configured'],'confirm formation')
                 p.record('army-confirmed');p.click(30,167);self.story()
             if not f['engendro']:
@@ -187,7 +204,7 @@ class Route:
         self.story()
         if stop=='v':return self.final_chapter()
         if f['bastion']==4 and f['objective']=='b4.priority':
-            self.view(False);p.click(48,760);self.wait(lambda:f['selected']=='bastion','open IV from kingdom')
+            self.view(False);self.navbar('kingdom');self.wait(lambda:f['selected']=='bastion','open IV from kingdom')
             p.record('iv-kingdom');self.action();p.page.wait_for_timeout(1800)
             self.close_panel();p.click(100,110);p.record('iv-objective')
             if f['objective']=='b4.priority' and not (p.save.get('ChapterThree') or {}).get('DevelopmentPriority') and not f['busy']:
@@ -245,7 +262,7 @@ class Route:
         p=self.p
         if p.save.get('PreparedHeroId')=='aldric+lyra':return
         self.view(False)
-        p.click(195,763)
+        self.navbar('army')
         self.wait(lambda:self.frame.get('management',{}).get('destination')=='March','open march composition')
         p.click(195,301)  # Second hero card, observed in original state 129.
         p.click(194,679)
@@ -262,7 +279,7 @@ class Route:
             self.food(500)
             if not p.save.get('BastionUpgradeCompletesUtcTicks'):
                 self.stock('wood',1100);self.stock('stone',900)
-                self.view(False);p.click(48,760)
+                self.view(False);self.navbar('kingdom')
                 self.wait(lambda:f['selected']=='bastion','Bastion V upgrade sheet')
                 self.action()
                 self.wait(lambda:p.save['BastionUpgradeCompletesUtcTicks']>0,'paid V timer started')
