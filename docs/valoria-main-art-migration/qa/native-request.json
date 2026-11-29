@@ -3,8 +3,8 @@
   "suite": "council-player",
   "repair_pr": 202,
   "source_commit": "0e648caac31f272e9b09b385839f847f3581a9ac",
-  "ownership_revision": 32,
-  "request_id": "pr202-manifest-292d0169",
+  "ownership_revision": 36,
+  "request_id": "pr202-checkpoint-477a94dd",
   "reuse": {
     "build_run_id": 46251571201,
     "build_attempt": 1,
