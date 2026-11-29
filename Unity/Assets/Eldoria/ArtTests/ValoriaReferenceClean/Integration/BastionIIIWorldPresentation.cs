@@ -20,7 +20,8 @@ namespace Eldoria.ReferenceClean {
    host=h;town=new GameObject("Bastion III city additions");town.transform.SetParent(transform,false);
    granarySite=new GameObject("Granary site");granarySite.transform.SetParent(town.transform,false);granarySite.transform.position=new Vector3(-19,.56f,9);
    Hotspot(granarySite,"granary",new Vector3(11,5,9));
-   granary=Model("BastionIII/Granary/Granary",granarySite.transform,Vector3.zero,10.4f);
+   var paint=h.City.GetComponent<ValoriaCityModelPaint>();
+   granary=Model("BastionIII/Granary/Granary",granarySite.transform,Vector3.zero,10.4f,paint?paint.Find("granary"):null);
    siteStock=new GameObject("Granary construction supplies");siteStock.transform.SetParent(granarySite.transform,false);
    Model("BastionIII/Granary/StockCrate",siteStock.transform,new Vector3(-1,0,0),1.5f);
    Model("BastionIII/Granary/StockSack",siteStock.transform,new Vector3(1,0,0),1.3f);
@@ -70,8 +71,8 @@ namespace Eldoria.ReferenceClean {
    }
   }
   static void Hotspot(GameObject root,string id,Vector3 size){root.layer=8;root.AddComponent<WorldHotspot>().Id=id;var box=root.AddComponent<BoxCollider>();box.size=size;box.center=Vector3.up*size.y*.5f;}
-  static GameObject Model(string path,Transform parent,Vector3 position,float width){
-   var source=Resources.Load<GameObject>(path);if(!source){Debug.LogError("BASTION_III_MISSING_ART "+path);return null;}
+  static GameObject Model(string path,Transform parent,Vector3 position,float width,GameObject artwork=null){
+   var source=artwork?artwork:Resources.Load<GameObject>(path);if(!source){Debug.LogError("BASTION_III_MISSING_ART "+path);return null;}
    var model=Instantiate(source,parent);model.name=path.Split('/').Last();model.transform.localPosition=Vector3.zero;model.transform.localRotation=Quaternion.identity;model.transform.localScale=Vector3.one;
    // The source GLB/prefab is imported as disabled presentation geometry.
    // Creating an active WorldHotspot does not activate these children: native
@@ -117,7 +118,8 @@ namespace Eldoria.ReferenceClean {
     }
    }
    var renderers=model.GetComponentsInChildren<Renderer>(true);if(renderers.Length==0){Debug.LogError("BASTION_III_EMPTY_ART "+path);return model;}
-   var b=Bounds(renderers);model.transform.localScale*=width/Mathf.Max(b.size.x,b.size.z);b=Bounds(renderers);
+   var paint=model.GetComponent<ValoriaPaintedBuilding>();
+   var b=paint?paint.OriginalBounds():Bounds(renderers);model.transform.localScale*=width/Mathf.Max(b.size.x,b.size.z);b=paint?paint.OriginalBounds():Bounds(renderers);
    var local=parent.InverseTransformPoint(new Vector3(b.center.x,b.min.y,b.center.z));if(path=="BastionIII/PrivateFissure")local.y=0;model.transform.localPosition+=position-local;return model;
   }
   // glTFast may restore disabled nested skinned meshes when the gameplay

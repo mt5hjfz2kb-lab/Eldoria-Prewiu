@@ -28,7 +28,14 @@ def write(path,data):
  if not meta.exists():meta.write_text('fileFormatVersion: 2\nguid: '+uuid.uuid5(uuid.NAMESPACE_URL,'eldoria:iv-v:'+str(path)).hex+'\n')
 for asset in json.load(open('tools/bastion-iv-v/assets.json')):
  name=asset['asset']
- for dest,artifact,filename,sha in [(ROOT/'Models'/f'{name}.glb',asset['finished_artifact'],'optimized.glb',asset['optimized_sha256']),(ROOT/'Portraits'/f'{name}.jpeg',asset['source_artifact'],'reference.jpeg',asset['reference_sha256'])]:
+ # City V paintings keep Main's stable resource names. Keep their
+ # immutable authoring GLBs outside Resources after the scene is baked.
+ model=ROOT/'Models'/f'{name}.glb'
+ candidate=ROOT/'Models'/f'{name}.prefab'
+ if candidate.exists():
+  if model.exists():raise RuntimeError(f'Duplicate city model at {model} and {candidate}')
+  model=ROOT.parent.parent/'RetiredCityModels'/f'{name}.glb'
+ for dest,artifact,filename,sha in [(model,asset['finished_artifact'],'optimized.glb',asset['optimized_sha256']),(ROOT/'Portraits'/f'{name}.jpeg',asset['source_artifact'],'reference.jpeg',asset['reference_sha256'])]:
   content=dest.read_bytes() if dest.exists() else b''
   if hashlib.sha256(content).hexdigest()!=sha:content=source(artifact,filename,sha)
   write(dest,content)

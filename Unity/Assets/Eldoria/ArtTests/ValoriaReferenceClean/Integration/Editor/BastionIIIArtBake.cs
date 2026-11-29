@@ -11,11 +11,20 @@ namespace Eldoria.ReferenceClean.Editor {
  // Android's established packaging intentionally removes the legacy Resources/Valoria GLBs.
  public static class BastionIIIArtBake {
   const string Root="Assets/Eldoria/ArtTests/ValoriaReferenceClean/Integration/Resources/BastionIII/Granary";
+  const string PaintedArt="Assets/Eldoria/ArtTests/ValoriaReferenceClean/Integration/ValoriaCityPaint";
+  const string StockAssets=PaintedArt+"/ProductionStock";
+  static bool painted;
   static readonly Dictionary<Object,Object> saved=new Dictionary<Object,Object>();static int index;
   static T Save<T>(T original) where T:Object {
    if(!original)return null;if(saved.TryGetValue(original,out var prior))return (T)prior;
    var clone=Object.Instantiate(original);clone.name=original.name;
-   string file=Root+"/part-"+(index++)+".asset";var existing=AssetDatabase.LoadAssetAtPath<T>(file);
+   string file;
+   if(painted){
+    if(!AssetDatabase.TryGetGUIDAndLocalFileIdentifier(original,out string guid,out long id))
+     throw new Exception("Cannot identify original production stock part: "+original.name);
+    file=StockAssets+"/"+guid+"-"+id+".asset";
+   }else file=Root+"/part-"+(index++)+".asset";
+   var existing=AssetDatabase.LoadAssetAtPath<T>(file);
    if(existing){EditorUtility.CopySerialized(clone,existing);Object.DestroyImmediate(clone);clone=existing;EditorUtility.SetDirty(clone);}else AssetDatabase.CreateAsset(clone,file);
    saved.Add(original,clone);return clone;
   }
@@ -67,6 +76,17 @@ namespace Eldoria.ReferenceClean.Editor {
     if(!PrefabUtility.SaveAsPrefabAsset(wrapper,Root+"/StoneWorkshop.prefab"))throw new Exception("Stone workshop prefab was not saved");
    }finally{Object.DestroyImmediate(wrapper);}
   }
+  static void ArchiveRetiredGeneratedParts(){
+   // First migration only: keep reusable GUIDs, but retire automatically
+   // included, unreferenced originals from the Resources folder.
+   string archive="Assets/Eldoria/ArtTests/ValoriaReferenceClean/Integration/RetiredGranaryBake";
+   foreach(var file in Directory.GetFiles(Root,"part-*.asset")){
+    if(!AssetDatabase.IsValidFolder(archive))
+     AssetDatabase.CreateFolder("Assets/Eldoria/ArtTests/ValoriaReferenceClean/Integration","RetiredGranaryBake");
+    string error=AssetDatabase.MoveAsset(file.Replace('\\','/'),archive+"/"+Path.GetFileName(file));
+    if(!string.IsNullOrEmpty(error))throw new Exception(error);
+   }
+  }
   public static void Build(){GameObject model=null;try{
    Directory.CreateDirectory(Root);AssetDatabase.Refresh();saved.Clear();index=0;
    foreach(var resource in new[]{"AshWolf","PrivateFissure"}){
@@ -76,12 +96,22 @@ namespace Eldoria.ReferenceClean.Editor {
     if(resource=="AshWolf"&&(!imported.GetComponentInChildren<Animation>(true)||!AssetDatabase.LoadAllAssetsAtPath(file).OfType<AnimationClip>().Any(x=>x.name=="Idle")))throw new Exception("Authored wolf Idle/legacy animation missing");
    }
    const string input="Assets/Eldoria/Resources/Valoria/Valoria_Granero_BIII_v1.glb";
-   var source=AssetDatabase.LoadAssetAtPath<GameObject>(input);if(!source)throw new Exception("Native granary importer has no prefab");model=Object.Instantiate(source);
-   Rehome(model);
-   var prefab=PrefabUtility.SaveAsPrefabAsset(model,Root+"/Granary.prefab");
-   if(!prefab)throw new Exception("Granary prefab was not saved");
+   var granary=AssetDatabase.LoadAssetAtPath<GameObject>(Root+"/Granary.prefab");
+   var stone=AssetDatabase.LoadAssetAtPath<GameObject>(Root+"/StoneWorkshop.prefab");
+   painted=granary&&granary.GetComponent<ValoriaPaintedBuilding>();
+   bool paintedStone=stone&&stone.GetComponent<ValoriaPaintedBuilding>();
+   if(painted!=paintedStone)throw new Exception("Incomplete baked city resource pair");
+   if(painted){
+    if(!AssetDatabase.IsValidFolder(StockAssets))AssetDatabase.CreateFolder(PaintedArt,"ProductionStock");
+   }else{
+    var source=AssetDatabase.LoadAssetAtPath<GameObject>(input);if(!source)throw new Exception("Native granary importer has no prefab");model=Object.Instantiate(source);
+    Rehome(model);
+    var prefab=PrefabUtility.SaveAsPrefabAsset(model,Root+"/Granary.prefab");
+    if(!prefab)throw new Exception("Granary prefab was not saved");
+   }
    foreach(var stock in new[]{"Crate","Sack","Barrel"})RehomeProductionStock(stock);
-   RehomeStoneWorkshop();
+   if(!painted)RehomeStoneWorkshop();
+   else ArchiveRetiredGeneratedParts();
    AssetDatabase.SaveAssets();
    // Prove Android package independence, not merely prefab existence.
    // The signing job removes ALL legacy Valoria GLB sources before compiling.
@@ -92,7 +122,7 @@ namespace Eldoria.ReferenceClean.Editor {
        d.EndsWith(".glb",StringComparison.OrdinalIgnoreCase)).ToArray();
     if(leaked.Length>0)throw new Exception("Android prefab depends on excluded legacy GLB: "+item+" -> "+string.Join(",",leaked));
    }
-   Directory.CreateDirectory("../docs/bastion-iii/native");File.WriteAllText("../docs/bastion-iii/native/granary-bake.json","{\"source\":\""+input+"\",\"geometry_changed\":false,\"materials_changed\":false,\"legacy_source_exclusion_safe\":true}");
+   Directory.CreateDirectory("../docs/bastion-iii/native");File.WriteAllText("../docs/bastion-iii/native/granary-bake.json","{\"source\":\""+(painted?Root+"/Granary.prefab":input)+"\",\"geometry_changed\":"+(painted?"true":"false")+",\"materials_changed\":"+(painted?"true":"false")+",\"legacy_source_exclusion_safe\":true}");
    Debug.Log("BASTION_III_GRANARY_AND_STOCK_BUILD_SAFE_PASS");EditorApplication.Exit(0);
   }catch(Exception e){Debug.LogException(e);EditorApplication.Exit(1);}finally{if(model)Object.DestroyImmediate(model);}}
  }

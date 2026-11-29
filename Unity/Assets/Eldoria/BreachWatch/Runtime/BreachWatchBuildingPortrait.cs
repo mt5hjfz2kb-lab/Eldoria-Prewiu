@@ -1,4 +1,5 @@
 using System;
+using Eldoria.UI.RoyalGold.V2;
 using System.Collections.Generic;
 using System.IO;
 using UnityEngine;
@@ -151,6 +152,8 @@ namespace Eldoria.BreachWatch
                     return;
                 }
 
+                var paint=model.GetComponent<IValoriaPaintedPortrait>();
+                if(paint!=null)naturalBounds=paint.SourceRendererBounds();
                 int rendered = 0;
                 Bounds copiedBounds = default;
                 foreach(var original in originals)
@@ -211,6 +214,17 @@ namespace Eldoria.BreachWatch
                     return;
                 }
 
+                List<Vector3> canonicalCorners=null;
+                MeshFilter paintCopy=null;
+                if(paint!=null) {
+                    canonicalCorners=new List<Vector3>();
+                    paint.AppendPreviewCorners(stage.transform.position-naturalBounds.center,false,canonicalCorners);
+                    if(canonicalCorners.Count>0){
+                        copiedBounds=ValoriaPortraitSurface.BoundsOf(canonicalCorners);
+                        paintCopy=stage.GetComponentInChildren<MeshFilter>();
+                    }
+                }
+
                 var keyLight=new GameObject("Isolated miniature warm key",typeof(Light));
                 keyLight.hideFlags=HideFlags.HideAndDontSave;
                 keyLight.transform.SetParent(stage.transform,false);
@@ -266,7 +280,14 @@ namespace Eldoria.BreachWatch
                 // visible mesh's LOCAL bounds transformed into the exact
                 // portrait camera plane; still conservatively covers every
                 // genuine mesh without a GPU readback or synthetic castle.
-                foreach(var part in stage.GetComponentsInChildren<MeshFilter>(true))
+                if(paintCopy) {
+                    foreach(var point in canonicalCorners) {
+                        var offset=point-copiedBounds.center;
+                        float x=Vector3.Dot(offset,right),y=Vector3.Dot(offset,up);
+                        minRight=Mathf.Min(minRight,x);maxRight=Mathf.Max(maxRight,x);
+                        minUp=Mathf.Min(minUp,y);maxUp=Mathf.Max(maxUp,y);
+                    }
+                } else foreach(var part in stage.GetComponentsInChildren<MeshFilter>(true))
                 {
                     if(!part || !part.sharedMesh)continue;
                     var localBounds=part.sharedMesh.bounds;
@@ -346,6 +367,18 @@ namespace Eldoria.BreachWatch
 
                 // Actual separately rendered meshes must be inside the current
                 // portrait frame. No synthetic values and no image generation.
+                if(paintCopy){
+                    bakedMeshes.Add(ValoriaPortraitSurface.FaceCamera(paintCopy,portraitCamera));
+                    // The card crops to the real painted rectangle on Player as
+                    // well as in Editor. Control bounds and camera stay canonical.
+                    var limits=paintCopy.sharedMesh.vertices;
+                    Vector2 low=Vector2.positiveInfinity,high=Vector2.negativeInfinity;
+                    foreach(var local in limits){
+                        var uv=portraitCamera.WorldToViewportPoint(paintCopy.transform.TransformPoint(local));
+                        low=Vector2.Min(low,(Vector2)uv);high=Vector2.Max(high,(Vector2)uv);
+                    }
+                    LastGeometryUvBounds=Rect.MinMaxRect(low.x,low.y,high.x,high.y);
+                }
                 portraitCamera.Render();
 #if UNITY_EDITOR
                 // A source mesh count does NOT prove the image looks like a

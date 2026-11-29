@@ -697,8 +697,10 @@ namespace Eldoria.ReferenceClean {
   }
   static void AddFocusRenderers(GameObject root,System.Collections.Generic.List<Vector3> points){
    if(!root||!root.activeInHierarchy)return;
+   var paintedBuildings=root.GetComponentsInChildren<ValoriaPaintedBuilding>();
+   foreach(var building in paintedBuildings)building.AppendCorners(points,true);
    foreach(var renderer in root.GetComponentsInChildren<Renderer>())
-    if(renderer.enabled&&!renderer.forceRenderingOff&&(renderer is MeshRenderer||renderer is SkinnedMeshRenderer))
+    if(!System.Array.Exists(paintedBuildings,b=>b.paint==renderer)&&renderer.enabled&&!renderer.forceRenderingOff&&(renderer is MeshRenderer||renderer is SkinnedMeshRenderer))
      AddFocusBox(renderer.localBounds,renderer.localToWorldMatrix,points);
   }
   static void AddFocusBox(Bounds bounds,Matrix4x4 matrix,System.Collections.Generic.List<Vector3> points){

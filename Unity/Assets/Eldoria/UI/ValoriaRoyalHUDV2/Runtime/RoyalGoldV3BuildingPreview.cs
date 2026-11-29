@@ -1,10 +1,49 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.Rendering;
 
 namespace Eldoria.UI.RoyalGold.V2
 {
+    public interface IValoriaPaintedPortrait
+    {
+        Bounds SourceRendererBounds();
+        void AppendPreviewCorners(Vector3 offset, bool ignoreRootActive, List<Vector3> points);
+    }
+
+    public static class ValoriaPortraitSurface
+    {
+        public static Bounds BoundsOf(List<Vector3> points)
+        {
+            var bounds=new Bounds(points[0],Vector3.zero);
+            foreach(var point in points)bounds.Encapsulate(point);
+            return bounds;
+        }
+
+        // Only replace the disposable copy. Existing camera, lights, viewport, key
+        // and control geometry stay authoritative. Use the live tier's same material.
+        public static Mesh FaceCamera(MeshFilter copy, Camera camera)
+        {
+            var material=copy.GetComponent<MeshRenderer>().sharedMaterial;
+            var texture=material.mainTexture;
+            float ratio=(float)texture.width/texture.height;
+            const float margin=.05f;
+            float h=2f*camera.orthographicSize*(1f-2f*margin)*Mathf.Min(1f,camera.aspect/ratio);
+            var cameraTransform=camera.transform;
+            float distance=Vector3.Dot(copy.GetComponent<MeshRenderer>().bounds.center-cameraTransform.position,cameraTransform.forward);
+            var center=cameraTransform.position+cameraTransform.forward*distance;
+            var uv=new[]{Vector2.zero,Vector2.right,Vector2.up,Vector2.one};
+            var vertices=new Vector3[uv.Length];
+            for(int i=0;i<uv.Length;i++)
+                vertices[i]=copy.transform.InverseTransformPoint(center+cameraTransform.right*((uv[i].x-.5f)*h*ratio)+cameraTransform.up*((uv[i].y-.5f)*h));
+            var mesh=new Mesh {name="Selected building / isolated paint",vertices=vertices,uv=uv,triangles=new[]{0,2,1,1,2,3}};
+            mesh.RecalculateBounds();mesh.RecalculateNormals();
+            copy.sharedMesh=mesh;
+            return mesh;
+        }
+    }
+
     /// <summary>One cached 256px view of the canonical selected building meshes.
     /// Copies render data only: no gameplay scripts, colliders, clocks or model imports.</summary>
     public sealed class RoyalGoldV3BuildingPreview : MonoBehaviour
@@ -70,6 +109,13 @@ namespace Eldoria.UI.RoyalGold.V2
                     if(any)bounds.Encapsulate(renderer.bounds);else{bounds=renderer.bounds;any=true;}
                 }
                 if (!any) return false;
+                var paint=model.GetComponent<IValoriaPaintedPortrait>();
+                var paintCopy=paint!=null?stage.GetComponentInChildren<MeshFilter>():null;
+                if(paintCopy) {
+                    var points=new List<Vector3>();
+                    paint.AppendPreviewCorners(stage.transform.position-model.transform.position,true,points);
+                    if(points.Count>0)bounds=ValoriaPortraitSurface.BoundsOf(points);
+                }
                 if (!texture)
                 {
                     texture = new RenderTexture(256, 256, 24, RenderTextureFormat.ARGB32);
@@ -104,6 +150,7 @@ namespace Eldoria.UI.RoyalGold.V2
                 light.intensity = 1.2f;
                 light.shadows = LightShadows.None;
                 light.transform.rotation = Quaternion.Euler(45, -35, 0);
+                if(paintCopy)posedMeshes.Add(ValoriaPortraitSurface.FaceCamera(paintCopy,camera));
                 camera.Render();
                 camera.targetTexture = null;
                 image.texture = texture;
