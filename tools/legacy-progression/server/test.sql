@@ -61,14 +61,14 @@ SET ROLE eldoria_rank_writer;
 INSERT INTO eldoria_legacy.player SELECT 'pagination','p'||lpad(i::text,2,'0'),'QA '||i FROM generate_series(1,55) i;
 INSERT INTO eldoria_legacy.period(world_id,period_id,category,cadence,starts_at,ends_at)
  VALUES ('pagination','qa','power','season','2020-01-06 00:00:00+00','2020-01-13 00:00:00+00');
-DO $ BEGIN
+DO $$ BEGIN
  FOR i IN 1..55 LOOP
   PERFORM eldoria_legacy.record_score('pagination','qa','power','p'||lpad(i::text,2,'0'),100-i,'2020-01-06 00:00:00+00',1);
  END LOOP;
-END $;
+END $$;
 RESET ROLE;
 SET ROLE eldoria_rank_reader;
-DO $ DECLARE page jsonb; BEGIN
+DO $$ DECLARE page jsonb; BEGIN
  page:=eldoria_legacy.read_page('pagination','p55','qa','power',0);
  IF jsonb_array_length(page->'rows')<>50 OR (page->>'has_more')::boolean IS NOT TRUE OR
    (page->'own_row'->>'position')::int<>55 OR (page->'rows'->0->>'position')::int<>1
@@ -88,7 +88,7 @@ DO $ DECLARE page jsonb; BEGIN
   PERFORM eldoria_legacy.read_page('w','a','2020-W02','hunters',1);
   RAISE EXCEPTION 'unaligned offset accepted';
  EXCEPTION WHEN raise_exception THEN IF SQLERRM<>'invalid page offset' THEN RAISE; END IF; END;
-END $;
+END $$;
 RESET ROLE;
 SET ROLE eldoria_untrusted_client;
 DO $$ BEGIN

@@ -166,7 +166,7 @@ CREATE FUNCTION eldoria_legacy.read_rows(w text,per text,cat text,lim int,offst 
 -- This is a trusted server-role function, not a client RPC. The API must derive
 -- w and p from its authenticated session, never from arbitrary client claims.
 CREATE FUNCTION eldoria_legacy.read_page(w text,p text,per text,cat text,offst int)
- RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path=pg_catalog AS $
+ RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path=pg_catalog AS $$
  DECLARE win eldoria_legacy.period%ROWTYPE; result jsonb;
  BEGIN
   IF offst IS NULL OR offst<0 OR offst>100000 OR offst%50<>0
@@ -198,7 +198,7 @@ CREATE FUNCTION eldoria_legacy.read_page(w text,p text,per text,cat text,offst i
      FROM all_rows r WHERE r.player_id=p)
   ) INTO result;
   RETURN result;
- END $;
+ END $$;
 
 CREATE FUNCTION eldoria_legacy.close_period(w text,per text,cat text)
  RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
