@@ -156,7 +156,7 @@
       "title": "Sustitución artística integral de Main con arte compatible de Valoria",
       "owner": "codex-valoria-main-art-20261128",
       "ownership_state": "claimed",
-      "ownership_revision": 44,
+      "ownership_revision": 45,
       "write_scope_released": false,
       "status": "active",
       "branch": "integration/valoria-main-art-20261128",
@@ -25497,7 +25497,8 @@
     "next_workstream": "eldoria-valoria-modular25d-bastion1-20261119",
     "return_to": "eldoria-valoria-modular25d-bastion1-20261119",
     "status": "pr201_council_player_only",
-    "authorized_by": "One ordinary-input continuation from the authenticated Bastion III checkpoint on the original private player. Return to Corona after cleanup.",
+    "authorized_by": "Owner requested continued PR201 execution: renew only the private V checkpoint test after run 46284645647 terminal cleanup. No other native jobs observed. Return to Corona on completion.",
+    "previous_completed_run": 46284645647,
     "previous_rotation": {
       "resource": "windows-runner-heavy",
       "mode": "exclusive_one_workstream_at_a_time",
