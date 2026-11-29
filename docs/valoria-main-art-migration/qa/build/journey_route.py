@@ -33,17 +33,35 @@ class Route:
     def action(self):
         self.p.click(312,669)
 
+    def fresh_frame(self):
+        observed=self.p.frame_serial
+        self.wait(lambda:self.p.frame_serial>observed,'fresh Unity telemetry',30)
+
     def story(self):
         for _ in range(20):
             if not self.frame['narrative']:return
             self.p.click(270,780)
+            # The final Continue and Explore occupy overlapping touch areas.
+            # Consume a new Unity observation before another narrative press.
+            self.fresh_frame()
         raise RuntimeError('Narrative remained after 20 visible advances')
 
     def close_panel(self):
         self.story()
-        if self.frame['selected']:
+        for attempt in range(2):
+            if not self.frame['selected']:break
+            self.fresh_frame()
+            selected=self.frame['selected']
+            if not selected:break
             self.p.click(350,460)
-            self.wait(lambda:not self.frame['selected'],'close building or node')
+            try:
+                self.wait(lambda:self.frame['selected']!=selected,'close '+selected,8 if not attempt else 30)
+            except TimeoutError:
+                if attempt:
+                    self.p.record('context-close-incomplete')
+                    raise
+        if self.frame['selected']:
+            raise RuntimeError('Another context remained after closing the visible panel')
         self.story()
 
     def navbar(self,destination):
@@ -65,10 +83,25 @@ class Route:
 
     def view(self,world):
         self.close_panel()
-        if self.frame['inWorld']!=world:
-            self.navbar('explore' if world else 'kingdom')
-            self.wait(lambda:self.frame['inWorld']==world,'enter world' if world else 'return to city',75)
+        if self.frame['inWorld']==world:return
+        for attempt in range(2):
+            self.fresh_frame()
+            if self.frame['inWorld']==world:break
             self.close_panel()
+            if self.frame['inWorld']==world:break
+            if (self.frame.get('management') or {}).get('destination'):
+                raise RuntimeError('Management screen covers the navigation row')
+            label='explore' if world else 'kingdom'
+            self.p.log('navigate',{'destination':label,'attempt':attempt+1,'revision':self.frame['revision']})
+            self.navbar(label)
+            try:
+                self.wait(lambda:self.frame['inWorld']==world,'enter world' if world else 'return to city',25 if not attempt else 75)
+                break
+            except TimeoutError:
+                if attempt:
+                    self.p.record('navigation-incomplete')
+                    raise
+        self.close_panel()
 
     def select(self,id):
         accepted={id,'upgrade-barracks'} if id=='barracks' else {id}
@@ -169,7 +202,9 @@ class Route:
             self.building('sawmill',lambda:f['sawmill'],2)
             self.building('barracks',lambda:f['barracks'],2)
             if not f['configured']:
-                self.view(False);self.navbar('army');p.click(193,680)
+                self.view(False);self.navbar('army')
+                self.wait(lambda:(f.get('management') or {}).get('destination')=='March','open march composition for formation')
+                p.click(193,680)
                 self.wait(lambda:f['configured'],'confirm formation')
                 p.record('army-confirmed');p.click(30,167);self.story()
             if not f['engendro']:
@@ -232,11 +267,13 @@ class Route:
         p=self.p;f=self.frame
         self.view(False)
         p.click(100,110)  # Observed center of the independent Vigilia chapter tablet.
-        panel=f.get('management',{})
-        if panel.get('destination')!='Building:bastion':
+        try:
+            self.wait(lambda:(f.get('management') or {}).get('destination')=='Building:bastion',
+                      'visible Bastion IV council',20)
+        except TimeoutError:
             p.record('iv-selector-unavailable')
             return False
-        x0,y0,x1,y1=panel['bounds']
+        x0,y0,x1,y1=f['management']['bounds']
         if not (0<=x0<x1<=1 and 0<=y0<y1<=1):
             raise ValueError('Council bounds outside the viewport')
         # Canonical utility: 315 units high. The production row center is

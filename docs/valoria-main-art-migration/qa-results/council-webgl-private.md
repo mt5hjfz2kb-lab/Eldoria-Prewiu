@@ -18,3 +18,9 @@ El archivo privado 14041881312 de la ejecución 43428539668 corresponde a a2e956
 Cada sesión tuvo una sola navegación de documento, sin excepciones de página ni pérdida del contexto gráfico. En la consola se registraron excepciones de Unity y se conservaron en los recibos originales. La diferencia de persistencia se observó en dos sesiones y no permite deducir un tiempo mínimo seguro. Falta contrastarla con los jugadores exactos de Main reparado y de la integración. Estas mediciones corresponden al navegador de escritorio. La prueba física de iPhone queda pendiente.
 
 El recibo de este control histórico tiene SHA-256 `2d07f7c2f733d345f28fb5fc6f7b1748ca6fc8a9c57c17b34f6f47c9a76589d9`.
+
+## Prueba sobre la entrega privada exacta
+
+La ejecución 46259971429 verificó de nuevo los siete archivos de la compilación Unity del Consejo y sus recibos. La entrega resultante midió 830.229.000 bytes frente a 1.511.695.023 bytes del paquete original. La deduplicación retiró 129 objetos de textura idénticos y verificó los 57.658 objetos conservados. El manifiesto de la entrega tiene SHA-256 `2dfab14f5fcdffdf33d2f766ec9851d783c22587fc15a8fdab65ec62d8fdce37`. La operación se ejecutó en el PC privado.
+
+En Chromium y WebKit de escritorio, el jugador aceptó el nombre, entró y salió del mundo y recuperó la partida tras cerrar. Cada navegador registró dos sesiones, con una sola navegación del documento por sesión, cero excepciones de página y cero eventos de pérdida de contexto. La prueba ordinaria llegó a Bastión II desde una partida sin nombre y se detuvo en el objetivo `b2.build-barracks`, revisión 35, al intentar entrar en el mundo. Los hitos y las capturas llegan hasta II. El ZIP de las observaciones tiene SHA-256 `4f33c5cb6020f002f3f8026bc68ad78bc3d3e9a637889fd8c34d02ef34dc4bc3`. [Ejecución privada y evidencias](https://github.com/mt5hjfz2kb-lab/Eldoria-Prewiu/actions/runs/46259971429)

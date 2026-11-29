@@ -174,12 +174,12 @@ def import_iv_backup(backup,port,profile):
     finally:
         if tmp.exists():shutil.rmtree(tmp)
 
-def exercise(site,source,package_identity,out,private,port,stop,software,iv_backup=None):
+def exercise(site,source,package_identity,out,private,port,stop,software,iv_backup=None,verify_resume=False):
     private.mkdir(parents=True,exist_ok=True);out.mkdir(parents=True,exist_ok=True)
     with profile_lease(private):
-        return exercise_locked(site,source,package_identity,out,private,port,stop,software,iv_backup)
+        return exercise_locked(site,source,package_identity,out,private,port,stop,software,iv_backup,verify_resume)
 
-def exercise_locked(site,source,package_identity,out,private,port,stop,software,iv_backup=None):
+def exercise_locked(site,source,package_identity,out,private,port,stop,software,iv_backup=None,verify_resume=False):
     receipt=None
     try:
         identity={'source':source,'packageIdentity':package_identity,'origin':'http://127.0.0.1:'+str(port)}
@@ -216,6 +216,9 @@ def exercise_locked(site,source,package_identity,out,private,port,stop,software,
                         finally:ctx.close()
 
                     with session() as p:
+                        if verify_resume:
+                            from resume_receipts import verify_observed_reopen
+                            verify_observed_reopen(out, p.frame, p.save, source, package_identity)
                         p.log('start',p.state())
                         ledger_path=private/'journey-origin.json'
                         if not ledger_path.exists():
@@ -268,6 +271,7 @@ def main():
     p.add_argument('--port',type=int,default=8211)
     p.add_argument('--stop',choices=['sawmill','ii','iii','iv','council','v'],default='v')
     p.add_argument('--software',action='store_true')
+    p.add_argument('--verify-resume',action='store_true',help='Require an authenticated live checkpoint before resuming input')
     p.add_argument('--iv-profile-backup',type=Path,help='Offline original Chromium profile backup for the separate --stop council check')
     a=p.parse_args()
     if a.iv_profile_backup:
@@ -280,7 +284,7 @@ def main():
     measured=measure(site)
     need(all(m[k]==v for k,v in measured.items()),'Private player bytes differ')
     need(not (a.private_state.resolve()==a.output.resolve() or a.private_state.resolve().is_relative_to(a.output.resolve()) or a.output.resolve().is_relative_to(a.private_state.resolve())),'Separate private profile from exportable evidence')
-    r=exercise(site,a.source,digest(a.package/'manifest.json'),a.output,a.private_state,a.port,a.stop,a.software,a.iv_profile_backup)
+    r=exercise(site,a.source,digest(a.package/'manifest.json'),a.output,a.private_state,a.port,a.stop,a.software,a.iv_profile_backup,a.verify_resume)
     need(measure(site)==measured,'Package identity changed')
     print(r['status'])
     if r['status']=='CONTINUOUS_I_V_REOPENED':return 0

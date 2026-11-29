@@ -49,6 +49,10 @@ module.exports = async function verify({ github, context, core }, requestPath) {
       throw new Error('Unrecognized private build identity');
     }
   }
+  if (request.resume !== undefined && (request.resume !== 46259971429 || request.reuse === undefined)) {
+    throw new Error('Unrecognized private checkpoint or missing raw build identity');
+  }
+  core.setOutput('resume', request.resume === 46259971429 ? 'true' : 'false');
   const councilCandidate = request.target === 'council';
   const promotedMain = request.target === 'main' && request.repair_pr !== undefined;
   if (councilCandidate || promotedMain) {

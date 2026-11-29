@@ -15,6 +15,7 @@ jobs:
     outputs:
       source: ${{ steps.guard.outputs.source }}
       target: ${{ steps.guard.outputs.target }}
+      resume: ${{ steps.guard.outputs.resume }}
       phases: ${{ steps.phases.outputs.phases }}
     steps:
       - uses: actions/checkout@v4
@@ -133,6 +134,7 @@ jobs:
             const kit = path.join(process.env.VM_ROOT, 'kit');
             await require(path.join(kit,'guard-native.cjs'))({github,context,core},path.join(kit,'native-request.json'));
       - name: Materialize the entire Unity project from the exact source SHA
+        if: needs.verify.outputs.resume != 'true'
         shell: powershell
         env:
           READ_TOKEN: ${{ github.token }}
@@ -219,6 +221,22 @@ jobs:
           $zip=Join-Path $env:VM_ROOT 'authenticated-original.zip'
           "Authorization: Bearer $env:READ_TOKEN" | curl.exe --silent --show-error --fail --location --proto '=https' --proto-redir '=https' --max-time 300 --header '@-' --output $zip "$endpoint/zip"
           if ($LASTEXITCODE -or (Get-FileHash -LiteralPath $zip).Hash -ne '6cd0be1f1894ac470302e84dd131b89f07360f399bb3ee078c669e3249c2957f') { throw 'Original archive verification failed' }
+      - name: Authenticate the previous ordinary journey and browser receipts
+        if: needs.verify.outputs.resume == 'true' && matrix.phase == 'council-player'
+        shell: powershell
+        env:
+          READ_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference='Stop'
+          $endpoint='https://api.github.com/repos/mt5hjfz2kb-lab/Eldoria-Prewiu/actions/artifacts/15310183432'
+          $meta=Invoke-RestMethod -Uri $endpoint -Headers @{Authorization="Bearer $env:READ_TOKEN"} -TimeoutSec 45
+          $hash='4f33c5cb6020f002f3f8026bc68ad78bc3d3e9a637889fd8c34d02ef34dc4bc3'
+          if ($meta.id -ne 15310183432 -or $meta.workflow_run.id -ne 46259971429 -or $meta.workflow_run.head_sha -cne '75d8aececb98a07f82664ad372b2e7c57c83eaa8' -or $meta.digest -cne ('sha256:'+$hash) -or $meta.size_in_bytes -ne 8689169 -or $meta.expired) {
+            throw 'Prior private observation artifact identity mismatch'
+          }
+          $zip=Join-Path $env:VM_ROOT 'authenticated-council.zip'
+          "Authorization: Bearer $env:READ_TOKEN" | curl.exe --silent --show-error --fail --location --proto '=https' --proto-redir '=https' --max-time 120 --header '@-' --output $zip "$endpoint/zip"
+          if ($LASTEXITCODE -or (Get-FileHash -LiteralPath $zip).Hash -ne $hash) { throw 'Prior private archive digest mismatch' }
       - name: Capture the native source
         shell: powershell
         run: |
@@ -234,7 +252,9 @@ jobs:
             if ((Get-FileHash (Join-Path $kit $Matches[2])).Hash -ne $Matches[1]) { throw 'Measurement kit mismatch' }
           }
           $request=Get-Content "$kit/native-request.json" -Raw | ConvertFrom-Json
-          if ($env:PHASE -in @('regression','Android','WebGL','council-check','council-player')) {
+          if ($request.resume -eq 46259971429) {
+            & "$kit/build/resume-local.ps1" -Kit $kit -Evidence $out
+          } elseif ($env:PHASE -in @('regression','Android','WebGL','council-check','council-player')) {
             $blender=(Get-Command blender.exe -ErrorAction SilentlyContinue).Source
             if (!$blender) { $blender=Get-ChildItem 'C:\Program Files\Blender Foundation' -Recurse -Filter blender.exe | Sort-Object FullName -Descending | Select-Object -First 1 -ExpandProperty FullName }
             if (!$blender) { throw 'Blender unavailable for canonical source generation' }
