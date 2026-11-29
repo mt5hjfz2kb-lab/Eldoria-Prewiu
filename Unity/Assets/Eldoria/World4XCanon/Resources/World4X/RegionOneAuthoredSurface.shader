@@ -1,28 +1,68 @@
 Shader "Eldoria/RegionOneAuthoredSurface" {
- Properties { _HiddenCrossing("Replaced existing crossing",Vector)=(0,0,0,0) _BaseMap("Pigment",2D)="white"{} _BaseColor("Colour",Color)=(1,1,1,1) _Fade("Far weight",Range(0,1))=0 _Baked("Baked lighting",Float)=0 _BoundaryWeight("Peripheral atmosphere",Range(0,1))=0 _BoundaryColour("Peripheral linear colour",Vector)=(0,0,0,1) _RegionOrigin("Region origin",Vector)=(0,0,0,0) [PerRendererData] _InstanceTint("Instance tint",Color)=(1,1,1,1) _GroundDetail("AF derived grass grain",2D)="gray"{} _GroundDetailStrength("Grass grain weight",Float)=0 _MineralEmission("Central mineral emission",Float)=0 _MeadowFinish("Warm meadow pigment finish",Float)=0 _WaterSurface("Two sided water lighting",Float)=0 _GeologicalRock("Physical stratification",Float)=0 _QuarryFloor("Grounded extraction edge",Float)=0 _MeadowBrush("Painted grass and earth",2D)="gray"{} _MeadowBrushEnabled("Painted brush weight",Float)=0 _BasinPigment("Same authored basin pigment",2D)="white"{} _BasinPigmentEnabled("Continuous geological pigment",Float)=0 _MeadowSourceMean("Measured source pigment mean",Vector)=(.5,.5,.25,1) _MeadowBrushMean("Neutral pigment mean",Vector)=(.51184069,.47712201,.18659264,1) _ExistingPathDistance("Existing authored earth distance",2D)="white"{} _ExistingPathEnabled("Path distance readability",Float)=0 }
+ Properties {
+ [HideInInspector] _CanopyCenterAspect("Canopy bounds center and texture aspect",Vector)=(0,0,0,1)
+ [HideInInspector] _CanopyHalfSize("Canopy local half-size",Vector)=(0,0,0,0)
+ [HideInInspector] _CanopyRight("World camera right",Vector)=(1,0,0,0)
+ [HideInInspector] _CanopyUp("World camera up",Vector)=(0,1,0,0)
+ _PathEarth("City road earth",2D)="white"{}
+ _PathCobble("City cobblestones",2D)="white"{}
+ _FaultPigment("Existing geological fractures",2D)="black"{}
+ _ValoriaLandFinish("Valoria land pigment",Float)=0
+ _HiddenCrossing("Replaced existing crossing",Vector)=(0,0,0,0) _BaseMap("Pigment",2D)="white"{} _BaseColor("Colour",Color)=(1,1,1,1) _Fade("Far weight",Range(0,1))=0 _Baked("Baked lighting",Float)=0 _BoundaryWeight("Peripheral atmosphere",Range(0,1))=0 _BoundaryColour("Peripheral linear colour",Vector)=(0,0,0,1) _RegionOrigin("Region origin",Vector)=(0,0,0,0) [PerRendererData] _InstanceTint("Instance tint",Color)=(1,1,1,1) _GroundDetail("AF derived grass grain",2D)="gray"{} _GroundDetailStrength("Grass grain weight",Float)=0 _MineralEmission("Central mineral emission",Float)=0 _MeadowFinish("Warm meadow pigment finish",Float)=0 _WaterSurface("Two sided water lighting",Float)=0 _GeologicalRock("Physical stratification",Float)=0 _QuarryFloor("Grounded extraction edge",Float)=0 _MeadowBrush("Painted grass and earth",2D)="gray"{} _MeadowBrushEnabled("Painted brush weight",Float)=0 _BasinPigment("Same authored basin pigment",2D)="white"{} _BasinPigmentEnabled("Continuous geological pigment",Float)=0 _MeadowSourceMean("Measured source pigment mean",Vector)=(.5,.5,.25,1) _ExistingPathDistance("Existing authored earth distance",2D)="white"{} _ExistingPathEnabled("Path distance readability",Float)=0 }
  SubShader {Tags {"RenderPipeline"="UniversalPipeline" "RenderType"="TransparentCutout" "Queue"="AlphaTest"}
  HLSLINCLUDE
  #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
  #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+ TEXTURE2D(_FaultPigment); SAMPLER(sampler_FaultPigment);
  TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
  TEXTURE2D(_GroundDetail); SAMPLER(sampler_GroundDetail);
  TEXTURE2D(_MeadowBrush); SAMPLER(sampler_MeadowBrush);
+ TEXTURE2D(_PathEarth); TEXTURE2D(_PathCobble);
  TEXTURE2D(_BasinPigment); SAMPLER(sampler_BasinPigment);
  TEXTURE2D(_ExistingPathDistance); SAMPLER(sampler_ExistingPathDistance);
  CBUFFER_START(UnityPerMaterial)
- float4 _HiddenCrossing;float4 _BaseColor;float4 _BaseMap_ST;float4 _RegionOrigin;float4 _BoundaryColour;float _Fade;float _Baked;float _BoundaryWeight;float _GroundDetailStrength;float _MineralEmission;float _MeadowFinish;float _WaterSurface;float _GeologicalRock;float _QuarryFloor;float _MeadowBrushEnabled;float4 _MeadowBrushMean;float4 _MeadowSourceMean;float _ExistingPathEnabled;float _BasinPigmentEnabled;
+ float4 _CanopyCenterAspect, _CanopyHalfSize, _CanopyRight, _CanopyUp;
+ float _ValoriaLandFinish;
+ float4 _HiddenCrossing;float4 _BaseColor;float4 _BaseMap_ST;float4 _RegionOrigin;float4 _BoundaryColour;float _Fade;float _Baked;float _BoundaryWeight;float _GroundDetailStrength;float _MineralEmission;float _MeadowFinish;float _WaterSurface;float _GeologicalRock;float _QuarryFloor;float _MeadowBrushEnabled;float4 _MeadowSourceMean;float _ExistingPathEnabled;float _BasinPigmentEnabled;
  CBUFFER_END
  UNITY_INSTANCING_BUFFER_START(PerTree)
  UNITY_DEFINE_INSTANCED_PROP(float4, _InstanceTint)
  UNITY_INSTANCING_BUFFER_END(PerTree)
  struct A{float4 positionOS:POSITION;float3 normalOS:NORMAL;float2 uv:TEXCOORD0;UNITY_VERTEX_INPUT_INSTANCE_ID};
  struct V{float4 p:SV_POSITION;float3 normal:TEXCOORD0;float2 uv:TEXCOORD1;float3 world:TEXCOORD2;UNITY_VERTEX_INPUT_INSTANCE_ID};
- V vert(A a){V o;UNITY_SETUP_INSTANCE_ID(a);UNITY_TRANSFER_INSTANCE_ID(a,o);o.world=TransformObjectToWorld(a.positionOS.xyz);o.p=TransformWorldToHClip(o.world);o.normal=TransformObjectToWorldNormal(a.normalOS);o.uv=TRANSFORM_TEX(a.uv,_BaseMap);return o;}
+ V vert(A a){V o;UNITY_SETUP_INSTANCE_ID(a);UNITY_TRANSFER_INSTANCE_ID(a,o);o.world=TransformObjectToWorld(a.positionOS.xyz);
+ o.normal=TransformObjectToWorldNormal(a.normalOS);
+ #if defined(VALORIA_PAINTED_CANOPY)
+ // Fit the painting inside the orthographic projection of its canonical volume.
+ // The CPU sees the original bounds at every heading and scale.
+ float3 x=TransformObjectToWorldDir(float3(_CanopyHalfSize.x,0,0),false);
+ float3 y=TransformObjectToWorldDir(float3(0,_CanopyHalfSize.y,0),false);
+ float3 z=TransformObjectToWorldDir(float3(0,0,_CanopyHalfSize.z),false);
+ float3 right=_CanopyRight.xyz,up=_CanopyUp.xyz;
+ float2 extent=float2(abs(dot(x,right))+abs(dot(y,right))+abs(dot(z,right)),
+                      abs(dot(x,up))+abs(dot(y,up))+abs(dot(z,up)));
+ float aspect=_CanopyCenterAspect.w;
+ float3 center=TransformObjectToWorld(_CanopyCenterAspect.xyz);
+ float2 footOffset=-float2(dot(y,right),dot(y,up));
+ float maxWidth=2*max(0,extent.x-abs(footOffset.x));
+ float maxHeight=max(0,min((extent.y+footOffset.y)/.08,(extent.y-footOffset.y)/.92));
+ float width=min(maxWidth,maxHeight*aspect);
+ float height=width/aspect;
+ float left=footOffset.x-width*.5;
+ float bottom=footOffset.y-height*.08;
+ // Derive the vertical coordinate from geometry instead of imported glTF UV orientation.
+ float top=saturate(.5+.5*(a.positionOS.y-_CanopyCenterAspect.y)/max(_CanopyHalfSize.y,.0001));
+ a.uv.y=top;
+ o.world=center+right*(left+width*a.uv.x)+up*(bottom+height*top);
+ o.normal=float3(0,1,0);
+ #endif
+ o.p=TransformWorldToHClip(o.world);o.uv=TRANSFORM_TEX(a.uv,_BaseMap);return o;}
  ENDHLSL
  Pass { Name "ForwardLit" Tags {"LightMode"="UniversalForward"} Cull Off Blend SrcAlpha OneMinusSrcAlpha
  HLSLPROGRAM
  #pragma vertex vert
  #pragma multi_compile_instancing
+ #pragma multi_compile_local _ VALORIA_PAINTED_CANOPY
  #pragma fragment frag
  #pragma multi_compile _ LOD_FADE_CROSSFADE
  #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
@@ -88,7 +128,7 @@ Shader "Eldoria/RegionOneAuthoredSurface" {
      // Normalise classification; display one common grass/detail field.
      half3 relative=sourcePigment/max(_MeadowSourceMean.rgb,half3(.01,.01,.01));
      half grass=1-smoothstep(1.04,1.20,relative.r/max(.001,relative.g));
-     half3 palette=half3(.60,.64,.28);
+     half3 palette=lerp(half3(.60,.64,.28),half3(.52,.56,.27),_ValoriaLandFinish);
      #ifndef UNITY_COLORSPACE_GAMMA
      palette=SRGBToLinear(palette);
      #endif
@@ -96,14 +136,17 @@ Shader "Eldoria/RegionOneAuthoredSurface" {
      if(_BasinPigmentEnabled>.5)groundWeight*=smoothstep(55,125,basinRadius);
      half3 unified=relative*palette;
      if(_MeadowBrushEnabled>.5){
-         float2 brushUV=q/16;
-         half3 brushA=SAMPLE_TEXTURE2D(_MeadowBrush,sampler_MeadowBrush,brushUV).rgb;
-         half3 brushB=SAMPLE_TEXTURE2D(_MeadowBrush,sampler_MeadowBrush,float2(brushUV.x*.8-brushUV.y*.6,brushUV.x*.6+brushUV.y*.8)+float2(.37,.61)).rgb;
-         half3 brush=lerp(brushA,brushB,.3)/max(_MeadowBrushMean.rgb,half3(.01,.01,.01));
-         // One authored grass albedo AND one AF-derived neutral detail field.
-         // Source-specific grain/value may classify paths, never draw a sector.
-         half value=clamp(dot(grain,half3(.2126,.7152,.0722)),.92,1.08);
-         unified=brush*palette*value;
+         // The same city pigments remain legible as fine brushwork resolves into broad tones.
+         float2 brushUV=q/6.5;
+         float2 rotated=float2(brushUV.x*.8-brushUV.y*.6,brushUV.x*.6+brushUV.y*.8);
+         half3 closePaint=lerp(SAMPLE_TEXTURE2D(_MeadowBrush,sampler_MeadowBrush,brushUV).rgb,
+             SAMPLE_TEXTURE2D(_MeadowBrush,sampler_MeadowBrush,rotated*.59).rgb,.16);
+         half3 glade=SAMPLE_TEXTURE2D(_MeadowBrush,sampler_MeadowBrush,q/86+float2(.27,.43)).rgb;
+         half3 range=SAMPLE_TEXTURE2D(_MeadowBrush,sampler_MeadowBrush,rotated*6.5/252+float2(.61,.19)).rgb;
+         half3 farPaint=lerp(glade,range,.25);
+         half strategic=smoothstep(.65,7.2,metresPerPixel);
+         half tint=clamp(1+dot(farPaint-closePaint,half3(.25,.64,.11))*.36,.89,1.11);
+         unified=lerp(closePaint,farPaint,strategic*.67)*lerp(1,tint,strategic*.48);
      }
      c.rgb=lerp(c.rgb,unified,groundWeight);
      // Use one soft meadow light response. Keep real cast shadows and the
@@ -113,11 +156,14 @@ Shader "Eldoria/RegionOneAuthoredSurface" {
          float distanceMetres=SAMPLE_TEXTURE2D(_ExistingPathDistance,sampler_ExistingPathDistance,i.uv).r*16;
          float width=lerp(.35,3.3,smoothstep(.3,4.5,metresPerPixel));
          float readable=(1-smoothstep(width,width+1.8,distanceMetres))*smoothstep(.15,.7,metresPerPixel)*.32;
-         half3 earth=half3(.70,.59,.34);
-         #ifndef UNITY_COLORSPACE_GAMMA
-         earth=SRGBToLinear(earth);
-         #endif
-         c.rgb=lerp(c.rgb,earth,readable);
+         half3 earth=SAMPLE_TEXTURE2D(_PathEarth,sampler_MeadowBrush,q/6.5+float2(.17,.09)).rgb;
+         float2 pavingUV=q/float2(5.7,11.4)+float2(.12,.24);
+         pavingUV.x=.22+.56*abs(frac(pavingUV.x*.5)*2-1);
+         half4 cobble=SAMPLE_TEXTURE2D(_PathCobble,sampler_MeadowBrush,pavingUV);
+         earth=lerp(earth,cobble.rgb,(1-smoothstep(55,138,length(q)))*cobble.a*.65);
+         float closePath=(1-smoothstep(width,width+1.8,distanceMetres))*(1-grass)*
+                         (1-smoothstep(.25,1.0,metresPerPixel));
+         c.rgb=lerp(c.rgb,earth,max(readable,closePath));
      }
  }
  if(_GeologicalRock>.5||(_BasinPigmentEnabled>.5&&_MeadowFinish>.5)){
@@ -133,8 +179,25 @@ Shader "Eldoria/RegionOneAuthoredSurface" {
 
 
  }
+ if(_ValoriaLandFinish>.5 && (_MeadowFinish>.5 || _GeologicalRock>.5)){
+     // The linear RGB mask was baked from Region 1's existing fault segments.
+     float2 faultUV=(groundPosition-float2(-430,0))/float2(320,288);
+     float2 faultDx=ddx(faultUV),faultDy=ddy(faultUV);
+     if(all(faultUV>=0) && all(faultUV<=1)){
+         half3 mark=SAMPLE_TEXTURE2D_GRAD(_FaultPigment,sampler_FaultPigment,faultUV,faultDx,faultDy).rgb;
+         half3 slate=half3(.27,.235,.255),seam=half3(.34,.18,.395);
+         #ifndef UNITY_COLORSPACE_GAMMA
+         slate=SRGBToLinear(slate);seam=SRGBToLinear(seam);
+         #endif
+         c.rgb=lerp(c.rgb,slate,mark.g*.33h);
+         c.rgb*=1-mark.r*.48h;
+         c.rgb+=mark.b*seam*.6h;
+     }
+ }
  half3 originalPigment=c.rgb;
+ #if !defined(VALORIA_PAINTED_CANOPY)
  if(_Baked<.5)c.rgb*=(half3(.40,.43,.46)+half3(.60,.57,.54)*diffuse*shadow);
+ #endif
  #if defined(_ADDITIONAL_LIGHTS) || defined(_ADDITIONAL_LIGHTS_VERTEX) || USE_CLUSTER_LIGHT_LOOP
  if(_Baked<.5&&distance(i.world.xz-_RegionOrigin.xz,float2(-260,150))<180){
      InputData inputData=(InputData)0;
@@ -180,6 +243,7 @@ Shader "Eldoria/RegionOneAuthoredSurface" {
  HLSLPROGRAM
  #pragma vertex shadowVert
  #pragma multi_compile_instancing
+ #pragma multi_compile_local _ VALORIA_PAINTED_CANOPY
  #pragma multi_compile _ LOD_FADE_CROSSFADE
  #pragma fragment shadowFrag
  float3 _LightDirection;

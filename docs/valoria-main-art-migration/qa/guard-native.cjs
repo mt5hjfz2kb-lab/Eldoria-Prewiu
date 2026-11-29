@@ -54,7 +54,9 @@ module.exports = async function verify({ github, context, core }, requestPath) {
     }
     if (councilCandidate) {
       const {data: live} = await github.rest.git.getRef({...context.repo, ref: 'heads/' + councilBranch});
-      if (request.suite !== 'council-check' || pr.state !== 'open' || pr.merged ||
+      const player = request.suite === 'council-player';
+      if ((player && (request.repair_pr !== 202 || rotation.status !== 'pr201_council_player_only')) ||
+          (!player && request.suite !== 'council-check') || pr.state !== 'open' || pr.merged ||
           pr.head.sha !== request.source_commit || live.object.sha !== request.source_commit ||
           !reg.active.some(w => w.id === councilWorkstream && w.branch === councilBranch &&
             w.status === 'active' && w.ownership_state === 'claimed' && w.owner && !w.write_scope_released)) {

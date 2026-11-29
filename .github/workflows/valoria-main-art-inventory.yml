@@ -23,6 +23,7 @@ jobs:
           persist-credentials: false
           sparse-checkout: |
             docs/valoria-main-art-migration/qa
+            tools/valoria-main-art-migration/city
       - id: guard
         uses: actions/github-script@v7
         with:
@@ -37,10 +38,13 @@ jobs:
           target=$(jq -r .target "$request")
           suite=$(jq -r '.suite // "inventory"' "$request")
           case "$target/$suite" in
-            integration/certify) phases='["inventory","advanced","regression","WebGL","Android"]' ;;
+            main/certify|integration/certify) phases='["inventory","advanced","city-contract","regression","WebGL","Android"]' ;;
+            council/council-player) phases='["council-player"]' ;;
             council/council-check|main/council-check|integration/council-check) phases='["council-check"]' ;;
             main/reference) phases='["regression","WebGL","Android"]' ;;
+            main/city-contract|integration/city-contract) phases='["city-contract"]' ;;
             main/advanced|integration/advanced) phases='["advanced"]' ;;
+            integration/world-bake) phases='["world-bake"]' ;;
             integration/city-bake) phases='["city-bake"]' ;;
             donor/region) phases='["region"]' ;;
             donor/inventory|main/inventory|integration/inventory) phases='["inventory"]' ;;
@@ -60,7 +64,8 @@ jobs:
             cp -r "$qa/donor" "$RUNNER_TEMP/kit/"
           elif [[ "$TARGET" != donor ]]; then
             cp "$qa/ValoriaLiveInventory.cs" "$qa/native/"{run.py,ValoriaMigrationCapture.cs,EldoriaCityBaselineSnapshot.cs} "$RUNNER_TEMP/kit/"
-            cp -r "$qa/native/advanced" "$RUNNER_TEMP/kit/"
+            cp -r "$qa/native/"{advanced,city-contract} "$RUNNER_TEMP/kit/"
+            cp tools/valoria-main-art-migration/city/{CityPortraitEvidence.cs,compare_focus.py,compare_portraits.py,compare_city_contract.py} "$RUNNER_TEMP/kit/city-contract/"
             cp -r "$qa/build" "$qa/tests" "$RUNNER_TEMP/kit/"
           fi
           (cd "$RUNNER_TEMP/kit" && find . -type f -printf '%P\n' | sort | xargs -d '\n' sha256sum > "$RUNNER_TEMP/kit.sha256")
@@ -72,6 +77,9 @@ jobs:
           retention-days: 3
           if-no-files-found: error
   capture:
+    outputs:
+      artifact_id: ${{ steps.native_artifact.outputs.artifact-id }}
+      artifact_digest: ${{ steps.native_artifact.outputs.artifact-digest }}
     name: capture ${{ matrix.phase }}
     strategy:
       max-parallel: 1
@@ -140,7 +148,8 @@ jobs:
           Set-Content -LiteralPath (Join-Path $tree '.git/info/attributes') -Value '* -text -eol' -Encoding ascii
           $inputs=@('/Unity/')
           $request=Get-Content (Join-Path $env:VM_ROOT 'kit/native-request.json') -Raw | ConvertFrom-Json
-          if ($env:PHASE -in @('advanced','council-check','city-bake','WebGL','Android','regression')) { $inputs+='/tools/bastion-iii/author-frontier.py' }
+          if ($env:PHASE -in @('advanced','city-contract','council-check','council-player','city-bake','WebGL','Android','regression')) { $inputs+='/tools/bastion-iii/author-frontier.py' }
+          if ($env:PHASE -eq 'world-bake') { $inputs+='/tools/valoria-main-art-migration/world/' }
           if ($env:PHASE -eq 'city-bake') { $inputs+='/tools/valoria-main-art-migration/city/' }
           if ($env:PHASE -eq 'Android') { $inputs+=@('/tools/valoria-reference-clean/request.json','/docs/evidence/valoria-reference-clean/android-existing-key-check.json') }
           if ($env:PHASE -eq 'regression') {
@@ -199,11 +208,11 @@ jobs:
           $kit=Join-Path $env:VM_ROOT 'kit'
           $out=Join-Path $env:VM_ROOT 'evidence'
           foreach ($line in Get-Content "$kit/kit.sha256") {
-            if ($line -notmatch '^([0-9a-f]{64})  ((?:(?:advanced|donor|tests|build)/)?[A-Za-z0-9._-]+)$') { throw 'Invalid kit manifest' }
+            if ($line -notmatch '^([0-9a-f]{64})  ((?:(?:advanced|city-contract|donor|tests|build)/)?[A-Za-z0-9._-]+)$') { throw 'Invalid kit manifest' }
             if ((Get-FileHash (Join-Path $kit $Matches[2])).Hash -ne $Matches[1]) { throw 'Measurement kit mismatch' }
           }
           $request=Get-Content "$kit/native-request.json" -Raw | ConvertFrom-Json
-          if ($env:PHASE -in @('regression','Android','WebGL','council-check')) {
+          if ($env:PHASE -in @('regression','Android','WebGL','council-check','council-player')) {
             $blender=(Get-Command blender.exe -ErrorAction SilentlyContinue).Source
             if (!$blender) { $blender=Get-ChildItem 'C:\Program Files\Blender Foundation' -Recurse -Filter blender.exe | Sort-Object FullName -Descending | Select-Object -First 1 -ExpandProperty FullName }
             if (!$blender) { throw 'Blender unavailable for canonical source generation' }
@@ -214,8 +223,12 @@ jobs:
               python "$kit/tests/run.py" --checkout $tree --source $env:SOURCE --output $out --unity $env:UNITY_EDITOR_PATH --blender $blender
               if ($LASTEXITCODE) { throw 'Functional regression suite incomplete or failed' }
             } else {
-              & "$kit/build/package-local.ps1" -Kit $kit -Tree $tree -Evidence $out -Blender $blender -Platform $env:PHASE
+              $platform=if ($env:PHASE -eq 'council-player') { 'WebGL' } else { $env:PHASE }
+              & "$kit/build/package-local.ps1" -Kit $kit -Tree $tree -Evidence $out -Blender $blender -Platform $platform
             }
+          } elseif ($env:PHASE -eq 'world-bake') {
+            $world=Join-Path $tree 'tools/valoria-main-art-migration/world'
+            & "$world/bake.ps1" -Checkout $tree -Evidence $out -Fauna "$world/fauna.tgz" -Nodes "$world/nodes.tgz" -SourceCommit $env:SOURCE
           } elseif ($env:PHASE -eq 'city-bake') {
             Push-Location $tree
             try { & "$tree/tools/valoria-main-art-migration/city/bake.ps1" -Evidence $out } finally { Pop-Location }
@@ -224,8 +237,9 @@ jobs:
           } elseif ($env:TARGET -ne 'donor') {
             $env:ISSUE186_VIGILIA_SOURCE=$env:SOURCE
             $driver=if ($env:PHASE -eq 'advanced') { "$kit/advanced/run.py" } else { "$kit/run.py" }
+            if ($env:PHASE -eq 'city-contract') { $driver="$kit/city-contract/run.py" }
             $extra=@()
-            if ($env:PHASE -eq 'advanced') {
+            if ($env:PHASE -in @('advanced','city-contract')) {
               $blender=(Get-Command blender.exe -ErrorAction SilentlyContinue).Source
               if (!$blender) { $blender=Get-ChildItem 'C:\Program Files\Blender Foundation' -Recurse -Filter blender.exe | Sort-Object FullName -Descending | Select-Object -First 1 -ExpandProperty FullName }
               if (!$blender) { throw 'Blender missing for canonical chapter III source generation' }
@@ -256,9 +270,11 @@ jobs:
             }
             Copy-Item -Recurse -LiteralPath $native -Destination (Join-Path $out 'donor')
           }
-          @{ source=$env:SOURCE; requestCommit='${{ github.sha }}'; target=$env:TARGET; run=$env:GITHUB_RUN_ID; attempt=$env:GITHUB_RUN_ATTEMPT } |
-            ConvertTo-Json | Set-Content (Join-Path $out 'capture-source.json') -Encoding UTF8
-      - if: always() && env.VM_ROOT != ''
+          $provenance=@{ source=$env:SOURCE; requestCommit='${{ github.sha }}'; target=$env:TARGET; run=$env:GITHUB_RUN_ID; attempt=$env:GITHUB_RUN_ATTEMPT }
+          if ($env:TARGET -eq 'main' -and $request.repair_pr) { $provenance.verifiedMainRepairPR=[int]$request.repair_pr }
+          $provenance | ConvertTo-Json | Set-Content (Join-Path $out 'capture-source.json') -Encoding UTF8
+      - id: native_artifact
+        if: always() && env.VM_ROOT != ''
         uses: actions/upload-artifact@v4
         with:
           name: valoria-inventory-${{ env.TARGET }}-${{ env.PHASE }}-${{ env.SOURCE }}-${{ github.run_id }}-${{ github.run_attempt }}
@@ -284,3 +300,52 @@ jobs:
           }
           & cmd.exe /d /c ('rd /s /q "' + $resolved + '"')
           if (Test-Path -LiteralPath $resolved) { throw 'Owned scratch cleanup incomplete' }
+
+  store-world-blobs:
+    needs: [verify, capture]
+    if: >-
+      ${{ success() && github.event_name == 'push' && github.repository == 'mt5hjfz2kb-lab/Eldoria-Prewiu' &&
+          github.ref == 'refs/heads/integration/valoria-main-art-20261128' &&
+          needs.verify.outputs.target == 'integration' && needs.verify.outputs.source == github.sha &&
+          needs.verify.outputs.phases == '["world-bake"]' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      actions: read
+      contents: write
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout: tools/valoria-main-art-migration/world
+      - name: Verify exact world product and store immutable Git blobs
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARCHIVE_ID: ${{ needs.capture.outputs.artifact_id }}
+          ARCHIVE_DIGEST: ${{ needs.capture.outputs.artifact_digest }}
+        run: |
+          set -euo pipefail
+          [[ "$ARCHIVE_ID" =~ ^[1-9][0-9]*$ && "$ARCHIVE_DIGEST" =~ ^[a-f0-9]{64}$ ]]
+          tool=tools/valoria-main-art-migration/world
+          root="$RUNNER_TEMP/world-objects"
+          mkdir "$root"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$ARCHIVE_ID" > "$root/artifact.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$ARCHIVE_ID/zip" > "$root/artifact.zip"
+          python "$tool/world_transfer.py" "$root"
+          donor=$(jq -r '.donor' "$tool/contract.json")
+          [[ "$donor" == "6057c2604de84ae27f47ede44eafa294c96bcd24" ]]
+          git -c credential.helper= -c 'credential.helper=!gh auth git-credential' fetch --quiet --depth=1 --no-tags --filter=blob:none origin "$donor"
+          # The verifier may request lazy blobs from the pinned candidate and donor.
+          export GIT_CONFIG_COUNT=2 GIT_CONFIG_KEY_0=credential.helper GIT_CONFIG_VALUE_0=''
+          export GIT_CONFIG_KEY_1=credential.helper GIT_CONFIG_VALUE_1='!gh auth git-credential'
+          GITHUB_TOKEN="$GH_TOKEN" python "$tool/store_blobs.py" --checkout "$GITHUB_WORKSPACE" --evidence "$root" --sha "$GITHUB_SHA"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: valoria-world-object-receipt-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/world-objects/world-immutable-objects.json
+          retention-days: 30
+          if-no-files-found: error

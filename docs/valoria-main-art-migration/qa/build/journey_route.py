@@ -1,0 +1,305 @@
+"""Replay observed production inputs from a fresh save. All predicates read the game."""
+import json
+import math
+import time
+from pathlib import Path
+
+ANCHORS=json.loads(Path(__file__).with_name('journey-anchors.json').read_text())
+WORLD={'forest-valoria','quarry-valoria','corrupt-scout','engendro-valoria','meat-valoria','hunt-wolf','hunt-boar','fissure-valoria','ash-stalker-valoria'}
+LABELS={'meat-valoria','hunt-wolf','hunt-boar','fissure-valoria','ash-stalker-valoria'}
+
+def project(frame,target):
+    for p in frame['hotspots']:
+        if p['id']==target:return p['x'],frame['height']-p['y']
+    basis=ANCHORS['world' if frame['inWorld'] else 'city']
+    pos=basis['targets'][target]
+    cam=frame['camera']
+    delta=[pos[k]-cam[k] for k in 'xyz']
+    px,py=[sum(a*b for a,b in zip(row,delta))*frame['height']/(2*cam['zoom']) for row in basis['rotation']]
+    return frame['width']/2+px,frame['height']/2-py
+
+V_REWARDS={'c5-stoneworks','c5-stone','c5-army','c5-rare'}
+
+class Route:
+    def __init__(self,player):
+        self.p=player
+
+    @property
+    def frame(self):return self.p.frame
+
+    def wait(self,condition,label,seconds=30):
+        self.p.wait(condition,label,seconds)
+
+    def action(self):
+        self.p.click(312,669)
+
+    def story(self):
+        for _ in range(20):
+            if not self.frame['narrative']:return
+            self.p.click(270,780)
+        raise RuntimeError('Narrative remained after 20 visible advances')
+
+    def close_panel(self):
+        self.story()
+        if self.frame['selected']:
+            self.p.click(350,460)
+            self.wait(lambda:not self.frame['selected'],'close building or node')
+        self.story()
+
+    def view(self,world):
+        self.close_panel()
+        if self.frame['inWorld']!=world:
+            self.p.click(305 if world else 48,760)
+            self.wait(lambda:self.frame['inWorld']==world,'enter world' if world else 'return to city',75)
+            self.close_panel()
+
+    def select(self,id):
+        accepted={id,'upgrade-barracks'} if id=='barracks' else {id}
+        if self.frame['selected'] in accepted:return
+        self.view(id in WORLD)
+        last=None
+        wheel_attempts=0
+        for _ in range(50):
+            x,y=project(self.frame,id)
+            if self.frame['inWorld'] and max(abs(x-195),abs(y-422))>1600 and wheel_attempts<8:
+                self.p.page.mouse.move(*self.p.canvas_point(195,410))
+                self.p.page.mouse.wheel(0,1200)
+                self.p.log('wheel',[195,410,1200]);self.p.page.wait_for_timeout(1200)
+                wheel_attempts+=1
+                continue
+            if 27<x<361 and 145<y<662:
+                self.p.click(round(x),round(y))
+                if not self.frame['selected'] and id in LABELS:self.p.click(round(x),round(y-34))
+                self.wait(lambda:self.frame['selected'] in accepted,'select '+id)
+                return
+            if last and math.dist(last,(x,y))<3:raise RuntimeError('Camera pan failed for '+id)
+            last=(x,y)
+            dx=int(max(-265,min(265,195-x)));dy=int(max(-420,min(420,415-y)))
+            start=(55 if dx>=0 else 335,185 if dy>=0 else 620)
+            self.p.drag(*start,start[0]+dx,start[1]+dy)
+        raise RuntimeError('Could not frame '+id)
+
+    def stock(self,key,amount):
+        id={'wood':'forest-valoria','stone':'quarry-valoria'}[key]
+        remaining={'wood':'ForestRemaining','stone':'QuarryRemaining'}[key]
+        for _ in range(15):
+            if self.frame[key]>=amount:return
+            if self.p.save[remaining]<=0:
+                self.wait(lambda:self.p.save[remaining]>0 or self.frame[key]>=amount,'ordinary node renewal '+key,390)
+                if self.frame[key]>=amount:return
+            self.select(id)
+            quantity=self.p.save[remaining]
+            previous=self.frame[key]
+            if self.frame['march']=='idle':self.action()
+            self.wait(lambda:self.frame[key]>=previous+min(36,quantity) and self.frame['march']=='idle','resource return '+key,115)
+            self.story()
+        raise RuntimeError('Resource floor still unmet '+key)
+
+    def building(self,id,get_level,required):
+        while get_level()<required:
+            old=get_level()
+            self.select(id)
+            if not self.frame['busy']:self.action()
+            self.wait(lambda:get_level()>old,id+' level '+str(old+1),75)
+            self.p.record(id+'-'+str(get_level()))
+            self.story()
+
+    def upgrade(self,level,wood,stone):
+        if self.frame['bastion']>=level:return
+        if not self.p.save.get('BastionUpgradeCompletesUtcTicks'):
+            self.stock('wood',wood);self.stock('stone',stone)
+            self.view(False)
+            self.p.click(48,760);self.wait(lambda:self.frame['selected']=='bastion','kingdom opens Bastion')
+            self.action()
+        self.wait(lambda:self.frame['bastion']>=level,'complete Bastion '+str(level),600)
+        self.p.record('bastion-'+str(level))
+        self.story()
+
+    def tour(self,stop):
+        p=self.p;f=self.frame
+        if stop=='council':
+            if f['bastion']!=4 or p.save['ChapterThree']['DevelopmentPriority']:
+                raise ValueError('Separate council test requires an existing IV save with the priority pending')
+            return 'IV_SELECTOR_CHOICE_OBSERVED' if self.council() else 'IV_PRIORITY_REQUIRES_REVIEW'
+        if not p.save.get('PlayerName'):
+            p.enter_name()
+        self.story()
+        if f['bastion']==1:
+            if not f['sawmill']:
+                self.select('sawmill');self.action();self.wait(lambda:f['sawmill']==1,'sawmill construction')
+                p.record('sawmill-1')
+            if stop=='sawmill':return 'PARTIAL_SAWMILL'
+            if not p.save.get('BastionUpgradeCompletesUtcTicks'):
+                self.stock('wood',1250);self.stock('stone',850)
+                if not f['scout']:
+                    self.select('corrupt-scout');self.action();self.wait(lambda:f['scout'],'scout victory',120)
+            self.upgrade(2,450,300)
+        if stop=='ii' and f['bastion']==2:return 'PARTIAL_BASTION_II'
+        if f['bastion']==2 and not p.save.get('BastionUpgradeCompletesUtcTicks'):
+            if not f['barracks']:
+                self.stock('wood',1200 if stop=='v' else 580);self.stock('stone',900 if stop=='v' else 360)
+                self.building('barracks',lambda:f['barracks'],1)
+            if f['trained']<20:
+                if not p.save.get('RecruitmentCompletesUtcTicks'):
+                    self.select('barracks')
+                    if f['selected']!='barracks':raise RuntimeError('Training input unavailable on selected barracks')
+                    self.action()
+                    self.wait(lambda:p.save.get('RecruitmentCompletesUtcTicks',0)>0,'training timer started')
+                self.wait(lambda:f['trained']>=20,'ordinary training timer',720)
+                p.record('trained-20');self.story()
+            if stop=='v':self.prepare_second_company()
+            self.stock('wood',1250);self.stock('stone',1500)
+            self.building('sawmill',lambda:f['sawmill'],2)
+            self.building('barracks',lambda:f['barracks'],2)
+            if not f['configured']:
+                self.view(False);p.click(234,762);p.click(193,680)
+                self.wait(lambda:f['configured'],'confirm formation')
+                p.record('army-confirmed');p.click(30,167);self.story()
+            if not f['engendro']:
+                self.select('engendro-valoria');self.action()
+                self.wait(lambda:f['engendro'],'Engendro victory',120)
+                p.record('engendro-victory')
+        if f['bastion']==2:self.upgrade(3,650,500)
+        if stop=='iii' and f['bastion']==3:return 'PARTIAL_BASTION_III'
+        if f['bastion']==3 and not p.save.get('BastionUpgradeCompletesUtcTicks'):
+            def chapter(key):return (p.save.get('ChapterThree') or {}).get(key)
+            self.building('granary',lambda:chapter('GranaryLevel') or 0,2)
+            if f['objective']=='b3.food':
+                self.select('meat-valoria');self.action();self.wait(lambda:f['objective']!='b3.food','food return',90)
+            for idx,id in enumerate(('hunt-wolf','hunt-boar'),1):
+                if (chapter('Hunts') or 0)<idx:
+                    self.select(id);self.action()
+                    self.wait(lambda:(chapter('Hunts') or 0)>=idx and f['march']=='idle','hunt '+id,100)
+            if not chapter('FissureExplored') and not chapter('InvestigationEndsUtcTicks'):
+                self.select('fissure-valoria');self.action();self.wait(lambda:chapter('InvestigationEndsUtcTicks'),'investigation started')
+            self.stock('wood',1650);self.stock('stone',1600)
+            self.building('sawmill',lambda:f['sawmill'],3)
+            self.building('barracks',lambda:f['barracks'],3)
+            self.building('granary',lambda:chapter('GranaryLevel') or 0,3)
+            self.wait(lambda:chapter('FissureExplored'),'ordinary investigation timer',1350)
+            if not chapter('LyraContacted'):
+                self.select('fissure-valoria');self.action();self.wait(lambda:chapter('LyraContacted'),'Lyra contact');self.story()
+            if not chapter('FissureClosed'):
+                self.select('fissure-valoria');self.action()
+                self.wait(lambda:chapter('FissureClosed') and chapter('LyraRecruited') and f['march']=='idle','Fissure and return',120)
+                p.record('lyra-recruited');self.story()
+        if f['bastion']==3:self.upgrade(4,850,700)
+        self.story()
+        if stop=='v':return self.final_chapter()
+        if f['bastion']==4 and f['objective']=='b4.priority':
+            self.view(False);p.click(48,760);self.wait(lambda:f['selected']=='bastion','open IV from kingdom')
+            p.record('iv-kingdom');self.action();p.page.wait_for_timeout(1800)
+            self.close_panel();p.click(100,110);p.record('iv-objective')
+            if f['objective']=='b4.priority' and not (p.save.get('ChapterThree') or {}).get('DevelopmentPriority') and not f['busy']:
+                return 'IV_PRIORITY_REQUIRES_REVIEW'
+        return 'UNCLASSIFIED_PROGRESSION'
+
+    def prepare_second_company(self):
+        # The first build leaves the live recruitment offer on the selected
+        # barracks. A later tap on its built model opens the upgrade sheet.
+        p=self.p
+        if self.frame['trained']>=40:return
+        if not p.save.get('RecruitmentCompletesUtcTicks'):
+            if self.frame['selected']!='barracks' or self.frame['busy']:
+                raise RuntimeError('Ordinary recruitment offer unavailable on the current barracks sheet')
+            if self.frame['wood']<400 or self.frame['stone']<240:
+                raise RuntimeError('Insufficient funds for the normal second 20-archer offer')
+            p.record('ii-second-recruitment-offer')
+            self.action()
+            self.wait(lambda:p.save.get('RecruitmentCompletesUtcTicks',0)>0,'second real training queue')
+        self.wait(lambda:self.frame['trained']>=40,'second training completion',720)
+        p.record('trained-40')
+        self.story()
+
+    def council(self):
+        p=self.p;f=self.frame
+        self.view(False)
+        p.click(100,110)  # Observed center of the independent Vigilia chapter tablet.
+        panel=f.get('management',{})
+        if panel.get('destination')!='Building:bastion':
+            p.record('iv-selector-unavailable')
+            return False
+        x0,y0,x1,y1=panel['bounds']
+        if not (0<=x0<x1<=1 and 0<=y0<y1<=1):
+            raise ValueError('Council bounds outside the viewport')
+        # Canonical utility: 315 units high. The production row center is
+        # detail top 68 + choices top 52 + half the 44-unit row.
+        x=round((x0+x1)*f['width']/2)
+        y=round((1-y1+(y1-y0)*142/315)*f['height'])
+        p.record('iv-council-open')
+        p.click(x,y)
+        self.wait(lambda:p.save['ChapterThree']['DevelopmentPriority']=='production','visible production priority')
+        p.record('iv-production-chosen')
+        self.story()
+        return True
+
+    def food(self,minimum):
+        p=self.p
+        if p.save['Resources']['Food']>=minimum:return
+        self.select('meat-valoria')
+        self.action()
+        self.wait(lambda:p.save['Resources']['Food']>=minimum and self.frame['march']=='idle','collect food',180)
+        self.story()
+
+    def two_heroes(self):
+        p=self.p
+        if p.save.get('PreparedHeroId')=='aldric+lyra':return
+        self.view(False)
+        p.click(195,763)
+        self.wait(lambda:self.frame.get('management',{}).get('destination')=='March','open march composition')
+        p.click(195,301)  # Second hero card, observed in original state 129.
+        p.click(194,679)
+        self.wait(lambda:p.save.get('PreparedHeroId')=='aldric+lyra','Aldric and Lyra confirmed')
+        p.record('v-confirmed-heroes')
+        p.click(31,166)
+        self.wait(lambda:self.frame.get('management',{}).get('destination')!='March','close march composition')
+
+    def final_chapter(self):
+        p=self.p;f=self.frame
+        if f['bastion']==4:
+            if not p.save['ChapterThree']['DevelopmentPriority'] and not self.council():
+                return 'IV_PRIORITY_REQUIRES_REVIEW'
+            self.food(500)
+            if not p.save.get('BastionUpgradeCompletesUtcTicks'):
+                self.stock('wood',1100);self.stock('stone',900)
+                self.view(False);p.click(48,760)
+                self.wait(lambda:f['selected']=='bastion','Bastion V upgrade sheet')
+                self.action()
+                self.wait(lambda:p.save['BastionUpgradeCompletesUtcTicks']>0,'paid V timer started')
+                p.record('v-construction')
+            self.wait(lambda:f['bastion']==5,'complete ordinary V construction',720)
+            p.record('bastion-5');self.story()
+        if f['bastion']!=5:raise RuntimeError('Unexpected tier entering chapter V')
+        if not p.save['ChapterThree']['StoneworksLevel']:
+            self.food(200);self.stock('wood',500)
+            self.building('stoneworks',lambda:p.save['ChapterThree']['StoneworksLevel'],1)
+        self.story()
+        rewards=lambda:set(p.save['ChapterProgress']['GrantedRewards'])
+        if 'c5-stone' not in rewards():self.stock('stone',1200)
+        if 'c5-army' not in rewards():
+            p.record('v-army-incomplete')
+            return 'V_ARMY_REQUIRES_REVIEW'
+        if not p.save['ChapterThree']['AshStalkerDefeated']:
+            self.two_heroes();self.select('ash-stalker-valoria')
+            p.record('v-rare-selected')
+            self.action()
+            self.wait(lambda:f['march']!='idle' or p.save['ChapterThree']['AshStalkerDefeated'],'rare expedition dispatched')
+            self.wait(lambda:f['march']=='idle','rare expedition return',180)
+            report=p.save['LastBattleReport']
+            if not (report['TargetId']=='ash-stalker-valoria' and report['Won'] and
+                    report['RewardFood']==120 and report['RewardStone']==110):
+                raise RuntimeError('Actual rare battle did not produce the expected victory report')
+            p.record('v-rare-victory')
+        self.story();self.view(False)
+        self.wait(lambda:f['objective']=='b5.complete' and V_REWARDS<=rewards(),'all available chapter V objectives')
+        for id,level in [('sawmill',lambda:f['sawmill']),('barracks',lambda:f['barracks']),
+                         ('granary',lambda:p.save['ChapterThree']['GranaryLevel']),
+                         ('stoneworks',lambda:p.save['ChapterThree']['StoneworksLevel'])]:
+            while level()<5:
+                current=level()
+                self.stock('wood',(140 if id=='barracks' else 120)*current)
+                self.stock('stone',(90 if id=='barracks' else 78)*current)
+                self.building(id,level,current+1)
+        self.view(False)
+        p.record('v-objectives-complete')
+        return 'V_OBJECTIVES_COMPLETE'

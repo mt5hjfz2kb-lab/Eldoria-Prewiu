@@ -30,16 +30,17 @@ def examine(folder,row):
     if not bounds:raise ValueError("Empty portrait "+row["framePng"])
     return {"pixels":mask.histogram()[255],"bbox":bounds,"image":row["framePng"]}
 
-def compare(a,b,sha,samples):
-    left=records(a,"d74f1a29d5472e9037d8534142768d4c13667ddd");right=records(b,sha)
+def compare(a,b,sha,samples,baseline_sha="d74f1a29d5472e9037d8534142768d4c13667ddd"):
+    if len(sha)!=40 or sha==baseline_sha:raise ValueError("Expected exact distinct candidate SHA")
+    left=records(a,baseline_sha);right=records(b,sha)
     if not left or left.keys()!=right.keys():raise ValueError("Unmatched state records: "+str(left.keys()^right.keys()))
     observed={row["sample"] for row in left.values()}
     missing=set(samples)-observed
-    if missing:raise ValueError("Missing native portrait scenarios "+str(sorted(missing)))
+    if set(samples)!=observed:raise ValueError("Missing native portrait scenarios "+str(sorted(missing)))
     results=[]
     for key,original in left.items():
         candidate=right[key]
-        for k in ("visible","targetActive","raycastTarget","scene","rect","corners","width","height","mask","orthographic"):
+        for k in ("presenterPresent","imagePresent","uv","visible","targetActive","raycastTarget","scene","rect","corners","width","height","mask","orthographic"):
             equal(original[k],candidate[k],str(key)+"."+k,1e-5)
         proof={"sample":key[0],"kind":key[1],"selection":key[2],"visible":key[-1]}
         if original["visible"]:

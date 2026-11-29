@@ -55,3 +55,5 @@ Las zonas táctiles del jugador se comprueban con eventos de entrada al tamaño 
 El [inventario de Bastiones IV–V y las tres escalas del mundo](main-advanced/README.md) añade 16 observaciones nativas a las 89 primeras. El [inventario del lanzador y los estados de error](main-runtime-edges/README.md) recoge las zonas de interacción del control bloqueado y el aviso de Android. La [revisión histórica de región y ventanas](donor-history/README.md) identifica la revisión exacta de cada referencia y qué fondos cambiaron después. El [perfil de presentación](qa/native-frame-costs.md) distingue la memoria observada del Editor de las mediciones que requieren el jugador compilado.
 
 El [recorrido del jugador hasta Bastión IV](main-original-journey/README.md) documenta las acciones y el bloqueo del selector de Consejo detectado en Main original.
+
+[Rúbrica de Main original, capturas y puntuación por estado](main-original-rubric/README.md).

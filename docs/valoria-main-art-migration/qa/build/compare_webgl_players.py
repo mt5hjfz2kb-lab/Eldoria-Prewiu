@@ -1,4 +1,4 @@
-"""Compare private player observations captured by the same driver, Chromium and GPU."""
+"""Compare private player observations captured with matching browser and measurement settings."""
 import argparse
 from pathlib import Path
 from webgl_player import read, digest, need, write
@@ -28,10 +28,15 @@ def main():
          base["source"]!=args.candidate_sha==candidate["source"],"Wrong baseline or candidate SHA")
     need(all(base[k]==candidate[k] for k in ("driverSha256","observerSha256","browserSha256","playwright","softwareRequested")),
          "Driver, browser or measurement settings differ")
-    result={"main":base["source"],"candidate":candidate["source"],"metrics":{}}
+    engine=base.get("engine","chromium")
+    need(engine==candidate.get("engine","chromium"),"Different browser engines")
+    result={"main":base["source"],"candidate":candidate["source"],"engine":engine,"metrics":{}}
     for phase in ("fresh","reopened"):
         before,after=(r["sessions"][phase] for r in (base,candidate))
-        need(before["gpu"]==after["gpu"] and before["gpu"],"Different or unidentified GPU")
+        if engine=="chromium":
+            need(before["gpu"]==after["gpu"] and before["gpu"],"Different or unidentified GPU")
+        else:
+            need(before["browserVersion"]==after["browserVersion"],"Desktop WebKit versions or user agents differ")
         observed=[[(cp["label"],cp["state"]["inWorld"],cp["state"]["sawmill"],cp["playerName"])
                    for cp in s["checkpoints"]] for s in (before,after)]
         need(observed[0]==observed[1],"Player checkpoint or progression mismatch")

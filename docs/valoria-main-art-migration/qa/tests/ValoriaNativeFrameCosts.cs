@@ -124,7 +124,8 @@ namespace Eldoria.MigrationQA
             hud = BreachWatchHud.Install(host);
             if (!hud || !hud.IndependentCanvas || !hud.ProductionPresentation || !hud.LegacyPresentationHidden)
                 throw new InvalidOperationException("Canonical production HUD missing");
-            for (int cycle=0; cycle<3; cycle++)
+            bool gpuCapture = !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("VALORIA_QA_PRIVATE_RDC"));
+            for (int cycle=0; cycle<(gpuCapture?1:3); cycle++)
             {
                 foreach (bool world in new[]{false,true})
                 {
@@ -175,6 +176,15 @@ namespace Eldoria.MigrationQA
             {
                 camera.targetTexture=target;camera.aspect=(float)w/h;camera.cullingMask|=1<<5;
                 hud.NativeCanvas.worldCamera=camera;hud.Reflow(w,h);hud.RenderNow();Canvas.ForceUpdateCanvases();
+#if UNITY_EDITOR_WIN
+                if (!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("VALORIA_QA_PRIVATE_RDC")))
+                {
+                    target.name = "PR201 GPU " + label;
+                    for (int i=0; i<12; i++) yield return null;
+                    ValoriaGpuCapture.Record(label, camera, target, Output);
+                    yield break;
+                }
+#endif
                 using (var draws=ProfilerRecorder.StartNew(ProfilerCategory.Render,"Draw Calls Count",1))
                 using (var passes=ProfilerRecorder.StartNew(ProfilerCategory.Render,"SetPass Calls Count",1))
                 using (var batches=ProfilerRecorder.StartNew(ProfilerCategory.Render,"Batches Count",1))

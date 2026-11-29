@@ -110,9 +110,14 @@ def main():
     def test(mode):
         selected={k:v for k,v in contract.items() if v["mode"]==mode}
         different={}
+        council_case=None
         for path,f in selected.items():
             current=text_blob(root,path)
-            if current!=f["blob"]: different[path]={"base":f["blob"],"checkout":current}
+            if "councilFixtureBlob" in f and current==f["councilFixtureBlob"]:
+                from council_check import CASE
+                council_case=CASE
+            elif current!=f["blob"]:
+                different[path]={"base":f["blob"],"checkout":current}
         assemblies=[v["assembly"] for v in selected.values() if "assembly" in v]
         xml=out/(mode+".xml")
         # Keep EditMode and PlayMode independent. Missing camera inputs can still
@@ -120,8 +125,20 @@ def main():
         extras={"ELDORIA_REGION1_CAPTURE_OUT":str(out/"region"),"ALDRIC_CITY_SCREENSHOT_DIR":str(out/"aldric")}
         if mode=="PlayMode":
             extras["VALORIA_QA_REGION_PARITY"]=str(out/"geography")
-        exitcode=unity(mode,["-runTests","-testPlatform",mode,"-assemblyNames",";".join(assemblies),"-testResults",xml],extras)
+        # The additional Council test needs the live Vigilia canvas. Keep every
+        # original test in its original Royal environment, then run that single
+        # test separately. These are Unity Test Framework's exact name filters.
+        filters=["-testFilter","!"+council_case] if council_case else []
+        exitcode=unity(mode,["-runTests","-testPlatform",mode,"-assemblyNames",";".join(assemblies),*filters,"-testResults",xml],extras)
         receipt=parse_nunit(xml,contract,mode)
+        if council_case:
+            from council_check import ASSEMBLY, verify_result
+            need(not any(c["id"]==council_case for c in receipt["cases"]),"Council included in legacy test group")
+            active_xml=out/"PlayMode-council.xml"
+            active_status=unity("PlayMode-council",["-runTests","-testPlatform",mode,"-assemblyNames",ASSEMBLY,
+                               "-testFilter",council_case,"-testResults",active_xml],{"ELDORIA_NEW_UI_ONLY":"1"})
+            need(active_status==0,"Vigilia council process failed")
+            receipt["activeCanvasCouncil"]=verify_result(active_xml)
         receipt["exit"]=exitcode
         receipt["testSourceChangesRequiringReview"]=different
         receipt["passed"] &= exitcode==0 and not different
@@ -149,16 +166,53 @@ def main():
             return {"passed":True,"observerSha256":digest(observer),"states":{v:digest(folder/v/"reopened.json") for v in SAVES}}
         finally:
             shutil.rmtree(stage);stage.with_suffix(".meta").unlink(missing_ok=True)
-    def native_frame_costs():
+    def native_frame_costs(gpu_capture=False):
         stage=proj/"Assets/Editor/ValoriaNativeFrameCostQA"
         need(not stage.exists() and not stage.with_suffix(".meta").exists(),"Occupied native metrics staging root")
         stage.mkdir(parents=True)
-        folder=out/"native-frame-costs"
+        folder=out/("gpu-render" if gpu_capture else "native-frame-costs")
         observer=HERE/"ValoriaNativeFrameCosts.cs"
         try:
             shutil.copy2(observer,stage/observer.name)
-            need(unity("native-frame-costs",["-executeMethod","Eldoria.MigrationQA.ValoriaNativeFrameCosts.Run"],
-                 {"VALORIA_QA_NATIVE_METRICS":str(folder),"ELDORIA_NEW_UI_ONLY":"1"})==0,"Native editor metrics failed")
+            companion=HERE/"ValoriaGpuCapture.cs"
+            shutil.copy2(companion,stage/companion.name)
+            flags=["-executeMethod","Eldoria.MigrationQA.ValoriaNativeFrameCosts.Run"]
+            settings={"VALORIA_QA_NATIVE_METRICS":str(folder),"ELDORIA_NEW_UI_ONLY":"1","VALORIA_QA_PRIVATE_RDC":""}
+            if gpu_capture:
+                # Keep captures containing graphics resources private, outside GitHub artifacts.
+                location=Path(os.environ["LOCALAPPDATA"])/"Eldoria/PrivateQA/PR201"/a.source/"GPU"/(
+                    os.environ["GITHUB_RUN_ID"]+"-"+os.environ["GITHUB_RUN_ATTEMPT"])
+                location.mkdir(parents=True,exist_ok=False)
+                settings["VALORIA_QA_PRIVATE_RDC"]=str(location)
+                flags.insert(0,"-load-renderdoc")
+            need(unity(folder.name,flags,settings)==0,"Native capture failed: "+folder.name)
+            if gpu_capture:
+                receipts={}
+                for state in ("city-0","world-0"):
+                    info=read(folder/(state+".json"))
+                    need(info["source"]==a.source and info["state"]==state and info["width"]==390 and info["height"]==844
+                         and info["scene"]==SCENE and info["api"]=="Direct3D11","GPU capture identity mismatch")
+                    images=[folder/(state+"-"+suffix+".png") for suffix in ("production","urp-overdraw")]
+                    need(all(p.is_file() and p.stat().st_size>100 for p in images),"Missing camera/debug GPU readback")
+                    hashes=[digest(p) for p in images]
+                    raw=location/(state+".rdc")
+                    if info["captureStatus"]=="PRIVATE_D3D11_CAPTURE":
+                        need(raw.is_file() and digest(raw)==info["captureSha256"],"Private graphics capture changed")
+                    replay=folder/(state+".pixel-history.json")
+                    if info["captureStatus"]=="PRIVATE_D3D11_CAPTURE":
+                        # A preinstalled standalone RenderDoc Python module is optional. Avoid
+                        # launching an interactive application on the shared workstation.
+                        import importlib.util
+                        if importlib.util.find_spec("renderdoc") is not None:
+                            replay_env=dict(os.environ,VALORIA_GPU_STANDALONE="1",VALORIA_GPU_RESULT=str(replay),
+                                VALORIA_GPU_RECEIPT=str(folder/(state+".json")),VALORIA_GPU_CAPTURE=str(raw))
+                            subprocess.run([sys.executable,str(HERE/"gpu_pixel_history.py")],env=replay_env,timeout=900,check=True)
+                    replayed=replay.is_file() and read(replay).get("status")=="SAMPLED_PIXEL_HISTORY"
+                    receipts[state]={"status":info["captureStatus"],"images":hashes,"distinct":hashes[0]!=hashes[1],
+                                     "rasterHistory":digest(replay) if replayed else None}
+                return {"passed":all(r["rasterHistory"] for r in receipts.values()),"observations":receipts,
+                        "coverage":"Nine pixels per matched color attachment. Match source, state and device before comparison."}
+
             states={f"{view}-{cycle}" for cycle in range(3) for view in ("city","world")}
             need({p.stem for p in folder.glob("*.json")}==states,"Missing matched native frame costs")
             hashes={}
@@ -220,6 +274,7 @@ def main():
             staged.unlink(missing_ok=True)
             staged.with_suffix(".cs.meta").unlink(missing_ok=True)
         record("native-frame-costs",native_frame_costs)
+        record("gpu-render",lambda:native_frame_costs(gpu_capture=True))
         record("historical",historic)
         record("journey",journey)
         if all(r["passed"] for r in report["runs"].values()):report["status"]="VERIFIED"

@@ -468,6 +468,7 @@
     "fixture": "Eldoria.Tests.RoyalGoldV3IntegratedAcceptanceTests",
     "mode": "PlayMode",
     "blob": "6cb0a13935f023c95315744c54725d4af8db170e",
+    "councilFixtureBlob": "4f0ce2e7dd993a77662855f1904fd8ae2cf684ad",
     "casesByMethod": {
       "RepeatedCityFocusPreservesCameraAltitude": 1,
       "MailboxKeepsReadingPositionAcrossPeriodicRefresh": 1,

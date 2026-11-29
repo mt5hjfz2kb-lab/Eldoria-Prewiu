@@ -27,7 +27,39 @@ try {
         if ($LASTEXITCODE) { throw 'Cannot prepare the Chromium automation driver' }
       }
       & $python "$Kit/build/webgl_player.py" --package $local --source $env:SOURCE --output (Join-Path $Evidence 'browser')
-      if ($LASTEXITCODE) { throw 'Private WebGL player checks incomplete. Inspect browser/playtest.json' }
+      $chromiumExit=$LASTEXITCODE
+      # Reuse a matching installed browser. If absent, isolate the free tool download
+      # from the PC's existing browser cache and remove only this attempt's directory.
+      $priorBrowserCache=$env:PLAYWRIGHT_BROWSERS_PATH
+      $attemptCache=$null
+      try {
+        & $python -c "from pathlib import Path; import os; from playwright.sync_api import sync_playwright; p=sync_playwright().start(); f=Path(os.environ.get('VALORIA_QA_WEBKIT') or p.webkit.executable_path); p.stop(); raise SystemExit(0 if f.is_file() else 1)"
+        if ($LASTEXITCODE -and !$env:VALORIA_QA_WEBKIT) {
+          $attemptCache=Join-Path $env:RUNNER_TEMP ("valoria-webkit-"+[guid]::NewGuid().ToString('N'))
+          $env:PLAYWRIGHT_BROWSERS_PATH=$attemptCache
+          & $python -m playwright install webkit
+        }
+        & $python "$Kit/build/webgl_player.py" --engine webkit --package $local --source $env:SOURCE --output (Join-Path $Evidence 'webkit')
+        $webkitExit=$LASTEXITCODE
+      } finally {
+        $env:PLAYWRIGHT_BROWSERS_PATH=$priorBrowserCache
+        if ($attemptCache -and (Test-Path -LiteralPath $attemptCache)) { Remove-Item -LiteralPath $attemptCache -Recurse -Force }
+      }
+      $journeyExit=0
+      $councilPlayer=$env:TARGET -eq 'council' -and $env:PHASE -eq 'council-player'
+      if ($env:TARGET -eq 'integration' -or $councilPlayer) {
+        $state=Join-Path $local 'ordinary-journey-private'
+        $journey=Join-Path $Evidence 'ordinary-journey'
+        & $python "$Kit/build/webgl_journey.py" --package $local --source $env:SOURCE --private-state $state --output $journey
+        $journeyExit=$LASTEXITCODE
+      }
+      if ($chromiumExit -or $webkitExit -or $journeyExit) {
+        throw "Private WebGL QA incomplete (Chromium $chromiumExit, WebKit $webkitExit, journey $journeyExit). Inspect each independent receipt."
+      }
+      if ($councilPlayer) {
+        & $python "$Kit/build/council_player.py" --package $local --source $env:SOURCE --evidence $Evidence --request "$Kit/native-request.json"
+        if ($LASTEXITCODE) { throw 'Missing matched Chromium, WebKit, council or continuous I–V evidence' }
+      }
     } finally {
       if ($driverEnv -and (Test-Path -LiteralPath $driverEnv)) { Remove-Item -LiteralPath $driverEnv -Recurse -Force }
     }

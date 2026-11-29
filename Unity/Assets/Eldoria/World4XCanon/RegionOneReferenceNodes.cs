@@ -15,6 +15,7 @@ namespace Eldoria.World4XCanon
   ValoriaIntegratedWorld host;Material nodes,trees;bool before,canonicalCity;
   [Serializable] sealed class CityAnchor {public float u,v;}
   readonly List<Material> cityMaterials=new List<Material>();
+  Material upperKeep;Texture upperKeepTwo;int upperPaintTier;
   BoxCollider cityHit;Vector3 cityHitCenter,cityHitSize;bool cityHitCached;
   readonly Dictionary<string,Vector3> resourceOrigins=new Dictionary<string,Vector3>();
   readonly List<Renderer> old=new List<Renderer>();readonly List<bool> states=new List<bool>();readonly List<bool> mountains=new List<bool>();
@@ -67,6 +68,7 @@ namespace Eldoria.World4XCanon
     var texture=Resources.Load<Texture2D>("ValoriaStrategic/"+key);
     var anchor=JsonUtility.FromJson<CityAnchor>(Resources.Load<TextAsset>("ValoriaStrategic/"+key+"-anchor").text);
     var material=new Material(nodes){name="Valoria approved original "+key,mainTexture=texture};cityMaterials.Add(material);
+    if(gate==host.WorldBastionTwo){upperKeep=material;upperKeepTwo=texture;upperPaintTier=2;}
     width=BastionOneVisualWidth;float h=width*texture.height/texture.width;
     foot=host.WorldHome+new Vector3(3.3f,0,-7.5f);foot.y=host.WorldHome.y+RegionOneCanonicalLandscape.SampleHeight(3.3f,-7.5f)+.18f;
     Create(name,new[]{foot,foot,foot,foot},new[]{Vector2.zero,Vector2.right,Vector2.one,Vector2.up},
@@ -105,6 +107,11 @@ namespace Eldoria.World4XCanon
    float canonicalCityScale=cityScale*Mathf.Lerp(1f,1.12f,Mathf.InverseLerp(near,110f,zoom));
    foreach(var material in cityMaterials)material.SetFloat("_BillboardScale",canonicalCityScale);
    var state=host.City.Gateway.Snapshot();
+   int paintTier=Mathf.Clamp(state.BastionLevel,2,4);
+   if(upperKeep && state.BastionLevel<5 && upperPaintTier!=paintTier){
+    var binding=host.City.BastionTwo.GetComponent<ValoriaPaintedBuilding>();
+    if(binding){ValoriaStrategicPaint.SelectUpper(upperKeep,upperKeepTwo,paintTier,binding);upperPaintTier=paintTier;}
+   }
    var tierFive=host.GetComponent<BastionIVVWorldPresentation>();
    bool meshCity=state.BastionLevel>=5&&tierFive&&tierFive.WorldModel&&tierFive.WorldModel.activeInHierarchy;
    if(!cityHitCached){

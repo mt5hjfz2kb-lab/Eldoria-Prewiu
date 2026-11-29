@@ -97,20 +97,25 @@ def main():
     parser.add_argument("baseline", type=Path)
     parser.add_argument("candidate", type=Path)
     parser.add_argument("--candidate-sha", required=True)
+    parser.add_argument("--baseline-sha", default=BASE)
     parser.add_argument("--retired", type=Path, required=True,
                         help="JSON list of obsolete Unity asset paths; exclude legitimate in-place replacements")
     args = parser.parse_args()
-    require(re.fullmatch("[0-9a-f]{40}", args.candidate_sha) and BASE != args.candidate_sha,
+    require(re.fullmatch("[0-9a-f]{40}", args.candidate_sha) and re.fullmatch("[0-9a-f]{40}",args.baseline_sha) and args.baseline_sha != args.candidate_sha,
             "A distinct exact candidate SHA is required")
     retired = json.loads(args.retired.read_text())
     require(isinstance(retired,list) and all(isinstance(p,str) and p.startswith("Assets/") for p in retired), "Invalid retired path list")
     retired = set(retired)
     failures = 0
     with zipfile.ZipFile(args.baseline) as a, zipfile.ZipFile(args.candidate) as b:
-        left,right = index(a,BASE),index(b,args.candidate_sha)
+        if args.baseline_sha != BASE:
+            origin=decoded(a.read("capture-source.json"))
+            require(origin.get("target")=="main" and origin.get("source")==args.baseline_sha and
+                    origin.get("verifiedMainRepairPR",0)>0,"Missing verified merged repair provenance")
+        left,right = index(a,args.baseline_sha),index(b,args.candidate_sha)
         require(left.keys()==right.keys(),"Unpaired archive states: "+str(sorted(left.keys()^right.keys())))
         for key in sorted(left):
-            before,_ = load(a,BASE,key,left[key])
+            before,_ = load(a,args.baseline_sha,key,left[key])
             after,report = load(b,args.candidate_sha,key,right[key])
             require(all(before[k]==after[k] for k in PAIR_FIELDS), "Unmatched conditions at "+key)
             hits = bound_assets(report,retired)

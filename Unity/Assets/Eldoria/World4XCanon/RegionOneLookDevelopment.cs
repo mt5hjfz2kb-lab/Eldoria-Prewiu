@@ -13,6 +13,7 @@ namespace Eldoria.World4XCanon
         Camera worldCamera; Light sun,configuredSun,fill; Quaternion rotation; LightShadows shadows; float strength,distance,depthBias,normalBias;int cascades;
         UniversalRenderPipelineAsset pipeline; bool scoped; Color background;
         readonly List<Material> owned=new List<Material>();
+        readonly List<Material> canopies=new List<Material>();
         readonly List<Material> minerals=new List<Material>();
         readonly List<Material> meadows=new List<Material>();
         readonly List<Renderer> fineDetails=new List<Renderer>();
@@ -20,11 +21,18 @@ namespace Eldoria.World4XCanon
         MaterialPropertyBlock fineProperties;float fineFade=-1f;
         readonly Dictionary<Material,Material> cache=new Dictionary<Material,Material>();
         Shader authoredShader;Vector3 origin;Texture basinPigment;
+        Texture2D faultPigment;
+        Material groundPaint;
         public static void Install(GameObject artwork,Camera camera)
         {
             var scope=artwork.AddComponent<RegionOneLookDevelopment>();scope.worldCamera=camera;
             var shader=Resources.Load<Shader>("World4X/RegionOneAuthoredSurface");
             if(!shader||!shader.isSupported)throw new InvalidOperationException("Authored AG surface shader missing");
+            scope.faultPigment=Resources.Load<Texture2D>("World4X/CoronaFaultPigment");
+            scope.groundPaint=Resources.Load<Material>("World4X/ValoriaWorldGroundPaint");
+            if(!scope.groundPaint || !scope.groundPaint.GetTexture("_MeadowBrush") ||
+               !scope.groundPaint.GetTexture("_PathEarth") || !scope.groundPaint.GetTexture("_PathCobble"))
+                throw new InvalidOperationException("Missing approved city ground pigments for regional terrain");
             scope.authoredShader=shader;scope.origin=artwork.transform.position;scope.ApplyMaterials(artwork);
             var fillObject=new GameObject("Region 1 scoped sky fill");fillObject.transform.SetParent(artwork.transform,false);fillObject.layer=29;
             scope.fill=fillObject.AddComponent<Light>();scope.fill.type=LightType.Directional;scope.fill.shadows=LightShadows.None;
@@ -62,6 +70,8 @@ namespace Eldoria.World4XCanon
             }
             foreach(var renderer in artwork.GetComponentsInChildren<MeshRenderer>(true))
                 renderer.sharedMaterials=renderer.sharedMaterials.Select(source=>{
+                    // Native creature and worksite surfaces already own their final painted materials.
+                    if(source.shader.name=="Eldoria/World4X/PaintedCreature" || source.shader.name=="Eldoria/World4X/PaintedWorksite" || source.shader.name=="Eldoria/Region1/Workyard")return source;
                     if(cache.TryGetValue(source,out var existing))return existing;
                     var material=new Material(authoredShader){name=source.name+" AG look",enableInstancing=true};
                     Color colour=source.HasProperty("baseColorFactor")?source.GetColor("baseColorFactor"):source.HasProperty("_BaseColor")?source.GetColor("_BaseColor"):Color.white;
@@ -69,13 +79,29 @@ namespace Eldoria.World4XCanon
                     // imported colour merged with the deck in the player view.
                     if(source.name.StartsWith("Bridge sunlit weathered oak rails",StringComparison.Ordinal))
                         colour*=new Color(.60f,.52f,.40f,1f);
+                    if(source.name.StartsWith("Valoria painted canopy ",StringComparison.Ordinal)){
+                        var pigment=BasePigment(source);
+                        if(!pigment)throw new InvalidOperationException("Missing painted canopy "+source.name);
+                        var box=renderer.GetComponent<MeshFilter>().sharedMesh.bounds;
+                        material.EnableKeyword("VALORIA_PAINTED_CANOPY");
+                        material.SetVector("_CanopyCenterAspect",new Vector4(box.center.x,box.center.y,
+                            box.center.z,(float)pigment.width/pigment.height));
+                        material.SetVector("_CanopyHalfSize",box.extents);
+                        canopies.Add(material);
+                    }
                     material.SetColor("_BaseColor",colour);material.SetVector("_RegionOrigin",origin);
-                    if(source.name.StartsWith("Breach fractured basalt",StringComparison.Ordinal)||source.name.StartsWith("Breach shaded stratified",StringComparison.Ordinal))material.SetFloat("_GeologicalRock",1f);
+                    bool geologicalRock=source.name.StartsWith("Breach fractured basalt",StringComparison.Ordinal)||
+                        source.name.StartsWith("Breach shaded stratified",StringComparison.Ordinal);
+                    if(geologicalRock)material.SetFloat("_GeologicalRock",1f);
                     if(source.name.StartsWith("Original river turquoise shallow ford continuity",StringComparison.Ordinal))material.SetFloat("_WaterSurface",1f);
                     if(source.name.StartsWith("Breach naturally graded exposed mineral",StringComparison.Ordinal)){material.SetFloat("_MineralEmission",.65f);minerals.Add(material);}
                     if(source.name.StartsWith("Approved exposed quarry floor",StringComparison.Ordinal))material.SetFloat("_QuarryFloor",1f);
                     bool meadow=source.name.Contains("Region1 open meadows")||source.name.StartsWith("Ochre meadow",StringComparison.Ordinal)||
                         source.name.StartsWith("P connected meadow forest floor paths",StringComparison.Ordinal)||source.name.StartsWith("AI open meadow paths",StringComparison.Ordinal)||source.name.StartsWith("Breach fractured basalt",StringComparison.Ordinal);
+                    if((meadow || geologicalRock) && faultPigment){
+                        material.SetTexture("_FaultPigment",faultPigment);
+                        material.SetFloat("_ValoriaLandFinish",1f);
+                    }
                     if(meadow){material.SetFloat("_MeadowFinish",source.name.Contains("Region1 open meadows")?2f:1f);meadows.Add(material);}
                     if(meadow){
                         // Measured from exact exported source PNG bytes. One
@@ -86,12 +112,10 @@ namespace Eldoria.World4XCanon
                         else if(source.name.StartsWith("AI open meadow",StringComparison.Ordinal))sourceMean=new Color(.54429120f,.53390694f,.26453816f,1);
                         material.SetVector("_MeadowSourceMean",QualitySettings.activeColorSpace==ColorSpace.Linear?sourceMean.linear:sourceMean);
                         material.SetTexture("_BasinPigment",basinPigment);material.SetFloat("_BasinPigmentEnabled",1);
-                        var brush=Resources.Load<Texture2D>("World4X/RegionOnePaintedMeadow");
-                        if(brush){
-                            material.SetTexture("_MeadowBrush",brush);material.SetFloat("_MeadowBrushEnabled",1);
-                            var mean=new Color(.51184069f,.47712201f,.18659264f,1);
-                            material.SetVector("_MeadowBrushMean",QualitySettings.activeColorSpace==ColorSpace.Linear?mean.linear:mean);
-                        }
+                        material.SetTexture("_MeadowBrush",groundPaint.GetTexture("_MeadowBrush"));
+                        material.SetTexture("_PathEarth",groundPaint.GetTexture("_PathEarth"));
+                        material.SetTexture("_PathCobble",groundPaint.GetTexture("_PathCobble"));
+                        material.SetFloat("_MeadowBrushEnabled",1);
                         var detail=Resources.Load<Texture2D>("World4X/Blender/RegionOneGrassDetail");
                         if(!detail)throw new InvalidOperationException("Original AF-derived continental detail missing");
                         material.SetTexture("_GroundDetail",detail);// Native matched soil patches calibrate the linear detail to 0.9*sqrt(2).
@@ -178,6 +202,11 @@ namespace Eldoria.World4XCanon
         void Begin(ScriptableRenderContext context,Camera camera)
         {
             if(camera!=worldCamera||scoped)return;
+            foreach(var canopy in canopies){
+                // Supply the same orthographic axes to forward and shadow passes.
+                canopy.SetVector("_CanopyRight",camera.transform.right);
+                canopy.SetVector("_CanopyUp",camera.transform.up);
+            }
             RefreshForZoom();
             var navigation=camera.GetComponent<Eldoria.World4XPrototype.ZoneOneStrategicCamera>();
             float regional=navigation?navigation.regionalZoom:Mathf.Max(280,400/Mathf.Max(.1f,camera.aspect));
