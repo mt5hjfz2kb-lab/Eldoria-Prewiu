@@ -13,6 +13,7 @@ namespace Eldoria.ReferenceClean.Editor {
   const string Root="Assets/Eldoria/ArtTests/ValoriaReferenceClean/Integration/Resources/BastionIII/Granary";
   const string PaintedArt="Assets/Eldoria/ArtTests/ValoriaReferenceClean/Integration/ValoriaCityPaint";
   const string StockAssets=PaintedArt+"/ProductionStock";
+  const string RetiredParts="Assets/Eldoria/ArtTests/ValoriaReferenceClean/Integration/RetiredGranaryBake";
   static bool painted;
   static readonly Dictionary<Object,Object> saved=new Dictionary<Object,Object>();static int index;
   static T Save<T>(T original) where T:Object {
@@ -79,11 +80,10 @@ namespace Eldoria.ReferenceClean.Editor {
   static void ArchiveRetiredGeneratedParts(){
    // First migration only: keep reusable GUIDs, but retire automatically
    // included, unreferenced originals from the Resources folder.
-   string archive="Assets/Eldoria/ArtTests/ValoriaReferenceClean/Integration/RetiredGranaryBake";
    foreach(var file in Directory.GetFiles(Root,"part-*.asset")){
-    if(!AssetDatabase.IsValidFolder(archive))
+    if(!AssetDatabase.IsValidFolder(RetiredParts))
      AssetDatabase.CreateFolder("Assets/Eldoria/ArtTests/ValoriaReferenceClean/Integration","RetiredGranaryBake");
-    string error=AssetDatabase.MoveAsset(file.Replace('\\','/'),archive+"/"+Path.GetFileName(file));
+    string error=AssetDatabase.MoveAsset(file.Replace('\\','/'),RetiredParts+"/"+Path.GetFileName(file));
     if(!string.IsNullOrEmpty(error))throw new Exception(error);
    }
   }
@@ -118,6 +118,14 @@ namespace Eldoria.ReferenceClean.Editor {
    foreach(var item in new[]{"Granary","StockCrate","StockSack","StockBarrel","StoneWorkshop"}){
     var path=Root+"/"+item+".prefab";
     var dependencies=AssetDatabase.GetDependencies(path,true);
+    if(painted){
+     var obsolete=dependencies.FirstOrDefault(d=>d.StartsWith(RetiredParts+"/",StringComparison.Ordinal) ||
+       d.StartsWith(Root+"/part-",StringComparison.Ordinal));
+     if(obsolete!=null)throw new Exception("Painted city prefab retains obsolete III art: "+item+" -> "+obsolete);
+     if(item.StartsWith("Stock",StringComparison.Ordinal) && !dependencies.Any(d=>d.StartsWith(StockAssets+"/",StringComparison.Ordinal)))
+      throw new Exception("Missing build-safe production stock dependency: "+item);
+     Debug.Log("VALORIA_CITY_III_DEPENDENCIES "+item+" stockParts="+dependencies.Count(d=>d.StartsWith(StockAssets+"/",StringComparison.Ordinal))+" retired=0");
+    }
     var leaked=dependencies.Where(d=>d.StartsWith("Assets/Eldoria/Resources/Valoria/",StringComparison.OrdinalIgnoreCase)&&
        d.EndsWith(".glb",StringComparison.OrdinalIgnoreCase)).ToArray();
     if(leaked.Length>0)throw new Exception("Android prefab depends on excluded legacy GLB: "+item+" -> "+string.Join(",",leaked));

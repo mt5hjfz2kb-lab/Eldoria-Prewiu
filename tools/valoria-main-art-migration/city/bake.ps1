@@ -26,8 +26,6 @@ try {
         Run-Editor 'Eldoria.ReferenceClean.Editor.BastionIIIArtBake.Build' 'main-granary.log' $false
     }
     Run-Editor 'BakeValoriaCityPaint.Bake' 'city-paint.log' $true
-    python tools/valoria-main-art-migration/city/audit_bake.py $before $scene (Join-Path $Evidence 'city-structural-parity.json')
-    if($LASTEXITCODE){throw 'City structural parity check failed'}
     # Exercise the ordinary preparation entry again with the committed-art layout.
     # Its normal output must still resolve to exactly the same paintings.
     $canonical=@("$res/BastionIII/Granary/Granary.prefab","$res/BastionIII/Granary/StoneWorkshop.prefab")
@@ -36,13 +34,15 @@ try {
     for ($i=0;$i -lt $prior.Count;$i++){
         if ((Get-FileHash $canonical[$i] -Algorithm SHA256).Hash -ne $prior[$i]) { throw "Canonical bake replaced painted input $($canonical[$i])" }
     }
+    python tools/valoria-main-art-migration/city/audit_bake.py $before $scene (Join-Path $Evidence 'city-structural-parity.json')
+    if($LASTEXITCODE){throw 'City structural parity check failed'}
     python tools/valoria-main-art-migration/city/product_files.py --manifest (Join-Path $Evidence 'city-product-manifest.json') --zip (Join-Path $Evidence 'city-product.zip')
     if($LASTEXITCODE){throw 'Incomplete city product'}
 } catch {
     $originalFailure = $_
     try {
-        python tools/valoria-main-art-migration/city/product_files.py --failure-diagnostics (Join-Path $Evidence 'failed-city-diagnostics.zip')
-        if ($LASTEXITCODE) { Write-Warning 'Partial scene diagnostics could not be archived' }
-    } catch { Write-Warning "Partial scene diagnostics: $_" }
+        python tools/valoria-main-art-migration/city/product_files.py --failure-diagnostics (Join-Path $Evidence 'UNVERIFIED-city-forensics.zip')
+        if ($LASTEXITCODE) { Write-Warning 'Unverified native inputs could not be archived' }
+    } catch { Write-Warning "Unverified native inputs: $_" }
     throw $originalFailure
 }

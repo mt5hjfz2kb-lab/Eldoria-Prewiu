@@ -2,6 +2,7 @@
 import argparse
 import hashlib
 import json
+import re
 import subprocess
 import zipfile
 from pathlib import Path
@@ -34,26 +35,53 @@ def inputs():
     redundant = BASE/"Resources/ValoriaPaintedCity"
     require(not redundant.exists() and not Path(str(redundant)+".meta").exists(),
             "Unexpected alternate city resource directory or orphaned metadata")
-    require(not list((BASE/"Resources/BastionIII/Granary").glob("part-*.asset")),"Retired original still in Resources")
+    granary=BASE/"Resources/BastionIII/Granary"
+    require(not any(granary.glob("part-*.asset*")),"Retired original or orphaned metadata still in Resources")
     for path in found:require(path.is_file(),f"Missing city output {path}")
     return sorted(found)
 
 
 def save_failure_diagnostics(output):
-    """Keep the native scene and its integration-side GUID index after a failed bake."""
-    folders = ("ValoriaCityPaint", "Resources/BastionIII/Granary", "Resources/BastionIVV/Models",
-               "RetiredCityModels", "RetiredGranaryBake")
-    paths = {SCENE}
-    for name in folders:
-        folder = BASE/name
-        if folder.is_dir():
-            paths.update(folder.rglob("*.meta"))
-            paths.add(Path(str(folder)+".meta"))
-    output.parent.mkdir(parents=True, exist_ok=True)
-    with zipfile.ZipFile(output, "w", compression=zipfile.ZIP_DEFLATED) as archive:
-        for path in sorted(paths):
-            if path.is_file():
-                archive.write(path,path.as_posix())
+    """Archive available city inputs for offline diagnosis. Never a verified product."""
+    paths={SCENE}
+    art=BASE/"ValoriaCityPaint"
+    allowed_art={".asset",".terrainlayer",".mat",".png",".jpg"}
+    if art.is_dir():
+        for file in art.rglob("*"):
+            actual=Path(str(file).removesuffix(".meta"))
+            if file.is_file() and (actual.suffix in allowed_art or actual.is_dir()):
+                paths.add(file)
+        paths.add(Path(str(art)+".meta"))
+    for area,names in (("Resources/BastionIII/Granary",[name+".prefab" for name in III]),
+                       ("Resources/BastionIVV/Models",[name+".prefab" for name in CITY_V]),
+                       ("RetiredCityModels",[name+".glb" for name in CITY_V])):
+        folder=BASE/area
+        for name in names:
+            file=folder/name
+            paths.update((file,Path(str(file)+".meta")))
+        paths.add(Path(str(folder)+".meta"))
+    # The initial, unpainted Main rebuild may have stopped before archiving parts.
+    for area in ("Resources/BastionIII/Granary","RetiredGranaryBake"):
+        folder=BASE/area
+        for file in folder.glob("part-*.asset*"):
+            if re.fullmatch(r"part-\d+\.asset(?:\.meta)?",file.name):
+                paths.add(file)
+        paths.add(Path(str(folder)+".meta"))
+    output.parent.mkdir(parents=True,exist_ok=True)
+    rows={}
+    with zipfile.ZipFile(output,"w",compression=zipfile.ZIP_DEFLATED) as archive:
+        for file in sorted(paths):
+            if file.is_file():
+                require(not file.is_symlink() and file.resolve().is_relative_to(BASE.resolve()),"Unexpected diagnostic path")
+                data=file.read_bytes()
+                rows[file.as_posix()]=hashlib.sha256(data).hexdigest()
+                archive.writestr(file.as_posix(),data)
+        archive.writestr("UNVERIFIED-FORENSICS.json",json.dumps({
+            "state":"UNVERIFIED_PARTIAL_NATIVE_INPUTS","source":git("rev-parse","HEAD"),
+            "purpose":"Offline inspection of failure; not an accepted product.",
+            "files":rows
+        },indent=2)+"\n")
+
 
 def main():
     p=argparse.ArgumentParser()

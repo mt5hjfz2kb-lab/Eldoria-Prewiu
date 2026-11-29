@@ -63,7 +63,7 @@ def verify_lighting(before,after,art):
          "Lighting asset reference mismatch")
     return after.replace(replacement,original)
 
-def run(before,scene,out):
+def audit_scene(before,scene):
     a,b=read(before),read(scene)
     folder=scene.parent
     painted=guid(folder/"ValoriaPaintedBuilding.cs.meta")
@@ -77,6 +77,24 @@ def run(before,scene,out):
         components=[n for n,(t,_) in a.items() if t in (23,33) and old_owner[n] in group]
         must(len(components)==2*ROOTS[r], f"Unexpected source geometry at {r}")
         removed.update(components)
+    # Unity can reuse a deleted component's scene-local fileID on the same
+    # GameObject. Validate both identities and their only inbound references.
+    shared=set(a)&set(b)
+    recycled={n for n in shared if a[n][0]!=b[n][0]}
+    for n in recycled:
+        owner=old_owner[n]
+        must(n in removed and owner in ROOTS and b[n][0]==114 and
+             script(b[n][1])==painted and field(b[n][1],"m_GameObject")==owner,
+             f"Unapproved component identity change {n}")
+        ref=re.compile(r"\{fileID: "+str(n)+r"\}")
+        expected=f"  - component: {{fileID: {n}}}"
+        for parts in (a,b):
+            refs=[(key,line) for key,(_,body) in parts.items()
+                  for line in body.splitlines() if ref.search(line)]
+            must(refs==[(owner,expected)],f"Unexpected inbound binding to recycled fileID {n}")
+    old.update(recycled)
+    new.update(recycled)
+    shared.difference_update(recycled)
     must(old==removed,f"Unexpected removal or residual references: {old^removed}")
     env=json.loads(Path(__file__).with_name("environment.json").read_text())
     art=folder/"ValoriaCityPaint"
@@ -86,7 +104,7 @@ def run(before,scene,out):
     foliage=json.loads(Path(__file__).with_name("city-foliage.json").read_text())["groups"]
     group_materials={g["renderer"]:[tex+".mat" for tex in g["textures"]] for g in foliage}
     filters.update({g["filter"]:"env-"+str(g["renderer"])+".asset" for g in foliage})
-    for n in set(a)&set(b):
+    for n in shared:
         t,prev=a[n]; nt,cur=b[n]
         must(t==nt,f"Object type changed {n}")
         if n==3 and t==157:
@@ -127,6 +145,14 @@ def run(before,scene,out):
         elif t in (4,23,33):must(field(body,"m_GameObject") in new_gos,"New geometry on unaudited object")
         else:must(t==1,f"New nonvisual object type {t}")
     must(seen==set(ROOTS) and counts=={painted:5,catalog:1},"Invalid city paint bindings")
+    return dict(scene=str(scene),sourceRenderersRetired=20,sourceFiltersRetired=20,
+                existingSerializedObjectsCompared=len(shared),recycledSceneFileIDs=sorted(recycled),
+                preservedMeshColliders=[1998548339,1623036210],comparedRoots=sorted(ROOTS),
+                environmentMeshSlots=len(filters),pavingSurfaces=3,terrainHeightAndHolesCheckedByNativeBake=True)
+
+
+def audit_prefabs(folder):
+    painted=guid(folder/"ValoriaPaintedBuilding.cs.meta")
     prefab_dir=folder/"Resources/ValoriaPaintedCity"
     prefabs={p.stem:p for p in prefab_dir.glob("*.prefab")}
     for name,file in {"granary":"Granary","stoneworks-base":"StoneWorkshop"}.items():
@@ -144,9 +170,12 @@ def run(before,scene,out):
         must(set(types)<={1,4,23,33,114},name+" contains functional component")
         must(all(types.count(t)==1 for t in (23,33,114)),name+" visual duplication")
         must(all(script(body)==painted for t,body in parts.values() if t==114),name+" unknown presenter")
-    record=dict(scene=str(scene),sourceRenderersRetired=20,sourceFiltersRetired=20,
-                identicalExistingSerializedObjects=len(set(a)&set(b)),preservedMeshColliders=[1998548339,1623036210],
-                comparedRoots=sorted(ROOTS),dynamicVisualPrefabs=sorted(prefabs),environmentMeshSlots=len(filters),pavingSurfaces=3,terrainHeightAndHolesCheckedByNativeBake=True)
+    return sorted(prefabs)
+
+
+def run(before,scene,out):
+    record=audit_scene(before,scene)
+    record["dynamicVisualPrefabs"]=audit_prefabs(scene.parent)
     out.write_text(json.dumps(record,indent=2)+"\n")
     return record
 
