@@ -18,6 +18,38 @@ namespace Eldoria.LegacyProgression.UI
         // themed row is a fallback, not a second HUD or Canvas.
         [SerializeField] LegacyProfileRow rankingBackTemplate,rankingOwnTemplate,rankingPodiumTemplate,rankingPlayerTemplate;
         [SerializeField] Text heading, feedback;
+        LegacyProfileRow galleryTemplate;
+        Image heroBackdrop,heroIcon;
+        GridLayoutGroup nativeTabs;
+        LayoutElement nativeTabsHeight,nativeHeroHeight;
+        bool nativeLayout;
+        // Called exclusively by the explicit native kit factory, never an automatic HUD bootstrap.
+        internal void ConfigureNative(RectTransform tabs,RectTransform rows,Button tab,Button close,
+            LegacyProfileRow normal,LegacyProfileRow back,LegacyProfileRow own,LegacyProfileRow podium,
+            LegacyProfileRow player,LegacyProfileRow gallery,Text title,Text message,
+            Image backdrop,Image icon,GridLayoutGroup grid,LayoutElement tabHeight,LayoutElement heroHeight)
+        {
+            tabsRoot=tabs;rowsRoot=rows;tabTemplate=tab;closeButton=close;rowTemplate=normal;
+            rankingBackTemplate=back;rankingOwnTemplate=own;rankingPodiumTemplate=podium;rankingPlayerTemplate=player;galleryTemplate=gallery;
+            heading=title;feedback=message;panelRoot=gameObject;heroBackdrop=backdrop;heroIcon=icon;
+            nativeTabs=grid;nativeTabsHeight=tabHeight;nativeHeroHeight=heroHeight;nativeLayout=true;
+        }
+        void OnRectTransformDimensionsChange(){UpdateNativeLayout();}
+        void UpdateNativeLayout()
+        {
+            if(!nativeLayout||!nativeTabs||!nativeTabsHeight||!nativeHeroHeight||!panelRoot)return;
+            var rect=(RectTransform)panelRoot.transform;
+            if(rect.rect.width<=1||rect.rect.height<=1)return;
+            bool wide=rect.rect.width>rect.rect.height;
+            int cols=wide?6:3;
+            int count=Mathf.Max(1,generatedTabs.Count);
+            float cell=Mathf.Max(44,(rect.rect.width-24f-5f*(cols-1))/cols);
+            nativeTabs.constraintCount=cols;nativeTabs.cellSize=new Vector2(cell,42);
+            float wanted=Mathf.Ceil(count/(float)cols)*47f-5f;
+            if(!Mathf.Approximately(nativeTabsHeight.preferredHeight,wanted))nativeTabsHeight.preferredHeight=wanted;
+            float hero=wide?82:114;
+            if(!Mathf.Approximately(nativeHeroHeight.preferredHeight,hero))nativeHeroHeight.preferredHeight=hero;
+        }
         [SerializeField] GameObject panelRoot;
         readonly List<GameObject> generatedTabs=new List<GameObject>();
         readonly List<GameObject> generatedRows=new List<GameObject>();
@@ -67,7 +99,7 @@ namespace Eldoria.LegacyProgression.UI
                 throw new InvalidOperationException("Bind the approved UI templates before opening");
             if(tabTemplate.gameObject.activeSelf||rowTemplate.gameObject.activeSelf)
                 throw new InvalidOperationException("Templates must be inactive");
-            foreach(var template in new[]{rankingBackTemplate,rankingOwnTemplate,rankingPodiumTemplate,rankingPlayerTemplate})
+            foreach(var template in new[]{rankingBackTemplate,rankingOwnTemplate,rankingPodiumTemplate,rankingPlayerTemplate,galleryTemplate})
                 if(template&&template.gameObject.activeSelf)throw new InvalidOperationException("Ranking templates must be inactive");
             if(rowsRoot.IsChildOf(tabsRoot)||tabsRoot==rowsRoot||heading.transform.IsChildOf(tabsRoot)||closeButton.transform.IsChildOf(tabsRoot))
                 throw new InvalidOperationException("Tab root must be separate from detail content and close button");
@@ -121,12 +153,19 @@ namespace Eldoria.LegacyProgression.UI
                 tab.onClick.AddListener(()=>{section=s;collectionId=null;rankingKind=null;rankOffset=0;Render();ScrollTo(1f);});
                 generatedTabs.Add(tab.gameObject);tab.gameObject.SetActive(true);
             }
+            UpdateNativeLayout();
         }
         void Render()
         {
             Clear(generatedRows);
             tabsRoot.gameObject.SetActive(!rankingKind.HasValue);
             heading.supportRichText=false;heading.text=ProfilePresentation.Label(section);
+            if(nativeLayout)
+            {
+                heroBackdrop.sprite=LegacyProfileArt.Get(LegacyProfileArt.Backdrop(section,rankingKind));
+                heroIcon.sprite=LegacyProfileArt.Get(LegacyProfileArt.SectionIcon(section,rankingKind));
+                UpdateNativeLayout();
+            }
             if(rankingKind.HasValue)
             {
                 var kind=rankingKind.Value;
@@ -146,7 +185,25 @@ namespace Eldoria.LegacyProgression.UI
                         data=new RankingDetailSnapshot(kind,RankingDetailStatus.Error,offset:rankOffset);
                 }
                 catch(Exception e) { Debug.LogWarning("Ranking read unavailable: "+e.GetType().Name);data=new RankingDetailSnapshot(kind,RankingDetailStatus.Error,offset:rankOffset); }
-                foreach(var row in ProfilePresentation.RankingDetailRows(profile,kind,data))AddRow(row,null);
+                var detailRows=ProfilePresentation.RankingDetailRows(profile,kind,data);
+                if(nativeLayout&&rankingPodiumTemplate)
+                {
+                    RectTransform podium=null;
+                    foreach(var row in detailRows)
+                    {
+                        if(row.RankingPosition>0&&row.RankingPosition<=3)
+                        {
+                            if(podium)continue;
+                            podium=MakeGroup("Podium",128);
+                            // The two flanking medals never invent missing players.
+                            foreach(int place in new[]{2,1,3})
+                                foreach(var candidate in detailRows)
+                                    if(candidate.RankingPosition==place)AddRow(candidate,null,podium,rankingPodiumTemplate);
+                        }
+                        else AddRow(row,null);
+                    }
+                }
+                else foreach(var row in detailRows)AddRow(row,null);
                 if(ReaderMatchesSession()&&rankingPageReader!=null&&rankOffset>0)
                     AddRow(new ProfileEntry("page-prev","Página anterior","",ProfileEntryState.Information),()=>{rankOffset-=RankingDetailSnapshot.PageSize;Render();ScrollTo(1f);});
                 if(ReaderMatchesSession()&&rankingPageReader!=null&&data!=null&&data.Status==RankingDetailStatus.Ready&&data.HasMore)
@@ -160,6 +217,7 @@ namespace Eldoria.LegacyProgression.UI
                 foreach(var row in ProfilePresentation.DiscoveryEntries(profile,collectionId))AddRow(row,null);
                 return;
             }
+            RectTransform gallery=null;int galleryCount=0;
             foreach(var row in ProfilePresentation.Rows(profile,section,DateTime.UtcNow,section==ProfileSection.Rankings&&ReaderMatchesSession()))
             {
                 string id=row.Key;
@@ -167,8 +225,22 @@ namespace Eldoria.LegacyProgression.UI
                 if(section==ProfileSection.Rankings&&ProfilePresentation.TryRankingKind(id,out var kind))action=()=>{hubScroll=ScrollPosition;rankingKind=kind;rankOffset=0;Render();ScrollTo(1f);};
                 else if(section==ProfileSection.Discoveries)action=()=>{collectionId=id;Render();};
                 else if(!string.IsNullOrEmpty(row.CommandKind))action=()=>Select(row);
-                AddRow(row,action);
+                if(nativeLayout&&galleryTemplate&&(section==ProfileSection.Trophies||section==ProfileSection.Monuments)&&!row.Key.StartsWith("clear:",StringComparison.Ordinal))
+                {
+                    if(galleryCount%2==0)gallery=MakeGroup("Gallery",158);
+                    AddRow(row,action,gallery,galleryTemplate);galleryCount++;
+                }
+                else {gallery=null;galleryCount=0;AddRow(row,action);}
             }
+        }
+        RectTransform MakeGroup(string name,float height)
+        {
+            var group=new GameObject(name,typeof(RectTransform),typeof(LayoutElement),typeof(HorizontalLayoutGroup));
+            var rect=(RectTransform)group.transform;rect.SetParent(rowsRoot,false);
+            var le=group.GetComponent<LayoutElement>();le.minHeight=height;le.preferredHeight=height;
+            var layout=group.GetComponent<HorizontalLayoutGroup>();layout.spacing=7;layout.childAlignment=TextAnchor.LowerCenter;
+            layout.childControlWidth=true;layout.childControlHeight=true;layout.childForceExpandWidth=true;layout.childForceExpandHeight=false;
+            generatedRows.Add(group);return rect;
         }
         void Select(ProfileEntry entry)
         {
@@ -178,19 +250,21 @@ namespace Eldoria.LegacyProgression.UI
             if(feedback){feedback.supportRichText=false;feedback.text=result.Message;}
             Refresh();
         }
-        void AddRow(ProfileEntry data,Action action)
+        void AddRow(ProfileEntry data,Action action,RectTransform parent=null,LegacyProfileRow explicitTemplate=null)
         {
-            var template=rowTemplate;
-            if(rankingKind.HasValue)
+            var template=explicitTemplate?explicitTemplate:rowTemplate;
+            if(!explicitTemplate&&rankingKind.HasValue)
             {
                 if(data.Key=="back-ranking"&&rankingBackTemplate)template=rankingBackTemplate;
                 else if(data.Key=="own-position"&&rankingOwnTemplate)template=rankingOwnTemplate;
                 else if(data.RankingPosition>0&&data.RankingPosition<=3&&rankingPodiumTemplate)template=rankingPodiumTemplate;
                 else if(data.RankingPosition>0&&rankingPlayerTemplate)template=rankingPlayerTemplate;
             }
-            var row=Instantiate(template,rowsRoot,false);
+            var row=Instantiate(template,parent?parent:rowsRoot,false);
+            row.name="Entry "+data.Key;
             row.Bind(data,action);
-            generatedRows.Add(row.gameObject);row.gameObject.SetActive(true);
+            if(!parent)generatedRows.Add(row.gameObject);
+            row.gameObject.SetActive(true);
         }
     }
 }

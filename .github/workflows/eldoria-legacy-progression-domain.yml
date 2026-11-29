@@ -5,9 +5,6 @@ on:
       - 'Unity/Assets/Eldoria/LegacyProgression/**'
       - 'tools/legacy-progression/**'
       - '.github/workflows/eldoria-legacy-progression-domain.yml'
-  push:
-    branches: [feature/eldoria-collections-rankings-prestige-20261124]
-    paths: ['tools/legacy-progression/art/import_verified_candidate.py']
   workflow_dispatch:
 permissions:
   contents: read
@@ -26,7 +23,14 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '8.0.x'
+      - name: Verify exact imported candidate artwork
+        run: python3 tools/legacy-progression/art/import_verified_candidate.py --verify
       - run: dotnet run --project tools/legacy-progression/Smoke.csproj --configuration Release
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Parse native UI sources (not Unity compilation)
+        run: dotnet run --project tools/legacy-progression/UiSyntax.csproj --configuration Release
       - name: Verify canonical integration in disposable source copy
         run: python3 tools/legacy-progression/integration/prepare.py
   server:
@@ -56,50 +60,3 @@ jobs:
           PGPASSWORD: local-test-only
         run: psql -h localhost -U postgres -d eldoria_test -v ON_ERROR_STOP=1 -f tools/legacy-progression/server/test.sql
 
-  import-existing-art:
-    # One explicit owner-authorized commit, only the canonical draft branch.
-    # The runner never receives private API keys or a Windows lease.
-    if: github.repository == 'mt5hjfz2kb-lab/Eldoria-Prewiu' && github.event_name == 'push' && github.ref == 'refs/heads/feature/eldoria-collections-rankings-prestige-20261124' && github.event.head_commit.message == 'Import exact previously authored PR198 art into draft' && github.run_attempt == 1
-    runs-on: ubuntu-24.04
-    timeout-minutes: 8
-    permissions:
-      contents: write
-      actions: read
-      pull-requests: read
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.sha }}
-          lfs: false
-          sparse-checkout: |
-            Unity/Assets/Eldoria/LegacyProgression
-            tools/legacy-progression
-      - name: Verify canonical branch and immutable art artifact
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          test "$(gh api repos/$GITHUB_REPOSITORY/pulls/198 --jq .head.sha)" = "$GITHUB_SHA"
-          test "$(gh api repos/$GITHUB_REPOSITORY/pulls/198 --jq .state)" = open
-          gh api repos/$GITHUB_REPOSITORY/contents/pipeline/active-workstreams.json?ref=main --jq .sha > "$RUNNER_TEMP/registry-sha"
-          gh api "repos/$GITHUB_REPOSITORY/git/blobs/$(cat "$RUNNER_TEMP/registry-sha")" --jq .content | base64 -d > "$RUNNER_TEMP/pr198-registry.json"
-          python3 -c 'import json,sys; w=next(x for x in json.load(open(sys.argv[1]))["active"] if x["id"]=="eldoria-collections-rankings-prestige-20261124"); assert w["owner"]=="chatgpt-eldoria-rankings-detail-20261128" and w["ownership_revision"]==2 and not w["resources"]' "$RUNNER_TEMP/pr198-registry.json"
-          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/15281359314/zip > "$RUNNER_TEMP/pr198-original.zip"
-          python3 tools/legacy-progression/art/import_verified_candidate.py --archive "$RUNNER_TEMP/pr198-original.zip"
-          git add Unity/Assets/Eldoria/LegacyProgression/Resources Unity/Assets/Eldoria/LegacyProgression/Resources.meta Unity/Assets/Eldoria/LegacyProgression/ArtCandidateManifest.json Unity/Assets/Eldoria/LegacyProgression/ArtCandidateManifest.json.meta
-          git diff --cached --name-only > "$RUNNER_TEMP/art-paths"
-          python3 -c 'import sys; p=sys.argv[1]; xs=open(sys.argv[2]).read().splitlines(); assert len(xs)==80 and all(x.startswith(p+"/Resources/LegacyProgressionArt/") or x in {p+"/Resources.meta",p+"/Resources/LegacyProgressionArt.meta",p+"/ArtCandidateManifest.json",p+"/ArtCandidateManifest.json.meta"} for x in xs)' Unity/Assets/Eldoria/LegacyProgression "$RUNNER_TEMP/art-paths"
-          git diff --exit-code
-          git -c user.name="eldoria-art-import" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Preserve verified PR198 candidate sprites and Unity GUIDs"
-          # Ordinary fast-forward only; a concurrent change refuses the push.
-          git push origin HEAD:refs/heads/feature/eldoria-collections-rankings-prestige-20261124
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: pr198-imported-candidate-source
-          path: |
-            Unity/Assets/Eldoria/LegacyProgression/Resources
-            Unity/Assets/Eldoria/LegacyProgression/Resources.meta
-            Unity/Assets/Eldoria/LegacyProgression/ArtCandidateManifest.json*
-          if-no-files-found: warn
-          retention-days: 14
