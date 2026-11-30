@@ -76,4 +76,5 @@ jobs:
       - name: Record missing approved package as a failed deployment
         if: steps.package.outputs.ready != 'true'
         shell: powershell -ExecutionPolicy Bypass -command ". '{0}'"
-        run: throw 'Deployment not attempted: verified ZIP missing from the two approved folders.'
+        run: |
+          throw 'Deployment not attempted: verified ZIP missing from the two approved folders.'
