@@ -40,6 +40,7 @@ namespace Eldoria.UI.RoyalGold.V2
         int scoutStrategyMode;
         readonly RoyalButton[] scoutActions=new RoyalButton[3];
         readonly RoyalText[] scoutCards=new RoyalText[3];
+        readonly Image[] scoutSheets=new Image[3];
         readonly RoyalText[] scoutTitles=new RoyalText[3];
         // Four reference-derived mission paintings share one mobile texture.
         // The actual persisted mission kind selects the corresponding quadrant.
@@ -632,11 +633,13 @@ namespace Eldoria.UI.RoyalGold.V2
                     paper.gameObject.AddComponent<CanvasRenderer>();
                     var paperImage=paper.gameObject.AddComponent<Image>();
                     paperImage.sprite=scoutParchmentSprite;
+                    scoutSheets[i]=paperImage;
+                    paperImage.color=new Color(.24f,.27f,.25f);
                     paperImage.type=Image.Type.Sliced;
                     paperImage.fillCenter=true;
                     // Source margins/curls are in pixels. Keep them compact
                     // rather than consuming most of a short portrait row.
-                    paperImage.pixelsPerUnitMultiplier=3f;
+                    paperImage.pixelsPerUnitMultiplier=5f;
                     paperImage.raycastTarget=false;
                     Stretch(paper);
                     paper.SetAsFirstSibling();
@@ -676,6 +679,16 @@ namespace Eldoria.UI.RoyalGold.V2
                 scoutThumbnails[i].transform.SetSiblingIndex(4);
                 scoutInsetLip[i].transform.SetSiblingIndex(5);
                 scoutArt[i].transform.SetSiblingIndex(6);
+                // Donor Corona presentation: one dark inked sheet, not
+                // the legacy bright parchment with multiple raised borders.
+                if(scoutSheets[i])
+                {
+                    scoutBevel[i].enabled=false;
+                    scoutInsetLip[i].enabled=false;
+                    scoutInsetUnder[i].enabled=false;
+                    scoutTitles[i].color=Ivory;
+                    scoutCards[i].color=new Color32(250,239,213,255);
+                }
                 cell.name="Scout / live contract "+(i+1);
             }
             footer=Text(panel,"No artificial notifications",15,Muted);
@@ -1742,6 +1755,11 @@ namespace Eldoria.UI.RoyalGold.V2
                         if(scoutThumbnails[i])scoutThumbnails[i].enabled=false;
                         scoutTitles[i].Put("SIN ENCARGOS NUEVOS");
                         t.Put("Vuelve a consultar la mesa más tarde.");
+                        if(scoutSheets[i])
+                        {
+                            scoutSheets[i].color=new Color(.24f,.27f,.25f);
+                            t.color=new Color32(201,205,192,255);
+                        }
                         a.interactable=false;label.Put("ESPERAR");scoutIds[i]="";
                         continue;
                     }
@@ -1779,6 +1797,9 @@ namespace Eldoria.UI.RoyalGold.V2
                     {
                         bool completed=order.StartedUtcTicks>0&&order.EndsUtcTicks<=now();
                         bool underway=order.StartedUtcTicks>0&&!completed;
+                        if(scoutSheets[i])
+                            scoutSheets[i].color=completed?new Color(.38f,.34f,.23f):
+                                underway?new Color(.22f,.31f,.34f):new Color(.24f,.27f,.25f);
                         // All three layers inherit the genuine persisted
                         // order's kind and state. No fake or derived missions.
                         scoutContact[i]?.SetLiveState(order.Kind,underway,completed);
@@ -1807,6 +1828,10 @@ namespace Eldoria.UI.RoyalGold.V2
                         "Regreso en "+TimeSpan.FromTicks(order.EndsUtcTicks-now()).ToString(@"hh\:mm\:ss");
                     scoutTitles[i].Put(EarlyRetentionRules.ScoutTitle(order.Kind));
                     t.Put(EarlyRetentionRules.ScoutRewardText(order.Kind)+"\n"+state);
+                    if(scoutSheets[i])
+                        t.color=order.StartedUtcTicks==0?new Color32(250,239,213,255):
+                            order.EndsUtcTicks<=now()?new Color32(234,207,151,255):
+                                new Color32(210,231,238,255);
                     bool hasParty=MarchCapacityRules.Fits(party,s.Available,capacity)&&
                         (route==0||party.Total>=required);
                     bool hasSlot=MarchCapacityRules.CanStart(s,now());
