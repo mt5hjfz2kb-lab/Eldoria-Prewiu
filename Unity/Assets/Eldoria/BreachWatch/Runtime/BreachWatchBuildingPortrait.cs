@@ -59,6 +59,31 @@ namespace Eldoria.BreachWatch
                 lastKey = null;
                 return;
             }
+            // A painted building must fit the real, unchanged portrait aperture.
+            // A fixed 512x320 target followed by an aspect-correct UV crop cuts
+            // off the top and bottom in the 1600x900 layout (run 46374582929).
+            // Match the isolated target to the aperture, within the original
+            // pixel budget. Legacy 3D previews retain their exact original size.
+            int desiredWidth=512,desiredHeight=320;
+            var paint=model.GetComponent<IValoriaPaintedPortrait>();
+            if(paint!=null)
+            {
+                var aperture=image.rectTransform.rect;
+                if(aperture.width>=5f && aperture.height>=5f)
+                {
+                    float aspect=Mathf.Clamp(aperture.width/aperture.height,.5f,4f);
+                    if(aspect>=512f/320f)desiredHeight=Mathf.RoundToInt(512f/aspect);
+                    else desiredWidth=Mathf.RoundToInt(320f*aspect);
+                }
+            }
+            if(texture && (texture.width!=desiredWidth || texture.height!=desiredHeight))
+            {
+                image.enabled=false;
+                image.texture=null;
+                texture.Release();
+                Destroy(texture);
+                texture=null;
+            }
             if(model == lastModel && lastKey == key && HasLiveBuilding)return;
             RenderedFromIsolatedRealMeshes=false;
             NonBackgroundPixelFraction=0f;
@@ -68,7 +93,7 @@ namespace Eldoria.BreachWatch
             LastGeometryUvBounds=Rect.zero;
             if(!texture)
             {
-                texture = new RenderTexture(512,320,24,RenderTextureFormat.ARGB32);
+                texture = new RenderTexture(desiredWidth,desiredHeight,24,RenderTextureFormat.ARGB32);
                 texture.name = "Vigilia / selected real building portrait";
                 texture.antiAliasing = 2;
                 texture.Create();
@@ -152,7 +177,6 @@ namespace Eldoria.BreachWatch
                     return;
                 }
 
-                var paint=model.GetComponent<IValoriaPaintedPortrait>();
                 if(paint!=null)naturalBounds=paint.SourceRendererBounds();
                 int rendered = 0;
                 Bounds copiedBounds = default;
