@@ -1,0 +1,42 @@
+name: Digital studio Windows deployment preflight
+
+on:
+  push:
+    branches:
+      - ops/cloudflare-pc-preflight-20261130
+    paths:
+      - .github/workflows/digital-studio-pc-preflight.yml
+
+permissions:
+  contents: read
+
+jobs:
+  preflight:
+    runs-on: unity-6000-3-23f1
+    timeout-minutes: 5
+    steps:
+      - name: Check deployment prerequisites without changing PC
+        shell: powershell -ExecutionPolicy Bypass -command ". '{0}'"
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $expected = '857e8516547e968483f7eb405058956fac386db969eeed0042b588caf0bc876e'
+          $name = 'Cloudflare_9_webs_publicacion.zip'
+          $node = Get-Command node.exe -ErrorAction SilentlyContinue
+          $npm = Get-Command npm.cmd -ErrorAction SilentlyContinue
+          $npx = Get-Command npx.cmd -ErrorAction SilentlyContinue
+          $wrangler = Get-Command wrangler.cmd -ErrorAction SilentlyContinue
+          Write-Host "NODE_AVAILABLE=$([bool]$node)"
+          Write-Host "NPM_AVAILABLE=$([bool]$npm)"
+          Write-Host "NPX_AVAILABLE=$([bool]$npx)"
+          Write-Host "WRANGLER_GLOBAL_AVAILABLE=$([bool]$wrangler)"
+          $match = $false
+          foreach ($dir in @('Downloads','Desktop')) {
+            $candidate = Join-Path (Join-Path $env:USERPROFILE $dir) $name
+            if (Test-Path -LiteralPath $candidate -PathType Leaf) {
+              if ((Get-FileHash -LiteralPath $candidate -Algorithm SHA256).Hash.ToLowerInvariant() -eq $expected) {
+                $match = $true
+              }
+            }
+          }
+          Write-Host "EXACT_PACKAGE_AVAILABLE=$match"
+          Write-Host "PREFLIGHT_COMPLETE=true"
