@@ -557,6 +557,7 @@ namespace Eldoria.UI.RoyalGold.V2
                 marchMetricValues[i]=label;
             }
             trainingContact=Rect("Courtyard contact at the archer's boots",left);
+            trainingContact.gameObject.AddComponent<CanvasRenderer>();
             trainingContact.gameObject.AddComponent<TrainingGroundContact>().raycastTarget=false;
             approvedArcher=RoyalGoldV41SourceArt.Surface(left,"training-archer-isolated-v1",0,"ValoriaModular25D/UI/CoronaBrecha/arquera");
             approvedArcher.preserveAspect=true;approvedArcher.rectTransform.SetAsLastSibling();

@@ -46,27 +46,21 @@
       "asset": "nav_provisions",
       "width": 679,
       "height": 667,
-      "sha256": "92a31314b908e555f3674ed39b24db5a042ded4fb59a3684c1e7cba485161c5d",
-      "source_sha256": "4b4dd8ebca7301abad866d068cb522c35c32edd5945fcda6c89910a319de78ef",
-      "source_task": "approved-valoria-6057c260",
-      "origin": "donor-adaptation",
-      "derived_from": [
-        "Unity/Assets/Experimentos/ValoriaModular25D/Resources/ValoriaModular25D/UI/CoronaBrecha/nav_medallion.png",
-        "Unity/Assets/Eldoria/BreachWatch/Resources/VigiliaArt/CleanRoom/nav_provisions.png"
-      ]
+      "sha256": "a1594264a1249048bed8eccc0cfabce387485eac9b610898c62842fa528b8847",
+      "source_sha256": "db8cd231875f63c5b64d66cd88a7b9e729a3f78cf8b136009cdae32a92162b5f",
+      "source_task": "c1eb2893-47e3-4b82-9810-33b0745f2bb7",
+      "origin": "medals",
+      "derived_from": "new_generation_only"
     },
     {
       "asset": "nav_swords",
       "width": 674,
       "height": 667,
-      "sha256": "3eb1b74528934cc9b1ee1ca501a0d297c51689cfb6cc57af53a3014dbdb0e672",
-      "source_sha256": "4b4dd8ebca7301abad866d068cb522c35c32edd5945fcda6c89910a319de78ef",
-      "source_task": "approved-valoria-6057c260",
-      "origin": "donor-adaptation",
-      "derived_from": [
-        "Unity/Assets/Experimentos/ValoriaModular25D/Resources/ValoriaModular25D/UI/CoronaBrecha/nav_medallion.png",
-        "Unity/Assets/Eldoria/BreachWatch/Resources/VigiliaArt/CleanRoom/nav_swords.png"
-      ]
+      "sha256": "d9453b08aea5241e76df928fdcef0e3edf5bca66d3d0c48979d1f300c669162a",
+      "source_sha256": "db8cd231875f63c5b64d66cd88a7b9e729a3f78cf8b136009cdae32a92162b5f",
+      "source_task": "c1eb2893-47e3-4b82-9810-33b0745f2bb7",
+      "origin": "medals",
+      "derived_from": "new_generation_only"
     },
     {
       "asset": "nav_raven",
@@ -84,14 +78,11 @@
       "asset": "nav_helm",
       "width": 674,
       "height": 674,
-      "sha256": "fffe3589bcae25ba15cbf80e5314939a9c9b4210ed7a9be6b1eacb82e0010658",
-      "source_sha256": "4b4dd8ebca7301abad866d068cb522c35c32edd5945fcda6c89910a319de78ef",
-      "source_task": "approved-valoria-6057c260",
-      "origin": "donor-adaptation",
-      "derived_from": [
-        "Unity/Assets/Experimentos/ValoriaModular25D/Resources/ValoriaModular25D/UI/CoronaBrecha/nav_medallion.png",
-        "Unity/Assets/Eldoria/BreachWatch/Resources/VigiliaArt/CleanRoom/nav_helm.png"
-      ]
+      "sha256": "3ad897c0df8bb0025365a080ade7c26e71b5c438e7922ec819fadca7d8eda2c7",
+      "source_sha256": "db8cd231875f63c5b64d66cd88a7b9e729a3f78cf8b136009cdae32a92162b5f",
+      "source_task": "c1eb2893-47e3-4b82-9810-33b0745f2bb7",
+      "origin": "medals",
+      "derived_from": "new_generation_only"
     },
     {
       "asset": "profile",
