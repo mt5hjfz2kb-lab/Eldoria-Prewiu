@@ -95,6 +95,41 @@ module.exports = async function verify({ github, context, core }, requestPath) {
   } else if (request.source_commit !== undefined || request.repair_pr !== undefined) {
     throw new Error('Source overrides are restricted to the verified council repair');
   }
+  // Optional paired Main reference, using the exact independently merged
+  // Council repair and only the advanced fixture within this same serial run.
+  let referenceSource = '';
+  if (request.reference_main !== undefined) {
+    const reference = request.reference_main;
+    if (request.target !== 'integration' || request.suite !== 'certify' ||
+        request.resume !== undefined || !reference ||
+        Object.keys(reference).sort().join(',') !== 'repair_pr,source_commit' ||
+        reference.repair_pr !== 202 || reference.source_commit !== 'bc4c367300dfec18661887ece3fc5796dfe6b2af') {
+      throw new Error('Unexpected paired Main reference request');
+    }
+    const {data: repaired} = await github.rest.pulls.get({...context.repo, pull_number:202});
+    const repo = context.repo.owner + '/' + context.repo.repo;
+    if (!repaired.merged || repaired.state !== 'closed' ||
+        repaired.base.repo.full_name !== repo || repaired.base.ref !== 'main' ||
+        repaired.head.repo?.full_name !== repo || repaired.head.ref !== councilBranch ||
+        repaired.merge_commit_sha !== reference.source_commit) {
+      throw new Error('Reference is not the independently merged Council repair');
+    }
+    const {data: relation} = await github.rest.repos.compareCommits({
+      ...context.repo, base:reference.source_commit, head:latest.object.sha
+    });
+    if (!['ahead','identical'].includes(relation.status) ||
+        relation.merge_base_commit?.sha !== reference.source_commit) {
+      throw new Error('Paired Main reference no longer ancestor of live Main');
+    }
+    const roots = await Promise.all([reference.source_commit,latest.object.sha].map(async sha => {
+      const {data: commit} = await github.rest.git.getCommit({...context.repo,commit_sha:sha});
+      const {data: tree} = await github.rest.git.getTree({...context.repo,tree_sha:commit.tree.sha});
+      return tree.tree.find(x=>x.path==='Unity'&&x.type==='tree')?.sha;
+    }));
+    if (!roots[0] || roots[0] !== roots[1]) throw new Error('Live Main Unity tree diverges from paired reference');
+    referenceSource=reference.source_commit;
+  }
+  core.setOutput('reference_source', referenceSource);
   core.setOutput('target', request.target);
   core.setOutput('source', source[request.target]);
   core.info('Native request ' + request.request_id + ', source ' + source[request.target] +

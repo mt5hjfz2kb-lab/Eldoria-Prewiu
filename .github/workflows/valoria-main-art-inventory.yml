@@ -19,6 +19,7 @@ jobs:
     timeout-minutes: 10
     outputs:
       source: ${{ steps.guard.outputs.source }}
+      reference_source: ${{ steps.guard.outputs.reference_source }}
       target: ${{ steps.guard.outputs.target }}
       resume: ${{ steps.guard.outputs.resume }}
       phases: ${{ steps.phases.outputs.phases }}
@@ -87,6 +88,9 @@ jobs:
             donor/inventory|main/inventory|integration/inventory) phases='["inventory"]' ;;
             *) exit 1 ;;
           esac
+          if [[ "$target/$suite" == integration/certify && "$(jq -r '.reference_main.source_commit // empty' "$request")" != "" ]]; then
+            phases=$(jq -cn --argjson phases "$phases" '["advanced-main-reference"] + $phases')
+          fi
           echo "phases=$phases" >> "$GITHUB_OUTPUT"
       - name: Authenticate the prior private Council observations
         id: prior
@@ -204,9 +208,9 @@ jobs:
     runs-on: [self-hosted, windows, unity-6000-3-23f1]
     timeout-minutes: 300
     env:
-      PHASE: ${{ matrix.phase }}
-      SOURCE: ${{ needs.verify.outputs.source }}
-      TARGET: ${{ needs.verify.outputs.target }}
+      PHASE: ${{ matrix.phase == 'advanced-main-reference' && 'advanced' || matrix.phase }}
+      SOURCE: ${{ matrix.phase == 'advanced-main-reference' && needs.verify.outputs.reference_source || needs.verify.outputs.source }}
+      TARGET: ${{ matrix.phase == 'advanced-main-reference' && 'main' || needs.verify.outputs.target }}
     steps:
       - name: Reserve fresh private directories and inspect processes
         shell: powershell
@@ -415,6 +419,7 @@ jobs:
           }
           $provenance=@{ source=$env:SOURCE; requestCommit='${{ github.sha }}'; target=$env:TARGET; run=$env:GITHUB_RUN_ID; attempt=$env:GITHUB_RUN_ATTEMPT }
           if ($env:TARGET -eq 'main' -and $request.repair_pr) { $provenance.verifiedMainRepairPR=[int]$request.repair_pr }
+          if ($env:TARGET -eq 'main' -and $request.reference_main -and $env:SOURCE -eq $request.reference_main.source_commit) { $provenance.verifiedMainRepairPR=[int]$request.reference_main.repair_pr }
           $provenance | ConvertTo-Json | Set-Content (Join-Path $out 'capture-source.json') -Encoding UTF8
       - id: native_artifact
         if: always() && env.VM_ROOT != ''
