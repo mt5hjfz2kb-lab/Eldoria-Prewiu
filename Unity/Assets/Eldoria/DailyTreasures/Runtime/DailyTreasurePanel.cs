@@ -274,6 +274,14 @@ namespace Eldoria.DailyTreasures
         }
         static Sprite LoadUnifiedResourceEmblem(string fallback)
         {
+            // Reuse the exact donor Corona pixels already substituted in
+            // Main's canonical HUD resource assets. No duplicated catalogue
+            // and no Experimental scene-selection or reward logic.
+            string coronaKind=fallback=="resource_wood"?"wood":
+                fallback=="resource_stone"?"stone":fallback=="resource_food"?"food":null;
+            var corona=coronaKind==null?null:
+                Resources.Load<Sprite>("VigiliaArt/FreshArt/"+coronaKind);
+            if(corona)return corona;
             // Cropped historical 128px icons include HUD backdrops and
             // remnants of numeric labels. Prefer genuine standalone 256px
             // originals with clean transparent borders in both calendar and
