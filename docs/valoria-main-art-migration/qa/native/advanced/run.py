@@ -71,6 +71,24 @@ def instrument(data, suite):
                         " tilt="+host.WorldNavigation.tilt+" zoom="+camera.orthographicSize+
                         " heading="+host.WorldNavigation.heading);
                     region.RefreshForCapture();
+                    // At the regional preset, the real resource center is
+                    // inside both archived viewport apertures. Test the
+                    // production pick ray, not only component metadata.
+                    if(name=="world-preset-1")
+                    {
+                        var meat=host.WorldRoot.GetComponentsInChildren<global::Eldoria.Presentation.WorldHotspot>(true)
+                            .Single(x=>x.Id=="meat-valoria");
+                        var collider=meat.GetComponent<BoxCollider>();
+                        Need(collider && collider.enabled && meat.gameObject.activeInHierarchy,
+                            "Meat reserve unavailable in the regional fixture.");
+                        Physics.SyncTransforms();
+                        var pixel=camera.WorldToScreenPoint(collider.bounds.center);
+                        var point=new Vector2(pixel.x,pixel.y);
+                        Need(pixel.z>camera.nearClipPlane && pixel.z<camera.farClipPlane &&
+                             camera.pixelRect.Contains(point),"Meat reserve outside the regional capture aperture.");
+                        Need(host.Pick(point)==meat,"Canonical world pick did not return meat-valoria.");
+                        Debug.Log("VALORIA_MEAT_PICK_PASS "+width+"x"+height+" pixel="+point);
+                    }
                     Debug.Log("VALORIA_MATCHED_CAMERA_AFTER "+name+" "+width+"x"+height+
                         " tilt="+host.WorldNavigation.tilt+" zoom="+camera.orthographicSize+
                         " heading="+host.WorldNavigation.heading);
