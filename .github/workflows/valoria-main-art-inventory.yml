@@ -561,3 +561,53 @@ jobs:
           path: ${{ runner.temp }}/city-comparison/result/
           if-no-files-found: warn
           retention-days: 30
+
+  compare-advanced-contract:
+    needs: [verify, capture]
+    if: >-
+      ${{ always() && needs.verify.result == 'success' &&
+          needs.verify.outputs.target == 'integration' &&
+          needs.verify.outputs.reference_source != '' &&
+          contains(fromJSON(needs.verify.outputs.phases), 'advanced-main-reference') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          sparse-checkout: docs/valoria-main-art-migration/qa
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: valoria-inventory-main-advanced-${{ needs.verify.outputs.reference_source }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/advanced-comparison/main
+      - uses: actions/download-artifact@v4
+        with:
+          name: valoria-inventory-integration-advanced-${{ needs.verify.outputs.source }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/advanced-comparison/candidate
+      - name: Require exact hotspot, pick ownership and march route parity
+        shell: bash
+        env:
+          BASELINE: ${{ needs.verify.outputs.reference_source }}
+          CANDIDATE: ${{ needs.verify.outputs.source }}
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/advanced-comparison"
+          mkdir "$root/result"
+          python docs/valoria-main-art-migration/qa/compare_advanced_contract.py \
+            "$root/main" "$root/candidate" "$root/result/report.json" \
+            "$BASELINE" "$CANDIDATE" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" \
+            2>&1 | tee "$root/result/comparison.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: valoria-advanced-contract-comparison-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/advanced-comparison/result/
+          if-no-files-found: warn
+          retention-days: 30
