@@ -1,0 +1,79 @@
+name: Digital studio deploy from verified local package
+
+on:
+  push:
+    branches:
+      - ops/cloudflare-pc-preflight-20261130
+    paths:
+      - .github/workflows/digital-studio-deploy.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: digital-studio-cloudflare-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: unity-6000-3-23f1
+    timeout-minutes: 30
+    steps:
+      - name: Locate exact approved ZIP and prepare isolated workspace
+        id: package
+        shell: powershell -ExecutionPolicy Bypass -command ". '{0}'"
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $name = 'Cloudflare_9_webs_publicacion.zip'
+          $expected = '857e8516547e968483f7eb405058956fac386db969eeed0042b588caf0bc876e'
+          $roots = @((Join-Path $env:USERPROFILE 'Downloads'), (Join-Path $env:USERPROFILE 'Desktop'))
+          $found = $null
+          foreach ($dir in $roots) {
+            $p = Join-Path $dir $name
+            if (Test-Path -LiteralPath $p -PathType Leaf) {
+              if ((Get-Item -LiteralPath $p).Length -eq 804343 -and (Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash.ToLowerInvariant() -eq $expected) {
+                $found = $p
+                break
+              }
+            }
+          }
+          if (-not $found) {
+            Write-Host 'BLOCKED: exact approved package not in Downloads or Desktop.'
+            Add-Content -Path $env:GITHUB_OUTPUT -Value 'ready=false'
+            exit 0
+          }
+          $dest = Join-Path $env:RUNNER_TEMP ("digital-studio-" + $env:GITHUB_RUN_ID)
+          Expand-Archive -LiteralPath $found -DestinationPath $dest
+          $release = Join-Path $dest 'Lanzamiento_Digital_v03'
+          if (-not (Test-Path -LiteralPath (Join-Path $release 'publicar.mjs'))) { throw 'Verified package layout invalid.' }
+          Add-Content -Path $env:GITHUB_ENV -Value "DIGITAL_STUDIO_RELEASE=$release"
+          Add-Content -Path $env:GITHUB_OUTPUT -Value 'ready=true'
+          Write-Host 'EXACT_PACKAGE_VERIFIED=true'
+      - uses: actions/setup-node@v4
+        if: steps.package.outputs.ready == 'true'
+        with:
+          node-version: '22'
+      - name: Validate release, check existing Cloudflare session and publish
+        if: steps.package.outputs.ready == 'true'
+        shell: powershell -ExecutionPolicy Bypass -command ". '{0}'"
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Set-Location -LiteralPath $env:DIGITAL_STUDIO_RELEASE
+          node publicar.mjs --dry-run
+          if ($LASTEXITCODE -ne 0) { throw 'Release validation failed.' }
+          # Do not log or read any saved credentials, do not request new credentials.
+          # The verified original launcher explicitly ignores unrelated environment credentials.
+          # Remove only its interactive login call in this isolated copy; the immediately
+          # following account-scoped project list must succeed before any write.
+          $source = [IO.File]::ReadAllText((Join-Path (Get-Location) 'publicar.mjs'))
+          $needle = " run(['login']);"
+          if (($source.Split([string[]]@($needle), [StringSplitOptions]::None)).Length -ne 2) { throw 'Unexpected launcher login marker.' }
+          $source = $source.Replace($needle, " console.log('Using previously authorized Wrangler session only.');")
+          [IO.File]::WriteAllText((Join-Path (Get-Location) 'publicar-unattended.mjs'), $source)
+          node publicar-unattended.mjs
+          if ($LASTEXITCODE -ne 0) { throw 'Publication blocked or incomplete; see per-project verification results.' }
+          Write-Host 'PUBLICATION_PROCESS_COMPLETED=true'
+      - name: Record missing approved package as a failed deployment
+        if: steps.package.outputs.ready != 'true'
+        shell: powershell -ExecutionPolicy Bypass -command ". '{0}'"
+        run: throw 'Deployment not attempted: verified ZIP missing from the two approved folders.'
