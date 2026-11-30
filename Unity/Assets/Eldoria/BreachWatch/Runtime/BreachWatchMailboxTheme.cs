@@ -28,7 +28,15 @@ namespace Eldoria.BreachWatch
         readonly List<GameObject> newArtwork = new List<GameObject>();
         readonly Dictionary<RoyalText, Color> originalInkColors =
             new Dictionary<RoyalText, Color>();
-        Sprite panel, action, nineSlicedPanel;
+        Sprite panel, action, pocket, nineSlicedPanel;
+        struct PanelState
+        {
+            public Sprite Sprite;
+            public Color Color;
+            public Image.Type Type;
+            public float Multiplier;
+        }
+        readonly Dictionary<Image,PanelState> replacedPanels=new Dictionary<Image,PanelState>();
         Image backdrop;
         Color originalBackdropColor;
         RoyalText realEmptySentence;
@@ -60,7 +68,8 @@ namespace Eldoria.BreachWatch
                 return false;
             panel=Resources.Load<Sprite>(Stone);
             action=Resources.Load<Sprite>(Burgundy);
-            if(!panel || !action) return false;
+            pocket=RoyalGoldV41SourceArt.CoronaPocket();
+            if(!panel || !action || !pocket) return false;
             actualWindow=realWindow;
             backdrop=realWindow.GetComponent<Image>();
             if(!backdrop)return false;
@@ -86,7 +95,7 @@ namespace Eldoria.BreachWatch
                 // icons, live labels and scrolling controls.
                 bool oldMatte=g is RoyalGoldV41MailboxBackdrop;
                 bool oldWatermark=g.name=="Mailbox / passive manuscript watermark";
-                bool oldTabOrRow=g is Image &&
+                bool oldTabOrRow=g is Image && !IsPocket(g) &&
                     (g.name=="Approved source / tab-idle" ||
                      g.name=="Approved source / mail-card");
                 bool oldPanel=g is Image &&
@@ -96,13 +105,17 @@ namespace Eldoria.BreachWatch
                     g.name.EndsWith(" / independent metal nine-slice");
                 if(!oldMatte&&!oldWatermark&&!oldTabOrRow&&!oldPanel&&!oldRim)
                     continue;
-                Hide(g);
-                ReplacedOldPaintings++;
-                if(oldPanel)
+                if(oldPanel&&g is Image oldImage)
                 {
-                    var rect=g.transform as RectTransform;
-                    if(rect) AddSurface(rect,panel,"Vigilia / replacement stone document",false);
+                    // Replace the canonical panel graphic in situ, rather
+                    // than placing another ornate frame under its text.
+                    replacedPanels[oldImage]=new PanelState {Sprite=oldImage.sprite,
+                        Color=oldImage.color,Type=oldImage.type,Multiplier=oldImage.pixelsPerUnitMultiplier};
+                    oldImage.sprite=pocket;oldImage.type=Image.Type.Sliced;
+                    oldImage.color=Color.white;oldImage.pixelsPerUnitMultiplier=1.5f;
                 }
+                else Hide(g);
+                ReplacedOldPaintings++;
             }
 
             // Replace the actual button graphic and raycast surface. No new
@@ -114,11 +127,20 @@ namespace Eldoria.BreachWatch
                 if(!rect)continue;
                 var old=rect.GetComponent<RoyalGoldV2FrameGraphic>();
                 if(old)Hide(old);
-                if(button.targetGraphic && button.targetGraphic!=old)
-                    Hide(button.targetGraphic);
                 originalTargets[button]=button.targetGraphic;
                 originalTransitions[button]=button.transition;
-                var paint=AddSurface(rect,action,"Vigilia / real mailbox button",true);
+                // The live tab and message surfaces are substituted at
+                // their source, and keep their original hit targets.
+                if(IsPocket(button.targetGraphic))
+                {
+                    button.transition=Selectable.Transition.None;
+                    ReskinnedButtons++;
+                    continue;
+                }
+                if(button.targetGraphic && button.targetGraphic!=old)
+                    Hide(button.targetGraphic);
+                bool mainAction=button.name=="Leer"||button.name=="Eliminar";
+                var paint=AddSurface(rect,mainAction?action:pocket,"Vigilia / real mailbox button",true);
                 paint.raycastTarget=true;
                 button.targetGraphic=paint;
                 button.transition=Selectable.Transition.None;
@@ -166,6 +188,12 @@ namespace Eldoria.BreachWatch
                 AllOldMailboxBackgroundsHidden();
             if(!styled) Restore();
             return styled;
+        }
+
+        bool IsPocket(Graphic graphic)
+        {
+            return graphic is Image image&&image.sprite&&pocket&&
+                image.sprite.texture==pocket.texture;
         }
 
         void Hide(Graphic old)
@@ -289,6 +317,11 @@ namespace Eldoria.BreachWatch
             // using ink designed for light blue parchment. Keep live
             // category/status logic, but never let that ink disappear on
             // charcoal stone after a paged refresh.
+            // The live Vigilia report disables the original parchment
+            // mesh; its actual material is dark. Preserve dark ink only when
+            // the genuine light report artwork really participates in rendering.
+            var paper=originalReportSheet?originalReportSheet.GetComponent<RoyalGoldV41ReportArtwork>():null;
+            bool lightPaper=paper&&paper.isActiveAndEnabled&&paper.gameObject.activeInHierarchy;
             foreach(var pair in originalInkColors)
             {
                 var text=pair.Key;
@@ -298,8 +331,7 @@ namespace Eldoria.BreachWatch
                 // on cream. Different physical materials need different ink.
                 // Keep the canonical author's bronze/brown within the light
                 // scroll sheet; recolor ONLY labels on dark stone/burgundy.
-                if(originalReportSheet &&
-                   text.transform.IsChildOf(originalReportSheet))continue;
+                if(lightPaper&&text.transform.IsChildOf(originalReportSheet))continue;
                 Color c=text.color;
                 if(c.r<.44f && c.g<.44f && c.b<.44f && c.a>.2f)
                     text.color=new Color(.94f,.89f,.78f,c.a);
@@ -331,6 +363,13 @@ namespace Eldoria.BreachWatch
             foreach(var pair in originalEnabled)
                 if(pair.Key)pair.Key.enabled=pair.Value;
             originalEnabled.Clear();
+            foreach(var pair in replacedPanels)
+                if(pair.Key)
+                {
+                    pair.Key.sprite=pair.Value.Sprite;pair.Key.color=pair.Value.Color;
+                    pair.Key.type=pair.Value.Type;pair.Key.pixelsPerUnitMultiplier=pair.Value.Multiplier;
+                }
+            replacedPanels.Clear();
             foreach(var pair in originalInkColors)
                 if(pair.Key)pair.Key.color=pair.Value;
             originalInkColors.Clear();

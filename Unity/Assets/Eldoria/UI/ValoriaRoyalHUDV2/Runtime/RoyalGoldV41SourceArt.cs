@@ -50,6 +50,24 @@ namespace Eldoria.UI.RoyalGold.V2
                 new Vector4(border,border,border,border));
             sprites[key]=sprite;return sprite;
         }
+        // The donor wallet is a deliberately quiet bevel, unlike the large
+        // gem-centred action and panel art. Preserve its actual corner pixels
+        // on dense Main cards without importing the donor's larger grid.
+        public static Sprite CoronaPocket()
+        {
+            const string key="corona-pocket-thin-slice-v1";
+            if(sprites.TryGetValue(key,out var cached)&&cached)return cached;
+            var donor=Get("ValoriaModular25D/UI/CoronaBrecha/wallet_inset");
+            if(!donor||!donor.texture)return null;
+            var rect=donor.rect;
+            float x=Mathf.Min(28f,rect.width*.2f);
+            float y=Mathf.Min(12f,rect.height*.2f);
+            var result=Sprite.Create(donor.texture,rect,new Vector2(.5f,.5f),
+                donor.pixelsPerUnit,0,SpriteMeshType.FullRect,new Vector4(x,y,x,y));
+            result.name="Corona / compact pocket bevel";
+            sprites[key]=result;
+            return result;
+        }
         public static Image Surface(RectTransform parent,string id,int border=0,string replacement=null)
         {
             var node=new GameObject("Approved source / "+id,typeof(RectTransform),typeof(CanvasRenderer),typeof(Image));

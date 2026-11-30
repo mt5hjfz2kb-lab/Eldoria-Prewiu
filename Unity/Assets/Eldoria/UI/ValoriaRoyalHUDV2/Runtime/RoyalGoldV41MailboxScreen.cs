@@ -263,7 +263,10 @@ namespace Eldoria.UI.RoyalGold.V2
                 var button=MakeButton("Buzón "+key,w,key.ToUpperInvariant(),()=>SetCategory(key),out var text);
                 tabLabels.Add(text);
                 button.GetComponent<RoyalGoldV2FrameGraphic>().enabled=false;
-                var surface=RoyalGoldV41SourceArt.Surface((RectTransform)button.transform,"tab-idle",16);
+                var pocket=RoyalGoldV41SourceArt.CoronaPocket();
+                var surface=RoyalGoldV41SourceArt.Surface((RectTransform)button.transform,
+                    "tab-idle",16,pocket?"ValoriaModular25D/UI/CoronaBrecha/wallet_inset":null);
+                if(pocket){surface.sprite=pocket;surface.type=Image.Type.Sliced;surface.pixelsPerUnitMultiplier=2f;}
                 surface.raycastTarget=true;button.targetGraphic=surface;
                 var badge=RoyalGoldV41SourceArt.Surface((RectTransform)button.transform,"unread-dot");
                 badge.name="Unread badge";badge.rectTransform.SetAsLastSibling();
@@ -277,7 +280,10 @@ namespace Eldoria.UI.RoyalGold.V2
                 var button=MakeButton("Buzón / mensaje "+i,w,"",()=>SelectRow(slot),out var label);
                 messageButtons.Add(button);messageLabels.Add(label);
                 button.GetComponent<RoyalGoldV2FrameGraphic>().enabled=false;
-                var surface=RoyalGoldV41SourceArt.Surface((RectTransform)button.transform,"mail-card",20);
+                var pocket=RoyalGoldV41SourceArt.CoronaPocket();
+                var surface=RoyalGoldV41SourceArt.Surface((RectTransform)button.transform,
+                    "mail-card",20,pocket?"ValoriaModular25D/UI/CoronaBrecha/wallet_inset":null);
+                if(pocket){surface.sprite=pocket;surface.type=Image.Type.Sliced;surface.pixelsPerUnitMultiplier=2f;}
                 surface.raycastTarget=true;button.targetGraphic=surface;
                 messageSurfaces.Add(surface);
                 label.color=new Color(.08f,.07f,.05f);label.alignment=TextAnchor.MiddleLeft;
@@ -1025,7 +1031,20 @@ namespace Eldoria.UI.RoyalGold.V2
                 string key=t.transform.parent.name.Replace("Buzón ","");
                 t.color=key==category?Gold:Ivory;
                 var surface=t.transform.parent.GetComponentInChildren<Image>();
-                if(surface!=null){surface.sprite=RoyalGoldV41SourceArt.Get(key==category?"tab-active":"tab-idle",18);surface.color=Color.white;}
+                if(surface!=null)
+                {
+                    var pocket=RoyalGoldV41SourceArt.CoronaPocket();
+                    if(pocket)
+                    {
+                        surface.sprite=pocket;surface.type=Image.Type.Sliced;
+                        surface.color=key==category?Color.white:new Color(.65f,.65f,.72f);
+                    }
+                    else
+                    {
+                        surface.sprite=RoyalGoldV41SourceArt.Get(key==category?"tab-active":"tab-idle",18);
+                        surface.color=Color.white;
+                    }
+                }
                 int unread=mail?.Unread(key)??0,index=Array.IndexOf(categories,key);
                 tabBadges[index].transform.parent.gameObject.SetActive(unread>0);
                 tabBadges[index].Put(unread.ToString());
@@ -1065,7 +1084,9 @@ namespace Eldoria.UI.RoyalGold.V2
                     messageSubtitles[i].color=msg.Read?
                         new Color(.38f,.33f,.29f):new Color(.28f,.22f,.16f);
                     messageDates[i].color=new Color(.38f,.31f,.24f);
-                    messageSurfaces[i].color=msg.Read?new Color(.23f,.27f,.28f):new Color(.27f,.33f,.36f);
+                    messageSurfaces[i].color=RoyalGoldV41SourceArt.CoronaPocket()
+                        ?(msg.Read?new Color(.72f,.72f,.77f):Color.white)
+                        :(msg.Read?new Color(.23f,.27f,.28f):new Color(.27f,.33f,.36f));
                     messageLabels[i].color=msg.Read?new Color(.76f,.72f,.66f):new Color(.96f,.92f,.83f);
                     messageSubtitles[i].color=new Color(.76f,.72f,.66f);
                     messageDates[i].color=new Color(.89f,.75f,.48f);

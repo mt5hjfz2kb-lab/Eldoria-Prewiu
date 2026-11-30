@@ -132,7 +132,9 @@ namespace Eldoria.UI.RoyalGold.V2
         {
             var rect=Rect(name,parent);
             rect.gameObject.AddComponent<CanvasRenderer>();
-            var authored=Resources.Load<Sprite>("ValoriaModular25D/UI/CoronaBrecha/"+(caption=="USAR"?"action_arcane":"world_rune"));
+            var authored=caption=="USAR"
+                ?Resources.Load<Sprite>("ValoriaModular25D/UI/CoronaBrecha/action_arcane")
+                :RoyalGoldV41SourceArt.CoronaPocket();
             Graphic frame;
             if(authored)
             {
@@ -181,17 +183,22 @@ namespace Eldoria.UI.RoyalGold.V2
             panel=Rect("Issue186 saved resource bag",hud.transform);
             panel.anchorMin=Vector2.zero;panel.anchorMax=Vector2.one;
             panel.offsetMin=panel.offsetMax=Vector2.zero;
-            var sharedStone=Resources.Load<Sprite>("ValoriaModular25D/UI/CoronaBrecha/wallet_inset");
+            var sharedStone=RoyalGoldV41SourceArt.CoronaPocket();
             sharedTheme=sharedStone;
             var paper=Art(panel,sharedTheme?Color.white:Slate,true);
             if(sharedTheme){paper.sprite=sharedStone;paper.type=Image.Type.Sliced;paper.preserveAspect=false;}
             header=Rect("Issue186 burgundy title panel",panel);
             {var image=Art(header,Color.white);image.sprite=Resources.Load<Sprite>("ValoriaModular25D/UI/CoronaBrecha/top_velvet_ribbon");image.type=Image.Type.Sliced;image.color=Color.white;}
             rim=Rect("Issue186 antique outer trim",panel);
-            rim.gameObject.AddComponent<CanvasRenderer>();
-            var frame=rim.gameObject.AddComponent<RoyalGoldV2FrameGraphic>();
-            frame.color=new Color(.69f,.45f,.32f,.55f);
-            frame.raycastTarget=false;
+            // The donor bevel already supplies the perimeter. The old
+            // procedural rim is needed only for the missing-art fallback.
+            if(!sharedTheme)
+            {
+                rim.gameObject.AddComponent<CanvasRenderer>();
+                var frame=rim.gameObject.AddComponent<RoyalGoldV2FrameGraphic>();
+                frame.color=new Color(.69f,.45f,.32f,.55f);
+                frame.raycastTarget=false;
+            }
             title=TextAt("Issue186 bag title",panel,27,Gold);title.text="BOLSA DE RECURSOS";
             count=TextAt("Issue186 available count",panel,17,Ivory);
             feedback=TextAt("Issue186 real command feedback",panel,14,Gold);
@@ -201,11 +208,16 @@ namespace Eldoria.UI.RoyalGold.V2
                 int index=i;
                 var r=new Row();
                 r.Root=Rect("Issue186 saved packet row "+i,panel);
-                Art(r.Root,sharedTheme?new Color(.18f,.085f,.076f,.16f):
-                    new Color(.105f,.066f,.070f,.98f));
+                Art(r.Root,sharedTheme?Color.clear:new Color(.105f,.066f,.070f,.98f));
                 r.Frame=Rect("Issue186 aged metal",r.Root);
                 if(sharedTheme)
-                    {var image=Art(r.Frame,Color.white);image.sprite=Resources.Load<Sprite>("ValoriaModular25D/UI/CoronaBrecha/panel_obsidian");image.type=Image.Type.Sliced;image.color=Color.white;}
+                {
+                    // Main's 3-column card keeps the original labels/controls.
+                    // A thin bevel leaves the name and amount outside ornament.
+                    var image=Art(r.Frame,Color.white);
+                    image.sprite=sharedStone;image.type=Image.Type.Sliced;
+                    image.pixelsPerUnitMultiplier=2f;
+                }
                 else
                 {
                     r.Frame.gameObject.AddComponent<CanvasRenderer>();
