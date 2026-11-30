@@ -69,6 +69,8 @@ namespace Eldoria.MigrationQA
         {
             SessionState.EraseBool(Key + "active");
             if (error != null) UnityEngine.Debug.LogException(error);
+            else if (!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("VALORIA_QA_PRIVATE_RDC")))
+                File.WriteAllText(Path.Combine(Output,"observer-completed.txt"),Environment.GetEnvironmentVariable("GITHUB_SHA"));
             EditorApplication.Exit(error == null ? 0 : 1);
         }
         static void Tick()

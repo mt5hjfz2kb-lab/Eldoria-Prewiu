@@ -104,9 +104,13 @@ def main():
     # Royal integration regressions instantiate their original Editor presentation.
     # The separate Vigilia inventory tests independently require the production presentation.
     env.pop("ELDORIA_NEW_UI_ONLY",None)
-    def unity(label,opts,extras=None):
-        return subprocess.run([a.unity.resolve(),"-batchmode","-force-d3d11","-projectPath",proj,*opts,
-                "-logFile",out/(label+".log")],cwd=root,env=dict(env,**(extras or {}))).returncode
+    def unity(label,opts,extras=None,renderdoc_home=None,capture_prefix=None):
+        args=[a.unity.resolve(),"-batchmode","-force-d3d11","-projectPath",proj,*opts,
+              "-logFile",out/(label+".log")]
+        if renderdoc_home is not None:
+            from prepare_renderdoc import launch_args
+            args=launch_args(renderdoc_home,args,root,capture_prefix)
+        return subprocess.run(args,cwd=root,env=dict(env,**(extras or {}))).returncode
     def test(mode):
         selected={k:v for k,v in contract.items() if v["mode"]==mode}
         different={}
@@ -184,8 +188,18 @@ def main():
                     os.environ["GITHUB_RUN_ID"]+"-"+os.environ["GITHUB_RUN_ATTEMPT"])
                 location.mkdir(parents=True,exist_ok=False)
                 settings["VALORIA_QA_PRIVATE_RDC"]=str(location)
-                flags.insert(0,"-load-renderdoc")
-            need(unity(folder.name,flags,settings)==0,"Native capture failed: "+folder.name)
+                # The previous exact run showed -load-renderdoc could not locate an installation.
+                # Use the official, privately extracted tool to launch this isolated editor.
+                from prepare_renderdoc import prepare
+                renderdoc_home=prepare(location/"toolset")
+                need(unity(folder.name,flags,settings,renderdoc_home,location/"launch")==0,
+                     "RenderDoc could not launch/wait for the native capture")
+                # The launcher reports its own result, not Unity's. Require the observer's marker.
+                need((folder/"observer-completed.txt").is_file() and
+                     (folder/"observer-completed.txt").read_text(encoding="utf-8-sig").strip()==a.source,
+                     "Unity GPU observer did not complete normally")
+            else:
+                need(unity(folder.name,flags,settings)==0,"Native capture failed: "+folder.name)
             if gpu_capture:
                 receipts={}
                 for state in ("city-0","world-0"):
@@ -200,14 +214,20 @@ def main():
                         need(raw.is_file() and digest(raw)==info["captureSha256"],"Private graphics capture changed")
                     replay=folder/(state+".pixel-history.json")
                     if info["captureStatus"]=="PRIVATE_D3D11_CAPTURE":
-                        # A preinstalled standalone RenderDoc Python module is optional. Avoid
-                        # launching an interactive application on the shared workstation.
-                        import importlib.util
-                        if importlib.util.find_spec("renderdoc") is not None:
-                            replay_env=dict(os.environ,VALORIA_GPU_STANDALONE="1",VALORIA_GPU_RESULT=str(replay),
-                                VALORIA_GPU_RECEIPT=str(folder/(state+".json")),VALORIA_GPU_CAPTURE=str(raw))
-                            subprocess.run([sys.executable,str(HERE/"gpu_pixel_history.py")],env=replay_env,timeout=900,check=True)
-                    replayed=replay.is_file() and read(replay).get("status")=="SAMPLED_PIXEL_HISTORY"
+                        # Official embedded Python uses the same extracted 1.47 replay engine.
+                        # --python executes before the main UI; a first-run prompt/timeout fails closed.
+                        replay_env=dict(os.environ,VALORIA_GPU_STANDALONE="0",VALORIA_GPU_RESULT=str(replay),
+                            VALORIA_GPU_RECEIPT=str(folder/(state+".json")),VALORIA_GPU_CAPTURE=str(raw))
+                        subprocess.run([str(renderdoc_home/"qrenderdoc.exe"),"--python",str(HERE/"gpu_pixel_history.py")],
+                                       env=replay_env,timeout=180,check=True)
+                    replayed=False
+                    if replay.is_file() and not Path(str(replay)+".failed").exists():
+                        observation=read(replay)
+                        replayed=(observation.get("status")=="SAMPLED_PIXEL_HISTORY" and
+                                  observation.get("source")==a.source and observation.get("state")==state and
+                                  observation.get("captureSha256")==info.get("captureSha256") and
+                                  any(any(p.get("history") for p in t.get("pixels",[]))
+                                      for t in observation.get("targets",[])))
                     receipts[state]={"status":info["captureStatus"],"images":hashes,"distinct":hashes[0]!=hashes[1],
                                      "rasterHistory":digest(replay) if replayed else None}
                 return {"passed":all(r["rasterHistory"] for r in receipts.values()),"observations":receipts,
