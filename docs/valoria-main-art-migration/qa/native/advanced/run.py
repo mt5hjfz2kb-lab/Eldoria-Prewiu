@@ -9,7 +9,7 @@ spec = importlib.util.spec_from_file_location("valoria_native_runner", HERE.pare
 native = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(native)
 SUITE = "advanced"
-LABELS = ("city-level-4", "city-level-5", "bastion-before-priority", "objective-expanded",
+LABELS = ("city-level-4", "city-level-5", "bastion-before-priority", "council-before-priority", "objective-expanded",
           "world-preset-2", "world-preset-1", "world-preset-0", "three-active-marches")
 SIZES = ("390x844", "844x390")
 fixture = dict(native.SUITES["destinations"])
@@ -26,8 +26,38 @@ def once(data, old, new):
     return data.replace(old, new)
 
 
+def patch_real_pointer(data):
+    """Complete the actual first-hit EventSystem sequence in the disposable fixture."""
+    anchor = b"                Need(ExecuteEvents.Execute<IPointerClickHandler>(handler,data,"
+    prefix = b"""
+                // Native input must exercise the same Down -> Up -> Click
+                // state machine as the player. RoyalButton deliberately
+                // rejects a standalone pointerClick (no ready press).
+                data.button=PointerEventData.InputButton.Left;
+                data.pointerId=-1;
+                data.pressPosition=data.position;
+                data.pointerCurrentRaycast=hits[0];
+                data.pointerPressRaycast=hits[0];
+                data.pointerPress=handler;
+                data.rawPointerPress=hits[0].gameObject;
+                data.eligibleForClick=true;
+                Need(ExecuteEvents.GetEventHandler<IPointerDownHandler>(hits[0].gameObject)==handler &&
+                     ExecuteEvents.GetEventHandler<IPointerUpHandler>(hits[0].gameObject)==handler,
+                     "First-hit target must own the full native pointer sequence: "+button.name);
+                Need(ExecuteEvents.Execute<IPointerDownHandler>(handler,data,ExecuteEvents.pointerDownHandler),
+                     "Actual first hit rejected pointer down: "+button.name);
+                Need(ExecuteEvents.Execute<IPointerUpHandler>(handler,data,ExecuteEvents.pointerUpHandler),
+                     "Actual first hit rejected pointer up: "+button.name);
+                Need(button && button.isActiveAndEnabled && button.IsInteractable(),
+                     "Actual pointer target disappeared before click: "+button.name);
+"""
+    newline = b"\r\n" if b"\r\n" in data else b"\n"
+    prefix = prefix.replace(b"\n", newline).lstrip(b"\r\n")
+    return once(data, anchor, prefix + anchor)
+
+
 def instrument(data, suite):
-    data = patch_writer(data, suite)
+    data = patch_real_pointer(patch_writer(data, suite))
     insertion = b"        static void CaptureRealDestinations()"
     marker = b"                    CaptureRealDestinations();"
     newline = b"\r\n" if b"\r\n" in data else b"\n"
@@ -66,7 +96,7 @@ def validate(folder, suite_name, source, unity_version):
             "enabledCanvases": [row["path"] for row in report["canvases"]
                                 if row["activeInHierarchy"] and row["enabled"]]})
     result["councilObservations"] = observations
-    result["councilInputParity"] = "PENDING separate first-hit and destination verification"
+    result["councilInputParity"] = "Fixture completed genuine first-hit Down-Up-Click and gateway priority commit; compare Main/integration control inventories separately"
     result["provenance"] = "Disposable seeded Main states; canonical Vigilia UI; three real gateway commands plus two preparations."
     return result
 

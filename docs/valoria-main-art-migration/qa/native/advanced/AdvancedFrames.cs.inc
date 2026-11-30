@@ -98,7 +98,7 @@
                     Need(expanded!=null && !(bool)expanded.GetValue(ui),"Expected collapsed objective.");
                     ClickActualMailControl(ui,objective,false);
                     yield return null;
-                    if (!(bool)expanded.GetValue(ui))
+                    Need(!(bool)expanded.GetValue(ui),"Council must open independently before priority selection.");
                     {
                         var choices = ui.NativeCanvas.GetComponentsInChildren<Button>()
                             .Where(x=>x.name=="Choose production" || x.name=="Choose defense" || x.name=="Choose civil").ToArray();
@@ -118,7 +118,9 @@
                         var afterChoice=host.City.Gateway.Snapshot();
                         Debug.Log("VALORIA_COUNCIL_AFTER revision="+afterChoice.Revision+" priority="+afterChoice.ChapterThree.DevelopmentPriority+" message="+councilMessage.GetValue(councilScreen)+" open="+councilScreen.IsOpen+" selected="+councilScreen.BuildingId);
                         for (int i=0;i<120 && host.City.Gateway.Snapshot().ChapterThree.DevelopmentPriority!="civil";i++) yield return null;
-                        Need(host.City.Gateway.Snapshot().ChapterThree.DevelopmentPriority=="civil","Actual Council control did not commit civil priority.");
+                        var committed=host.City.Gateway.Snapshot();
+                        Need(committed.ChapterThree.DevelopmentPriority=="civil" && committed.Revision>beforeChoice.Revision,
+                             "Actual Council control did not commit civil priority and advance the gateway revision.");
                         yield return null;
                         ClickActualMailControl(ui,objective,false);
                         yield return null;
