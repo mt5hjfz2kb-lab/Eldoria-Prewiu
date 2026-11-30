@@ -41,9 +41,17 @@ namespace Eldoria.ReferenceClean
             owner.pigment.SetFloat("_Foot",.104387f);
 
             var projection = encounter.AddComponent<ValoriaPaintedBuilding>();
-            projection.surface = encounter.AddComponent<MeshFilter>();
+            // The canonical world layer pass assigns layer 29 to every
+            // renderer's GameObject. Main's encounter collider and WorldHotspot
+            // must remain together on layer 8 for the existing Pick raycast.
+            // Keep the sole painting on a passive identity child, as Main's
+            // two source model children were. No extra collider or hotspot.
+            var visual = new GameObject("Valoria / food reserve painting");
+            visual.transform.SetParent(parent,false);
+            visual.layer = 29;
+            projection.surface = visual.AddComponent<MeshFilter>();
             projection.surface.sharedMesh = owner.drawing;
-            projection.paint = encounter.AddComponent<MeshRenderer>();
+            projection.paint = visual.AddComponent<MeshRenderer>();
             projection.paint.sharedMaterial = owner.pigment;
             projection.paint.shadowCastingMode = source.shadowCastingMode;
             projection.paint.receiveShadows = source.receiveShadows;

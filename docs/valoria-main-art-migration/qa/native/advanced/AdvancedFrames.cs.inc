@@ -136,6 +136,13 @@
             {
                 host.WorldNavigation.SetZoomLevel(preset,true);
                 yield return new WaitForSecondsRealtime(.25f);
+                // The exact Main hotspot must keep its physical pick layer
+                // even when a visual-only replacement is installed.
+                var meat = host.WorldRoot.GetComponentsInChildren<Eldoria.Presentation.WorldHotspot>(true)
+                    .Single(x=>x.Id=="meat-valoria");
+                Need(meat.gameObject.layer==8 && meat.GetComponent<BoxCollider>() &&
+                     meat.GetComponent<BoxCollider>().gameObject==meat.gameObject,
+                     "Meat reserve lost the canonical layer-8 pick surface.");
                 Frame("world-preset-"+preset,()=>host.InWorld && host.WorldCamera.enabled);
             }
             // Reuse the canonical three-march fixture's Barracks I troop capacity.
