@@ -34,7 +34,9 @@ class StockTests(unittest.TestCase):
         self.assertEqual(f.clicked,2)
         self.assertEqual(f.renewals,1)
         self.assertEqual(f.frame['stone'],1842)
-        self.assertEqual([x[1]['gathered'] for x in f.p.logs],[10,700])
+        self.assertEqual([x[1]['gathered'] for x in f.p.logs if x[0]=='resource-return-observed'],[10,700])
+        self.assertEqual([x[0] for x in f.p.logs if x[0] in ('resource-depleted','resource-renewal-observed')],
+                         ['resource-depleted','resource-renewal-observed'])
     def test_passive_balance_is_not_a_gather_return(self):
         f=Fixture(delta=700,credit=False)
         with self.assertRaises(TimeoutError):f.stock('stone',1200)
@@ -42,5 +44,48 @@ class StockTests(unittest.TestCase):
     def test_already_funded(self):
         f=Fixture();f.stock('stone',1000)
         self.assertEqual(f.clicked,0)
+
+class PickFixture(Route):
+    def __init__(self,fail_twice=False):
+        super().__init__(Player())
+        self.frame.update(selected='',inWorld=True,narrative=False,width=390,height=844,
+            camera=dict(x=0,y=0,z=0,zoom=64),
+            hotspots=[dict(id='forest-valoria',x=196,y=415,visible=True)])
+        self.p.save.update(ForestRemaining=900,WorldResourceLocations=[
+            dict(TargetId='forest-valoria',Generation=2,X=20,Y=0,Z=40)])
+        self.p.frame_serial=0
+        self.fail_twice=fail_twice
+        self.inputs=[];self.views=[]
+        self.p.click=self.click
+    def fresh_frame(self):self.p.frame_serial+=1
+    def view(self,world):
+        self.views.append(world);self.frame['inWorld']=world
+        self.frame['selected']=''
+        if len(self.views)>1 and world:
+            self.frame['hotspots'][0]['x']=205
+    def click(self,x,y):
+        self.inputs.append((x,y))
+        if len(self.inputs)>1 and not self.fail_twice:self.frame['selected']='forest-valoria'
+    def wait(self,condition,label,seconds=30):
+        if not condition():raise TimeoutError(label)
+
+class RenewablePickTests(unittest.TestCase):
+    def test_reentry_uses_new_projection_and_real_selection(self):
+        f=PickFixture()
+        f.select('forest-valoria')
+        self.assertEqual(f.inputs,[(196,429),(205,429)])
+        self.assertEqual(f.views,[True,False,True])
+        self.assertEqual(f.frame['selected'],'forest-valoria')
+        self.assertEqual(f.p.records,['resource-pick-miss-forest-valoria-20'])
+        self.assertEqual([x[0] for x in f.p.logs],
+            ['resource-pick-attempt','resource-pick-miss','resource-pick-attempt','resource-pick-confirmed'])
+
+    def test_repeated_real_pick_failure_remains_failure(self):
+        f=PickFixture(fail_twice=True)
+        with self.assertRaises(TimeoutError):f.select('forest-valoria')
+        self.assertEqual(len(f.inputs),2)
+        self.assertEqual(f.views,[True,False,True])
+        self.assertEqual(f.frame['selected'],'')
+        self.assertFalse(any(x[0]=='resource-pick-confirmed' for x in f.p.logs))
 
 if __name__=='__main__':unittest.main()

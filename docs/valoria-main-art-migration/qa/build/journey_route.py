@@ -11,6 +11,7 @@ from pathlib import Path
 ANCHORS=json.loads(Path(__file__).with_name('journey-anchors.json').read_text())
 WORLD={'forest-valoria','quarry-valoria','corrupt-scout','engendro-valoria','meat-valoria','hunt-wolf','hunt-boar','fissure-valoria','ash-stalker-valoria'}
 LABELS={'meat-valoria','hunt-wolf','hunt-boar','fissure-valoria','ash-stalker-valoria'}
+RENEWABLE={'forest-valoria','quarry-valoria'}
 
 LYRA_CEREMONY_FRAME_SHA256='2b85931a5ad60c3e695685519b3833449fd3003a7c925555028a8f835de42364'
 LYRA_CEREMONY_FRAME='1795966294284215100-navigation-incomplete.png'
@@ -253,6 +254,19 @@ class Route:
                     raise
         self.close_panel()
 
+    def resource_observation(self,id):
+        # Record the canonical saved generation and the actual projected
+        # hotspot together. A positive balance does not prove a live collider.
+        locations=self.p.save.get('WorldResourceLocations') or []
+        remaining='ForestRemaining' if id=='forest-valoria' else 'QuarryRemaining'
+        return dict(target=id,revision=self.frame.get('revision'),
+            remaining=self.p.save.get(remaining),
+            site=next((x for x in locations if x and x.get('TargetId')==id),None),
+            hotspot=next((x for x in self.frame.get('hotspots',[]) if x['id']==id),None),
+            camera=self.frame.get('camera'),inWorld=self.frame.get('inWorld'),
+            selected=self.frame.get('selected'),
+            frameSerial=getattr(self.p,'frame_serial',None))
+
     def select(self,id):
         accepted={id,'upgrade-barracks'} if id=='barracks' else {id}
         if self.frame['selected'] in accepted:return
@@ -262,6 +276,10 @@ class Route:
         reset_view=False
         stoneworks_attempt=0
         for _ in range(50):
+            if id in RENEWABLE:
+                # The resource presentation refreshes on its own .25s timer;
+                # use an observation newer than the last input before projecting.
+                self.fresh_frame()
             # A chapter can reveal another narrative mid-pan. Finish it before
             # using coordinates from the newly exposed world or city.
             if self.frame['narrative']:
@@ -276,6 +294,9 @@ class Route:
                 wheel_attempts+=1
                 continue
             if 27<x<361 and 145<y<662:
+                if id in RENEWABLE:
+                    self.p.log('resource-pick-attempt',dict(observation=self.resource_observation(id),
+                        point=[round(x),round(y)],afterReentry=reset_view))
                 if id=='stoneworks':
                     self.p.log('stoneworks-projection',dict(attempt=stoneworks_attempt,point=[round(x),round(y)],
                         camera=self.frame['camera'],revision=self.frame['revision']))
@@ -292,7 +313,11 @@ class Route:
                         stoneworks_attempt+=1
                         self.fresh_frame();last=None
                         continue
-                    if id not in LABELS or reset_view:raise
+                    if id in RENEWABLE:
+                        self.p.log('resource-pick-miss',dict(observation=self.resource_observation(id),
+                            attempted=[round(x),round(y)],afterReentry=reset_view))
+                        self.p.record('resource-pick-miss-'+id+'-'+str(self.frame['revision']))
+                    if (id not in LABELS and id not in RENEWABLE) or reset_view:raise
                     # A previously focused node leaves a different world camera.
                     # Re-enter through the same visible controls to restore Main's
                     # canonical near view, then project the same entity again.
@@ -302,7 +327,10 @@ class Route:
                     wheel_attempts=0
                     last=None
                     continue
-                if self.frame['selected'] in accepted:return
+                if self.frame['selected'] in accepted:
+                    if id in RENEWABLE:
+                        self.p.log('resource-pick-confirmed',self.resource_observation(id))
+                    return
                 if id=='stoneworks' and self.frame['selected']:
                     self.p.record('stoneworks-wrong-target-'+str(self.frame['revision']))
                     raise RuntimeError('Original city ray selected another entity: '+str(self.frame['selected']))
@@ -327,9 +355,18 @@ class Route:
                 # A depleted target can move when renewed. Do not retain its
                 # stale selection or use an old camera anchor for a new node.
                 self.close_panel()
+                self.p.log('resource-depleted',self.resource_observation(id))
                 self.wait(lambda:self.p.save[remaining]>0 or self.frame[key]>=amount,
                           'ordinary node renewal '+key,390)
                 if self.frame[key]>=amount:return
+                # Save renewal and the scene's .25s synchronization are
+                # distinct observations. Do not click the old projected
+                # collider center as soon as the saved resource is positive.
+                self.fresh_frame()
+                self.fresh_frame()
+                self.p.log('resource-renewal-observed',self.resource_observation(id))
+                if self.frame[key]>=amount:return
+                if self.p.save[remaining]<=0:continue
             self.select(id)
             self.fresh_frame()
             if self.frame[key]>=amount:return
