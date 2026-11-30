@@ -561,3 +561,51 @@ jobs:
           path: ${{ runner.temp }}/city-comparison/result/
           if-no-files-found: warn
           retention-days: 30
+
+  compare-advanced:
+    needs: [verify, capture]
+    if: >-
+      ${{ always() && needs.verify.result == 'success' &&
+          needs.verify.outputs.target == 'integration' &&
+          needs.verify.outputs.reference_source != '' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          sparse-checkout: docs/valoria-main-art-migration/qa
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: valoria-inventory-main-advanced-${{ needs.verify.outputs.reference_source }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/advanced-comparison/main
+      - uses: actions/download-artifact@v4
+        with:
+          name: valoria-inventory-integration-advanced-${{ needs.verify.outputs.source }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/advanced-comparison/candidate
+      - name: Compare exact matched advanced states
+        shell: bash
+        env:
+          BASELINE: ${{ needs.verify.outputs.reference_source }}
+          CANDIDATE: ${{ needs.verify.outputs.source }}
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/advanced-comparison"
+          mkdir "$root/result"
+          python docs/valoria-main-art-migration/qa/compare_advanced.py \
+            "$root/main" "$root/candidate" "$root/result/advanced-comparison.json" \
+            --baseline-sha "$BASELINE" --candidate-sha "$CANDIDATE" 2>&1 | tee "$root/result/comparison.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: valoria-advanced-comparison-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/advanced-comparison/result/
+          if-no-files-found: warn
+          retention-days: 30
