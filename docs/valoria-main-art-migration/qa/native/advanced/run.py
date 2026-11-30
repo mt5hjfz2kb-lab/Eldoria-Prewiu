@@ -58,6 +58,25 @@ def patch_real_pointer(data):
 
 def instrument(data, suite):
     data = patch_real_pointer(patch_writer(data, suite))
+    # Compare each requested viewport using the canonical capture refresh,
+    # after applying its aspect. Preserve the observed natural camera angle
+    # in the log; production input/transition tests remain separate.
+    aspect = b"                camera.aspect=width/(float)height;"
+    settle = b"""
+                if (name.StartsWith("world-preset-",StringComparison.Ordinal) && host.InWorld)
+                {
+                    var region=UnityEngine.Object.FindFirstObjectByType<global::Eldoria.World4XCanon.RegionOneCanonicalLandscape>();
+                    Need(region && region.IsReady,"Canonical region missing before matched capture.");
+                    Debug.Log("VALORIA_MATCHED_CAMERA_BEFORE "+name+" "+width+"x"+height+
+                        " tilt="+host.WorldNavigation.tilt+" zoom="+camera.orthographicSize+
+                        " heading="+host.WorldNavigation.heading);
+                    region.RefreshForCapture();
+                    Debug.Log("VALORIA_MATCHED_CAMERA_AFTER "+name+" "+width+"x"+height+
+                        " tilt="+host.WorldNavigation.tilt+" zoom="+camera.orthographicSize+
+                        " heading="+host.WorldNavigation.heading);
+                }
+"""
+    data = once(data, aspect, aspect + settle.replace(b"\\n", b"\\r\\n" if b"\\r\\n" in data else b"\\n"))
     insertion = b"        static void CaptureRealDestinations()"
     marker = b"                    CaptureRealDestinations();"
     newline = b"\r\n" if b"\r\n" in data else b"\n"
