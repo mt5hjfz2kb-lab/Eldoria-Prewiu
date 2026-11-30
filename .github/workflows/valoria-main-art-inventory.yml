@@ -157,6 +157,20 @@ jobs:
           path: ${{ runner.temp }}/council-input/
           if-no-files-found: error
           retention-days: 1
+      - name: Validate diagnostic drivers without Unity
+        shell: bash
+        run: |
+          set -euo pipefail
+          qa=docs/valoria-main-art-migration/qa
+          python3 -B "$qa/native/advanced/test_real_pointer.py"
+          python3 -B "$qa/build/test_stock_return.py"
+          python3 -B - <<'PYTHON'
+          import ast
+          from pathlib import Path
+          for script in Path("docs/valoria-main-art-migration/qa").rglob("*.py"):
+              ast.parse(script.read_text(encoding="utf-8-sig"), filename=str(script))
+          print("Diagnostic Python syntax verified")
+          PYTHON
       - name: Package pinned measurement tools
         shell: bash
         env:
