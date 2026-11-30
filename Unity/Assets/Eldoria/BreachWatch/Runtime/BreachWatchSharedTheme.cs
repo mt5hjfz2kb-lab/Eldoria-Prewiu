@@ -349,6 +349,25 @@ namespace Eldoria.BreachWatch
                 if(surface && surface.name=="Vigilia / one stone panel")
                     surface.transform.SetAsFirstSibling();
 
+            // The real portrait Training nameplate can be pushed below
+            // the courtyard by the panel's SetAsFirstSibling above.
+            // Reorder only existing passive sibling graphics, not controls
+            // or their rectangles. In landscape they have different parents.
+            foreach(var panel in nativePanelState.Keys)
+            {
+                if(!panel || panel.transform.parent.name!="V3 / Featured military unit")continue;
+                var parent=panel.transform.parent;
+                var courtyard=parent.Find("Approved source / training-courtyard-layer-v1");
+                var identity=parent.Find("Training / unit manuscript");
+                if(!courtyard || !identity || !courtyard.gameObject.activeInHierarchy ||
+                   !identity.gameObject.activeInHierarchy)continue;
+                var scenicImage=courtyard.GetComponent<Image>();
+                if(!scenicImage || !scenicImage.enabled || !scenicImage.sprite ||
+                   scenicImage.sprite.texture.name!="patio_de_instruccion")continue;
+                if(courtyard.GetSiblingIndex()>identity.GetSiblingIndex())
+                    courtyard.SetSiblingIndex(identity.GetSiblingIndex());
+            }
+
             // Old paper styling used dark-brown live unit ink. Reflow sets it
             // again, making important titles literally near-black on the new
             // dark stone. Enforce high contrast on the genuine labels, while

@@ -421,10 +421,16 @@ namespace Eldoria.HeroesUI
         void HallControlArt(Transform parent,string asset,float w,float h,bool button=false)
         {
             var plate=parent.GetComponent<Image>();
-            plate.sprite=Resources.Load<Sprite>("ValoriaModular25D/UI/CoronaBrecha/"+
-                (asset=="gold-button" || asset=="tab-active" ? "action_arcane":"world_rune"));
-            plate.color=Color.white;
+            // Compact filters and footer navigation use the quiet donor
+            // bevel: the long action rune's crest crosses their live captions.
+            // Keep the existing Image, targetGraphic and control geometry.
+            var pocket=RoyalGoldV41SourceArt.CoronaPocket();
+            bool selected=asset=="gold-button" || asset=="tab-active";
+            plate.sprite=pocket?pocket:Resources.Load<Sprite>("ValoriaModular25D/UI/CoronaBrecha/"+
+                (selected ? "action_arcane":"world_rune"));
+            plate.color=pocket?(selected?new Color(1f,.88f,.68f):new Color(.72f,.72f,.78f)):Color.white;
             plate.type=Image.Type.Sliced;
+            if(pocket)plate.pixelsPerUnitMultiplier=2f;
         }
         void HallNavIcon(Button button,int iconId,float cell,float height,bool selected)
         {
@@ -680,7 +686,17 @@ namespace Eldoria.HeroesUI
                 }
             }
             var headerRibbon=Surface("Hall / elevated header veil",content,0,0,w,headerH-8f,Color.white).GetComponent<Image>();
-            headerRibbon.sprite=Resources.Load<Sprite>("ValoriaModular25D/UI/CoronaBrecha/top_velvet_ribbon");
+            // The broad title region is not a small resource ribbon.
+            // Use the compact nine-slice bevel without stretching a crest.
+            var headerPocket=RoyalGoldV41SourceArt.CoronaPocket();
+            headerRibbon.sprite=headerPocket?headerPocket:
+                Resources.Load<Sprite>("ValoriaModular25D/UI/CoronaBrecha/top_velvet_ribbon");
+            if(headerPocket)
+            {
+                headerRibbon.type=Image.Type.Sliced;
+                headerRibbon.pixelsPerUnitMultiplier=1.5f;
+                headerRibbon.color=new Color(.83f,.80f,.76f,1f);
+            }
             headerRibbon.raycastTarget=false;
         }
 
@@ -1538,10 +1554,13 @@ namespace Eldoria.HeroesUI
                 navLeft+navCell+navGap,navY,navCell,navHeight,()=>Select(Page.Salon));
             HallControlArt(selected.transform,"gold-button",navCell,navHeight,true);
             HallNavIcon(selected,4,navCell,navHeight,true);
-            // The selected gold plate is luminous: use dark ink rather than
-            // pale yellow-on-gold, which was illegible on small devices.
+            // The quiet Corona pocket is dark, unlike the former gold plate.
+            // Leave the dark pictogram ink over its own luminous medallion,
+            // but make the real caption light on the dark surface.
+            var darkSelectedPlate=RoyalGoldV41SourceArt.CoronaPocket();
             foreach(var t in selected.GetComponentsInChildren<Text>())
-                t.color=new Color(.064f,.048f,.026f);
+                t.color=darkSelectedPlate&&t.name==selected.name+" label"
+                    ?ivory:new Color(.064f,.048f,.026f);
             var navMarches=Button("Hall / nav marches","MARCHAS",
                 navLeft+(navCell+navGap)*2f,navY,navCell,navHeight,()=>{
                     var management=GetComponent<RoyalGoldV3ManagementScreens>();
