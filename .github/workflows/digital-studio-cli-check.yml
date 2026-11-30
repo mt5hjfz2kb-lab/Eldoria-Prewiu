@@ -1,0 +1,37 @@
+name: Digital studio Cloudflare CLI connectivity check
+
+on:
+  push:
+    branches:
+      - ops/cloudflare-pc-preflight-20261130
+    paths:
+      - .github/workflows/digital-studio-cli-check.yml
+
+permissions:
+  contents: read
+
+jobs:
+  cli:
+    runs-on: unity-6000-3-23f1
+    timeout-minutes: 8
+    steps:
+      - name: Test Wrangler without printing identity or credentials
+        shell: powershell -ExecutionPolicy Bypass -command ". '{0}'"
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $dir = Join-Path $env:RUNNER_TEMP ("digital-studio-cli-" + $env:GITHUB_RUN_ID)
+          New-Item -ItemType Directory -Force $dir | Out-Null
+          Set-Location -LiteralPath $dir
+          $env:CI = 'true'
+          $env:WRANGLER_SEND_METRICS = 'false'
+          foreach ($n in @('CLOUDFLARE_API_TOKEN','CLOUDFLARE_API_KEY','CLOUDFLARE_EMAIL','CLOUDFLARE_ACCOUNT_ID')) {
+            [Environment]::SetEnvironmentVariable($n,$null,'Process')
+          }
+          $version = & cmd.exe /d /c 'npx.cmd --yes wrangler@4 --version 2>nul'
+          if ($LASTEXITCODE -ne 0) { throw 'Wrangler could not be obtained via npm.' }
+          Write-Host 'WRANGLER_AVAILABLE=true'
+          $identity = & cmd.exe /d /c 'npx.cmd --yes wrangler@4 whoami --json 2>nul'
+          $authenticated = $LASTEXITCODE -eq 0
+          Write-Host "WRANGLER_AUTHENTICATED=$authenticated"
+          if (-not $authenticated) { throw 'No existing Wrangler authorization available. Authentication is required.' }
+          Write-Host 'CLI_PREFLIGHT_COMPLETE=true'
