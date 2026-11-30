@@ -89,7 +89,7 @@ jobs:
             *) exit 1 ;;
           esac
           if [[ "$target/$suite" == integration/certify && "$(jq -r '.reference_main.source_commit // empty' "$request")" != "" ]]; then
-            phases=$(jq -cn --argjson phases "$phases" '["advanced-main-reference"] + $phases')
+            phases=$(jq -cn --argjson phases "$phases" '["advanced-main-reference","city-contract-main-reference"] + $phases')
           fi
           echo "phases=$phases" >> "$GITHUB_OUTPUT"
       - name: Authenticate the prior private Council observations
@@ -222,9 +222,9 @@ jobs:
     runs-on: [self-hosted, windows, unity-6000-3-23f1]
     timeout-minutes: 300
     env:
-      PHASE: ${{ matrix.phase == 'advanced-main-reference' && 'advanced' || matrix.phase }}
-      SOURCE: ${{ matrix.phase == 'advanced-main-reference' && needs.verify.outputs.reference_source || needs.verify.outputs.source }}
-      TARGET: ${{ matrix.phase == 'advanced-main-reference' && 'main' || needs.verify.outputs.target }}
+      PHASE: ${{ matrix.phase == 'advanced-main-reference' && 'advanced' || matrix.phase == 'city-contract-main-reference' && 'city-contract' || matrix.phase }}
+      SOURCE: ${{ endsWith(matrix.phase, '-main-reference') && needs.verify.outputs.reference_source || needs.verify.outputs.source }}
+      TARGET: ${{ endsWith(matrix.phase, '-main-reference') && 'main' || needs.verify.outputs.target }}
     steps:
       - name: Reserve fresh private directories and inspect processes
         shell: powershell
@@ -511,3 +511,53 @@ jobs:
           path: ${{ runner.temp }}/world-objects/world-immutable-objects.json
           retention-days: 30
           if-no-files-found: error
+
+  compare-city-contract:
+    needs: [verify, capture]
+    if: >-
+      ${{ always() && needs.verify.result == 'success' &&
+          needs.verify.outputs.target == 'integration' &&
+          needs.verify.outputs.reference_source != '' &&
+          contains(fromJSON(needs.verify.outputs.phases), 'city-contract-main-reference') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          sparse-checkout: tools/valoria-main-art-migration/city
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install Pillow==11.3.0
+      - uses: actions/download-artifact@v4
+        with:
+          name: valoria-inventory-main-city-contract-${{ needs.verify.outputs.reference_source }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/city-comparison/main
+      - uses: actions/download-artifact@v4
+        with:
+          name: valoria-inventory-integration-city-contract-${{ needs.verify.outputs.source }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/city-comparison/candidate
+      - name: Compare exact matched city contracts without suppressing differences
+        shell: bash
+        env:
+          BASELINE: ${{ needs.verify.outputs.reference_source }}
+          CANDIDATE: ${{ needs.verify.outputs.source }}
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/city-comparison"
+          mkdir "$root/result"
+          python tools/valoria-main-art-migration/city/compare_city_contract.py \
+            "$root/main" "$root/candidate" "$root/result/city-comparison.json" \
+            "$CANDIDATE" --baseline-sha "$BASELINE" 2>&1 | tee "$root/result/comparison.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: valoria-city-contract-comparison-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/city-comparison/result/
+          if-no-files-found: warn
+          retention-days: 30
