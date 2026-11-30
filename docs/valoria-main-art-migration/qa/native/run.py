@@ -84,6 +84,35 @@ def patched(original, suite):
         if data.count(token) != 1:
             raise ValueError("Expected one unmodified native PNG writer: " + anchor)
         data = data.replace(token, token + (" " + RECORD + "(" + args + ");").encode())
+    if suite is SUITES.get("hud"):
+        anchor = b"castleViewportWidth=maxX-minX;"
+        # The old world-AABB gate overestimates a rotated planar painting.
+        # Preserve its measurement in the log; use all four actual mesh
+        # vertices only when the active Bastion is the migrated painting.
+        extra = b"""
+                    var migratedPaint = cityBuilding.GetComponentInChildren<global::Eldoria.ReferenceClean.ValoriaPaintedBuilding>();
+                    if (migratedPaint && migratedPaint.paint && migratedPaint.paint.enabled &&
+                        migratedPaint.paint.gameObject.activeInHierarchy && migratedPaint.surface &&
+                        migratedPaint.surface.sharedMesh)
+                    {
+                        var mesh = migratedPaint.surface.sharedMesh;
+                        Need(mesh.vertexCount==4,"Expected the baked four-vertex city painting");
+                        Need(migratedPaint.paint.GetComponent<MeshFilter>()==migratedPaint.surface,
+                             "Painting renderer and geometry differ");
+                        float exactMin=float.PositiveInfinity,exactMax=float.NegativeInfinity;
+                        foreach(var vertex in mesh.vertices)
+                        {
+                            var point=camera.WorldToViewportPoint(migratedPaint.paint.transform.TransformPoint(vertex));
+                            exactMin=Mathf.Min(exactMin,point.x);exactMax=Mathf.Max(exactMax,point.x);
+                        }
+                        Debug.Log("VALORIA_BASTION_PROJECTED_MESH width="+(exactMax-exactMin).ToString("F6")+
+                                  " conservativeWorldAABB="+castleViewportWidth.ToString("F6"));
+                        castleViewportWidth=exactMax-exactMin;
+                    }
+"""
+        if data.count(anchor)!=1:
+            raise ValueError("Expected the original castle extent gate")
+        data=data.replace(anchor,anchor+extra)
     return data
 
 
