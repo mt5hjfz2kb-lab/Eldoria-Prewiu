@@ -600,10 +600,18 @@ jobs:
           set -euo pipefail
           root="$RUNNER_TEMP/advanced-comparison"
           mkdir "$root/result"
+          # Both independent gates must run, even if the first finds drift.
+          # Reuse the same authenticated captures; preserve both exit codes.
+          status=0
           python docs/valoria-main-art-migration/qa/compare_advanced_contract.py \
             "$root/main" "$root/candidate" "$root/result/report.json" \
             "$BASELINE" "$CANDIDATE" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" \
-            2>&1 | tee "$root/result/comparison.log"
+            2>&1 | tee "$root/result/comparison.log" || status=1
+          python docs/valoria-main-art-migration/qa/compare_advanced.py \
+            "$root/main" "$root/candidate" "$root/result/advanced-comparison.json" \
+            --baseline-sha "$BASELINE" --candidate-sha "$CANDIDATE" \
+            2>&1 | tee "$root/result/advanced-comparison.log" || status=1
+          exit "$status"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
