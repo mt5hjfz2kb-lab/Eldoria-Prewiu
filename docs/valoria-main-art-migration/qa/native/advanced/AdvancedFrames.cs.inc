@@ -106,7 +106,17 @@
                         Frame("council-before-priority",()=>string.IsNullOrEmpty(host.City.Gateway.Snapshot().ChapterThree.DevelopmentPriority));
                         ui.Reflow(390,844);
                         yield return null;
+                        var councilScreen=host.Hud.GetComponent<RoyalGoldV3BuildingScreens>();
+                        Need(councilScreen,"Actual canonical council component missing.");
+                        var councilGateway=typeof(RoyalGoldV3BuildingScreens).GetField("gateway",BindingFlags.Instance|BindingFlags.NonPublic);
+                        var councilMessage=typeof(RoyalGoldV3BuildingScreens).GetField("message",BindingFlags.Instance|BindingFlags.NonPublic);
+                        Need(councilGateway!=null && councilMessage!=null,"Canonical council diagnostic fields missing.");
+                        Need(object.ReferenceEquals(councilGateway.GetValue(councilScreen),host.City.Gateway),"Council still bound to a prior probe gateway.");
+                        var beforeChoice=host.City.Gateway.Snapshot();
+                        Debug.Log("VALORIA_COUNCIL_BEFORE revision="+beforeChoice.Revision+" tier="+beforeChoice.BastionLevel+" priority="+beforeChoice.ChapterThree.DevelopmentPriority+" open="+councilScreen.IsOpen+" selected="+councilScreen.BuildingId);
                         ClickActualMailControl(ui,choices.Single(x=>x.name=="Choose civil"),false);
+                        var afterChoice=host.City.Gateway.Snapshot();
+                        Debug.Log("VALORIA_COUNCIL_AFTER revision="+afterChoice.Revision+" priority="+afterChoice.ChapterThree.DevelopmentPriority+" message="+councilMessage.GetValue(councilScreen)+" open="+councilScreen.IsOpen+" selected="+councilScreen.BuildingId);
                         for (int i=0;i<120 && host.City.Gateway.Snapshot().ChapterThree.DevelopmentPriority!="civil";i++) yield return null;
                         Need(host.City.Gateway.Snapshot().ChapterThree.DevelopmentPriority=="civil","Actual Council control did not commit civil priority.");
                         yield return null;
