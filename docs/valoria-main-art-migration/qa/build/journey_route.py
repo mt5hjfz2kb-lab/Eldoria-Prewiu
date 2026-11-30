@@ -318,16 +318,53 @@ class Route:
     def stock(self,key,amount):
         id={'wood':'forest-valoria','stone':'quarry-valoria'}[key]
         remaining={'wood':'ForestRemaining','stone':'QuarryRemaining'}[key]
+        gathered={'wood':'GatheredWood','stone':'GatheredStone'}[key]
+        def total():return self.p.save['ChapterProgress'][gathered]
         for _ in range(15):
+            self.fresh_frame()
             if self.frame[key]>=amount:return
             if self.p.save[remaining]<=0:
-                self.wait(lambda:self.p.save[remaining]>0 or self.frame[key]>=amount,'ordinary node renewal '+key,390)
+                # A depleted target can move when renewed. Do not retain its
+                # stale selection or use an old camera anchor for a new node.
+                self.close_panel()
+                self.wait(lambda:self.p.save[remaining]>0 or self.frame[key]>=amount,
+                          'ordinary node renewal '+key,390)
                 if self.frame[key]>=amount:return
             self.select(id)
+            self.fresh_frame()
+            if self.frame[key]>=amount:return
+            if self.p.save[remaining]<=0:continue
+            if self.frame['march']!='idle':
+                self.wait(lambda:self.frame['march']=='idle','prior ordinary march return',115)
+                self.fresh_frame()
+                if self.frame[key]>=amount:return
+                if self.p.save[remaining]<=0:continue
             quantity=self.p.save[remaining]
             previous=self.frame[key]
-            if self.frame['march']=='idle':self.action()
-            self.wait(lambda:self.frame[key]>=previous+min(36,quantity) and self.frame['march']=='idle','resource return '+key,115)
+            cumulative=total()
+            revision=self.frame['revision']
+            self.action()
+            # Main credits the actual pending quantity on return, including
+            # the last few units of a depleted site. A stale estimate of the
+            # node or a fixed 36-unit floor must not define a successful return.
+            # Require positive canonical cumulative gathering AND balance credit
+            # after this actual player click; passive production cannot pass.
+            try:
+                self.wait(lambda:total()>cumulative and
+                          self.frame[key]>=previous+(total()-cumulative) and
+                          self.frame['revision']>revision and self.frame['march']=='idle',
+                          'resource return '+key,115)
+            except TimeoutError:
+                self.p.log('resource-return-incomplete',dict(target=id,before=previous,
+                    after=self.frame[key],nodeBefore=quantity,nodeAfter=self.p.save[remaining],
+                    gatheredBefore=cumulative,gatheredAfter=total(),revisionBefore=revision,
+                    revisionAfter=self.frame['revision'],march=self.frame['march']))
+                self.p.record('resource-return-incomplete-'+key)
+                raise
+            self.p.log('resource-return-observed',dict(target=id,before=previous,
+                after=self.frame[key],nodeBefore=quantity,nodeAfter=self.p.save[remaining],
+                gathered=total()-cumulative,revisionBefore=revision,
+                revisionAfter=self.frame['revision']))
             self.story()
         raise RuntimeError('Resource floor still unmet '+key)
 
