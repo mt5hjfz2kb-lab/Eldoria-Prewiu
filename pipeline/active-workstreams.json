@@ -156,7 +156,7 @@
       "title": "Sustitución artística integral de Main con arte compatible de Valoria",
       "owner": "codex-valoria-main-art-20261128",
       "ownership_state": "claimed",
-      "ownership_revision": 49,
+      "ownership_revision": 50,
       "write_scope_released": false,
       "status": "active",
       "branch": "integration/valoria-main-art-20261128",
@@ -801,7 +801,8 @@
         "Unity/Assets/Eldoria/UI/ValoriaRoyalHUDV2/Runtime/RoyalGoldV41MarchArt.cs",
         "Unity/Assets/Eldoria/UI/ValoriaRoyalHUDV2/Runtime/RoyalGoldV41SourceArt.cs",
         "tools/eldoria-private-beta/lazy-world-ux-parity.test.mjs",
-        ".github/workflows/tester-qa.yml"
+        ".github/workflows/tester-qa.yml",
+        "Unity/Assets/Eldoria/BreachWatch/Runtime/BreachWatchCityComposition.cs"
       ],
       "resources": [
         "windows-runner-heavy"
@@ -1004,6 +1005,15 @@
         "peer_blob": "42ba0ed09f539faa4142596a69ff2d318481e62f",
         "main_blob": "4c6be0f778103b27dde09f3eb24d4b602c78a795",
         "reason": "The closed tester job currently fails before testing because ubuntu-latest resolves to unsupported Ubuntu 26.04 with Playwright 1.55.0. Pin only its test runner to 24.04, preserve every test and peer edits."
+      },
+      "city_camera_bounds_handoff": {
+        "path": "Unity/Assets/Eldoria/BreachWatch/Runtime/BreachWatchCityComposition.cs",
+        "peer_branch": "feature/forja-oscura-native-proof-20261107",
+        "peer_commit": "ae05d1c6b5e7deb949b98c3f3100fa85ced3ba81",
+        "peer_blob": "7490d1d09540f64216979c2ddbd2dbe4d20a71e9",
+        "main_blob": "7490d1d09540f64216979c2ddbd2dbe4d20a71e9",
+        "authorization": "Owner previously authorized exact file handoffs for PR201, with all peer branches preserved. Restore Main framing from archived renderer bounds.",
+        "prior_run": 46374582929
       }
     },
     {
@@ -8164,7 +8174,6 @@
         "Unity/Assets/Eldoria/BreachWatch/Runtime/BreachWatchBetaBootstrap.cs",
         "Unity/Assets/Eldoria/BreachWatch/Runtime/BreachWatchBetaBootstrap.cs.meta",
         "Unity/Assets/Eldoria/BreachWatch/Runtime/BreachWatchBuildingPortrait.cs.meta",
-        "Unity/Assets/Eldoria/BreachWatch/Runtime/BreachWatchCityComposition.cs",
         "Unity/Assets/Eldoria/BreachWatch/Runtime/BreachWatchCityComposition.cs.meta",
         "Unity/Assets/Eldoria/BreachWatch/Runtime/BreachWatchControlKit.cs",
         "Unity/Assets/Eldoria/BreachWatch/Runtime/BreachWatchControlKit.cs.meta",
@@ -8228,7 +8237,7 @@
       ],
       "resources": [],
       "ownership_state": "claimed",
-      "ownership_revision": 146,
+      "ownership_revision": 147,
       "write_scope_released": false,
       "phase": "OWNER_PAUSED_NON_P0_SUPERVISION_WORLD_CRASH_FIRST_UNITY_RELEASED",
       "next": "Resume UI art only after P0 first-world-entry crash fixed; exact last native 43623869301 SUCCESS, preserve full workstream/branch/commits; do not claim Windows during world P0. Explicit user requested cancel all other supervision.",
@@ -25926,8 +25935,8 @@
     "next_workstream": "eldoria-valoria-modular25d-bastion1-20261119",
     "return_to": "eldoria-valoria-modular25d-bastion1-20261119",
     "status": "pr201_art_certification_queued",
-    "authorized_by": "Owner directs completion of full art-only migration. Council run passed and cleaned; same PC has Main gate 46321507585 running. Keep temporary exclusive reservation for exact art certification queued behind the existing runner job; do not cancel or overlap active native work. Return to Corona after candidate proof.",
-    "previous_completed_run": 46317417787,
+    "authorized_by": "Owner-directed PR201 migration: prior run 46374582929 terminal and scratch cleaned. Reserve existing runner only for consolidated recertification; return to Corona after proof.",
+    "previous_completed_run": 46374582929,
     "previous_rotation": {
       "resource": "windows-runner-heavy",
       "mode": "exclusive_one_workstream_at_a_time",
