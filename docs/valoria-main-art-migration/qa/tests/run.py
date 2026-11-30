@@ -201,6 +201,8 @@ def main():
             else:
                 need(unity(folder.name,flags,settings)==0,"Native capture failed: "+folder.name)
             if gpu_capture:
+                from replay_gpu import prepare_private_replay, replay_one
+                replay_executable=prepare_private_replay(renderdoc_home,location,folder)
                 receipts={}
                 for state in ("city-0","world-0"):
                     info=read(folder/(state+".json"))
@@ -213,15 +215,15 @@ def main():
                     if info["captureStatus"]=="PRIVATE_D3D11_CAPTURE":
                         need(raw.is_file() and digest(raw)==info["captureSha256"],"Private graphics capture changed")
                     replay=folder/(state+".pixel-history.json")
+                    replay_error=None
                     if info["captureStatus"]=="PRIVATE_D3D11_CAPTURE":
-                        # Official embedded Python uses the same extracted 1.47 replay engine.
-                        # --python executes before the main UI; a first-run prompt/timeout fails closed.
-                        replay_env=dict(os.environ,VALORIA_GPU_STANDALONE="0",VALORIA_GPU_RESULT=str(replay),
-                            VALORIA_GPU_RECEIPT=str(folder/(state+".json")),VALORIA_GPU_CAPTURE=str(raw))
-                        subprocess.run([str(renderdoc_home/"qrenderdoc.exe"),"--python",str(HERE/"gpu_pixel_history.py")],
-                                       env=replay_env,timeout=180,check=True)
+                        try:
+                            replay_one(replay_executable,HERE/"gpu_pixel_history.py",folder/(state+".json"),raw,replay)
+                        except (subprocess.TimeoutExpired,subprocess.CalledProcessError) as error:
+                            # Preserve evidence and attempt the second frame independently.
+                            replay_error=str(error)
                     replayed=False
-                    if replay.is_file() and not Path(str(replay)+".failed").exists():
+                    if replay_error is None and replay.is_file() and not Path(str(replay)+".failed").exists():
                         observation=read(replay)
                         replayed=(observation.get("status")=="SAMPLED_PIXEL_HISTORY" and
                                   observation.get("source")==a.source and observation.get("state")==state and
@@ -229,7 +231,8 @@ def main():
                                   any(any(p.get("history") for p in t.get("pixels",[]))
                                       for t in observation.get("targets",[])))
                     receipts[state]={"status":info["captureStatus"],"images":hashes,"distinct":hashes[0]!=hashes[1],
-                                     "rasterHistory":digest(replay) if replayed else None}
+                                     "rasterHistory":digest(replay) if replayed else None,
+                                     "replayError":replay_error}
                 return {"passed":all(r["rasterHistory"] for r in receipts.values()),"observations":receipts,
                         "coverage":"Nine pixels per matched color attachment. Match source, state and device before comparison."}
 
