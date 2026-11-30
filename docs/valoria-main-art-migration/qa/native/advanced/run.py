@@ -76,7 +76,7 @@ def instrument(data, suite):
                         " heading="+host.WorldNavigation.heading);
                 }
 """
-    data = once(data, aspect, aspect + settle.replace(b"\\n", b"\\r\\n" if b"\\r\\n" in data else b"\\n"))
+    data = once(data, aspect, aspect + settle.replace(b"\n", b"\r\n" if b"\r\n" in data else b"\n"))
     insertion = b"        static void CaptureRealDestinations()"
     marker = b"                    CaptureRealDestinations();"
     newline = b"\r\n" if b"\r\n" in data else b"\n"
