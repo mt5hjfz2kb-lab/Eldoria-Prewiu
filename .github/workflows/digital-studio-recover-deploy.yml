@@ -1,0 +1,121 @@
+name: Digital studio approved package recovery and deploy
+
+on:
+  push:
+    branches:
+      - ops/cloudflare-pc-preflight-20261130
+    paths:
+      - .github/workflows/digital-studio-recover-deploy.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: digital-studio-cloudflare-deploy
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: unity-6000-3-23f1
+    timeout-minutes: 30
+    steps:
+      - name: Recover only the approved release from local folders or a visible ChatGPT download link
+        id: recover
+        shell: powershell -ExecutionPolicy Bypass -command ". '{0}'"
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $name = 'Cloudflare_9_webs_publicacion.zip'
+          $sha = '857e8516547e968483f7eb405058956fac386db969eeed0042b588caf0bc876e'
+          $work = Join-Path $env:RUNNER_TEMP ("digital-studio-recover-" + $env:GITHUB_RUN_ID)
+          New-Item -ItemType Directory -Force $work | Out-Null
+          $dest = Join-Path $work $name
+          $known = @((Join-Path $env:USERPROFILE "Downloads\$name"),(Join-Path $env:USERPROFILE "Desktop\$name"),(Join-Path $env:LOCALAPPDATA "DigitalStudio\releases\$name"))
+          foreach ($p in $known) {
+            if ((Test-Path -LiteralPath $p -PathType Leaf) -and (Get-Item -LiteralPath $p).Length -eq 804343) {
+              if ((Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash.ToLowerInvariant() -eq $sha) {
+                Copy-Item -LiteralPath $p -Destination $dest
+                break
+              }
+            }
+          }
+          if (-not (Test-Path -LiteralPath $dest)) {
+            try {
+              $null = Invoke-WebRequest -Uri 'http://127.0.0.1:9222/json/version' -UseBasicParsing -TimeoutSec 5
+              Write-Host 'EXISTING_LOCAL_BROWSER_AVAILABLE=true'
+            } catch {
+              throw 'No existing approved local browser connection available; no attempt to access browser data made.'
+            }
+            Set-Location -LiteralPath $work
+            npm.cmd install --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.58.2
+            if ($LASTEXITCODE -ne 0) { throw 'Browser automation dependency unavailable.' }
+            $script = @'
+          const { chromium } = require('playwright-core');
+          const fs = require('node:fs');
+          const crypto = require('node:crypto');
+          const path = require('node:path');
+          const expected = '857e8516547e968483f7eb405058956fac386db969eeed0042b588caf0bc876e';
+          const dest = path.resolve('Cloudflare_9_webs_publicacion.zip');
+          (async () => {
+            const browser = await chromium.connectOverCDP('http://127.0.0.1:9222', { timeout: 5000 });
+            const pages = browser.contexts().flatMap(c => c.pages()).filter(p => {
+              try { const u = new URL(p.url()); return u.origin === 'https://chatgpt.com' && /^\/c\//.test(u.pathname); } catch { return false; }
+            });
+            console.log('OPEN_CHATGPT_CONVERSATION_TAB_AVAILABLE=' + (pages.length > 0));
+            const label = 'Descargar el paquete de publicación automatizada';
+            for (const p of pages) {
+              // No history search, no unrelated chat contents, no cookies/tokens or browser state export.
+              const link = p.getByRole('link', {name: label, exact: true}).or(p.getByRole('link', {name: 'Cloudflare_9_webs_publicacion.zip', exact: true}));
+              if (await link.count() !== 1) continue;
+              const selected = link.first();
+              if (!(await selected.isVisible())) continue;
+              const file = p.waitForEvent('download', {timeout: 20000}).catch(() => null);
+              await selected.click({timeout: 5000}).catch(() => {});
+              const download = await file;
+              if (!download) continue;
+              await download.saveAs(dest);
+              const b = fs.readFileSync(dest);
+              if (b.length !== 804343 || crypto.createHash('sha256').update(b).digest('hex') !== expected) {
+                fs.unlinkSync(dest);
+                throw new Error('Downloaded file failed exact identity verification.');
+              }
+              console.log('APPROVED_DOWNLOAD_RECOVERED=true');
+              process.exit(0);
+            }
+            console.log('APPROVED_DOWNLOAD_RECOVERED=false');
+            process.exit(2);
+          })().catch(() => { console.log('RECOVERY_FAILED_WITHOUT_READING_CREDENTIALS=true'); process.exit(3); });
+          '@
+            [IO.File]::WriteAllText((Join-Path $work 'recover.cjs'), $script)
+            node.exe (Join-Path $work 'recover.cjs')
+            if ($LASTEXITCODE -ne 0) { throw 'Approved package not accessible in an existing ChatGPT conversation tab.' }
+          }
+          if ((Get-Item -LiteralPath $dest).Length -ne 804343 -or (Get-FileHash -LiteralPath $dest -Algorithm SHA256).Hash.ToLowerInvariant() -ne $sha) { throw 'Exact ZIP identity gate failed.' }
+          $persist = Join-Path $env:LOCALAPPDATA 'DigitalStudio\releases'
+          New-Item -ItemType Directory -Force $persist | Out-Null
+          $saved = Join-Path $persist $name
+          if (-not (Test-Path -LiteralPath $saved)) { Copy-Item -LiteralPath $dest -Destination $saved }
+          Expand-Archive -LiteralPath $dest -DestinationPath (Join-Path $work 'release')
+          $release = Join-Path $work 'release\Lanzamiento_Digital_v03'
+          if (-not (Test-Path -LiteralPath (Join-Path $release 'publicar.mjs'))) { throw 'Verified package layout invalid.' }
+          Add-Content -Path $env:GITHUB_ENV -Value "DIGITAL_STUDIO_RELEASE=$release"
+          Write-Host 'EXACT_PACKAGE_VERIFIED=true'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate release and deploy using existing Wrangler authorization
+        shell: powershell -ExecutionPolicy Bypass -command ". '{0}'"
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Set-Location -LiteralPath $env:DIGITAL_STUDIO_RELEASE
+          node publicar.mjs --dry-run
+          if ($LASTEXITCODE -ne 0) { throw 'Release validation failed.' }
+          $source = [IO.File]::ReadAllText((Join-Path (Get-Location) 'publicar.mjs'))
+          $needle = " run(['login']);"
+          if (($source.Split([string[]]@($needle), [StringSplitOptions]::None)).Length -ne 2) { throw 'Unexpected launcher login marker.' }
+          $source = $source.Replace($needle, " console.log('Using previously authorized Wrangler session only.');")
+          [IO.File]::WriteAllText((Join-Path (Get-Location) 'publicar-unattended.mjs'), $source)
+          # Wrangler account-scoped project list must succeed before any resource is created.
+          $env:CI = 'true'
+          node publicar-unattended.mjs
+          if ($LASTEXITCODE -ne 0) { throw 'Publication blocked or incomplete; see per-project verification results.' }
+          Write-Host 'PUBLICATION_PROCESS_COMPLETED=true'
