@@ -243,8 +243,12 @@ def run_session(browser,profile,uri,output,receipt,second,software,mobile_templa
         click(195,614)
         wait(lambda:latest.get("PlayerName")=="Valoria QA" and state["narrative"],"Accepted player name")
         advance_story()
-        # Known selectable position from the original 390 × 844 Main player journey.
-        click(100,281)
+        # Project the genuine live hotspot rather than replay a stale pixel.
+        hotspot=next(h for h in state["hotspots"] if h["id"]=="sawmill" and h["visible"])
+        x=hotspot["x"]*WIDTH/state["width"]
+        y=(state["height"]-hotspot["y"])*HEIGHT/state["height"]
+        need(0<x<WIDTH and 0<y<HEIGHT,"Sawmill hotspot is outside the viewport")
+        click(x,y)
         wait(lambda:state["selected"]=="sawmill","Sawmill selection")
         snap("selection")
         click(310,667);wait(lambda:state["sawmill"]==1,"Sawmill construction")

@@ -97,6 +97,22 @@
                     var expanded=typeof(BreachWatchHud).GetField("fullObjective",BindingFlags.Instance|BindingFlags.NonPublic);
                     Need(expanded!=null && !(bool)expanded.GetValue(ui),"Expected collapsed objective.");
                     ClickActualMailControl(ui,objective,false);
+                    yield return null;
+                    if (!(bool)expanded.GetValue(ui))
+                    {
+                        var choices = ui.NativeCanvas.GetComponentsInChildren<Button>()
+                            .Where(x=>x.name=="Choose production" || x.name=="Choose defense" || x.name=="Choose civil").ToArray();
+                        Need(choices.Length==3 && choices.All(x=>x.interactable),"Corrected Council choices unavailable.");
+                        Frame("council-before-priority",()=>string.IsNullOrEmpty(host.City.Gateway.Snapshot().ChapterThree.DevelopmentPriority));
+                        ui.Reflow(390,844);
+                        yield return null;
+                        ClickActualMailControl(ui,choices.Single(x=>x.name=="Choose civil"),false);
+                        for (int i=0;i<120 && host.City.Gateway.Snapshot().ChapterThree.DevelopmentPriority!="civil";i++) yield return null;
+                        Need(host.City.Gateway.Snapshot().ChapterThree.DevelopmentPriority=="civil","Actual Council control did not commit civil priority.");
+                        yield return null;
+                        ClickActualMailControl(ui,objective,false);
+                        yield return null;
+                    }
                     Frame("objective-expanded",()=>(bool)expanded.GetValue(ui));
                     ClickActualMailControl(ui,objective,false);
                 }

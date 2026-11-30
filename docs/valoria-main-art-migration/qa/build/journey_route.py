@@ -5,6 +5,7 @@ import json
 import os
 import math
 import time
+import zlib
 from pathlib import Path
 
 ANCHORS=json.loads(Path(__file__).with_name('journey-anchors.json').read_text())
@@ -60,6 +61,30 @@ CEREMONY_TEXT_EDGES="""async ([reference, observation]) => {
     }
     return [[68,229,210,16],[98,553,193,21],[91,616,207,21]].map(score);
 }"""
+
+
+# Text signatures from authenticated candidate evidence 66db51b8253fed1d3812ef400b74110d41d736178dfa96a05e5193070d85c7df.
+BASTION_TEXT = (
+    ((49,155,201,174), "eNrtlNEWgyAMQ7n//9M7ng3BNqmbzjf6oAVy0gChra1Y8XCASvfhZy6h6DPzj8RLQZQgx+oyHUM0ChCb03t0RL70dV2GFsV1QvRnXZMwqEQbIk50YXUZfxWnZHRJImmE73QNE22J9xCF0QSRhMTy9T1SooTdZVG5QLvjL0pUvhxrnvLFXtBVP6OwjH+P/Poe6756+MZuGG9StA48UYZET759OaV9pZ9JQOV2P+DZ7YYoQkgMK1Y8ES8miwE0"),
+    ((149,697,243,713), "eNrlk9sOgDAIQ9v//2lNXKAFMfPRyMsWLmejY8DXjaeV3bVwuS43PQDNzCVYQYxKRjlvKkvA7iE5xs+9pFPqbVmBRke7QYUrHRMdE51b9MUNvRqdXXf3bdBBFzzL7+gi3CR7oXOisylDacJmZtI9tax0OD2nVpuY8HKZiS6Dg3KOy65TrvNehxj+bJ6eTddX9R9K/zmP9EjnI/0P9rbhA7KMATA="),
+)
+
+def bastion_ceremony_scores(path):
+    from PIL import Image
+    with Image.open(path) as image:
+        if image.size!=(390,844): return []
+        gray=image.convert("L")
+        scores=[]
+        for (x0,y0,x1,y1),encoded in BASTION_TEXT:
+            expected=zlib.decompress(base64.b64decode(encoded))
+            candidates=[]
+            for dx in (-1,0,1):
+                for dy in (-1,0,1):
+                    observed=bytes(int(v>=195) for v in gray.crop((x0+dx,y0+dy,x1+dx,y1+dy)).getdata())
+                    overlap=sum(a and b for a,b in zip(expected,observed))
+                    candidates.append(2*overlap/max(1,sum(expected)+sum(observed)))
+            scores.append(max(candidates))
+        return scores
 
 
 def project(frame,target):
@@ -183,6 +208,25 @@ class Route:
             self.fresh_frame()
         return matched
 
+    def close_bastion_ceremony(self):
+        f=self.frame
+        level=f['bastion']
+        mail=(self.p.save.get('Mailbox') or {}).get('Messages') or []
+        if ((f['width'],f['height'])!=(390,844) or level not in (2,5) or
+                f['inWorld'] or f['narrative'] or f['selected'] or f['march']!='idle' or
+                not any(m and m.get('EventId')==f'milestone:bastion:{level}' and
+                        m.get('Type')=='milestone-bastion' for m in mail)):
+            return False
+        self.p.record('bastion-ceremony-check')
+        observed=max(self.p.out.glob('*-bastion-ceremony-check.png'))
+        scores=bastion_ceremony_scores(observed)
+        matched=len(scores)==2 and min(scores)>=.80
+        self.p.log('bastion-ceremony-match',{'matched':matched,'textScores':scores})
+        if matched:
+            self.p.click(195,705)
+            self.fresh_frame()
+        return matched
+
     def view(self,world):
         self.close_panel()
         if self.frame['inWorld']==world:return
@@ -200,6 +244,8 @@ class Route:
                 self.wait(lambda:self.frame['inWorld']==world,'enter world' if world else 'return to city',25 if not attempt else 75)
                 break
             except TimeoutError:
+                if not attempt and world:
+                    self.close_bastion_ceremony()
                 if not attempt and not world:
                     self.close_lyra_ceremony()
                 if attempt:

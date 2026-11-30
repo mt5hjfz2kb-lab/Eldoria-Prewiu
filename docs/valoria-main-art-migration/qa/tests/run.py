@@ -122,7 +122,7 @@ def main():
         xml=out/(mode+".xml")
         # Keep EditMode and PlayMode independent. Missing camera inputs can still
         # produce real NUnit results for the remaining PlayMode cases.
-        extras={"ELDORIA_REGION1_CAPTURE_OUT":str(out/"region"),"ALDRIC_CITY_SCREENSHOT_DIR":str(out/"aldric")}
+        extras={"ELDORIA_REGION1_CAPTURE_OUT":str(out/"region"),"ALDRIC_CITY_SCREENSHOT_DIR":str(out/"aldric"),"VALORIA_CONTENT_PROBE":"0"}
         if mode=="PlayMode":
             extras["VALORIA_QA_REGION_PARITY"]=str(out/"geography")
         # The additional Council test needs the live Vigilia canvas. Keep every
