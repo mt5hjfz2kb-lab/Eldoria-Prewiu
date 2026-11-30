@@ -159,11 +159,33 @@ namespace Eldoria.MigrationQA
                 kind = value.GetType().FullName, assetPath = AssetDatabase.GetAssetPath(value) };
         }
 
+        // Material.mainTexture asks Unity for _MainTex when no MainTexture
+        // attribute exists, even on shaders that do not declare that property.
+        // Resolve the same declared property before reading it; this observer
+        // must not generate errors or distort the measured runtime.
+        static Texture ReadMainTexture(Material material)
+        {
+            if (!material || !material.shader) return null;
+            var shader = material.shader;
+            string fallback = null;
+            for (int i = 0; i < shader.GetPropertyCount(); i++)
+            {
+                if (shader.GetPropertyType(i) != UnityEngine.Rendering.ShaderPropertyType.Texture)
+                    continue;
+                string name = shader.GetPropertyName(i);
+                if ((shader.GetPropertyFlags(i) & UnityEngine.Rendering.ShaderPropertyFlags.MainTexture) != 0)
+                    return material.HasProperty(name) ? material.GetTexture(name) : null;
+                if (name == "_MainTex") fallback = name;
+            }
+            return fallback != null && material.HasProperty(fallback)
+                ? material.GetTexture(fallback) : null;
+        }
+
         static MaterialSlot Slot(int index, Material material)
         {
             return new MaterialSlot { slot = index, material = Asset(material),
                 shader = material ? Asset(material.shader) : null,
-                mainTexture = material ? Asset(material.mainTexture) : null };
+                mainTexture = Asset(ReadMainTexture(material)) };
         }
 
         static GraphicBinding CaptureBinding(Graphic graphic)
