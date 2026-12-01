@@ -78,6 +78,7 @@ jobs:
           case "$target/$suite" in
             main/certify|integration/certify) phases='["inventory","advanced","city-contract","regression","WebGL","Android"]' ;;
             integration/repair-check) phases='["gpu-only","city-contract"]' ;;
+            integration/gpu-only) phases='["gpu-only"]' ;;
             council/council-player) phases='["council-player"]' ;;
             council/council-check|main/council-check|integration/council-check) phases='["council-check"]' ;;
             main/reference) phases='["regression","WebGL","Android"]' ;;
@@ -282,7 +283,7 @@ jobs:
           Set-Content -LiteralPath (Join-Path $tree '.git/info/attributes') -Value '* -text -eol' -Encoding ascii
           $inputs=@('/Unity/')
           $request=Get-Content (Join-Path $env:VM_ROOT 'kit/native-request.json') -Raw | ConvertFrom-Json
-          if ($env:PHASE -in @('advanced','city-contract','council-check','council-player','city-bake','WebGL','Android','regression')) { $inputs+='/tools/bastion-iii/author-frontier.py' }
+          if ($env:PHASE -in @('advanced','city-contract','council-check','council-player','city-bake','WebGL','Android','regression','gpu-only')) { $inputs+='/tools/bastion-iii/author-frontier.py' }
           if ($env:PHASE -eq 'world-bake') { $inputs+='/tools/valoria-main-art-migration/world/' }
           if ($env:PHASE -eq 'city-bake') { $inputs+='/tools/valoria-main-art-migration/city/' }
           if ($env:PHASE -eq 'Android') { $inputs+=@('/tools/valoria-reference-clean/request.json','/docs/evidence/valoria-reference-clean/android-existing-key-check.json') }
@@ -310,6 +311,12 @@ jobs:
             if ($attempt -lt 3) { Start-Sleep -Seconds (3*$attempt) }
           }
           if (-not $restored -or (git -C $tree rev-parse HEAD) -ne $env:SOURCE) { throw 'source checkout did not match' }
+          if ($env:PHASE -eq 'gpu-only') {
+            $recipe=Join-Path $tree 'tools/bastion-iii/author-frontier.py'
+            if (-not (Test-Path -LiteralPath $recipe -PathType Leaf)) { throw 'GPU diagnostic authoring recipe absent from sparse checkout' }
+            $actual=git -C $tree hash-object $recipe
+            if ($LASTEXITCODE -or $actual -ne (git -C $tree rev-parse 'HEAD:tools/bastion-iii/author-frontier.py')) { throw 'GPU diagnostic recipe differs from exact source' }
+          }
           if (git -C $tree ls-files -t -- Unity | Select-String '^S ') { throw 'Some Unity inputs were omitted' }
           if ($LASTEXITCODE) { throw 'Unable to verify full Unity index' }
           if ($env:TARGET -eq 'donor') {
