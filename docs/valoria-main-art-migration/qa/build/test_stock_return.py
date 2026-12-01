@@ -88,4 +88,29 @@ class RenewablePickTests(unittest.TestCase):
         self.assertEqual(f.frame['selected'],'')
         self.assertFalse(any(x[0]=='resource-pick-confirmed' for x in f.p.logs))
 
+class PanFixture(PickFixture):
+    def __init__(self, fail=False):
+        super().__init__()
+        self.frame['hotspots'][0].update(x=195,y=80)
+        self.fail=fail;self.drags=[];self.p.drag=self.drag
+    def drag(self,*gesture):
+        self.drags.append(gesture)
+        if len(self.drags)>1 and not self.fail:
+            self.frame['hotspots'][0]['y']=415
+    def click(self,x,y):
+        self.inputs.append((x,y));self.frame['selected']='forest-valoria'
+
+class PanRecoveryTests(unittest.TestCase):
+    def test_stalled_pan_recovers_with_central_drag(self):
+        f=PanFixture();f.select('forest-valoria')
+        self.assertEqual(len(f.drags),2)
+        self.assertEqual(f.drags[1],(195,555,195,295))
+        self.assertEqual(f.inputs,[(195,429)])
+        self.assertEqual(f.frame['selected'],'forest-valoria')
+    def test_persistent_pan_stall_fails_closed(self):
+        f=PanFixture(fail=True)
+        with self.assertRaisesRegex(RuntimeError,'Camera pan failed'):f.select('forest-valoria')
+        self.assertEqual(len(f.drags),3)
+        self.assertEqual(f.views,[True,False,True]);self.assertEqual(f.inputs,[])
+
 if __name__=='__main__':unittest.main()

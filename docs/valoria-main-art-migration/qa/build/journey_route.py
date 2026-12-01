@@ -274,6 +274,7 @@ class Route:
         last=None
         wheel_attempts=0
         reset_view=False
+        alternate_pan=False
         stoneworks_attempt=0
         for _ in range(50):
             if id in RENEWABLE:
@@ -336,11 +337,36 @@ class Route:
                     raise RuntimeError('Original city ray selected another entity: '+str(self.frame['selected']))
                 last=None
                 continue
-            if last and math.dist(last,(x,y))<3:raise RuntimeError('Camera pan failed for '+id)
+            if last and math.dist(last,(x,y))<3:
+                if id not in RENEWABLE or not self.frame['inWorld']:
+                    raise RuntimeError('Camera pan failed for '+id)
+                self.p.log('resource-pan-stalled',dict(observation=self.resource_observation(id),
+                    projected=[x,y],previous=list(last),alternate=alternate_pan,afterReentry=reset_view))
+                self.p.record('resource-pan-stalled-'+id+'-'+str(self.frame['revision']))
+                if not alternate_pan:
+                    alternate_pan=True
+                elif not reset_view:
+                    reset_view=True
+                    self.view(False);self.view(True)
+                    wheel_attempts=0;last=None
+                    continue
+                else:
+                    raise RuntimeError('Camera pan failed for '+id)
             last=(x,y)
             dx=int(max(-265,min(265,195-x)));dy=int(max(-420,min(420,415-y)))
             start=(55 if dx>=0 else 335,185 if dy>=0 else 620)
+            if alternate_pan and id in RENEWABLE:
+                # Avoid the edges of the HUD and keep both ends in the
+                # unobstructed central map. This is still a genuine drag.
+                dx=int(max(-130,min(130,dx)));dy=int(max(-260,min(260,dy)))
+                start=(195,275 if dy>=0 else 555)
+            if id in RENEWABLE:
+                self.p.log('resource-pan-attempt',dict(observation=self.resource_observation(id),
+                    projected=[x,y],gesture=[*start,start[0]+dx,start[1]+dy],alternate=alternate_pan))
             self.p.drag(*start,start[0]+dx,start[1]+dy)
+            if id in RENEWABLE:
+                self.fresh_frame()
+                self.p.log('resource-pan-result',self.resource_observation(id))
         raise RuntimeError('Could not frame '+id)
 
     def stock(self,key,amount):
