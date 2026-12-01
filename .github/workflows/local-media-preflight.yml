@@ -23,7 +23,7 @@ jobs:
           if ($null -eq $registry -or -not $registry.PSObject.Properties['active'] -or -not $registry.PSObject.Properties['resource_rotation']) { throw 'Shared resource registry unavailable; no render started.' }
           $holders = @($registry.active | Where-Object { $_.resources -contains 'windows-runner-heavy' })
           if ($holders.Count -or $registry.resource_rotation.current_workstream) { Write-Host 'SHARED_RESOURCE_FREE=false; reservation active'; exit 0 }
-          $busy = @(Get-Process -ErrorAction Stop | Where-Object { $_.ProcessName -ne 'Unity.Licensing.Client' -and $_.ProcessName -match '^(Unity|UnityHub|UnityShaderCompiler|UnityPackageManager|blender|ffmpeg|ffprobe|gradle|aapt2|ninja|cmake|bee_backend|il2cpp|python|pythonw)([._-].*)?)
+          $busy = @(Get-Process -ErrorAction Stop | Where-Object { $_.ProcessName -ne 'Unity.Licensing.Client' -and $_.ProcessName -match '^(Unity|UnityHub|UnityShaderCompiler|UnityPackageManager|blender|ffmpeg|ffprobe|gradle|aapt2|ninja|cmake|bee_backend|il2cpp|python|pythonw)([._-].*)?$' })
           Write-Host "HEAVY_PROCESSES=$($busy.Count)"
           if ($busy.Count) { $busy | Select-Object -ExpandProperty ProcessName -Unique | ForEach-Object { Write-Host "BUSY_PROCESS=$_" }; Write-Host 'SHARED_RESOURCE_FREE=false'; exit 0 }
           Write-Host 'SHARED_RESOURCE_FREE=true'
