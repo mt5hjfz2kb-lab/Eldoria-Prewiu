@@ -22,14 +22,22 @@ jobs:
           if ($holder.Count -ne 1 -or $holder[0].id -ne 'local-media-render-20261201' -or $holder[0].owner -ne 'chatgpt-local-media-20261201' -or $registry.resource_rotation.current_workstream -ne 'local-media-render-20261201') { throw 'Exclusive reservation missing; no work started.' }
           $busy = @(Get-Process -ErrorAction Stop | Where-Object { $_.ProcessName -match '^(Unity|UnityHub|UnityShaderCompiler|UnityPackageManager|blender|ffmpeg|ffprobe|gradle|aapt2|ninja|cmake|bee_backend|il2cpp|python|pythonw)([._-].*)?$' })
           if ($busy.Count) { throw 'Incompatible process present; no work started.' }
-          $name = 'Estudio_Tactico_Expediente_001_v04.zip'
-          $expected = 'e29dcaf5c83838951f6ae9e42cb7709ccf2822cbd7a31fb6ed2f25b516f1089b'
-          $zip = Join-Path (Join-Path $env:USERPROFILE 'Downloads') $name
-          if (-not (Test-Path -LiteralPath $zip -PathType Leaf)) { throw 'Exact package absent in Downloads; nothing modified.' }
-          if ((Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant() -ne $expected) { throw 'Package hash mismatch; no execution.' }
+          $downloads = Join-Path $env:USERPROFILE 'Downloads'
+          $packages = @(
+            @{name='Estudio_Tactico_Expediente_001_v06.zip'; hash='6eb4e64c7b58db221d4c09cde4f051948776dc0a198413cfe56f0fb9d796e047'; version='v06'},
+            @{name='Estudio_Tactico_Expediente_001_v04.zip'; hash='e29dcaf5c83838951f6ae9e42cb7709ccf2822cbd7a31fb6ed2f25b516f1089b'; version='v04'}
+          )
+          $chosen = $null
+          foreach ($pkg in $packages) {
+            $candidate = Join-Path $downloads $pkg.name
+            if ((Test-Path -LiteralPath $candidate -PathType Leaf) -and ((Get-FileHash -LiteralPath $candidate -Algorithm SHA256).Hash.ToLowerInvariant() -eq $pkg.hash)) { $chosen = $pkg; break }
+          }
+          if (-not $chosen) { throw 'No exact authorized package available in Downloads; nothing modified.' }
+          $zip = Join-Path $downloads $chosen.name
+          Write-Host ('VERIFIED_PACKAGE_VERSION=' + $chosen.version)
           if ((Get-PSDrive C).Free -lt 12GB) { throw 'Insufficient disk space.' }
           (Get-Process -Id $PID).PriorityClass = 'BelowNormal'
-          $dir = Join-Path (Join-Path $env:USERPROFILE 'Downloads') 'Estudio_Tactico_render_20261201'
+          $dir = Join-Path (Join-Path $env:USERPROFILE 'Downloads') ('Estudio_Tactico_render_20261201_' + $chosen.version)
           if (Test-Path -LiteralPath $dir) { throw 'Existing production directory: preserve and inspect before continuing.' }
           Expand-Archive -LiteralPath $zip -DestinationPath $dir
           Set-Location -LiteralPath (Join-Path $dir 'Estudio_Tactico')
@@ -58,4 +66,4 @@ jobs:
           if ($qa.production_gate -ne $true) { throw 'Technical production gate failed. Preserve local result for correction.' }
           Write-Host 'PRODUCTION_TECHNICAL_GATE=true'
           Write-Host ('CANDIDATE_SHA256=' + (Get-FileHash -LiteralPath 'Expediente_001_CANDIDATO.mp4' -Algorithm SHA256).Hash.ToLowerInvariant())
-          Write-Host 'Private result in Downloads/Estudio_Tactico_render_20261201/Estudio_Tactico; manual audiovisual review required. No upload or publication performed.'
+          Write-Host ('Private result folder version: ' + $chosen.version + '; manual audiovisual review required. No upload or publication performed.')
