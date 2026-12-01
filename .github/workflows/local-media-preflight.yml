@@ -35,4 +35,4 @@ jobs:
           $python = Get-Command python.exe -ErrorAction SilentlyContinue
           if ($python) { & $python.Source -c 'import sys,struct;print("PYTHON_VERSION="+sys.version.split()[0]);print("PYTHON_BITS="+str(struct.calcsize("P")*8))' }
           Write-Host 'PREFLIGHT_ONLY=true'
-# Request: 2026-12-01T15:38:00Z — isolated availability probe after prior busy result; no production.
+# Request: 2026-12-01T17:08:00Z — isolated availability probe after prior busy result; no production.
