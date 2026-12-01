@@ -1,0 +1,26 @@
+name: Private documentary transfer
+on:
+  push:
+    branches: [ops/local-media-preflight-20261201]
+    paths: ['.github/workflows/tactico-private-transfer.yml']
+permissions:
+  contents: read
+jobs:
+  transfer:
+    runs-on: unity-6000-3-23f1
+    timeout-minutes: 15
+    steps:
+      - name: Verify existing MP4 and transfer privately
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $p = Join-Path $env:LOCALAPPDATA 'EstudioTactico\Expediente001\isolated-46706949422\Expediente_001_CANDIDATO.mp4'
+          if (!(Test-Path -LiteralPath $p)) { throw 'MP4 not found' }
+          if ((Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash.ToLower() -ne '3c2d1f2cb67b0760e2a4265193a9e43cb65af40f901f213c251334037424230a') { throw 'MP4 hash mismatch' }
+          if (!(Get-Command gh -ErrorAction SilentlyContinue)) { throw 'GitHub CLI unavailable' }
+          $repo = 'mt5hjfz2kb-lab/estudio-tactico-audiovisual'
+          $visibility = & gh repo view $repo --json visibility --jq .visibility
+          if ($LASTEXITCODE -ne 0 -or $visibility -ne 'PRIVATE') { throw 'Private repository access not verified' }
+          & gh release create review-expediente-001-20261201 $p --repo $repo --draft --title 'Expediente 001 - revision privada' --notes 'Candidato 1080p. Pendiente de revision editorial. No publicado en YouTube.'
+          if ($LASTEXITCODE -ne 0) { throw 'Private transfer failed' }
+          Write-Host 'PRIVATE_TRANSFER_OK'
