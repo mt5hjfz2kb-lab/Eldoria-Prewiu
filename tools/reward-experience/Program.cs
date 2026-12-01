@@ -369,6 +369,16 @@ internal static class Program
               AttentionCueRules.AtOrDescendants(nestedAttention,"hud")==AttentionLevel.None,
               "parent clears only once all children have no outstanding attention");
 
+        Check(GuidedTutorialRules.AttentionOpacity(0)==1f&&GuidedTutorialRules.AttentionOpacity(2)==1f,
+            "new guide legible without immediate animation");
+        Check(GuidedTutorialRules.AttentionOpacity(2.9f)<.85f&&GuidedTutorialRules.AttentionOpacity(2.9f)>=.839f,
+            "subtle emphasis never fades below 84 percent");
+        for(int i=0;i<100;i++){
+            float alpha=GuidedTutorialRules.AttentionOpacity(i*.17f);
+            if(alpha<.839f||alpha>1f)throw new Exception("Guide alpha out of bounds");
+        }
+        Check(GuidedTutorialRules.AttentionOpacity(float.NaN)==1f&&GuidedTutorialRules.AttentionOpacity(float.PositiveInfinity)==1f,
+            "invalid time cannot hide guide");
         var guide = new GuidedTutorialProgress();
         Check(!GuidedTutorialRules.ShouldPoint(guide, "first-mail", "mail-button", false, true),
             "locked features cannot point");
