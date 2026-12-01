@@ -1,0 +1,36 @@
+name: Tactico recovery read-only host preflight
+on:
+  push:
+    branches: [ops/local-media-preflight-20261201]
+    paths: ['.github/workflows/tactico-recovery-readonly-preflight.yml']
+permissions:
+  contents: read
+concurrency:
+  group: windows-heavy-documentary
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: unity-6000-3-23f1
+    timeout-minutes: 5
+    steps:
+      - name: Confirm idle shared host and exact existing video without transferring any bytes
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:RUNNER_OS -ne 'Windows' -or $env:RUNNER_ENVIRONMENT -ne 'self-hosted') { throw 'Wrong runner environment' }
+          $registry = Invoke-RestMethod -Uri ('https://raw.githubusercontent.com/mt5hjfz2kb-lab/Eldoria-Prewiu/main/pipeline/active-workstreams.json?check=' + [DateTimeOffset]::UtcNow.ToUnixTimeSeconds())
+          if ($null -eq $registry -or -not $registry.PSObject.Properties['active'] -or -not $registry.PSObject.Properties['resource_rotation']) { throw 'Registry unavailable' }
+          if ($registry.resource_rotation.current_workstream -or @($registry.active | Where-Object { $_.resources -contains 'windows-runner-heavy' }).Count) { throw 'Shared PC reserved, no verification' }
+          $busy = @(Get-Process -ErrorAction Stop | Where-Object { $_.ProcessName -ne 'Unity.Licensing.Client' -and $_.ProcessName -match '^(Unity|UnityHub|UnityShaderCompiler|UnityPackageManager|blender|ffmpeg|ffprobe|gradle|aapt2|ninja|cmake|bee_backend|il2cpp|python|pythonw)([._-].*)?$' })
+          if ($busy.Count) { throw 'Conflicting process present, no verification' }
+          $p = Join-Path $env:LOCALAPPDATA 'EstudioTactico\Expediente001\isolated-46706949422\Expediente_001_CANDIDATO.mp4'
+          if (-not (Test-Path -LiteralPath $p -PathType Leaf)) { throw 'Original not present' }
+          $f = Get-Item -LiteralPath $p
+          if ($f.Length -le 0 -or ($f.Attributes -band [IO.FileAttributes]::ReparsePoint)) { throw 'Invalid original' }
+          $hash = (Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($hash -ne '3c2d1f2cb67b0760e2a4265193a9e43cb65af40f901f213c251334037424230a') { throw 'Original SHA256 mismatch' }
+          Write-Output "WINDOWS_POWERSHELL_REACHABLE=true"
+          Write-Output "ORIGINAL_PRESENT_AND_HASH_MATCH=true"
+          Write-Output "ORIGINAL_SIZE_BYTES=$($f.Length)"
+          Write-Output "PRIVATE_REPO_RUNNER_SERVICE_PRESENT=$(@(Get-Service -ErrorAction Stop | Where-Object { $_.Name -like 'actions.runner.*estudio-tactico-audiovisual*' -and $_.Status -eq 'Running' }).Count -gt 0)"
+          Write-Output 'READ_ONLY_COMPLETE=true; no upload, no render, no credentials read, no lease granted'
