@@ -1,0 +1,159 @@
+name: Tactico single authorized HTTPS recovery
+on:
+  push:
+    branches: [ops/local-media-preflight-20261201]
+    paths: ['.github/workflows/tactico-https-exact-recovery.yml']
+permissions:
+  contents: read
+concurrency:
+  group: windows-heavy-documentary
+  cancel-in-progress: false
+jobs:
+  transfer:
+    if: github.event_name == 'push' && github.run_attempt == 1
+    runs-on: unity-6000-3-23f1
+    timeout-minutes: 12
+    steps:
+      - name: Recover only exact documentary with encrypted, short-lived authorization
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:RUNNER_OS -ne 'Windows' -or $env:RUNNER_ENVIRONMENT -ne 'self-hosted') { throw 'Wrong runner environment' }
+          $registry = Invoke-RestMethod -Uri ('https://raw.githubusercontent.com/mt5hjfz2kb-lab/Eldoria-Prewiu/main/pipeline/active-workstreams.json?check=' + [DateTimeOffset]::UtcNow.ToUnixTimeSeconds())
+          if ($null -eq $registry -or -not $registry.PSObject.Properties['active'] -or -not $registry.PSObject.Properties['resource_rotation']) { throw 'Registry unavailable' }
+          if ($registry.resource_rotation.current_workstream -or @($registry.active | Where-Object { $_.resources -contains 'windows-runner-heavy' }).Count) { throw 'Shared PC reserved, no transfer' }
+          $busy = @(Get-Process -ErrorAction Stop | Where-Object { $_.ProcessName -ne 'Unity.Licensing.Client' -and $_.ProcessName -match '^(Unity|UnityHub|UnityShaderCompiler|UnityPackageManager|blender|ffmpeg|ffprobe|gradle|aapt2|ninja|cmake|bee_backend|il2cpp|python|pythonw)([._-].*)?$' })
+          if ($busy.Count) { throw 'Conflicting process present, no transfer' }
+          $file = Join-Path $env:LOCALAPPDATA 'EstudioTactico\Expediente001\isolated-46706949422\Expediente_001_CANDIDATO.mp4'
+          if (-not (Test-Path -LiteralPath $file -PathType Leaf)) { throw 'Original not present' }
+          $f = Get-Item -LiteralPath $file
+          if ($f.Length -ne 107449113 -or ($f.Attributes -band [IO.FileAttributes]::ReparsePoint)) { throw 'Invalid original' }
+          if ((Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash.ToLowerInvariant() -ne '3c2d1f2cb67b0760e2a4265193a9e43cb65af40f901f213c251334037424230a') { throw 'Original SHA256 mismatch' }
+          $work = Join-Path $env:RUNNER_TEMP ("tactico-https-" + $env:GITHUB_RUN_ID)
+          if (Test-Path -LiteralPath $work) { throw 'Temporary directory exists' }
+          New-Item -ItemType Directory -Path $work | Out-Null
+          $server = $null; $tunnel = $null; $rsa = $null
+          $oldHome = $env:HOME; $oldProfile = $env:USERPROFILE
+          try {
+            $rng = [Security.Cryptography.RandomNumberGenerator]::Create()
+            $random = New-Object byte[] 32
+            $rng.GetBytes($random); $rng.Dispose()
+            $token = ([BitConverter]::ToString($random)).Replace('-','').ToLowerInvariant()
+            $exe = Join-Path $work 'cloudflared.exe'
+            Invoke-WebRequest -UseBasicParsing -Uri 'https://github.com/cloudflare/cloudflared/releases/download/2026.11.2/cloudflared-windows-amd64.exe' -OutFile $exe
+            if ((Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash.ToLowerInvariant() -ne '555b46c85582461d189cac30d14ad05480d612613801be9f110b8ce08c5b2113') { throw 'cloudflared binary integrity mismatch' }
+            $py = Get-Command py -ErrorAction SilentlyContinue
+            if (!$py) { throw 'Python launcher missing' }
+            $script = Join-Path $work 'serve.py'
+            @'
+          import hmac, http.server, os, pathlib, re, threading
+          video=pathlib.Path(os.environ['TACTICO_FILE']); work=pathlib.Path(os.environ['TACTICO_WORK'])
+          secret=os.environ['TACTICO_TOKEN']; expected=int(os.environ['TACTICO_SIZE'])
+          if len(secret)!=64 or not re.fullmatch(r'[0-9a-f]{64}',secret) or video.stat().st_size!=expected: raise SystemExit(2)
+          path='/' + secret + '/Expediente_001_CANDIDATO.mp4'
+          completed=threading.Event()
+          class Handler(http.server.BaseHTTPRequestHandler):
+              protocol_version='HTTP/1.1'
+              def log_message(self,*a): pass
+              def reply_empty(self,status):
+                  self.send_response(status); self.send_header('Content-Length','0'); self.send_header('Cache-Control','no-store'); self.send_header('Connection','close'); self.end_headers(); self.close_connection=True
+              def do_HEAD(self): self.serve(False)
+              def do_GET(self): self.serve(True)
+              def do_POST(self): self.reply_empty(405)
+              def serve(self,body):
+                  if not hmac.compare_digest(self.path,path): return self.reply_empty(404)
+                  start,end=0,expected-1; status=200
+                  r=self.headers.get('Range')
+                  if r:
+                      match=re.fullmatch(r'bytes=(\d*)-(\d*)',r)
+                      if not match or not any(match.groups()): return self.reply_empty(416)
+                      a,b=match.groups()
+                      if a:
+                          start=int(a); end=min(int(b),end) if b else end
+                      else:
+                          if int(b)<=0: return self.reply_empty(416)
+                          start=max(0,expected-int(b))
+                      if start>end or start>=expected: return self.reply_empty(416)
+                      status=206
+                  n=end-start+1
+                  self.send_response(status)
+                  for k,v in [('Content-Type','video/mp4'),('Content-Length',str(n)),('Accept-Ranges','bytes'),('Cache-Control','no-store, private, max-age=0'),('X-Robots-Tag','noindex, nofollow, noarchive'),('X-Content-Type-Options','nosniff'),('Referrer-Policy','no-referrer'),('Content-Disposition','inline; filename="Expediente_001_CANDIDATO.mp4"'),('Connection','close')]: self.send_header(k,v)
+                  if status==206: self.send_header('Content-Range',f'bytes {start}-{end}/{expected}')
+                  self.end_headers(); self.close_connection=True
+                  if not body: return
+                  self.connection.settimeout(45)
+                  try:
+                      with video.open('rb') as f:
+                          f.seek(start); left=n
+                          while left:
+                              block=f.read(min(1024*1024,left))
+                              if not block: raise OSError('short read')
+                              self.wfile.write(block); left-=len(block)
+                      self.wfile.flush()
+                      if start==0 and end==expected-1:
+                          completed.set(); (work/'full-transfer-ok').write_text('complete',encoding='ascii')
+                  except (OSError,ConnectionError): return
+          class Server(http.server.ThreadingHTTPServer):
+              daemon_threads=True
+              def handle_error(self,*a): pass
+          server=Server(('127.0.0.1',0),Handler)
+          (work/'port.txt').write_text(str(server.server_address[1]),encoding='ascii')
+          server.serve_forever()
+          '@ | Set-Content -LiteralPath $script -Encoding UTF8
+            $env:TACTICO_FILE = $file; $env:TACTICO_WORK = $work; $env:TACTICO_TOKEN = $token; $env:TACTICO_SIZE = '107449113'
+            $server = Start-Process -FilePath $py.Source -ArgumentList ('-3.12 "' + $script + '"') -PassThru -WindowStyle Hidden -RedirectStandardOutput (Join-Path $work 'python.stdout') -RedirectStandardError (Join-Path $work 'python.stderr')
+            for ($i=0; $i -lt 50 -and !(Test-Path -LiteralPath (Join-Path $work 'port.txt')); $i++) { Start-Sleep -Milliseconds 200; if ($server.HasExited) { throw 'Local server stopped' } }
+            if (!(Test-Path -LiteralPath (Join-Path $work 'port.txt'))) { throw 'Local server not ready' }
+            $port = [int](Get-Content -LiteralPath (Join-Path $work 'port.txt') -Raw)
+            if ($port -lt 1024 -or $port -gt 65535) { throw 'Invalid local port' }
+            $base = "http://127.0.0.1:$port"
+            $unauth = $false
+            try { Invoke-WebRequest -UseBasicParsing -Uri ($base+'/') -Method Head | Out-Null } catch { if ($_.Exception.Response -and [int]$_.Exception.Response.StatusCode -eq 404) { $unauth=$true } }
+            if (!$unauth) { throw 'Authorization test failed' }
+            try {
+              $head = Invoke-WebRequest -UseBasicParsing -Uri ($base+'/'+$token+'/Expediente_001_CANDIDATO.mp4') -Method Head
+              if ($head.StatusCode -ne 200 -or [long]$head.Headers['Content-Length'] -ne 107449113) { throw 'Bad HEAD' }
+            } catch { throw 'Authorized local HEAD failed' }
+            Write-Output 'LOCAL_PRIVATE_SERVER_OK=true'
+            $env:HOME = $work; $env:USERPROFILE = $work
+            $tunnel = Start-Process -FilePath $exe -ArgumentList ('tunnel --no-autoupdate --protocol http2 --url ' + $base) -PassThru -WindowStyle Hidden -RedirectStandardOutput (Join-Path $work 'cf.stdout') -RedirectStandardError (Join-Path $work 'cf.stderr')
+            $env:HOME = $oldHome; $env:USERPROFILE = $oldProfile
+            $endpoint = $null
+            for ($i=0; $i -lt 90; $i++) {
+              if ($tunnel.HasExited) { throw 'Quick Tunnel stopped; no alternative attempted' }
+              $logs = (Get-Content -LiteralPath (Join-Path $work 'cf.stderr') -Raw -ErrorAction SilentlyContinue) + (Get-Content -LiteralPath (Join-Path $work 'cf.stdout') -Raw -ErrorAction SilentlyContinue)
+              if ($logs -match 'https://[a-z0-9-]+\.trycloudflare\.com') { $endpoint=$Matches[0]; break }
+              Start-Sleep -Seconds 1
+            }
+            if (!$endpoint) { throw 'Quick Tunnel not established' }
+            $denied=$false
+            try { Invoke-WebRequest -UseBasicParsing -Uri ($endpoint+'/') -Method Head -TimeoutSec 10 | Out-Null } catch { if ($_.Exception.Response -and [int]$_.Exception.Response.StatusCode -eq 404) { $denied=$true } }
+            if (!$denied) { throw 'External unauthorized access test not confirmed' }
+            $url=$endpoint+'/'+$token+'/Expediente_001_CANDIDATO.mp4'
+            $rsa = New-Object -TypeName System.Security.Cryptography.RSACng
+            $pub = New-Object Security.Cryptography.RSAParameters
+            $pub.Modulus=[Convert]::FromBase64String('pwB+bVCjBO1i7hgRMjC32XFY+s7/f2av/cAbtvZ7Z5EFDPllGvwWQJm3sgg4AiirDTGUtbFhMZumvQGgzWAb7p8HfBmNpeBkQ/kpINiutzNPwlVDZLHyIhZP4r8G5Qs92zH7WoX4gRBOqaytowlWvc7QKH6uFQ/4dTUFh+UVVvZEERKLt2XW0eMkzORxwf9B9EANaD6UjiuczIgwNw97NJk7Hc8CB3/D50WJewifvNQQU1A8gp6pCWouuqIUnyvauIx/k0OZQ3pgkzLuFjna9GLKSztUYsoilLxjt5Yi7tTO5q2jtrdM5E+JowlBIgV74fIKb97mEkaPjxZ/IsH2RJ3aJHjhdHnpRIoTlHkjxdXMCCyCHKIid9SKcydLhI61AhFI3GOvO6KhY4Gub2H5pO910MnStu6pu8J4hm2A2XARZfCyIUY2HPnnd1VKUL0i1BhBpNX5NLDKJTgtLmmep/ZDwHbsxr3LeiYk6F3d2zkpc9wIRCDby9fLGmDqGLf3')
+            $pub.Exponent=[Convert]::FromBase64String('AQAB')
+            $rsa.ImportParameters($pub)
+            $sealed=$rsa.Encrypt([Text.Encoding]::UTF8.GetBytes($url),[Security.Cryptography.RSAEncryptionPadding]::OaepSHA256)
+            Write-Output ('RECOVERY_ENVELOPE=' + [Convert]::ToBase64String($sealed))
+            Write-Output 'HTTPS_PRIVATE_TRANSFER_READY=true; only encrypted address recorded'
+            $deadline=[DateTimeOffset]::UtcNow.AddMinutes(7)
+            while ([DateTimeOffset]::UtcNow -lt $deadline) {
+              if ($server.HasExited -or $tunnel.HasExited) { throw 'Transfer process stopped' }
+              if (Test-Path -LiteralPath (Join-Path $work 'full-transfer-ok')) {
+                Write-Output 'FULL_TRANSFER_BYTES_SENT=true'
+                Start-Sleep -Seconds 30
+                break
+              }
+              Start-Sleep -Seconds 2
+            }
+            if (!(Test-Path -LiteralPath (Join-Path $work 'full-transfer-ok'))) { throw 'Transfer expired without complete download' }
+          } finally {
+            $env:HOME=$oldHome; $env:USERPROFILE=$oldProfile
+            Remove-Item Env:TACTICO_FILE,Env:TACTICO_WORK,Env:TACTICO_TOKEN,Env:TACTICO_SIZE -ErrorAction SilentlyContinue
+            if ($rsa) { $rsa.Dispose() }
+            foreach ($proc in @($tunnel,$server)) { if ($proc -and !$proc.HasExited) { Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue; $proc.WaitForExit(5000) | Out-Null } }
+            if (Test-Path -LiteralPath $work) { Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue }
+            Write-Output 'OWN_TEMPORARY_PROCESSES_CLOSED=true'
+          }
