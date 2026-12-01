@@ -77,6 +77,7 @@ jobs:
           suite=$(jq -r '.suite // "inventory"' "$request")
           case "$target/$suite" in
             main/certify|integration/certify) phases='["inventory","advanced","city-contract","regression","WebGL","Android"]' ;;
+            integration/repair-check) phases='["gpu-only","city-contract"]' ;;
             council/council-player) phases='["council-player"]' ;;
             council/council-check|main/council-check|integration/council-check) phases='["council-check"]' ;;
             main/reference) phases='["regression","WebGL","Android"]' ;;
@@ -373,16 +374,18 @@ jobs:
           $request=Get-Content "$kit/native-request.json" -Raw | ConvertFrom-Json
           if ($request.resume -in @(46259971429,46273369162,46284645647,46290583737)) {
             & "$kit/build/resume-local.ps1" -Kit $kit -Evidence $out
-          } elseif ($env:PHASE -in @('regression','Android','WebGL','council-check','council-player')) {
+          } elseif ($env:PHASE -in @('regression','gpu-only','Android','WebGL','council-check','council-player')) {
             $blender=(Get-Command blender.exe -ErrorAction SilentlyContinue).Source
             if (!$blender) { $blender=Get-ChildItem 'C:\Program Files\Blender Foundation' -Recurse -Filter blender.exe | Sort-Object FullName -Descending | Select-Object -First 1 -ExpandProperty FullName }
             if (!$blender) { throw 'Blender unavailable for canonical source generation' }
             if ($env:PHASE -eq 'council-check') {
               python "$kit/tests/council_check.py" --checkout $tree --source $env:SOURCE --output $out --unity $env:UNITY_EDITOR_PATH --blender $blender
               if ($LASTEXITCODE) { throw 'Live council PlayMode verification failed. See council-result.json and PlayMode.xml.' }
-            } elseif ($env:PHASE -eq 'regression') {
-              python "$kit/tests/run.py" --checkout $tree --source $env:SOURCE --output $out --unity $env:UNITY_EDITOR_PATH --blender $blender
-              if ($LASTEXITCODE) { throw 'Functional regression suite incomplete or failed' }
+            } elseif ($env:PHASE -in @('regression','gpu-only')) {
+              $extra=@()
+              if ($env:PHASE -eq 'gpu-only') { $extra+=@('--gpu-only') }
+              python "$kit/tests/run.py" --checkout $tree --source $env:SOURCE --output $out --unity $env:UNITY_EDITOR_PATH --blender $blender @extra
+              if ($LASTEXITCODE) { throw 'Requested regression or GPU diagnostic incomplete or failed' }
             } else {
               $platform=if ($env:PHASE -eq 'council-player') { 'WebGL' } else { $env:PHASE }
               & "$kit/build/package-local.ps1" -Kit $kit -Tree $tree -Evidence $out -Blender $blender -Platform $platform
@@ -518,7 +521,7 @@ jobs:
       ${{ always() && needs.verify.result == 'success' &&
           needs.verify.outputs.target == 'integration' &&
           needs.verify.outputs.reference_source != '' &&
-          contains(fromJSON(needs.verify.outputs.phases), 'city-contract-main-reference') }}
+          contains(fromJSON(needs.verify.outputs.phases), 'city-contract') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
@@ -535,8 +538,18 @@ jobs:
           python-version: '3.11'
       - run: python -m pip install Pillow==11.3.0
       - uses: actions/download-artifact@v4
+        if: contains(fromJSON(needs.verify.outputs.phases), 'city-contract-main-reference')
         with:
           name: valoria-inventory-main-city-contract-${{ needs.verify.outputs.reference_source }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/city-comparison/main
+      - uses: actions/download-artifact@v4
+        if: contains(fromJSON(needs.verify.outputs.phases), 'gpu-only')
+        with:
+          repository: ${{ github.repository }}
+          github-token: ${{ github.token }}
+          run-id: 46529020948
+          artifact-ids: 15435350165
+          merge-multiple: true
           path: ${{ runner.temp }}/city-comparison/main
       - uses: actions/download-artifact@v4
         with:
@@ -551,9 +564,24 @@ jobs:
           set -euo pipefail
           root="$RUNNER_TEMP/city-comparison"
           mkdir "$root/result"
+          python - "$root" "$BASELINE" "$CANDIDATE" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" <<'PY'
+          import json, sys
+          from pathlib import Path
+          root,base,candidate,run,attempt=sys.argv[1:]
+          root=Path(root)
+          read=lambda p: json.loads(p.read_text(encoding="utf-8-sig"))
+          a,b=(read(root/name/"capture-source.json") for name in ("main","candidate"))
+          assert a["source"]==base and a["target"]=="main" and a["verifiedMainRepairPR"]==202
+          assert b["source"]==b["requestCommit"]==candidate and b["target"]=="integration"
+          assert str(b["run"])==run and str(b["attempt"])==attempt
+          if str(a["run"])!=run:
+              assert (str(a["run"]),str(a["attempt"]),a["requestCommit"])==("46529020948","1","4bc0b5535caaaacdea57b2fd098ef5315e885954")
+          else:
+              assert a["requestCommit"]==candidate and str(a["attempt"])==attempt
+          PY
           python tools/valoria-main-art-migration/city/compare_city_contract.py \
             "$root/main" "$root/candidate" "$root/result/city-comparison.json" \
-            "$CANDIDATE" --baseline-sha "$BASELINE" 2>&1 | tee "$root/result/comparison.log"
+            "$CANDIDATE" --baseline-sha "$BASELINE" --focus-output "$root/result/focus-only.json" 2>&1 | tee "$root/result/comparison.log"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

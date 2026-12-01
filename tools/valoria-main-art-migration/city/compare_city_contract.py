@@ -46,7 +46,7 @@ def checked(directory,sha):
     if not pics or seen!={p.name for p in (folder/"portraits").glob("*.json")} or pics!={p.name for p in (folder/"portraits").glob("*.png")}:raise ValueError("Unexpected/missing native portrait artifacts")
     return folder,m
 
-def compare(a,b,sha,baseline_sha=BASE):
+def compare(a,b,sha,baseline_sha=BASE,focus_output=None):
     if not re.fullmatch("[0-9a-f]{40}",sha) or not re.fullmatch("[0-9a-f]{40}",baseline_sha) or sha==baseline_sha:raise ValueError("Expected distinct exact candidate SHA")
     if baseline_sha!=BASE:
         provenance=read(a/"capture-source.json")
@@ -61,13 +61,20 @@ def compare(a,b,sha,baseline_sha=BASE):
         x=read(a/(state+".sample.json"));y=read(b/(state+".sample.json"))
         for k in ("suite","state","camera","scene","unity","graphicsDevice","width","height","editorWidth","editorHeight","mode"):
             if x[k]!=y[k]:raise ValueError("Unmatched measurement "+state+"/"+k)
-    return {"baseline":baseline_sha,"candidate":sha,"focusAndPicks":focus(a,b,sha,baseline_sha),"portraits":portraits(a/"portraits",b/"portraits",sha,STATES,baseline_sha)}
+    proof={"baseline":baseline_sha,"candidate":sha,"focusAndPicks":focus(a,b,sha,baseline_sha)}
+    if focus_output is not None:
+        with focus_output.open("x",encoding="utf-8") as f:
+            json.dump(dict(proof,status="FOCUS_AND_PICKS_ONLY"),f,indent=2)
+            f.write("\n")
+    proof["portraits"]=portraits(a/"portraits",b/"portraits",sha,STATES,baseline_sha)
+    return proof
 if __name__=="__main__":
     parser=argparse.ArgumentParser(description=__doc__)
     for key in ("baseline","candidate","output"):parser.add_argument(key,type=Path)
     parser.add_argument("sha")
     parser.add_argument("--baseline-sha",default=BASE)
+    parser.add_argument("--focus-output",type=Path)
     args=parser.parse_args()
     if args.output.exists():parser.error("Use a fresh report path")
-    report=compare(args.baseline,args.candidate,args.sha,args.baseline_sha)
+    report=compare(args.baseline,args.candidate,args.sha,args.baseline_sha,args.focus_output)
     args.output.write_text(json.dumps(report,indent=2)+"\n")

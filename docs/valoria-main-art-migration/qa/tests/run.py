@@ -91,6 +91,7 @@ def main():
     p.add_argument("--source",required=True)
     p.add_argument("--blender",type=Path)
     p.add_argument("--journey-from-webgl",type=Path)
+    p.add_argument("--gpu-only",action="store_true",help="Focused GPU diagnostic, not full regression certification.")
     a=p.parse_args();root=a.checkout.resolve();out=a.output.resolve();proj=root/"Unity"
     need(out!=root and root not in out.parents and re.fullmatch(r"[0-9a-f]{40}",a.source),"Use a new external output and full SHA.")
     out.mkdir(parents=True,exist_ok=False)
@@ -276,33 +277,40 @@ def main():
         need(not git(root,"status","--porcelain","--untracked-files=no") and
              not git(root,"ls-files","--others","--","Unity/Assets","Unity/Packages","Unity/ProjectSettings"),"Use a pristine disposable checkout.")
         need("m_EditorVersion: 6000.3.23f1" in (proj/"ProjectSettings/ProjectVersion.txt").read_text(),"Unexpected project version.")
-        record("EditMode",lambda:test("EditMode"))
-        record("camera-input",lambda:(blob(root,CAMERA,"688183e3bf761191e25646ad8d5f14b2f397f010") or {"passed":True}))
-        record("BastionIII-inputs",bake)
-        observer=HERE/"RegionParityObservation.cs"
-        staged=proj/"Assets/Eldoria/Tests/PlayMode"/observer.name
-        need(not staged.exists() and not staged.with_suffix(".cs.meta").exists(),"Geography observer path occupied.")
-        try:
-            shutil.copy2(observer,staged)
-            record("PlayMode",lambda:test("PlayMode"))
-            def geography():
-                files={name:out/"geography"/name for name in ("grid.bin","routes.bin")}
-                need(all(p.is_file() and p.stat().st_size>0 for p in files.values()),"Missing runtime geography output.")
-                case="Eldoria.Tests.RegionParityObservation.RecordRuntimeGeography"
-                need(any(c["id"]==case and c["result"]=="Passed" for c in report["runs"]["PlayMode"]["cases"]),
-                     "Missing geography observer NUnit success.")
-                return {"passed":True,"observerSha256":digest(observer),"files":{k:digest(p) for k,p in files.items()}}
-            record("geography",geography)
-        finally:
-            staged.unlink(missing_ok=True)
-            staged.with_suffix(".cs.meta").unlink(missing_ok=True)
-        record("native-frame-costs",native_frame_costs)
-        record("gpu-render",lambda:native_frame_costs(gpu_capture=True))
-        record("historical",historic)
-        record("journey",journey)
-        if all(r["passed"] for r in report["runs"].values()):report["status"]="VERIFIED"
+        if a.gpu_only:
+            record("BastionIII-inputs",bake)
+            if report["runs"]["BastionIII-inputs"]["passed"]:
+                record("gpu-render",lambda:native_frame_costs(gpu_capture=True))
+            if set(report["runs"])=={"BastionIII-inputs","gpu-render"} and all(x["passed"] for x in report["runs"].values()):
+                report["status"]="GPU_DIAGNOSTIC_VERIFIED"
+        else:
+            record("EditMode",lambda:test("EditMode"))
+            record("camera-input",lambda:(blob(root,CAMERA,"688183e3bf761191e25646ad8d5f14b2f397f010") or {"passed":True}))
+            record("BastionIII-inputs",bake)
+            observer=HERE/"RegionParityObservation.cs"
+            staged=proj/"Assets/Eldoria/Tests/PlayMode"/observer.name
+            need(not staged.exists() and not staged.with_suffix(".cs.meta").exists(),"Geography observer path occupied.")
+            try:
+                shutil.copy2(observer,staged)
+                record("PlayMode",lambda:test("PlayMode"))
+                def geography():
+                    files={name:out/"geography"/name for name in ("grid.bin","routes.bin")}
+                    need(all(p.is_file() and p.stat().st_size>0 for p in files.values()),"Missing runtime geography output.")
+                    case="Eldoria.Tests.RegionParityObservation.RecordRuntimeGeography"
+                    need(any(c["id"]==case and c["result"]=="Passed" for c in report["runs"]["PlayMode"]["cases"]),
+                         "Missing geography observer NUnit success.")
+                    return {"passed":True,"observerSha256":digest(observer),"files":{k:digest(p) for k,p in files.items()}}
+                record("geography",geography)
+            finally:
+                staged.unlink(missing_ok=True)
+                staged.with_suffix(".cs.meta").unlink(missing_ok=True)
+            record("native-frame-costs",native_frame_costs)
+            record("gpu-render",lambda:native_frame_costs(gpu_capture=True))
+            record("historical",historic)
+            record("journey",journey)
+            if all(r["passed"] for r in report["runs"].values()):report["status"]="VERIFIED"
     except Exception as error:report["error"]=str(error)
     finally:write(out/"manifest.json",report)
-    return 0 if report["status"]=="VERIFIED" else 1
+    return 0 if report["status"]==("GPU_DIAGNOSTIC_VERIFIED" if a.gpu_only else "VERIFIED") else 1
 
 if __name__=="__main__":sys.exit(main())

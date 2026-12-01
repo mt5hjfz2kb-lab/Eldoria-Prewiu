@@ -100,7 +100,7 @@ module.exports = async function verify({ github, context, core }, requestPath) {
   let referenceSource = '';
   if (request.reference_main !== undefined) {
     const reference = request.reference_main;
-    if (request.target !== 'integration' || request.suite !== 'certify' ||
+    if (request.target !== 'integration' || !['certify','repair-check'].includes(request.suite) ||
         request.resume !== undefined || !reference ||
         Object.keys(reference).sort().join(',') !== 'repair_pr,source_commit' ||
         reference.repair_pr !== 202 || reference.source_commit !== 'bc4c367300dfec18661887ece3fc5796dfe6b2af') {
