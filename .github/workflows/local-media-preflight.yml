@@ -1,0 +1,36 @@
+name: Local media isolated preflight
+on:
+  push:
+    branches: [ops/local-media-preflight-20261201]
+    paths: ['.github/workflows/local-media-preflight.yml']
+permissions:
+  contents: read
+jobs:
+  preflight:
+    runs-on: unity-6000-3-23f1
+    timeout-minutes: 3
+    steps:
+      - name: Check prerequisites without changing machine or exposing account data
+        shell: powershell -ExecutionPolicy Bypass -command ". '{0}'"
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $busy = @(Get-Process -Name Unity,Blender,ffmpeg,UnrealEditor,python,pythonw -ErrorAction SilentlyContinue)
+          Write-Host "HEAVY_PROCESSES=$($busy.Count)"
+          $os = Get-CimInstance Win32_OperatingSystem
+          Write-Host "FREE_RAM_GIB=$([math]::Round($os.FreePhysicalMemory/1MB,1))"
+          $disk = Get-PSDrive -Name C
+          Write-Host "FREE_DISK_GIB=$([math]::Round($disk.Free/1GB,1))"
+          foreach ($n in @('git.exe','gh.exe','python.exe','py.exe','ffmpeg.exe')) {
+            Write-Host "$n AVAILABLE=$([bool](Get-Command $n -ErrorAction SilentlyContinue))"
+          }
+          $gh = Get-Command gh.exe -ErrorAction SilentlyContinue
+          if ($gh) {
+            $env:GH_PROMPT_DISABLED = '1'
+            & $gh.Source auth status --hostname github.com 2>&1 | Out-Null
+            Write-Host "EXISTING_GH_AUTH=$($LASTEXITCODE -eq 0)"
+          }
+          foreach ($h in @('github.com','videos.pexels.com','pypi.org')) {
+            try { [void][System.Net.Dns]::GetHostAddresses($h); Write-Host "$h DNS=true" }
+            catch { Write-Host "$h DNS=false" }
+          }
+          Write-Host 'PREFLIGHT_ONLY=true'
