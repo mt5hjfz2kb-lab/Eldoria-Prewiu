@@ -1,0 +1,61 @@
+name: Isolated local package production
+on:
+  push:
+    branches: [ops/local-media-preflight-20261201]
+    paths: ['ops/local-media-package-request.json']
+permissions:
+  contents: read
+concurrency:
+  group: local-media-20261201
+  cancel-in-progress: false
+jobs:
+  render:
+    runs-on: unity-6000-3-23f1
+    timeout-minutes: 90
+    steps:
+      - name: Run existing verified package only under a live exclusive reservation
+        shell: powershell -ExecutionPolicy Bypass -command ". '{0}'"
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $registry = Invoke-RestMethod -Uri ('https://raw.githubusercontent.com/mt5hjfz2kb-lab/Eldoria-Prewiu/main/pipeline/active-workstreams.json?check=' + [DateTimeOffset]::UtcNow.ToUnixTimeSeconds())
+          $holder = @($registry.active | Where-Object { $_.resources -contains 'windows-runner-heavy' })
+          if ($holder.Count -ne 1 -or $holder[0].id -ne 'local-media-render-20261201' -or $holder[0].owner -ne 'chatgpt-local-media-20261201' -or $registry.resource_rotation.current_workstream -ne 'local-media-render-20261201') { throw 'Exclusive reservation missing; no work started.' }
+          $busy = @(Get-Process -ErrorAction Stop | Where-Object { $_.ProcessName -match '^(Unity|UnityHub|UnityShaderCompiler|UnityPackageManager|blender|ffmpeg|ffprobe|gradle|aapt2|ninja|cmake|bee_backend|il2cpp|python|pythonw)([._-].*)?$' })
+          if ($busy.Count) { throw 'Incompatible process present; no work started.' }
+          $name = 'Estudio_Tactico_Expediente_001_v04.zip'
+          $expected = 'e29dcaf5c83838951f6ae9e42cb7709ccf2822cbd7a31fb6ed2f25b516f1089b'
+          $zip = Join-Path (Join-Path $env:USERPROFILE 'Downloads') $name
+          if (-not (Test-Path -LiteralPath $zip -PathType Leaf)) { throw 'Exact package absent in Downloads; nothing modified.' }
+          if ((Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant() -ne $expected) { throw 'Package hash mismatch; no execution.' }
+          if ((Get-PSDrive C).Free -lt 12GB) { throw 'Insufficient disk space.' }
+          (Get-Process -Id $PID).PriorityClass = 'BelowNormal'
+          $dir = Join-Path (Join-Path $env:USERPROFILE 'Downloads') 'Estudio_Tactico_render_20261201'
+          if (Test-Path -LiteralPath $dir) { throw 'Existing production directory: preserve and inspect before continuing.' }
+          Expand-Archive -LiteralPath $zip -DestinationPath $dir
+          Set-Location -LiteralPath (Join-Path $dir 'Estudio_Tactico')
+          $python = Get-Command python.exe -ErrorAction Stop
+          $env:PYTHONUNBUFFERED = '1'
+          $env:OMP_NUM_THREADS = '2'
+          $env:OPENBLAS_NUM_THREADS = '2'
+          function Invoke-Local([string[]]$Arguments,[string]$Label) {
+            $log = Join-Path (Get-Location).Path ($Label + '.log')
+            $old = $ErrorActionPreference
+            try {
+              $ErrorActionPreference = 'Continue'
+              & $python.Source @Arguments *> $log
+              $rc = $LASTEXITCODE
+            } finally { $ErrorActionPreference = $old }
+            Write-Host "$Label EXIT=$rc"
+            if ($rc -ne 0) { throw "$Label failed. Local log preserved in the dedicated private folder." }
+          }
+          Invoke-Local @('preflight.py','--network','--output','preflight.json') 'PREFLIGHT'
+          Invoke-Local @('setup_studio.py','--test') 'SMOKE'
+          $qa = Get-Content -Raw -LiteralPath 'PRUEBA_NO_PUBLICAR.qa.json' | ConvertFrom-Json
+          if ($qa.technical_pass -ne $true -or $qa.render_manifest.preview -ne $false -or $qa.render_manifest.fixture -ne $false -or $qa.render_manifest.stock_seconds -le 0) { throw 'Real footage and neural voice smoke gate not satisfied.' }
+          Write-Host 'REAL_SMOKE_PASS=true'
+          Invoke-Local @('setup_studio.py') 'PRODUCTION'
+          $qa = Get-Content -Raw -LiteralPath 'Expediente_001_CANDIDATO.qa.json' | ConvertFrom-Json
+          if ($qa.production_gate -ne $true) { throw 'Technical production gate failed. Preserve local result for correction.' }
+          Write-Host 'PRODUCTION_TECHNICAL_GATE=true'
+          Write-Host ('CANDIDATE_SHA256=' + (Get-FileHash -LiteralPath 'Expediente_001_CANDIDATO.mp4' -Algorithm SHA256).Hash.ToLowerInvariant())
+          Write-Host 'Private result in Downloads/Estudio_Tactico_render_20261201/Estudio_Tactico; manual audiovisual review required. No upload or publication performed.'
