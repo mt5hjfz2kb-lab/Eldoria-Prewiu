@@ -1,0 +1,13 @@
+PROPUESTA DE PUBLICACIÓN — NO PUBLICAR SIN REVISIÓN DEL MP4 FINAL
+
+Título: ¿Por qué somos tan malos detectando mentiras? La ciencia tiene la respuesta
+
+Texto: ¿Puedes saber si alguien te miente por su mirada? Un metaanálisis con 24.483 evaluadores mostró una precisión media del 54 % en las condiciones estudiadas. En este primer expediente exploramos los límites del lenguaje corporal, la confianza y los juicios humanos a través de cinco investigaciones científicas. Aprende a separar los hechos de tus interpretaciones, sin acusar a nadie por un gesto.
+
+EL TÁCTICO INVISIBLE — Comprende lo que otros no ven.
+
+Incluir las fuentes de fuentes.txt y los créditos que genere el archivo Expediente_001_CANDIDATO.creditos.txt. Los capítulos del MP4 final se encuentran en su archivo .chapters.txt (agrupar entradas con el mismo capítulo antes de publicar). No usar capítulos de la previsualización, porque la voz definitiva puede variar la duración.
+
+Guion y gráficos originales. Narración sintética. Imágenes ilustrativas: ninguna representa un caso real de engaño.
+
+#Psicología #ComportamientoHumano #LenguajeCorporal

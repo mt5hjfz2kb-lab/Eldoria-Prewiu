@@ -1,0 +1,132 @@
+[
+  {
+    "section": "APERTURA",
+    "kind": "eye",
+    "title": "¿SABRÍAS DETECTAR UNA MENTIRA?",
+    "label": "Una pregunta incómoda",
+    "lines": [
+      "Imagina que alguien te cuenta una historia. Desvía la mirada, hace una pausa y parece nervioso. ¿Está mintiendo?",
+      "Antes de contestar, piensa en la última vez que tú te pusiste nervioso diciendo la verdad.",
+      "Esa diferencia entre lo que observamos y lo que creemos saber es el centro de este expediente."
+    ]
+  },
+  {
+    "section": "01 / EL EXPERIMENTO",
+    "kind": "people",
+    "title": "24.483",
+    "label": "Personas que evaluaron verdades y mentiras",
+    "source": "Bond y DePaulo · 2006",
+    "lines": [
+      "En dos mil seis, los psicólogos Charles Bond y Bella DePaulo reunieron resultados de doscientos seis documentos de investigación.",
+      "En conjunto, estudiaron los juicios de veinticuatro mil cuatrocientos ochenta y tres evaluadores. No eran veinticuatro mil mentirosos: eran personas que intentaban distinguir mensajes verdaderos de falsos."
+    ]
+  },
+  {
+    "section": "01 / EL EXPERIMENTO",
+    "kind": "compare",
+    "title": "54 %",
+    "label": "Acierto medio en las condiciones estudiadas",
+    "source": "Bond y DePaulo · 2006",
+    "lines": [
+      "El resultado medio fue un cincuenta y cuatro por ciento de aciertos, sin ayudas especiales ni entrenamiento.",
+      "Para entenderlo, imagina cien decisiones con la mitad de verdades y la mitad de mentiras. Elegir al azar daría, de media, cincuenta aciertos. La precisión observada fue solo cuatro puntos porcentuales superior."
+    ]
+  },
+  {
+    "section": "01 / EL EXPERIMENTO",
+    "kind": "bars",
+    "title": "NO ACERTAMOS POR IGUAL",
+    "label": "Clasificaciones correctas",
+    "source": "Bond y DePaulo · 2006",
+    "lines": [
+      "Pero hay un detalle aún más interesante. Los evaluadores reconocieron correctamente el sesenta y uno por ciento de las verdades y el cuarenta y siete por ciento de las mentiras.",
+      "Son medias de estudios, no una regla que permita calcular la probabilidad de que una persona concreta esté mintiendo."
+    ]
+  },
+  {
+    "section": "02 / EL GESTO",
+    "kind": "split",
+    "title": "UN GESTO, DOS HISTORIAS",
+    "label": "Ejemplo ficticio · no es un experimento",
+    "lines": [
+      "Volvamos a la conversación. Una persona evita tu mirada porque teme no ser creída. Otra evita tu mirada porque está intentando recordar un detalle.",
+      "El gesto es parecido; sus causas pueden ser completamente distintas. También puede depender de la cultura, el contexto o la forma habitual de comunicarse."
+    ]
+  },
+  {
+    "section": "02 / EL GESTO",
+    "kind": "signal",
+    "title": "LA SEÑAL ES DÉBIL",
+    "label": "El comportamiento no es una prueba",
+    "source": "Vrij, Hartwig y Granhag · 2019",
+    "lines": [
+      "Una revisión publicada en dos mil diecinueve por Vrij, Hartwig y Granhag concluyó que los indicios no verbales de engaño descubiertos hasta entonces eran débiles y poco fiables.",
+      "Eso no significa que el cuerpo no comunique nada. Significa que no podemos convertir automáticamente una señal de incomodidad en una prueba de mentira."
+    ]
+  },
+  {
+    "section": "03 / LA EXPLICACIÓN",
+    "kind": "lens",
+    "title": "¿POR QUÉ FALLAMOS?",
+    "label": "Indicios poco informativos",
+    "source": "Hartwig y Bond · 2011",
+    "lines": [
+      "Hartwig y Bond examinaron dos posibles explicaciones en dos mil once. Quizá prestamos atención a las señales equivocadas. O quizá las señales disponibles no distinguen suficientemente a quienes mienten de quienes dicen la verdad.",
+      "Su análisis favoreció principalmente la segunda explicación. Aprender una lista de gestos no resuelve un problema de información insuficiente."
+    ]
+  },
+  {
+    "section": "04 / LA INTUICIÓN",
+    "kind": "confidence",
+    "title": "SEGURIDAD ≠ PRECISIÓN",
+    "label": "Correlación media ponderada: 0,04",
+    "source": "DePaulo et al. · 1997",
+    "lines": [
+      "Y aquí aparece otra trampa. Sentir que hemos entendido a alguien no significa que nuestro juicio sea correcto.",
+      "Un metaanálisis de dieciocho muestras independientes encontró una correlación de cero coma cero cuatro entre confianza y acierto al detectar engaños. No fue significativamente distinta de cero.",
+      "La certeza subjetiva no sustituye a las pruebas."
+    ]
+  },
+  {
+    "section": "05 / CONFIANZA",
+    "kind": "network",
+    "title": "CONFIAR ES NECESARIO",
+    "label": "Teoría de la verdad por defecto",
+    "source": "Levine · 2014",
+    "lines": [
+      "El investigador Timothy Levine propuso en dos mil catorce la teoría de la verdad por defecto. Según esta teoría, normalmente comenzamos creyendo a los demás, y eso permite que la comunicación funcione.",
+      "Si tuviéramos que verificar cada frase antes de continuar una conversación, colaborar sería mucho más difícil. Confiar no equivale a ser ingenuo; es una parte útil de la vida social."
+    ]
+  },
+  {
+    "section": "06 / APLICACIÓN",
+    "kind": "facts",
+    "title": "DE LA SOSPECHA A LOS HECHOS",
+    "label": "Tres preguntas prácticas",
+    "lines": [
+      "¿Qué hacer entonces si una historia no encaja? Primero, separa lo que has observado de lo que has interpretado. Segundo, pregunta sin convertir la conversación en una acusación.",
+      "Y tercero, comprueba los datos que puedan contrastarse de forma legítima. Una contradicción tampoco demuestra por sí sola un engaño: la memoria y la información disponible pueden fallar."
+    ]
+  },
+  {
+    "section": "06 / APLICACIÓN",
+    "kind": "example",
+    "title": "OBSERVACIÓN ≠ CONCLUSIÓN",
+    "label": "Ejemplo ficticio",
+    "lines": [
+      "Por ejemplo, alguien te dice que envió un documento. Parece incómodo cuando le preguntas. En vez de decidir que miente, puedes pedir que revise el envío contigo.",
+      "Tal vez confundió la fecha, tuvo un problema técnico o se olvidó. Lo importante no es adivinar una intención: es aclarar qué ocurrió sin condenar a nadie por un gesto."
+    ]
+  },
+  {
+    "section": "CIERRE",
+    "kind": "end",
+    "title": "COMPRENDE LO QUE OTROS NO VEN",
+    "label": "EL TÁCTICO INVISIBLE · EXPEDIENTE 001",
+    "lines": [
+      "La próxima vez que creas haber descubierto una mentira por la mirada de alguien, recuerda aquel cincuenta y cuatro por ciento.",
+      "Observar es útil. Interpretar exige contexto. Y concluir exige evidencias. Esa es la diferencia entre la intuición y el pensamiento estratégico.",
+      "Esto es El Táctico Invisible. Si te interesa comprender cómo funciona la mente humana, suscríbete para el próximo expediente."
+    ]
+  }
+]

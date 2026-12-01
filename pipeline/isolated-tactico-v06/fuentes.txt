@@ -1,0 +1,12 @@
+EL TÁCTICO INVISIBLE — EXPEDIENTE 001
+¿Por qué somos tan malos detectando mentiras? La ciencia tiene la respuesta.
+
+Bond, C. F., Jr., & DePaulo, B. M. (2006). Accuracy of deception judgments. Personality and Social Psychology Review, 10(3), 214–234. https://doi.org/10.1207/s15327957pspr1003_2
+Hartwig, M., & Bond, C. F., Jr. (2011). Why do lie-catchers fail? A lens model meta-analysis of human lie judgments. Psychological Bulletin, 137(4), 643–659. https://doi.org/10.1037/a0023589
+Vrij, A., Hartwig, M., & Granhag, P. A. (2019). Reading lies: Nonverbal communication and deception. Annual Review of Psychology, 70, 295–317. https://doi.org/10.1146/annurev-psych-010418-103135
+DePaulo, B. M., Charlton, K., Cooper, H., Lindsay, J. J., & Muhlenbruck, L. (1997). The accuracy-confidence correlation in the detection of deception. Personality and Social Psychology Review, 1(4), 346–357. https://doi.org/10.1207/s15327957pspr0104_5
+Levine, T. R. (2014). Truth-default theory (TDT): A theory of human deception and deception detection. Journal of Language and Social Psychology, 33(4), 378–392. https://doi.org/10.1177/0261927X14535916
+
+Ejemplos ficticios y gráficos originales. No son pruebas diagnósticas ni asesoramiento clínico.
+Voz de producción propuesta: Kokoro-82M v1.0, em_alex (voz sintética española). Pesos Apache 2.0: https://huggingface.co/hexgrad/Kokoro-82M ; implementación ONNX MIT: https://github.com/thewh1teagle/kokoro-onnx .
+Atribuciones de entrenamiento indicadas por el autor del modelo: Koniwa (tnc, CC BY 3.0) y SIWIS (CC BY 4.0); consultar enlaces originales en la sección Creative Commons Attribution de https://huggingface.co/hexgrad/Kokoro-82M . Conservar estos créditos y revisar condiciones de uso comercial. No se ha verificado todavía la voz resultante en el equipo de destino.
