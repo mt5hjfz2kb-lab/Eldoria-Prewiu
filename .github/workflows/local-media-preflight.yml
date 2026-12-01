@@ -1,4 +1,4 @@
-name: Local media private transfer diagnostic
+name: Isolated media package availability probe
 on:
   push:
     branches: [ops/local-media-preflight-20261201]
@@ -6,26 +6,32 @@ on:
 permissions:
   contents: read
 jobs:
-  diagnostic:
+  preflight:
     runs-on: unity-6000-3-23f1
     timeout-minutes: 3
     steps:
-      - name: Classify previous private clone failure and remove one-time locator key
+      - name: Confirm exact authorized package and real availability without starting production
         shell: powershell -ExecutionPolicy Bypass -command ". '{0}'"
         run: |
           $ErrorActionPreference = 'Stop'
-          $dir = Join-Path $env:LOCALAPPDATA 'LocalMediaOps-20261201'
-          $p = Join-Path $dir 'PRIVATE_CLONE.log'
-          if (Test-Path -LiteralPath $p) {
-            $s = Get-Content -Raw -LiteralPath $p
-            $category = 'other'
-            if ($s -match '(?i)could not read Username|terminal prompts disabled|Authentication failed|invalid username or token|credential.*interactive') { $category = 'authentication_required' }
-            elseif ($s -match '(?i)Repository not found|403|401') { $category = 'repository_access_denied' }
-            elseif ($s -match '(?i)could not resolve|timed out|SSL certificate|connection refused|failed to connect|proxy') { $category = 'network_or_tls' }
-            elseif ($s -match '(?i)not a git command|not recognized|invalid option|unknown option') { $category = 'git_invocation' }
-            Write-Host "PRIVATE_CLONE_FAILURE_CATEGORY=$category"
-          } else { Write-Host 'PRIVATE_CLONE_FAILURE_CATEGORY=missing_diagnostic' }
-          $key = Join-Path $dir 'locator-key.xml'
-          if (Test-Path -LiteralPath $key -PathType Leaf) { Remove-Item -LiteralPath $key -Force }
-          Write-Host "LOCATOR_KEY_REMOVED=$(-not (Test-Path -LiteralPath $key))"
-          Write-Host 'NO_PRIVATE_SOURCE_TRANSFERRED=true'
+          $registry = Invoke-RestMethod -Uri ('https://raw.githubusercontent.com/mt5hjfz2kb-lab/Eldoria-Prewiu/main/pipeline/active-workstreams.json?check=' + [DateTimeOffset]::UtcNow.ToUnixTimeSeconds())
+          $holders = @($registry.active | Where-Object { $_.resources -contains 'windows-runner-heavy' })
+          if ($holders.Count -or $registry.resource_rotation.current_workstream) { Write-Host 'SHARED_RESOURCE_FREE=false'; exit 0 }
+          $busy = @(Get-Process -ErrorAction Stop | Where-Object { $_.ProcessName -match '^(Unity|UnityHub|UnityShaderCompiler|UnityPackageManager|blender|ffmpeg|ffprobe|gradle|aapt2|ninja|cmake|bee_backend|il2cpp|python|pythonw)([._-].*)?$' })
+          Write-Host "HEAVY_PROCESSES=$($busy.Count)"
+          if ($busy.Count) { Write-Host 'SHARED_RESOURCE_FREE=false'; exit 0 }
+          Write-Host 'SHARED_RESOURCE_FREE=true'
+          $dir = Join-Path $env:USERPROFILE 'Downloads'
+          foreach ($pkg in @(
+            @{version='v06';name='Estudio_Tactico_Expediente_001_v06.zip';hash='6eb4e64c7b58db221d4c09cde4f051948776dc0a198413cfe56f0fb9d796e047'},
+            @{version='v04';name='Estudio_Tactico_Expediente_001_v04.zip';hash='e29dcaf5c83838951f6ae9e42cb7709ccf2822cbd7a31fb6ed2f25b516f1089b'}
+          )) {
+            $p = Join-Path $dir $pkg.name
+            $valid = (Test-Path -LiteralPath $p -PathType Leaf) -and ((Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash.ToLowerInvariant() -eq $pkg.hash)
+            Write-Host ('EXACT_PACKAGE_' + $pkg.version + '=' + $valid)
+            $work = Join-Path $dir ('Estudio_Tactico_render_20261201_' + $pkg.version)
+            Write-Host ('OWN_WORK_DIRECTORY_' + $pkg.version + '=' + (Test-Path -LiteralPath $work -PathType Container))
+          }
+          $python = Get-Command python.exe -ErrorAction SilentlyContinue
+          if ($python) { & $python.Source -c 'import sys,struct;print("PYTHON_VERSION="+sys.version.split()[0]);print("PYTHON_BITS="+str(struct.calcsize("P")*8))' }
+          Write-Host 'PREFLIGHT_ONLY=true'
