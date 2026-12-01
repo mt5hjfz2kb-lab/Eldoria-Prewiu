@@ -33,4 +33,20 @@ jobs:
             try { [void][System.Net.Dns]::GetHostAddresses($h); Write-Host "$h DNS=true" }
             catch { Write-Host "$h DNS=false" }
           }
+          $git = Get-Command git.exe -ErrorAction SilentlyContinue
+          $gitPath = if ($git) { $git.Source } else {
+            Get-ChildItem (Join-Path $env:LOCALAPPDATA 'GitHubDesktop') -Directory -Filter 'app-*' -ErrorAction SilentlyContinue |
+              Sort-Object Name -Descending |
+              ForEach-Object { Join-Path $_.FullName 'resources/app/git/cmd/git.exe' } |
+              Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+          }
+          Write-Host "INSTALLED_GIT_AVAILABLE=$([bool]$gitPath)"
+          if ($gitPath) {
+            $env:GIT_TERMINAL_PROMPT = '0'
+            $env:GCM_INTERACTIVE = 'Never'
+            $helper = @(& $gitPath config --get-all credential.helper 2>$null)
+            Write-Host "NORMAL_CREDENTIAL_HELPER_CONFIGURED=$([bool]($helper.Count -gt 0))"
+            & $gitPath credential-manager --version 2>&1 | Out-Null
+            Write-Host "CREDENTIAL_MANAGER_AVAILABLE=$($LASTEXITCODE -eq 0)"
+          }
           Write-Host 'PREFLIGHT_ONLY=true'
