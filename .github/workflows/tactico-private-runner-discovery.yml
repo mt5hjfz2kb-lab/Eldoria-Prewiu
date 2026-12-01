@@ -1,0 +1,54 @@
+name: Tactico private runner discovery and abandoned key cleanup
+on:
+  push:
+    branches: [ops/local-media-preflight-20261201]
+    paths: ['.github/workflows/tactico-private-runner-discovery.yml']
+permissions:
+  contents: read
+concurrency:
+  group: windows-heavy-documentary
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: unity-6000-3-23f1
+    timeout-minutes: 5
+    steps:
+      - name: Read runner metadata only, clean own abandoned key
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:RUNNER_OS -ne 'Windows' -or $env:RUNNER_ENVIRONMENT -ne 'self-hosted') { throw 'Wrong runner environment' }
+          $dir = Join-Path $env:LOCALAPPDATA 'EstudioTactico\Expediente001\vidiq-ephemeral-sd05-v1'
+          $key = Join-Path $dir 'key.dpapi'
+          if (Test-Path -LiteralPath $key -PathType Leaf) {
+            $item = Get-Item -LiteralPath $key
+            if ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'Unsafe key cleanup path' }
+            Remove-Item -LiteralPath $key -Force
+          }
+          if ((Test-Path -LiteralPath $dir -PathType Container) -and @(Get-ChildItem -LiteralPath $dir -Force).Count -eq 0) { Remove-Item -LiteralPath $dir }
+          Write-Output "ABANDONED_KEY_REMOVED=$(!(Test-Path -LiteralPath $key))"
+          $services = @(Get-Service -ErrorAction Stop | Where-Object { $_.Name -like 'actions.runner.*' })
+          $privateServices = @($services | Where-Object { $_.Name -like '*estudio-tactico-audiovisual*' })
+          Write-Output "TACTICO_RUNNER_SERVICE_COUNT=$($privateServices.Count)"
+          Write-Output "TACTICO_RUNNER_SERVICE_RUNNING=$(@($privateServices | Where-Object Status -eq Running).Count)"
+          $candidateDirs = @(Get-ChildItem -LiteralPath ([IO.Path]::GetPathRoot($env:LOCALAPPDATA)) -Directory -ErrorAction SilentlyContinue | Where-Object { $_.Name -like 'actions-runner*' })
+          $base = Join-Path $env:LOCALAPPDATA 'EstudioTactico'
+          if (Test-Path -LiteralPath $base -PathType Container) { $candidateDirs += @(Get-ChildItem -LiteralPath $base -Directory -ErrorAction SilentlyContinue | Where-Object { $_.Name -like '*runner*' }) }
+          $found = 0
+          foreach ($candidate in $candidateDirs) {
+            if ($candidate.Attributes -band [IO.FileAttributes]::ReparsePoint) { continue }
+            $config = Join-Path $candidate.FullName '.runner'
+            if (!(Test-Path -LiteralPath $config -PathType Leaf)) { continue }
+            try {
+              $m = Get-Content -LiteralPath $config -Raw -Encoding UTF8 | ConvertFrom-Json
+              if ($m.gitHubUrl -eq 'https://github.com/mt5hjfz2kb-lab/estudio-tactico-audiovisual' -or $m.githubUrl -eq 'https://github.com/mt5hjfz2kb-lab/estudio-tactico-audiovisual') {
+                $found++
+                Write-Output ('TACTICO_CONFIGURED_RUNNER=' + $m.agentName)
+              }
+            } catch { Write-Output 'RUNNER_METADATA_UNREADABLE' }
+          }
+          Write-Output "TACTICO_CONFIGURED_RUNNER_COUNT=$found"
+          Write-Output "RUNNER_LISTENER_COUNT=$(@(Get-Process -Name 'Runner.Listener' -ErrorAction SilentlyContinue).Count)"
+          Write-Output "GIT_LFS_COMMAND_PRESENT=$([bool](Get-Command git-lfs -ErrorAction SilentlyContinue))"
+          Write-Output "WRANGLER_COMMAND_PRESENT=$([bool](Get-Command wrangler -ErrorAction SilentlyContinue))"
+          Write-Output 'DISCOVERY_COMPLETE=true; no credentials inspected, no runner started, no media transferred'
