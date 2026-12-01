@@ -14,6 +14,7 @@ namespace Eldoria.MigrationQA
         [Serializable] sealed class Receipt {
             public string source, state, device, api, unity, scene, target, captureStatus, captureSha256;
             public int width, height, maxOverdrawCount;
+            public bool explicitCaptureDevice, graphicsMultiThreaded;
         }
 
         // ABI v1.0.0. LoadRenderDoc must have hooked D3D11 at process startup.
@@ -27,6 +28,22 @@ namespace Eldoria.MigrationQA
         [UnmanagedFunctionPointer(CallingConvention.Cdecl)] delegate void Start(IntPtr device,IntPtr window);
         [UnmanagedFunctionPointer(CallingConvention.Cdecl)] delegate uint End(IntPtr device,IntPtr window);
         [UnmanagedFunctionPointer(CallingConvention.Cdecl)] delegate uint Capturing();
+        // ID3D11Resource inherits ID3D11DeviceChild, whose GetDevice
+        // follows the three IUnknown entries. GetDevice adds one COM reference.
+        [UnmanagedFunctionPointer(CallingConvention.StdCall)]
+        delegate void GetD3D11Device(IntPtr resource,out IntPtr device);
+        static IntPtr TextureDevice(RenderTexture target) {
+            if(SystemInfo.graphicsDeviceType!=UnityEngine.Rendering.GraphicsDeviceType.Direct3D11)
+                throw new InvalidOperationException("Explicit capture requires D3D11");
+            var resource=target.GetNativeTexturePtr();
+            if(resource==IntPtr.Zero)throw new InvalidOperationException("Camera texture has no native resource");
+            var vtable=Marshal.ReadIntPtr(resource);
+            var method=Marshal.ReadIntPtr(vtable,3*IntPtr.Size);
+            var get=Marshal.GetDelegateForFunctionPointer<GetD3D11Device>(method);
+            get(resource,out var device);
+            if(device==IntPtr.Zero)throw new InvalidOperationException("Camera texture has no D3D11 device");
+            return device;
+        }
         static T Entry<T>(IntPtr api,int index) where T:Delegate =>
             Marshal.GetDelegateForFunctionPointer<T>(Marshal.ReadIntPtr(api,index*IntPtr.Size));
 
@@ -41,7 +58,7 @@ namespace Eldoria.MigrationQA
                 File.WriteAllBytes(path,pixels.EncodeToPNG());
             } finally { RenderTexture.active=previous; UnityEngine.Object.DestroyImmediate(pixels); }
         }
-        static string PrivateCapture(Action render, string folder, Receipt receipt) {
+        static string PrivateCapture(Action render, RenderTexture target, string folder, Receipt receipt) {
             var module=GetModuleHandleW("renderdoc.dll");
             var symbol=module==IntPtr.Zero?IntPtr.Zero:GetProcAddress(module,"RENDERDOC_GetAPI");
             if (symbol==IntPtr.Zero) { render(); return "RENDERDOC_UNAVAILABLE"; }
@@ -56,11 +73,27 @@ namespace Eldoria.MigrationQA
             var pin=GCHandle.Alloc(bytes,GCHandleType.Pinned);
             try { Entry<SetPrefix>(table,11)(pin.AddrOfPinnedObject()); }
             finally { pin.Free(); }
-            Entry<Start>(table,19)(IntPtr.Zero,IntPtr.Zero);
-            if(active()==0) { render(); return "NO_D3D11_DEVICE_CAPTURED"; }
+            // Null device/window selects an unspecified match if more than one
+            // device exists (RenderDoc application API). Pin the real render
+            // target's owning device; headless capture still has no window.
+            var device=TextureDevice(target);
             uint ended=0;
-            try { render(); }
-            finally { ended=Entry<End>(table,21)(IntPtr.Zero,IntPtr.Zero); }
+            try {
+                Entry<Start>(table,19)(device,IntPtr.Zero);
+                if(active()==0) { render(); return "NO_D3D11_DEVICE_CAPTURED"; }
+                receipt.explicitCaptureDevice=true;
+                try {
+                    render();
+                    // GetNativeTexturePtr synchronizes Unity's render thread;
+                    // retain the same device until readback commands are issued.
+                    var observed=TextureDevice(target);
+                    try {
+                        if(observed!=device)
+                            throw new InvalidOperationException("Camera changed D3D11 device during capture");
+                    } finally { Marshal.Release(observed); }
+                }
+                finally { ended=Entry<End>(table,21)(device,IntPtr.Zero); }
+            } finally { Marshal.Release(device); }
             var files=Directory.GetFiles(folder,receipt.state+"*.rdc");
             if(ended!=1||files.Length!=1) return "NO_UNAMBIGUOUS_CAPTURE";
             var canonical=prefix+".rdc";
@@ -76,10 +109,11 @@ namespace Eldoria.MigrationQA
             var oldCount=cfg.maxOverdrawCount;
             var report=new Receipt {source=Environment.GetEnvironmentVariable("GITHUB_SHA"),state=state,width=target.width,height=target.height,
                 scene=camera.gameObject.scene.path,unity=UnityEngine.Application.unityVersion,device=SystemInfo.graphicsDeviceName,
-                api=SystemInfo.graphicsDeviceType.ToString(),target=target.name,maxOverdrawCount=16};
+                api=SystemInfo.graphicsDeviceType.ToString(),target=target.name,maxOverdrawCount=16,
+                graphicsMultiThreaded=SystemInfo.graphicsMultiThreaded};
             var folder=Environment.GetEnvironmentVariable("VALORIA_QA_PRIVATE_RDC");
             if(string.IsNullOrEmpty(folder))throw new InvalidOperationException("Private capture destination missing");
-            report.captureStatus=PrivateCapture(()=>RenderAndSave(camera,target,Path.Combine(output,state+"-production.png")),folder,report);
+            report.captureStatus=PrivateCapture(()=>RenderAndSave(camera,target,Path.Combine(output,state+"-production.png")),target,folder,report);
             try {
                 cfg.maxOverdrawCount=report.maxOverdrawCount;
                 cfg.overdrawMode=DebugOverdrawMode.All;
