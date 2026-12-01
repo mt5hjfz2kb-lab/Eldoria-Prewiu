@@ -1,3 +1,17 @@
+        // Retain original two-frame capture; observe any later natural motion
+        // separately. No call to Focus, layout forcing, or camera assignment.
+        static void ObserveBastionIVFocus(string phase, Camera camera, WorldHotspot spot) {
+            var field=typeof(ValoriaIntegratedWorld).GetField("focusRequest",BindingFlags.Instance|BindingFlags.NonPublic);
+            Need(field!=null,"Missing production focus version");
+            Rect projected,visible;
+            bool framed=host.IsTargetFramed(spot.gameObject,out projected,out visible);
+            Debug.Log("VALORIA_CITY_FIXTURE_TRACE phase="+phase+" frame="+Time.frameCount+
+                " t="+Time.realtimeSinceStartup.ToString("F6",System.Globalization.CultureInfo.InvariantCulture)+
+                " version="+field.GetValue(host)+" selected="+host.Selected+
+                " pose="+camera.transform.position.ToString("F6")+
+                " zoom="+camera.orthographicSize.ToString("F6",System.Globalization.CultureInfo.InvariantCulture)+
+                " projected="+projected.ToString("F6")+" viewport="+visible.ToString("F6")+" framed="+framed);
+        }
         static System.Collections.IEnumerator CityContractFrames() {
             var ui=BreachWatchHud.Install(host);
             Need(ui && ui.ProductionPresentation && ui.IndependentCanvas && ui.LegacyPresentationHidden,
@@ -34,13 +48,30 @@
                             var spot=id=="overview"?null:host.FindTarget(id);
                             var colliders=spot?spot.GetComponents<Collider>():Array.Empty<Collider>();
                             bool available=spot && spot.isActiveAndEnabled && colliders.Any(c=>c.enabled);
+                            bool trace=level==4&&size.x==844&&id=="bastion"&&available;
+                            if(trace)ObserveBastionIVFocus("before-select",camera,spot);
                             if(available)Need(host.Select(spot.Id),"Canonical selection refused a city target "+id);
-                            yield return null;yield return null;
+                            if(trace)ObserveBastionIVFocus("selected",camera,spot);
+                            yield return null;
+                            if(trace)ObserveBastionIVFocus("frame-1",camera,spot);
+                            yield return null;
+                            if(trace)ObserveBastionIVFocus("frame-2",camera,spot);
                             var expected=available?(id=="barracks" && state.BarracksLevel>0?"upgrade-barracks":id):"";
                             Need((host.Selected??"")==expected && (ui.SelectedBuildingId??"")==expected,
                                 "City selection disagrees with production dispatch");
                             Capture(ui,frames,"contract-"+level+"-"+id,size.x,size.y,
                                 ()=>host.City.Gateway.Snapshot().BastionLevel==level && host.PlayerCamera==camera);
+                            if(trace) {
+                                ObserveBastionIVFocus("after-original-capture",camera,spot);
+                                float deadline=Time.realtimeSinceStartup+.75f;
+                                int framesObserved=0;
+                                do {
+                                    yield return null;
+                                    Need(host.Selected=="bastion"&&host.PlayerCamera==camera,"Selection changed during passive focus observation");
+                                    ObserveBastionIVFocus("natural-"+(++framesObserved),camera,spot);
+                                } while(Time.realtimeSinceStartup<deadline && framesObserved<240);
+                                ObserveBastionIVFocus("end",camera,spot);
+                            }
                         }
                     }
                 } finally {camera.targetTexture=prior;camera.aspect=aspect;orientation.Release();Object.DestroyImmediate(orientation);}

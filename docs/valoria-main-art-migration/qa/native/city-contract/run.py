@@ -28,6 +28,18 @@ def once(data,old,new):
     if data.count(old)!=1:raise ValueError("Source fixture differs: "+repr(old[:90]))
     return data.replace(old,new)
 
+# Exact, fail-closed insertion into a disposable source copy. Both pinned Main
+# and integration have the same focus dispatch; production source is restored.
+FOCUS_PATH = "Assets/Eldoria/ArtTests/ValoriaReferenceClean/Integration/ValoriaIntegratedWorld.cs"
+FOCUS_ANCHORS = [["observedFocusStage=FocusStage(id);StartCoroutine(FocusAfterLayout(id,version));","observedFocusStage=FocusStage(id);TraceCityFocus(\"enqueue\",id,version);StartCoroutine(FocusAfterLayout(id,version));"],["IEnumerator FocusAfterLayout(string id,int version){yield return null;if(version!=focusRequest||id!=Selected)yield break;Canvas.ForceUpdateCanvases();var target=FindTarget(id==\"march-main\"?\"barracks\":id);if(target)Focus(target.gameObject);}","IEnumerator FocusAfterLayout(string id,int version){yield return null;TraceCityFocus(\"resume\",id,version);if(version!=focusRequest||id!=Selected){TraceCityFocus(\"cancel\",id,version);yield break;}Canvas.ForceUpdateCanvases();var target=FindTarget(id==\"march-main\"?\"barracks\":id);if(target){TraceCityFocus(\"before-focus\",id,version);Focus(target.gameObject);TraceCityFocus(\"after-focus\",id,version);}else TraceCityFocus(\"missing-target\",id,version);}"],["public void Focus(GameObject target){","// Diagnostic-only: inserted by disposable city-contract launcher; never shipped.\n   void TraceCityFocus(string phase,string id,int version){\n    if(id!=\"bastion\"||!Ready||InWorld||city.Gateway.Snapshot().BastionLevel!=4)return;\n    var c=PlayerCamera;\n    if(!c||!c.targetTexture||c.targetTexture.width!=844||c.targetTexture.height!=390)return;\n    Debug.Log(\"VALORIA_CITY_FOCUS_TRACE phase=\"+phase+\" frame=\"+Time.frameCount+\n      \" t=\"+Time.realtimeSinceStartup.ToString(\"F6\",System.Globalization.CultureInfo.InvariantCulture)+\n      \" version=\"+version+\" current=\"+focusRequest+\" selected=\"+Selected+\" stage=\"+observedFocusStage+\n      \" pose=\"+c.transform.position.ToString(\"F6\")+\" zoom=\"+c.orthographicSize.ToString(\"F6\",System.Globalization.CultureInfo.InvariantCulture));\n   }\n   public void Focus(GameObject target){"]]
+
+def patch_focus_trace(original):
+    nl = b"\r\n" if b"\r\n" in original else b"\n"
+    changed = original
+    for old, new in FOCUS_ANCHORS:
+        changed = once(changed, old.encode().replace(b"\n",nl), new.encode().replace(b"\n",nl))
+    return changed
+
 def instrument(data,suite_config):
     if suite_config is not fixture:raise ValueError("Unexpected city suite")
     nl=b"\r\n" if b"\r\n" in data else b"\n"
@@ -56,7 +68,17 @@ def staged(project,probe,hashes):
         target=project/"Assets/Editor/ValoriaMigrationCaptureQA/CityPortraitEvidence.cs"
         if target.exists():raise ValueError("Observer already present")
         shutil.copyfile(HERE/target.name,target)
-        yield
+        path=project/FOCUS_PATH
+        original=path.read_bytes()
+        changed=patch_focus_trace(original)
+        hashes["focus-trace"]={"sourceSha256":native.sha256(original),"instrumentedSha256":native.sha256(changed)}
+        path.write_bytes(changed)
+        try:
+            yield
+        finally:
+            if path.read_bytes()!=changed:
+                raise RuntimeError("Unexpected concurrent source change during disposable focus trace")
+            path.write_bytes(original)
 
 validate_frames=native.validate
 def validate(folder,name,sha,version):
@@ -91,6 +113,14 @@ def validate(folder,name,sha,version):
         result["portraits"][key]=record
     if len(result["portraits"])!=2*len(expected):raise ValueError("Both portrait presenter observations required for every frame")
     if not any("pngSha256" in row for row in result["portraits"].values()):raise ValueError("No real visible portrait captured")
+    log=folder.parent/"city-contract.log"
+    raw=log.read_bytes()
+    trace=[line for line in raw.decode("utf-8",errors="replace").splitlines()
+           if line.startswith(("VALORIA_CITY_FOCUS_TRACE phase=","VALORIA_CITY_FIXTURE_TRACE phase="))]
+    fixture_phases={line.split("phase=",1)[1].split()[0] for line in trace if line.startswith("VALORIA_CITY_FIXTURE_TRACE")}
+    if not {"before-select","selected","frame-1","frame-2","after-original-capture","end"}<=fixture_phases:
+        raise ValueError("Missing passive Bastion IV trace phases")
+    result["focusTrace"]={"logSha256":native.sha256(raw),"lines":len(trace),"fixturePhases":sorted(fixture_phases)}
     result["measurementInputs"]={p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in (HERE/"run.py",HERE/"CityFrames.cs.inc",HERE/"CityPortraitEvidence.cs",advanced)}
     return result
 native.stage=staged
