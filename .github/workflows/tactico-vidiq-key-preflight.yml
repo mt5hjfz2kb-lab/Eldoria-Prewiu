@@ -1,0 +1,50 @@
+name: Tactico private vidIQ transfer key preflight
+on:
+  push:
+    branches: [ops/local-media-preflight-20261201]
+    paths: ['.github/workflows/tactico-vidiq-key-preflight.yml']
+permissions:
+  contents: read
+concurrency:
+  group: windows-heavy-documentary
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: unity-6000-3-23f1
+    timeout-minutes: 5
+    steps:
+      - name: Verify host and prepare an ephemeral encrypted-authorization receiver
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:RUNNER_OS -ne 'Windows' -or $env:RUNNER_ENVIRONMENT -ne 'self-hosted') { throw 'Wrong runner environment' }
+          $registry = Invoke-RestMethod -Uri ('https://raw.githubusercontent.com/mt5hjfz2kb-lab/Eldoria-Prewiu/main/pipeline/active-workstreams.json?check=' + [DateTimeOffset]::UtcNow.ToUnixTimeSeconds())
+          if ($null -eq $registry -or -not $registry.PSObject.Properties['active'] -or -not $registry.PSObject.Properties['resource_rotation']) { throw 'Registry unavailable' }
+          if ($registry.resource_rotation.current_workstream -or @($registry.active | Where-Object { $_.resources -contains 'windows-runner-heavy' }).Count) { throw 'Shared PC reserved, no verification' }
+          $busy = @(Get-Process -ErrorAction Stop | Where-Object { $_.ProcessName -ne 'Unity.Licensing.Client' -and $_.ProcessName -match '^(Unity|UnityHub|UnityShaderCompiler|UnityPackageManager|blender|ffmpeg|ffprobe|gradle|aapt2|ninja|cmake|bee_backend|il2cpp|python|pythonw)([._-].*)?$' })
+          if ($busy.Count) { throw 'Conflicting process present, no verification' }
+          $p = Join-Path $env:LOCALAPPDATA 'EstudioTactico\Expediente001\isolated-46706949422\Expediente_001_CANDIDATO.mp4'
+          if (-not (Test-Path -LiteralPath $p -PathType Leaf)) { throw 'Original not present' }
+          $f = Get-Item -LiteralPath $p
+          if ($f.Length -ne 107449113 -or ($f.Attributes -band [IO.FileAttributes]::ReparsePoint)) { throw 'Invalid original' }
+          if ((Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash.ToLowerInvariant() -ne '3c2d1f2cb67b0760e2a4265193a9e43cb65af40f901f213c251334037424230a') { throw 'Original SHA256 mismatch' }
+          $dir = Join-Path $env:LOCALAPPDATA 'EstudioTactico\Expediente001\vidiq-ephemeral-sd05-v1'
+          if (Test-Path -LiteralPath $dir) { throw 'Existing receiver; no key overwrite' }
+          Add-Type -AssemblyName System.Security
+          $rsa = New-Object -TypeName System.Security.Cryptography.RSACng -ArgumentList 4096
+          try {
+            $params = $rsa.ExportParameters($true)
+            $record = [ordered]@{ expires = [DateTimeOffset]::UtcNow.AddMinutes(25).ToUnixTimeSeconds(); fields = [ordered]@{} }
+            foreach ($name in @('Modulus','Exponent','D','P','Q','DP','DQ','InverseQ')) { $record.fields[$name] = [Convert]::ToBase64String($params.$name) }
+            $raw = [Text.Encoding]::UTF8.GetBytes(($record | ConvertTo-Json -Depth 4 -Compress))
+            $protected = [Security.Cryptography.ProtectedData]::Protect($raw,$null,[Security.Cryptography.DataProtectionScope]::CurrentUser)
+            $challenge = [Text.Encoding]::UTF8.GetBytes('tactico-rsa-oaep-test')
+            $check = $rsa.Decrypt($rsa.Encrypt($challenge,[Security.Cryptography.RSAEncryptionPadding]::OaepSHA256),[Security.Cryptography.RSAEncryptionPadding]::OaepSHA256)
+            if ([Text.Encoding]::UTF8.GetString($check) -ne 'tactico-rsa-oaep-test') { throw 'RSA OAEP self test failed' }
+            New-Item -ItemType Directory -Path $dir | Out-Null
+            [IO.File]::WriteAllBytes((Join-Path $dir 'key.dpapi'),$protected)
+            Write-Output ('TRANSFER_PUBLIC_MODULUS=' + $record.fields.Modulus)
+            Write-Output ('TRANSFER_PUBLIC_EXPONENT=' + $record.fields.Exponent)
+            Write-Output ('TRANSFER_KEY_EXPIRES=' + $record.expires)
+            Write-Output 'TRANSFER_RECEIVER_READY=true; original verified; no upload, no credentials read, no render'
+          } finally { $rsa.Dispose() }
