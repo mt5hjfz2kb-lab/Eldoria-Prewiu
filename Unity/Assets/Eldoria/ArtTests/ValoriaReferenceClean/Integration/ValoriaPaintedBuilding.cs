@@ -30,10 +30,15 @@ namespace Eldoria.ReferenceClean {
         public void AppendCorners(List<Vector3> points, bool visibleOnly) {
             foreach (var item in source) {
                 if (visibleOnly && (!item.visible || !item.owner.gameObject.activeInHierarchy)) continue;
+                // Main AddFocusBox uses MultiplyPoint3x4 on renderer.localToWorldMatrix.
+                // Keep the same float operations for the retained source box, rather
+                // than TransformPoint (which follows a different native math path).
+                // Collider positions and the original focus algorithm are unchanged.
+                var matrix = item.owner.localToWorldMatrix;
                 var min = item.local.min;
                 var max = item.local.max;
                 for (int i = 0; i < 8; i++)
-                    points.Add(item.owner.TransformPoint(new Vector3((i&1)==0?min.x:max.x,
+                    points.Add(matrix.MultiplyPoint3x4(new Vector3((i&1)==0?min.x:max.x,
                         (i&2)==0?min.y:max.y, (i&4)==0?min.z:max.z)));
             }
         }
