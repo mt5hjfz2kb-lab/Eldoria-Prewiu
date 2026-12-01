@@ -23,7 +23,60 @@ jobs:
           if ($null -eq $registry -or -not $registry.PSObject.Properties['active'] -or -not $registry.PSObject.Properties['resource_rotation']) { throw 'Shared resource registry unavailable; no render started.' }
           $holders = @($registry.active | Where-Object { $_.resources -contains 'windows-runner-heavy' })
           if ($holders.Count -or $registry.resource_rotation.current_workstream) { Write-Host 'SHARED_RESOURCE_FREE=false; reservation active'; exit 0 }
-          $busy = @(Get-Process -ErrorAction Stop | Where-Object { $_.ProcessName -match '^(Unity|UnityHub|UnityShaderCompiler|UnityPackageManager|blender|ffmpeg|ffprobe|gradle|aapt2|ninja|cmake|bee_backend|il2cpp|python|pythonw)([._-].*)?$' })
+          $busy = @(Get-Process -ErrorAction Stop | Where-Object { $_.ProcessName -ne 'Unity.Licensing.Client' -and $_.ProcessName -match '^(Unity|UnityHub|UnityShaderCompiler|UnityPackageManager|blender|ffmpeg|ffprobe|gradle|aapt2|ninja|cmake|bee_backend|il2cpp|python|pythonw)([._-].*)?)
+          Write-Host "HEAVY_PROCESSES=$($busy.Count)"
+          if ($busy.Count) { $busy | Select-Object -ExpandProperty ProcessName -Unique | ForEach-Object { Write-Host "BUSY_PROCESS=$_" }; Write-Host 'SHARED_RESOURCE_FREE=false'; exit 0 }
+          Write-Host 'SHARED_RESOURCE_FREE=true'
+          $drive = Get-PSDrive -Name ([System.IO.Path]::GetPathRoot($env:LOCALAPPDATA).Substring(0,1))
+          if ($drive.Free -lt 8GB) { throw 'Insufficient disk space' }
+          $work = Join-Path $env:LOCALAPPDATA "EstudioTactico\Expediente001\isolated-$env:GITHUB_RUN_ID"
+          New-Item -ItemType Directory -Path $work -Force | Out-Null
+          $headers = @{ Authorization = "Bearer $env:GH_TOKEN"; Accept = 'application/vnd.github+json' }
+          $manifest = @{
+            'broll.json' = 'a32ece9c9b149794a6282c848f859801283f0f03'
+            'broll.py' = '303f1fe05107fc367c0c6db03b862250b75687d5'
+            'episodio.json' = '5ed73d999222ca287fb4ac3fa4ab1f6ff0b2a5ab'
+            'fuentes.txt' = 'ad961e4622846a64615ae2260716ecc037462f31'
+            'preflight.py' = 'a419685b8b700f652442e795e3f21e9cd4066460'
+            'publicacion.txt' = '072cc6848187594fd4e2ec1a737b80b5e0e6b1f8'
+            'qa.py' = '7b523f36bb0ff61db9471a010758b4ee6b8379fc'
+            'render.py' = 'e599b1ca63c94119420d708c45897f5d6ad7596c'
+            'requirements.txt' = 'ca6573f06cb97156e53b599410e2c735bac3bbd8'
+            'review_sheet.py' = '29dc8daa48dbbc8d1ab9ca3d5a22316a8895bdef'
+            'setup_studio.py' = '349bbb2e83757f3d8f293f9ff16bb884e20b0661'
+          }
+          foreach ($name in $manifest.Keys) {
+            $uri = "https://api.github.com/repos/$env:GITHUB_REPOSITORY/contents/pipeline/isolated-tactico-v06/${name}?ref=$env:GITHUB_SHA"
+            $file = Invoke-RestMethod -Uri $uri -Headers $headers
+            if ($file.sha -ne $manifest[$name] -or $file.encoding -ne 'base64') { throw "Source integrity mismatch: $name" }
+            [IO.File]::WriteAllBytes((Join-Path $work $name),[Convert]::FromBase64String($file.content))
+          }
+          Remove-Item Env:GH_TOKEN
+          Set-Location $work
+          $env:OMP_NUM_THREADS='2'; $env:OPENBLAS_NUM_THREADS='2'; $env:PYTHONUNBUFFERED='1'
+          $runner=$null; $prefix=@()
+          if (Get-Command py -ErrorAction SilentlyContinue) {
+            foreach ($version in @('-3.12','-3.11','-3.10','-3.13')) {
+              & py $version -c "import sys; assert sys.maxsize>2**32" 2>$null
+              if ($LASTEXITCODE -eq 0) { $runner='py'; $prefix=@($version); break }
+            }
+          }
+          if (-not $runner -and (Get-Command python -ErrorAction SilentlyContinue)) {
+            & python -c "import sys; assert (3,10)<=sys.version_info[:2]<(3,14) and sys.maxsize>2**32"
+            if ($LASTEXITCODE -eq 0) { $runner='python' }
+          }
+          if (-not $runner) { throw 'Compatible Python unavailable' }
+          function Invoke-Stage([string[]]$StageArgs) {
+            & $runner @prefix @StageArgs
+            if ($LASTEXITCODE -ne 0) { throw "Stage failed: $($StageArgs -join ' ')" }
+          }
+          Invoke-Stage -StageArgs @('preflight.py','--network','--output','preflight.json')
+          Invoke-Stage -StageArgs @('setup_studio.py','--test')
+          Write-Host 'REAL_MEDIA_SMOKE_PASSED=true'
+          Invoke-Stage -StageArgs @('setup_studio.py')
+          Write-Host 'DOCUMENTARY_TECHNICAL_RENDER_PASSED=true'
+          Write-Host 'MP4 retained locally; editorial review required; nothing published.'
+ })
           Write-Host "HEAVY_PROCESSES=$($busy.Count)"
           if ($busy.Count) { $busy | Select-Object -ExpandProperty ProcessName -Unique | ForEach-Object { Write-Host "BUSY_PROCESS=$_" }; Write-Host 'SHARED_RESOURCE_FREE=false'; exit 0 }
           Write-Host 'SHARED_RESOURCE_FREE=true'
