@@ -1,6 +1,6 @@
         // Retain original two-frame capture; observe any later natural motion
         // separately. No call to Focus, layout forcing, or camera assignment.
-        static void ObserveBastionIVFocus(string phase, Camera camera, WorldHotspot spot) {
+        static void ObserveBastionIVFocus(string phase, Camera camera, global::Eldoria.Presentation.WorldHotspot spot) {
             var field=typeof(ValoriaIntegratedWorld).GetField("focusRequest",BindingFlags.Instance|BindingFlags.NonPublic);
             Need(field!=null,"Missing production focus version");
             Rect projected,visible;
