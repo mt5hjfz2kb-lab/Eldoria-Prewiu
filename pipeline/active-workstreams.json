@@ -804,7 +804,7 @@
         ".github/workflows/tester-qa.yml",
         "Unity/Assets/Eldoria/BreachWatch/Runtime/BreachWatchCityComposition.cs"
       ],
-      "resources": ["windows-runner-heavy"],
+      "resources": [],
       "delivery_definition": {
         "deliverable": "Sustitución visual en una PR dedicada con paridad jugable de Main.",
         "evidence": "Inventario, capturas reales comparables, recorrido I–V, paridad de controles, perfilado y dispositivos de aceptación.",
@@ -25962,13 +25962,13 @@
   "resource_rotation": {
     "resource": "windows-runner-heavy",
     "mode": "exclusive_one_workstream_at_a_time",
-    "current_workstream": "valoria-main-art-substitution-20261128",
+    "current_workstream": null,
     "current_run_id": null,
     "next_workstream": null,
     "return_to": null,
-    "status": "pr201_focused_repair_check_queued",
-    "authorized_by": "Owner-directed completion of PR201; shared PC temporary reservation for only the two focused city/GPU repair probes. No automatic transfer to Corona. Release after terminal cleanup.",
-    "previous_completed_run": 46529020948,
+    "status": "shared_available_after_pr201_focused_check",
+    "authorized_by": "Owner direction: both focused native jobs terminal and private scratch cleanup succeeded. Release to shared scheduling, no transfer to Corona.",
+    "previous_completed_run": 46628430797,
     "previous_rotation": {
       "resource": "windows-runner-heavy",
       "mode": "exclusive_one_workstream_at_a_time",
