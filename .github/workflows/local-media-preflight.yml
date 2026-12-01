@@ -29,7 +29,7 @@ jobs:
           Write-Host 'SHARED_RESOURCE_FREE=true'
           $drive = Get-PSDrive -Name ([System.IO.Path]::GetPathRoot($env:LOCALAPPDATA).Substring(0,1))
           if ($drive.Free -lt 8GB) { throw 'Insufficient disk space' }
-          $work = Join-Path $env:LOCALAPPDATA "EstudioTactico\Expediente001\isolated-$env:GITHUB_RUN_ID"
+          $work = Join-Path $env:LOCALAPPDATA "EstudioTactico\Expediente001\isolated-46706949422"
           New-Item -ItemType Directory -Path $work -Force | Out-Null
           $headers = @{ Authorization = "Bearer $env:GH_TOKEN"; Accept = 'application/vnd.github+json' }
           $manifest = @{
@@ -53,7 +53,7 @@ jobs:
           }
           Remove-Item Env:GH_TOKEN
           Set-Location $work
-          $env:OMP_NUM_THREADS='2'; $env:OPENBLAS_NUM_THREADS='2'; $env:PYTHONUNBUFFERED='1'
+          $env:OMP_NUM_THREADS='2'; $env:OPENBLAS_NUM_THREADS='2'; $env:PYTHONUNBUFFERED='1'; $env:PYTHONUTF8='1'; $env:PYTHONIOENCODING='utf-8'
           $runner=$null; $prefix=@()
           if (Get-Command py -ErrorAction SilentlyContinue) {
             foreach ($version in @('-3.12','-3.11','-3.10','-3.13')) {
