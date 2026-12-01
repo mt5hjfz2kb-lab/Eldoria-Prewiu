@@ -12,15 +12,33 @@ jobs:
     steps:
       - name: Verify existing MP4 and transfer privately
         shell: powershell
+        env:
+          TACTICO_TOKEN: ${{ secrets.TACTICO_PRIVATE_REPO_TOKEN }}
         run: |
           $ErrorActionPreference = 'Stop'
           $p = Join-Path $env:LOCALAPPDATA 'EstudioTactico\Expediente001\isolated-46706949422\Expediente_001_CANDIDATO.mp4'
           if (!(Test-Path -LiteralPath $p)) { throw 'MP4 not found' }
           if ((Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash.ToLower() -ne '3c2d1f2cb67b0760e2a4265193a9e43cb65af40f901f213c251334037424230a') { throw 'MP4 hash mismatch' }
-          if (!(Get-Command gh -ErrorAction SilentlyContinue)) { throw 'GitHub CLI unavailable' }
           $repo = 'mt5hjfz2kb-lab/estudio-tactico-audiovisual'
-          $visibility = & gh repo view $repo --json visibility --jq .visibility
-          if ($LASTEXITCODE -ne 0 -or $visibility -ne 'PRIVATE') { throw 'Private repository access not verified' }
-          & gh release create review-expediente-001-20261201 $p --repo $repo --draft --title 'Expediente 001 - revision privada' --notes 'Candidato 1080p. Pendiente de revision editorial. No publicado en YouTube.'
-          if ($LASTEXITCODE -ne 0) { throw 'Private transfer failed' }
-          Write-Host 'PRIVATE_TRANSFER_OK'
+          $token = $env:TACTICO_TOKEN
+          if (!$token) { throw 'Private repository credential unavailable' }
+          $h = @{ Authorization = "Bearer $token"; Accept = 'application/vnd.github+json'; 'User-Agent' = 'EstudioTactico' }
+          $base = "https://api.github.com/repos/$repo"
+          $info = Invoke-RestMethod -Uri $base -Headers $h
+          if (!$info.private) { throw 'Destination is not private' }
+          $tag = 'review-expediente-001-20261201'
+          $releases = Invoke-RestMethod -Uri "$base/releases" -Headers $h
+          $release = $releases | Where-Object { $_.tag_name -eq $tag } | Select-Object -First 1
+          if (!$release) {
+            $body = @{tag_name=$tag;name='Expediente 001 - revision privada';draft=$true;body='Pendiente de revision editorial'} | ConvertTo-Json
+            $release = Invoke-RestMethod -Method Post -Uri "$base/releases" -Headers $h -ContentType 'application/json' -Body $body
+          }
+          if (!$release.draft) { throw 'Release is not draft' }
+          $name = [IO.Path]::GetFileName($p)
+          $asset = $release.assets | Where-Object { $_.name -eq $name } | Select-Object -First 1
+          if (!$asset) {
+            $upload = ($release.upload_url -replace '\{.*$','') + '?name=' + [uri]::EscapeDataString($name)
+            $asset = Invoke-RestMethod -Method Post -Uri $upload -Headers $h -ContentType 'video/mp4' -InFile $p
+          }
+          if ($asset.size -ne (Get-Item -LiteralPath $p).Length -or $asset.state -ne 'uploaded') { throw 'Asset verification failed' }
+          Write-Host "PRIVATE_TRANSFER_OK asset_id=$($asset.id) size=$($asset.size)"
