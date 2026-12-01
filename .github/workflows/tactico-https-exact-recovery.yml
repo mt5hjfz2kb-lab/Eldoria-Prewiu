@@ -5,6 +5,7 @@ on:
     paths: ['.github/workflows/tactico-https-exact-recovery.yml']
 permissions:
   contents: read
+  statuses: write
 concurrency:
   group: windows-heavy-documentary
   cancel-in-progress: false
@@ -16,6 +17,8 @@ jobs:
     steps:
       - name: Recover only exact documentary with encrypted, short-lived authorization
         shell: powershell
+        env:
+          STATUS_TOKEN: ${{ github.token }}
         run: |
           $ErrorActionPreference = 'Stop'
           if ($env:RUNNER_OS -ne 'Windows' -or $env:RUNNER_ENVIRONMENT -ne 'self-hosted') { throw 'Wrong runner environment' }
@@ -127,8 +130,20 @@ jobs:
             }
             if (!$endpoint) { throw 'Quick Tunnel not established' }
             $denied=$false
-            try { Invoke-WebRequest -UseBasicParsing -Uri ($endpoint+'/') -Method Head -TimeoutSec 10 | Out-Null } catch { if ($_.Exception.Response -and [int]$_.Exception.Response.StatusCode -eq 404) { $denied=$true } }
-            if (!$denied) { throw 'External unauthorized access test not confirmed' }
+            for ($attempt=0; $attempt -lt 12; $attempt++) {
+              if ($tunnel.HasExited) { throw 'Quick Tunnel stopped' }
+              $status=0
+              try {
+                $response=Invoke-WebRequest -UseBasicParsing -Uri ($endpoint+'/') -Method Head -TimeoutSec 10
+                $status=[int]$response.StatusCode
+              } catch { if ($_.Exception.Response) { $status=[int]$_.Exception.Response.StatusCode } }
+              Write-Output "EXTERNAL_ROOT_STATUS=$status"
+              if ($status -eq 404) { $denied=$true; break }
+              if ($status -in @(401,403,407,451)) { throw 'External access denied by policy; no transfer attempted' }
+              if ($status -notin @(0,429,502,503,504,530)) { throw 'Unexpected root response; no transfer attempted' }
+              Start-Sleep -Seconds 3
+            }
+            if (!$denied) { throw 'External unauthorized access test not confirmed after readiness interval' }
             $url=$endpoint+'/'+$token+'/Expediente_001_CANDIDATO.mp4'
             $rsa = New-Object -TypeName System.Security.Cryptography.RSACng
             $pub = New-Object Security.Cryptography.RSAParameters
@@ -136,7 +151,16 @@ jobs:
             $pub.Exponent=[Convert]::FromBase64String('AQAB')
             $rsa.ImportParameters($pub)
             $sealed=$rsa.Encrypt([Text.Encoding]::UTF8.GetBytes($url),[Security.Cryptography.RSAEncryptionPadding]::OaepSHA256)
-            Write-Output ('RECOVERY_ENVELOPE=' + [Convert]::ToBase64String($sealed))
+            $cipher=[Convert]::ToBase64String($sealed)
+            $parts=[int][Math]::Ceiling($cipher.Length/110)
+            if ($parts -ne 5 -or !$env:STATUS_TOKEN) { throw 'Invalid encrypted envelope or status permission unavailable' }
+            $headers=@{ Authorization="Bearer $env:STATUS_TOKEN"; Accept='application/vnd.github+json'; 'User-Agent'='Tactico-private-recovery' }
+            for ($k=0;$k -lt $parts;$k++) {
+              $chunk=$cipher.Substring($k*110,[Math]::Min(110,$cipher.Length-$k*110))
+              $context='tactico/recovery-envelope/{0:D2}-of-{1:D2}' -f ($k+1),$parts
+              $body=@{ state='pending'; context=$context; description=$chunk } | ConvertTo-Json -Compress
+              try { Invoke-RestMethod -Method Post -Uri ("https://api.github.com/repos/"+$env:GITHUB_REPOSITORY+"/statuses/"+$env:GITHUB_SHA) -Headers $headers -ContentType 'application/json' -Body $body | Out-Null } catch { throw 'Encrypted envelope status write failed; closing transfer' }
+            }
             Write-Output 'HTTPS_PRIVATE_TRANSFER_READY=true; only encrypted address recorded'
             $deadline=[DateTimeOffset]::UtcNow.AddMinutes(7)
             while ([DateTimeOffset]::UtcNow -lt $deadline) {
