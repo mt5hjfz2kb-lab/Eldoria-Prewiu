@@ -804,7 +804,7 @@
         ".github/workflows/tester-qa.yml",
         "Unity/Assets/Eldoria/BreachWatch/Runtime/BreachWatchCityComposition.cs"
       ],
-      "resources": [],
+      "resources": ["windows-runner-heavy"],
       "delivery_definition": {
         "deliverable": "Sustitución visual en una PR dedicada con paridad jugable de Main.",
         "evidence": "Inventario, capturas reales comparables, recorrido I–V, paridad de controles, perfilado y dispositivos de aceptación.",
@@ -25962,336 +25962,352 @@
   "resource_rotation": {
     "resource": "windows-runner-heavy",
     "mode": "exclusive_one_workstream_at_a_time",
-    "current_workstream": null,
+    "current_workstream": "valoria-main-art-substitution-20261128",
     "current_run_id": null,
     "next_workstream": null,
     "return_to": null,
-    "status": "shared_available_after_local_media_attempt",
-    "authorized_by": "Owner requested temporary safe PC use and prompt release when not using it; all isolated jobs terminal and locator key removed.",
-    "previous_completed_run": 46626698029,
+    "status": "pr201_focused_repair_check_queued",
+    "authorized_by": "Owner-directed completion of PR201; shared PC temporary reservation for only the two focused city/GPU repair probes. No automatic transfer to Corona. Release after terminal cleanup.",
+    "previous_completed_run": 46529020948,
     "previous_rotation": {
       "resource": "windows-runner-heavy",
       "mode": "exclusive_one_workstream_at_a_time",
-      "current_workstream": "local-media-render-20261201",
+      "current_workstream": null,
       "current_run_id": null,
       "next_workstream": null,
       "return_to": null,
-      "status": "temporary_local_media_claimed",
-      "authorized_by": "Owner explicitly requested temporary safe PC use after formal release of PR201; independent one-off media work",
-      "previous_completed_run": 46529020948,
+      "status": "shared_available_after_local_media_attempt",
+      "authorized_by": "Owner requested temporary safe PC use and prompt release when not using it; all isolated jobs terminal and locator key removed.",
+      "previous_completed_run": 46626698029,
       "previous_rotation": {
         "resource": "windows-runner-heavy",
         "mode": "exclusive_one_workstream_at_a_time",
-        "current_workstream": null,
+        "current_workstream": "local-media-render-20261201",
         "current_run_id": null,
         "next_workstream": null,
         "return_to": null,
-        "status": "shared_available_after_pr201_terminal",
-        "authorized_by": "Owner direction: run 46529020948 terminal; all eight native scratch cleanup steps succeeded. Release PR201 reservation to shared scheduling, no transfer to Corona. No claim about other PC processes.",
+        "status": "temporary_local_media_claimed",
+        "authorized_by": "Owner explicitly requested temporary safe PC use after formal release of PR201; independent one-off media work",
         "previous_completed_run": 46529020948,
         "previous_rotation": {
           "resource": "windows-runner-heavy",
           "mode": "exclusive_one_workstream_at_a_time",
-          "current_workstream": "eldoria-valoria-modular25d-bastion1-20261119",
-          "current_run_id": 46160199450,
-          "return_to": "eldoria-valoria-modular25d-bastion1-20261119",
+          "current_workstream": null,
+          "current_run_id": null,
           "next_workstream": null,
-          "status": "issue200_art_competition_context",
-          "authorized_by": "Owner authorized art competition native context proof; existing Bastion resource holder",
+          "return_to": null,
+          "status": "shared_available_after_pr201_terminal",
+          "authorized_by": "Owner direction: run 46529020948 terminal; all eight native scratch cleanup steps succeeded. Release PR201 reservation to shared scheduling, no transfer to Corona. No claim about other PC processes.",
+          "previous_completed_run": 46529020948,
           "previous_rotation": {
             "resource": "windows-runner-heavy",
             "mode": "exclusive_one_workstream_at_a_time",
             "current_workstream": "eldoria-valoria-modular25d-bastion1-20261119",
-            "current_run_id": null,
+            "current_run_id": 46160199450,
+            "return_to": "eldoria-valoria-modular25d-bastion1-20261119",
             "next_workstream": null,
-            "return_to": null,
-            "status": "corona_native_reserved",
-            "authorized_by": "Restore prior holder after terminal isolated Issue200 proof",
+            "status": "issue200_art_competition_context",
+            "authorized_by": "Owner authorized art competition native context proof; existing Bastion resource holder",
             "previous_rotation": {
               "resource": "windows-runner-heavy",
               "mode": "exclusive_one_workstream_at_a_time",
               "current_workstream": "eldoria-valoria-modular25d-bastion1-20261119",
-              "current_run_id": 46155958989,
-              "return_to": "eldoria-valoria-modular25d-bastion1-20261119",
+              "current_run_id": null,
               "next_workstream": null,
-              "status": "issue200_art_competition_repair",
-              "authorized_by": "Owner authorized art competition native context proof; existing Bastion resource holder",
+              "return_to": null,
+              "status": "corona_native_reserved",
+              "authorized_by": "Restore prior holder after terminal isolated Issue200 proof",
               "previous_rotation": {
                 "resource": "windows-runner-heavy",
                 "mode": "exclusive_one_workstream_at_a_time",
                 "current_workstream": "eldoria-valoria-modular25d-bastion1-20261119",
-                "current_run_id": null,
+                "current_run_id": 46155958989,
+                "return_to": "eldoria-valoria-modular25d-bastion1-20261119",
                 "next_workstream": null,
-                "return_to": null,
-                "status": "corona_native_reserved",
-                "authorized_by": "Restore prior holder after terminal isolated Issue200 proof",
+                "status": "issue200_art_competition_repair",
+                "authorized_by": "Owner authorized art competition native context proof; existing Bastion resource holder",
                 "previous_rotation": {
                   "resource": "windows-runner-heavy",
                   "mode": "exclusive_one_workstream_at_a_time",
                   "current_workstream": "eldoria-valoria-modular25d-bastion1-20261119",
-                  "current_run_id": 46155305736,
-                  "return_to": "eldoria-valoria-modular25d-bastion1-20261119",
+                  "current_run_id": null,
                   "next_workstream": null,
-                  "status": "issue200_art_competition",
-                  "authorized_by": "Owner authorized art competition native context proof; existing Bastion resource holder",
+                  "return_to": null,
+                  "status": "corona_native_reserved",
+                  "authorized_by": "Restore prior holder after terminal isolated Issue200 proof",
                   "previous_rotation": {
                     "resource": "windows-runner-heavy",
                     "mode": "exclusive_one_workstream_at_a_time",
                     "current_workstream": "eldoria-valoria-modular25d-bastion1-20261119",
-                    "current_run_id": null,
+                    "current_run_id": 46155305736,
+                    "return_to": "eldoria-valoria-modular25d-bastion1-20261119",
                     "next_workstream": null,
-                    "return_to": null,
-                    "status": "corona_native_reserved",
-                    "authorized_by": "Restore prior holder after terminal isolated Issue200 proof",
+                    "status": "issue200_art_competition",
+                    "authorized_by": "Owner authorized art competition native context proof; existing Bastion resource holder",
                     "previous_rotation": {
                       "resource": "windows-runner-heavy",
                       "mode": "exclusive_one_workstream_at_a_time",
                       "current_workstream": "eldoria-valoria-modular25d-bastion1-20261119",
-                      "current_run_id": 46151321457,
-                      "return_to": "eldoria-valoria-modular25d-bastion1-20261119",
+                      "current_run_id": null,
                       "next_workstream": null,
-                      "status": "issue200_academy_bastion_v",
-                      "authorized_by": "Owner authorized Bastion V academy transfer proof; existing Bastion resource holder",
+                      "return_to": null,
+                      "status": "corona_native_reserved",
+                      "authorized_by": "Restore prior holder after terminal isolated Issue200 proof",
                       "previous_rotation": {
                         "resource": "windows-runner-heavy",
                         "mode": "exclusive_one_workstream_at_a_time",
                         "current_workstream": "eldoria-valoria-modular25d-bastion1-20261119",
-                        "current_run_id": null,
+                        "current_run_id": 46151321457,
+                        "return_to": "eldoria-valoria-modular25d-bastion1-20261119",
                         "next_workstream": null,
-                        "return_to": null,
-                        "status": "corona_native_reserved",
-                        "authorized_by": "Restore prior holder after terminal isolated Issue200 proof",
+                        "status": "issue200_academy_bastion_v",
+                        "authorized_by": "Owner authorized Bastion V academy transfer proof; existing Bastion resource holder",
                         "previous_rotation": {
                           "resource": "windows-runner-heavy",
                           "mode": "exclusive_one_workstream_at_a_time",
                           "current_workstream": "eldoria-valoria-modular25d-bastion1-20261119",
-                          "current_run_id": 46086285026,
-                          "return_to": "eldoria-valoria-modular25d-bastion1-20261119",
+                          "current_run_id": null,
                           "next_workstream": null,
-                          "status": "issue200_market_pilot",
-                          "authorized_by": "Owner authorized Bastion V district pilot; existing Bastion resource holder",
+                          "return_to": null,
+                          "status": "corona_native_reserved",
+                          "authorized_by": "Restore prior holder after terminal isolated Issue200 proof",
                           "previous_rotation": {
                             "resource": "windows-runner-heavy",
                             "mode": "exclusive_one_workstream_at_a_time",
                             "current_workstream": "eldoria-valoria-modular25d-bastion1-20261119",
-                            "current_run_id": null,
+                            "current_run_id": 46086285026,
+                            "return_to": "eldoria-valoria-modular25d-bastion1-20261119",
                             "next_workstream": null,
-                            "return_to": null,
-                            "status": "corona_native_reserved",
-                            "authorized_by": "Restore prior holder after terminal isolated Issue200 proof",
+                            "status": "issue200_market_pilot",
+                            "authorized_by": "Owner authorized Bastion V district pilot; existing Bastion resource holder",
                             "previous_rotation": {
                               "resource": "windows-runner-heavy",
                               "mode": "exclusive_one_workstream_at_a_time",
                               "current_workstream": "eldoria-valoria-modular25d-bastion1-20261119",
-                              "current_run_id": 46083090248,
-                              "return_to": "eldoria-valoria-modular25d-bastion1-20261119",
+                              "current_run_id": null,
                               "next_workstream": null,
-                              "status": "issue200_cycle_spatial",
-                              "authorized_by": "Owner authorized I-V cycle production; existing Bastion resource holder",
+                              "return_to": null,
+                              "status": "corona_native_reserved",
+                              "authorized_by": "Restore prior holder after terminal isolated Issue200 proof",
                               "previous_rotation": {
                                 "resource": "windows-runner-heavy",
                                 "mode": "exclusive_one_workstream_at_a_time",
                                 "current_workstream": "eldoria-valoria-modular25d-bastion1-20261119",
-                                "current_run_id": null,
+                                "current_run_id": 46083090248,
+                                "return_to": "eldoria-valoria-modular25d-bastion1-20261119",
                                 "next_workstream": null,
-                                "return_to": null,
-                                "status": "corona_native_reserved",
-                                "authorized_by": "Restore prior holder after terminal isolated Issue200 proof",
+                                "status": "issue200_cycle_spatial",
+                                "authorized_by": "Owner authorized I-V cycle production; existing Bastion resource holder",
                                 "previous_rotation": {
                                   "resource": "windows-runner-heavy",
                                   "mode": "exclusive_one_workstream_at_a_time",
                                   "current_workstream": "eldoria-valoria-modular25d-bastion1-20261119",
-                                  "current_run_id": 46080267768,
-                                  "return_to": "eldoria-valoria-modular25d-bastion1-20261119",
+                                  "current_run_id": null,
                                   "next_workstream": null,
-                                  "status": "issue200_cycle_recovery",
-                                  "authorized_by": "Owner authorized I-V cycle production; existing Bastion resource holder",
+                                  "return_to": null,
+                                  "status": "corona_native_reserved",
+                                  "authorized_by": "Restore prior holder after terminal isolated Issue200 proof",
                                   "previous_rotation": {
                                     "resource": "windows-runner-heavy",
                                     "mode": "exclusive_one_workstream_at_a_time",
                                     "current_workstream": "eldoria-valoria-modular25d-bastion1-20261119",
-                                    "current_run_id": null,
+                                    "current_run_id": 46080267768,
+                                    "return_to": "eldoria-valoria-modular25d-bastion1-20261119",
                                     "next_workstream": null,
-                                    "return_to": null,
-                                    "status": "corona_native_reserved",
-                                    "authorized_by": "Restore prior holder after terminal isolated Issue200 proof",
+                                    "status": "issue200_cycle_recovery",
+                                    "authorized_by": "Owner authorized I-V cycle production; existing Bastion resource holder",
                                     "previous_rotation": {
                                       "resource": "windows-runner-heavy",
                                       "mode": "exclusive_one_workstream_at_a_time",
                                       "current_workstream": "eldoria-valoria-modular25d-bastion1-20261119",
-                                      "current_run_id": 46075215962,
-                                      "return_to": "eldoria-valoria-modular25d-bastion1-20261119",
+                                      "current_run_id": null,
                                       "next_workstream": null,
-                                      "status": "issue200_cycle_production",
-                                      "authorized_by": "Owner authorized I-V cycle production; existing Bastion resource holder",
+                                      "return_to": null,
+                                      "status": "corona_native_reserved",
+                                      "authorized_by": "Restore prior holder after terminal isolated Issue200 proof",
                                       "previous_rotation": {
                                         "resource": "windows-runner-heavy",
                                         "mode": "exclusive_one_workstream_at_a_time",
                                         "current_workstream": "eldoria-valoria-modular25d-bastion1-20261119",
-                                        "current_run_id": null,
+                                        "current_run_id": 46075215962,
+                                        "return_to": "eldoria-valoria-modular25d-bastion1-20261119",
                                         "next_workstream": null,
-                                        "return_to": null,
-                                        "status": "corona_native_reserved",
-                                        "authorized_by": "Restore prior holder after terminal isolated Issue200 proof",
+                                        "status": "issue200_cycle_production",
+                                        "authorized_by": "Owner authorized I-V cycle production; existing Bastion resource holder",
                                         "previous_rotation": {
                                           "resource": "windows-runner-heavy",
                                           "mode": "exclusive_one_workstream_at_a_time",
                                           "current_workstream": "eldoria-valoria-modular25d-bastion1-20261119",
-                                          "current_run_id": 46061176351,
-                                          "return_to": "eldoria-valoria-modular25d-bastion1-20261119",
+                                          "current_run_id": null,
                                           "next_workstream": null,
-                                          "status": "issue200_sawmill_adoption",
-                                          "authorized_by": "Owner explicitly approved adoption of only sawmill C in experimental; existing Bastion holder",
+                                          "return_to": null,
+                                          "status": "corona_native_reserved",
+                                          "authorized_by": "Restore prior holder after terminal isolated Issue200 proof",
                                           "previous_rotation": {
                                             "resource": "windows-runner-heavy",
                                             "mode": "exclusive_one_workstream_at_a_time",
                                             "current_workstream": "eldoria-valoria-modular25d-bastion1-20261119",
-                                            "current_run_id": null,
+                                            "current_run_id": 46061176351,
+                                            "return_to": "eldoria-valoria-modular25d-bastion1-20261119",
                                             "next_workstream": null,
-                                            "return_to": null,
-                                            "status": "corona_native_reserved",
-                                            "authorized_by": "Restore prior holder after terminal isolated Issue200 proof",
+                                            "status": "issue200_sawmill_adoption",
+                                            "authorized_by": "Owner explicitly approved adoption of only sawmill C in experimental; existing Bastion holder",
                                             "previous_rotation": {
                                               "resource": "windows-runner-heavy",
                                               "mode": "exclusive_one_workstream_at_a_time",
                                               "current_workstream": "eldoria-valoria-modular25d-bastion1-20261119",
-                                              "current_run_id": 46050456084,
-                                              "return_to": "eldoria-valoria-modular25d-bastion1-20261119",
+                                              "current_run_id": null,
                                               "next_workstream": null,
-                                              "status": "issue200_bastion_i_native_v2",
-                                              "authorized_by": "Owner explicitly continues Issue200 B+C proof; existing Bastion resource holder, no write scope transfer",
+                                              "return_to": null,
+                                              "status": "corona_native_reserved",
+                                              "authorized_by": "Restore prior holder after terminal isolated Issue200 proof",
                                               "previous_rotation": {
                                                 "resource": "windows-runner-heavy",
                                                 "mode": "exclusive_one_workstream_at_a_time",
                                                 "current_workstream": "eldoria-valoria-modular25d-bastion1-20261119",
-                                                "current_run_id": null,
+                                                "current_run_id": 46050456084,
+                                                "return_to": "eldoria-valoria-modular25d-bastion1-20261119",
                                                 "next_workstream": null,
-                                                "return_to": null,
-                                                "status": "corona_native_reserved",
-                                                "authorized_by": "Existing designated return after Issue200 studio native proof terminal",
+                                                "status": "issue200_bastion_i_native_v2",
+                                                "authorized_by": "Owner explicitly continues Issue200 B+C proof; existing Bastion resource holder, no write scope transfer",
                                                 "previous_rotation": {
                                                   "resource": "windows-runner-heavy",
                                                   "mode": "exclusive_one_workstream_at_a_time",
-                                                  "current_workstream": "eldoria-studio-v3-autonomous-execution-20261126",
-                                                  "current_run_id": 46032921829,
-                                                  "return_to": "eldoria-valoria-modular25d-bastion1-20261119",
-                                                  "next_workstream": "eldoria-valoria-modular25d-bastion1-20261119",
-                                                  "status": "issue200_bastion_i_native_proof",
-                                                  "authorized_by": "Owner-directed Issue200 real Unity proof using same studio temporary PC reservation; no scope transfer",
+                                                  "current_workstream": "eldoria-valoria-modular25d-bastion1-20261119",
+                                                  "current_run_id": null,
+                                                  "next_workstream": null,
+                                                  "return_to": null,
+                                                  "status": "corona_native_reserved",
+                                                  "authorized_by": "Existing designated return after Issue200 studio native proof terminal",
                                                   "previous_rotation": {
                                                     "resource": "windows-runner-heavy",
                                                     "mode": "exclusive_one_workstream_at_a_time",
-                                                    "authorized_by": "Owner-directed continued PR198 improvement; PC probe 45971461555 idle; temporary rotation",
                                                     "current_workstream": "eldoria-studio-v3-autonomous-execution-20261126",
-                                                    "current_run_id": null,
-                                                    "next_workstream": "eldoria-valoria-modular25d-bastion1-20261119",
+                                                    "current_run_id": 46032921829,
                                                     "return_to": "eldoria-valoria-modular25d-bastion1-20261119",
-                                                    "status": "pr198_atelier_native",
+                                                    "next_workstream": "eldoria-valoria-modular25d-bastion1-20261119",
+                                                    "status": "issue200_bastion_i_native_proof",
+                                                    "authorized_by": "Owner-directed Issue200 real Unity proof using same studio temporary PC reservation; no scope transfer",
                                                     "previous_rotation": {
                                                       "resource": "windows-runner-heavy",
-                                                      "authorized_by": "Owner expressly transfers resources from Senda PR195 to Corona",
-                                                      "authorized_at": "2026-11-26T09:50:00Z",
                                                       "mode": "exclusive_one_workstream_at_a_time",
-                                                      "current_workstream": "eldoria-valoria-modular25d-bastion1-20261119",
+                                                      "authorized_by": "Owner-directed continued PR198 improvement; PC probe 45971461555 idle; temporary rotation",
+                                                      "current_workstream": "eldoria-studio-v3-autonomous-execution-20261126",
                                                       "current_run_id": null,
-                                                      "next_workstream": null,
-                                                      "return_to": null,
-                                                      "status": "corona_native_reserved",
-                                                      "previous_completed_run": 45969181310,
+                                                      "next_workstream": "eldoria-valoria-modular25d-bastion1-20261119",
+                                                      "return_to": "eldoria-valoria-modular25d-bastion1-20261119",
+                                                      "status": "pr198_atelier_native",
+                                                      "previous_rotation": {
+                                                        "resource": "windows-runner-heavy",
+                                                        "authorized_by": "Owner expressly transfers resources from Senda PR195 to Corona",
+                                                        "authorized_at": "2026-11-26T09:50:00Z",
+                                                        "mode": "exclusive_one_workstream_at_a_time",
+                                                        "current_workstream": "eldoria-valoria-modular25d-bastion1-20261119",
+                                                        "current_run_id": null,
+                                                        "next_workstream": null,
+                                                        "return_to": null,
+                                                        "status": "corona_native_reserved",
+                                                        "previous_completed_run": 45969181310,
+                                                        "rules": [
+                                                          "Only isolated experimental Corona branch; no main gameplay or public beta; check live processes before Unity.",
+                                                          "Preserve Senda work; no cancellation or automatic return."
+                                                        ],
+                                                        "pr198_native_rotation_closed": {
+                                                          "run": 45969181310,
+                                                          "at": "2026-11-27T08:55:00Z",
+                                                          "resource_only": true
+                                                        }
+                                                      },
                                                       "rules": [
-                                                        "Only isolated experimental Corona branch; no main gameplay or public beta; check live processes before Unity.",
-                                                        "Preserve Senda work; no cancellation or automatic return."
-                                                      ],
-                                                      "pr198_native_rotation_closed": {
-                                                        "run": 45969181310,
-                                                        "at": "2026-11-27T08:55:00Z",
-                                                        "resource_only": true
-                                                      }
+                                                        "Check live claim and native processes before launch; no production project changes.",
+                                                        "Return to Corona after isolated render."
+                                                      ]
                                                     },
                                                     "rules": [
-                                                      "Check live claim and native processes before launch; no production project changes.",
-                                                      "Return to Corona after isolated render."
+                                                      "Check actual PC processes before Unity; scratch only",
+                                                      "Return resource to canonical Bastion/Corona after terminal native job, no other write scope changes"
                                                     ]
                                                   },
                                                   "rules": [
-                                                    "Check actual PC processes before Unity; scratch only",
-                                                    "Return resource to canonical Bastion/Corona after terminal native job, no other write scope changes"
+                                                    "No game changes or art approval from resource return",
+                                                    "Recheck actual owner and native processes"
                                                   ]
-                                                },
-                                                "rules": [
-                                                  "No game changes or art approval from resource return",
-                                                  "Recheck actual owner and native processes"
-                                                ]
-                                              }
-                                            },
-                                            "rules": [
-                                              "No game changes or artistic approval from resource return",
-                                              "Recheck live owner and actual native processes"
-                                            ]
-                                          }
-                                        },
-                                        "rules": [
-                                          "No game changes or artistic approval from resource return",
-                                          "Recheck live owner and actual native processes"
-                                        ]
-                                      }
-                                    },
-                                    "rules": [
-                                      "No game changes or artistic approval from resource return",
-                                      "Recheck live owner and actual native processes"
-                                    ]
-                                  }
-                                },
-                                "rules": [
-                                  "No game changes or artistic approval from resource return",
-                                  "Recheck live owner and actual native processes"
-                                ]
-                              }
-                            },
-                            "rules": [
-                              "No game changes or artistic approval from resource return",
-                              "Recheck live owner and actual native processes"
-                            ]
-                          }
-                        },
-                        "rules": [
-                          "No game changes or artistic approval from resource return",
-                          "Recheck live owner and actual native processes"
-                        ]
-                      }
-                    },
-                    "rules": [
-                      "No game changes or artistic approval from resource return",
-                      "Recheck live owner and actual native processes"
-                    ]
-                  }
-                },
-                "rules": [
-                  "No game changes or artistic approval from resource return",
-                  "Recheck live owner and actual native processes"
-                ]
-              }
-            },
-            "rules": [
-              "No game changes or artistic approval from resource return",
-              "Recheck live owner and actual native processes"
-            ]
-          }
+                                                }
+                                              },
+                                              "rules": [
+                                                "No game changes or artistic approval from resource return",
+                                                "Recheck live owner and actual native processes"
+                                              ]
+                                            }
+                                          },
+                                          "rules": [
+                                            "No game changes or artistic approval from resource return",
+                                            "Recheck live owner and actual native processes"
+                                          ]
+                                        }
+                                      },
+                                      "rules": [
+                                        "No game changes or artistic approval from resource return",
+                                        "Recheck live owner and actual native processes"
+                                      ]
+                                    }
+                                  },
+                                  "rules": [
+                                    "No game changes or artistic approval from resource return",
+                                    "Recheck live owner and actual native processes"
+                                  ]
+                                }
+                              },
+                              "rules": [
+                                "No game changes or artistic approval from resource return",
+                                "Recheck live owner and actual native processes"
+                              ]
+                            }
+                          },
+                          "rules": [
+                            "No game changes or artistic approval from resource return",
+                            "Recheck live owner and actual native processes"
+                          ]
+                        }
+                      },
+                      "rules": [
+                        "No game changes or artistic approval from resource return",
+                        "Recheck live owner and actual native processes"
+                      ]
+                    }
+                  },
+                  "rules": [
+                    "No game changes or artistic approval from resource return",
+                    "Recheck live owner and actual native processes"
+                  ]
+                }
+              },
+              "rules": [
+                "No game changes or artistic approval from resource return",
+                "Recheck live owner and actual native processes"
+              ]
+            }
+          },
+          "rules": [
+            "No game changes or artistic approval from resource return",
+            "Recheck live owner and actual native processes"
+          ]
         },
         "rules": [
-          "No game changes or artistic approval from resource return",
-          "Recheck live owner and actual native processes"
+          "No Eldoria code, publication, or scope changes",
+          "Recheck live claim and actual processes; abort if occupied",
+          "Return to shared availability immediately after terminal run"
         ]
       },
       "rules": [
-        "No Eldoria code, publication, or scope changes",
-        "Recheck live claim and actual processes; abort if occupied",
-        "Return to shared availability immediately after terminal run"
+        "No game changes",
+        "Recheck live owner and actual processes"
       ]
     },
     "rules": [
-      "No game changes",
-      "Recheck live owner and actual processes"
+      "No other project interrupted; check actual native processes before running Unity.",
+      "Release to shared scheduling after these focused jobs; no automatic return to Corona.",
+      "No merge or game certification based on diagnostics alone."
     ]
   }
 }
