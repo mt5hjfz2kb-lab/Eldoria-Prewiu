@@ -1,8 +1,8 @@
 {
   "target": "integration",
   "suite": "city-paired",
-  "ownership_revision": 52,
-  "request_id": "pr201-settled-city-focus-20261202",
+  "ownership_revision": 53,
+  "request_id": "pr201-rotation-reload-contract-20261202",
   "reference_main": {
     "repair_pr": 202,
     "source_commit": "bc4c367300dfec18661887ece3fc5796dfe6b2af"
