@@ -55,3 +55,34 @@ def require_interior_coverage(focus, picks):
             raise ValueError('Degenerate pick ray: '+ray['source'])
     return {'rays': len(rays), 'interiorRays': interior_count,
             'interiorInsideViewport': sum(r['inside'] for r in rays if '-inside-' in r['source'])}
+
+
+def verify_receipt(folder, frames, run):
+    """Recompute the launcher receipt from authenticated raw pick members.
+
+    Called by the paired comparator for each standalone source separately.
+    Equality of two receipts alone cannot establish that either has coverage.
+    """
+    import hashlib
+    import json
+    from pathlib import Path
+    expected = {f'real-unity-contract-{n}-{i}-{s}' for n in range(1, 6)
+                for i in ('overview', *IDS) for s in ('390x844', '844x390')}
+    if set(frames) != expected:
+        raise ValueError('Incomplete standalone frame set for interior coverage')
+    tool_hash = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
+    if run['measurementInputs'].get('interiorCoverage') != tool_hash:
+        raise ValueError('Interior coverage tool identity mismatch')
+    actual = {}
+    for state in sorted(expected):
+        picks = json.loads((folder/(state+'.picks.json')).read_text(encoding='utf-8-sig'))
+        frame = frames[state]
+        if (picks['sourceCommit'], picks['frame'], picks['sample'], picks['width'], picks['height']) != (
+                frame['sourceCommit'], frame['frame'], state, frame['targetWidth'], frame['targetHeight']):
+            raise ValueError('Interior receipt has unmatched raw pick identity: '+state)
+        actual[state] = require_interior_coverage(frame, picks)
+        if actual[state]['interiorRays'] == 0:
+            raise ValueError('No direct active collider interior rays: '+state)
+    if json.dumps(actual, sort_keys=True) != json.dumps(run.get('interiorCoverage'), sort_keys=True):
+        raise ValueError('Interior coverage receipt differs from raw evidence')
+    return actual
