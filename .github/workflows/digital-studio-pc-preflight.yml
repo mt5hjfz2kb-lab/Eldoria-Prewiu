@@ -33,6 +33,20 @@ jobs:
           if ($holders.Count -ne 1 -or $registry.resource_rotation.current_workstream -ne 'studio-nubi-phoneme-timing-20261202' -or $holders[0].id -ne 'studio-nubi-phoneme-timing-20261202') { throw 'Exclusive reservation missing' }
           $busy = @(Get-Process -ErrorAction Stop | Where-Object { $_.ProcessName -ne 'Unity.Licensing.Client' -and $_.ProcessName -match '^(Unity|UnityHub|UnityShaderCompiler|UnityPackageManager|blender|ffmpeg|ffprobe|gradle|aapt2|ninja|cmake|bee_backend|il2cpp|python|pythonw|piper|godot)([._-].*)?$' })
           if ($busy.Count) { throw 'Heavy processes active; no synthesis started' }
+          $sourceCount=0
+          foreach ($dir in @('Downloads','Desktop','Documents')) {
+            $folder=Join-Path $env:USERPROFILE $dir
+            if (Test-Path -LiteralPath $folder -PathType Container) {
+              foreach ($candidate in @(Get-ChildItem -LiteralPath $folder -Filter 'Nubi*v0.9.1*.zip' -File -ErrorAction SilentlyContinue)) {
+                if ($candidate.Length -in @(5374307,1458921)) {
+                  $hash=(Get-FileHash -LiteralPath $candidate.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+                  if ($hash -in @('07360885d0b3d4923ac50b2e050ba97de814fb1a35133f527186c47b9571f550','e8bb585aae168830236d39743cdbb9e85edb6d3a67a74f01515e91b6136ad3ce')) {$sourceCount++}
+                }
+              }
+            }
+          }
+          Write-Host "EXACT_LOCAL_NUBI_SOURCES=$sourceCount"
+          Write-Host "GIT_AVAILABLE=$([bool](Get-Command git.exe -ErrorAction SilentlyContinue))"
           $root=Join-Path $env:LOCALAPPDATA 'EstudioTactico\Expediente001'
           $matches=@()
           foreach ($dir in @(Get-ChildItem -LiteralPath $root -Directory | Where-Object {$_.Name -like 'isolated-*'})) {
@@ -60,9 +74,9 @@ jobs:
           if not required<=set(m.get_voices()): raise RuntimeError('Expected presets missing')
           s={n:m.get_voice_style(n) for n in required}
           profiles={'a':(s['ef_dora'],1.02),'b':(s['em_alex'],1.07),'c':(s['em_santa'],.94),'d':(.78*s['ef_dora']+.22*s['em_alex'],1.04),'e':(.7*s['em_alex']+.3*s['em_santa'],1.02)}
-          mapping={**{x:'A' for x in 'bmp'},**{x:'D' for x in 'aɑæɐ'},**{x:'C' for x in 'eɛəɜ'},**{x:'B' for x in 'iɪɨjyɲɡgkxsʃzʒhɣŋ'},**{x:'E' for x in 'oɔɒ'},**{x:'F' for x in 'uʊwβ'},**{x:'G' for x in 'fv'},**{x:'H' for x in 'lʎtðdθnɾrɹ'},'ɟ':'B','ʧ':'B','ʤ':'B','ç':'B','ʝ':'B','ɸ':'G','ʋ':'G','ɥ':'F'}
+          mapping={**{x:'A' for x in 'bmp'},**{x:'D' for x in 'a\u0251\u00e6\u0250'},**{x:'C' for x in 'e\u025b\u0259\u025c'},**{x:'B' for x in 'i\u026a\u0268jy\u0272\u0261gkxs\u0283z\u0292h\u0263\u014b'},**{x:'E' for x in 'o\u0254\u0252'},**{x:'F' for x in 'u\u028aw\u03b2'},**{x:'G' for x in 'fv'},**{x:'H' for x in 'l\u028et\u00f0d\u03b8n\u027er\u0279'},'\u025f':'B','\u02a7':'B','\u02a4':'B','\u00e7':'B','\u029d':'B','\u0278':'G','\u028b':'G','\u0265':'F'}
           def mouth(p):
-              p=''.join(c for c in unicodedata.normalize('NFD',str(p)) if not unicodedata.combining(c) and c not in 'ˈˌːˑ‿͡')
+              p=''.join(c for c in unicodedata.normalize('NFD',str(p)) if not unicodedata.combining(c) and c not in '\u02c8\u02cc\u02d0\u02d1\u203f\u0361')
               if not p or all(c.isspace() or unicodedata.category(c).startswith('P') for c in p): return 'X',None
               if p in mapping:return mapping[p],None
               vals=[mapping[c] for c in p if c in mapping]
@@ -70,7 +84,7 @@ jobs:
               return 'B',p
           report=[]
           for key,(style,speed) in profiles.items():
-              samples,sr,timings=m.create_timed('¡Hola! Hoy tenemos una sorpresa. ¿La descubrimos juntos?',voice=style,speed=speed,lang='es')
+              samples,sr,timings=m.create_timed('\u00a1Hola! Hoy tenemos una sorpresa. \u00bfLa descubrimos juntos?',voice=style,speed=speed,lang='es')
               a=np.asarray(samples,dtype=np.float32); duration=len(a)/sr
               if a.ndim!=1 or not np.isfinite(a).all() or not 1<=duration<=15 or not timings:raise ValueError('bad waveform or missing timings')
               last=0.;cues=[];unknown=[];spoken=0;measured=0.
