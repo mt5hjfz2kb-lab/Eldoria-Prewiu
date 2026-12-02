@@ -33,6 +33,8 @@ jobs:
             /docs/valoria-main-art-migration/qa/
             /tools/valoria-main-art-migration/city/
             /tools/eldoria-private-beta/deduplicate_exact_textures.py
+      - name: Test viewport evidence parser before reserving Unity
+        run: python -B docs/valoria-main-art-migration/qa/native/city-contract/test_transition_trace.py
       - name: Record the private request run URL
         uses: actions/github-script@v7
         with:
@@ -731,17 +733,18 @@ jobs:
       actions: read
       contents: write
     steps:
-      - name: Release only this paired city request after terminal cleanup
+      - name: Release only this single reference viewport request after terminal cleanup
         uses: actions/github-script@v7
         with:
           script: |
             const id='valoria-main-art-substitution-20261128', resource='windows-runner-heavy';
-            const requestId='pr201-rotation-reload-contract-20261202', owner='chatgpt-eldoria-pr201-20261202', revision=53;
+            const requestId='pr201-real-viewport-main-20261202', owner='chatgpt-eldoria-pr201-20261202', revision=54;
             const branch='integration/valoria-main-art-20261128';
             const requestPath='docs/valoria-main-art-migration/qa/native-request.json';
             const {data:entryRequest}=await github.rest.repos.getContent({...context.repo,ref:context.sha,path:requestPath});
             const request=JSON.parse(Buffer.from(entryRequest.content,'base64').toString('utf8'));
-            if(request.request_id!==requestId || request.suite!=='city-paired' || request.ownership_revision!==revision) {
+            if(request.request_id!==requestId || request.target!=='main' || request.suite!=='city-contract' || request.ownership_revision!==revision ||
+               request.repair_pr!==202 || request.source_commit!=='bc4c367300dfec18661887ece3fc5796dfe6b2af') {
               core.info('Not this focused request'); return;
             }
             const jobs=await github.paginate(github.rest.actions.listJobsForWorkflowRunAttempt,
@@ -751,7 +754,7 @@ jobs:
             if(!verify || verify.status!=='completed' ||
                native.some(j=>j.status!=='completed')) throw Error('Native jobs not terminal');
             if(verify.conclusion==='success' &&
-               (native.length!==3 || !['capture city-contract-main-reference','capture city-contract','capture council-check'].every(n=>native.some(j=>j.name===n))))
+               (native.length!==1 || native[0].name!=='capture city-contract'))
               throw Error('Missing expected native job');
             for(const job of native) {
               const reserve=job.steps.find(s=>s.name==='Reserve fresh private directories and inspect processes');
@@ -781,7 +784,7 @@ jobs:
             if(anchor<0||index<0||index>split)throw Error('Unexpected registry structure');
             holders[0].resources=[];
             reg.resource_rotation={...rotation,current_workstream:null,current_run_id:null,next_workstream:null,return_to:null,
-              status:'shared_available_after_pr201_paired_diagnostic',authorized_by:'Owner direction: release after terminal focused city and Council jobs; no Corona transfer.',
+              status:'shared_available_after_pr201_viewport_reference',authorized_by:'Owner direction: release after one terminal Main viewport diagnostic; no Corona transfer.',
               previous_completed_run:context.runId};
             const before=raw.slice(0,split);
             const patched=before.slice(0,index)+before.slice(index).replace(marker,'\n      "resources": [],')+
@@ -790,6 +793,6 @@ jobs:
             const {data:commit}=await github.rest.git.getCommit({...context.repo,commit_sha:main.object.sha});
             const {data:tree}=await github.rest.git.createTree({...context.repo,base_tree:commit.tree.sha,
               tree:[{path:'pipeline/active-workstreams.json',mode:'100644',type:'blob',content:patched}]});
-            const {data:next}=await github.rest.git.createCommit({...context.repo,message:'Release shared PC after paired PR201 city and Council diagnostic',tree:tree.sha,parents:[main.object.sha]});
+            const {data:next}=await github.rest.git.createCommit({...context.repo,message:'Release shared PC after single PR201 Main viewport diagnostic',tree:tree.sha,parents:[main.object.sha]});
             await github.rest.git.updateRef({...context.repo,ref:'heads/main',sha:next.sha,force:false});
             core.info('Shared PC released: '+next.sha);
