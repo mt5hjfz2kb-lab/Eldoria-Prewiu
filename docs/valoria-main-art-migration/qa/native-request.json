@@ -1,10 +1,8 @@
 {
-  "target": "integration",
-  "suite": "city-paired",
-  "ownership_revision": 53,
-  "request_id": "pr201-rotation-reload-contract-20261202",
-  "reference_main": {
-    "repair_pr": 202,
-    "source_commit": "bc4c367300dfec18661887ece3fc5796dfe6b2af"
-  }
+  "target": "main",
+  "suite": "city-contract",
+  "ownership_revision": 54,
+  "request_id": "pr201-real-viewport-main-20261202",
+  "repair_pr": 202,
+  "source_commit": "bc4c367300dfec18661887ece3fc5796dfe6b2af"
 }
