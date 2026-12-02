@@ -85,6 +85,7 @@ jobs:
             council/council-player) phases='["council-player"]' ;;
             council/council-check|main/council-check|integration/council-check) phases='["council-check"]' ;;
             main/reference) phases='["regression","WebGL","Android"]' ;;
+            main/viewport-player|integration/viewport-player) phases='["WebGL"]' ;;
             main/city-contract|integration/city-contract) phases='["city-contract"]' ;;
             main/advanced|integration/advanced) phases='["advanced"]' ;;
             integration/world-bake) phases='["world-bake"]' ;;
@@ -172,6 +173,7 @@ jobs:
           qa=docs/valoria-main-art-migration/qa
           python3 -B "$qa/native/advanced/test_real_pointer.py"
           python3 -B "$qa/build/test_stock_return.py"
+          python3 -B "$qa/build/test_viewport_contract.py"
           python3 -B - <<'PYTHON'
           import ast
           from pathlib import Path
@@ -733,17 +735,17 @@ jobs:
       actions: read
       contents: write
     steps:
-      - name: Release only this single reference viewport request after terminal cleanup
+      - name: Release only this single real WebGL reference request after terminal cleanup
         uses: actions/github-script@v7
         with:
           script: |
             const id='valoria-main-art-substitution-20261128', resource='windows-runner-heavy';
-            const requestId='pr201-real-viewport-main-20261202', owner='chatgpt-eldoria-pr201-20261202', revision=54;
+            const requestId='pr201-webgl-viewport-main-20261202', owner='chatgpt-eldoria-pr201-20261202', revision=55;
             const branch='integration/valoria-main-art-20261128';
             const requestPath='docs/valoria-main-art-migration/qa/native-request.json';
             const {data:entryRequest}=await github.rest.repos.getContent({...context.repo,ref:context.sha,path:requestPath});
             const request=JSON.parse(Buffer.from(entryRequest.content,'base64').toString('utf8'));
-            if(request.request_id!==requestId || request.target!=='main' || request.suite!=='city-contract' || request.ownership_revision!==revision ||
+            if(request.request_id!==requestId || request.target!=='main' || request.suite!=='viewport-player' || request.ownership_revision!==revision ||
                request.repair_pr!==202 || request.source_commit!=='bc4c367300dfec18661887ece3fc5796dfe6b2af') {
               core.info('Not this focused request'); return;
             }
@@ -754,7 +756,7 @@ jobs:
             if(!verify || verify.status!=='completed' ||
                native.some(j=>j.status!=='completed')) throw Error('Native jobs not terminal');
             if(verify.conclusion==='success' &&
-               (native.length!==1 || native[0].name!=='capture city-contract'))
+               (native.length!==1 || native[0].name!=='capture WebGL'))
               throw Error('Missing expected native job');
             for(const job of native) {
               const reserve=job.steps.find(s=>s.name==='Reserve fresh private directories and inspect processes');
@@ -784,7 +786,7 @@ jobs:
             if(anchor<0||index<0||index>split)throw Error('Unexpected registry structure');
             holders[0].resources=[];
             reg.resource_rotation={...rotation,current_workstream:null,current_run_id:null,next_workstream:null,return_to:null,
-              status:'shared_available_after_pr201_viewport_reference',authorized_by:'Owner direction: release after one terminal Main viewport diagnostic; no Corona transfer.',
+              status:'shared_available_after_pr201_webgl_reference',authorized_by:'Owner direction: release after one terminal Main WebGL viewport build; no Corona transfer.',
               previous_completed_run:context.runId};
             const before=raw.slice(0,split);
             const patched=before.slice(0,index)+before.slice(index).replace(marker,'\n      "resources": [],')+
@@ -793,6 +795,6 @@ jobs:
             const {data:commit}=await github.rest.git.getCommit({...context.repo,commit_sha:main.object.sha});
             const {data:tree}=await github.rest.git.createTree({...context.repo,base_tree:commit.tree.sha,
               tree:[{path:'pipeline/active-workstreams.json',mode:'100644',type:'blob',content:patched}]});
-            const {data:next}=await github.rest.git.createCommit({...context.repo,message:'Release shared PC after single PR201 Main viewport diagnostic',tree:tree.sha,parents:[main.object.sha]});
+            const {data:next}=await github.rest.git.createCommit({...context.repo,message:'Release shared PC after single PR201 Main WebGL viewport build',tree:tree.sha,parents:[main.object.sha]});
             await github.rest.git.updateRef({...context.repo,ref:'heads/main',sha:next.sha,force:false});
             core.info('Shared PC released: '+next.sha);
