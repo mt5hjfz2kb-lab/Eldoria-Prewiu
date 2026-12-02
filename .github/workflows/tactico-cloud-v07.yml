@@ -26,9 +26,14 @@ jobs:
       - name: Install open-source synthesis dependencies on ephemeral VM
         run: |
           python3 -m venv "$RUNNER_TEMP/voice-v07-venv"
-          "$RUNNER_TEMP/voice-v07-venv/bin/python" -m pip install --quiet --disable-pip-version-check piper-tts==1.8.0 numpy requests cryptography
-          command -v ffmpeg
-          command -v ffprobe
+          "$RUNNER_TEMP/voice-v07-venv/bin/python" -m pip install --disable-pip-version-check piper-tts==1.8.0 numpy requests cryptography
+          "$RUNNER_TEMP/voice-v07-venv/bin/python" -c "import piper, numpy, requests, cryptography; print('SYNTHESIS_DEPS_OK')"
+          if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
+          ffmpeg -version | sed -n '1p'
+          ffprobe -version | sed -n '1p'
       - name: Verify original, synthesize, and transfer privately
         env:
           GITHUB_TOKEN: ${{ github.token }}
