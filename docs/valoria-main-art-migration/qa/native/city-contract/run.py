@@ -31,7 +31,7 @@ def once(data,old,new):
 # Exact, fail-closed insertion into a disposable source copy. Both pinned Main
 # and integration have the same focus dispatch; production source is restored.
 FOCUS_PATH = "Assets/Eldoria/ArtTests/ValoriaReferenceClean/Integration/ValoriaIntegratedWorld.cs"
-FOCUS_ANCHORS = [["observedFocusStage=FocusStage(id);StartCoroutine(FocusAfterLayout(id,version));","observedFocusStage=FocusStage(id);TraceCityFocus(\"enqueue\",id,version);StartCoroutine(FocusAfterLayout(id,version));"],["IEnumerator FocusAfterLayout(string id,int version){yield return null;if(version!=focusRequest||id!=Selected)yield break;Canvas.ForceUpdateCanvases();var target=FindTarget(id==\"march-main\"?\"barracks\":id);if(target)Focus(target.gameObject);}","IEnumerator FocusAfterLayout(string id,int version){yield return null;TraceCityFocus(\"resume\",id,version);if(version!=focusRequest||id!=Selected){TraceCityFocus(\"cancel\",id,version);yield break;}Canvas.ForceUpdateCanvases();var target=FindTarget(id==\"march-main\"?\"barracks\":id);if(target){TraceCityFocus(\"before-focus\",id,version);Focus(target.gameObject);TraceCityFocus(\"after-focus\",id,version);}else TraceCityFocus(\"missing-target\",id,version);}"],["public void Focus(GameObject target){","// Diagnostic-only: inserted by disposable city-contract launcher; never shipped.\n   int qaFocusEnqueuedVersion=-1,qaFocusCompletedVersion=-1;\n   void TraceCityFocus(string phase,string id,int version){\n    if(phase==\"enqueue\")qaFocusEnqueuedVersion=version;\n    if(phase==\"after-focus\")qaFocusCompletedVersion=version;\n    if(id!=\"bastion\"||!Ready||InWorld||city.Gateway.Snapshot().BastionLevel!=4)return;\n    var c=PlayerCamera;\n    if(!c||!c.targetTexture||c.targetTexture.width!=844||c.targetTexture.height!=390)return;\n    Debug.Log(\"VALORIA_CITY_FOCUS_TRACE phase=\"+phase+\" frame=\"+Time.frameCount+\n      \" t=\"+Time.realtimeSinceStartup.ToString(\"F6\",System.Globalization.CultureInfo.InvariantCulture)+\n      \" version=\"+version+\" current=\"+focusRequest+\" selected=\"+Selected+\" stage=\"+observedFocusStage+\n      \" pose=\"+c.transform.position.ToString(\"F6\")+\" zoom=\"+c.orthographicSize.ToString(\"F6\",System.Globalization.CultureInfo.InvariantCulture));\n   }\n   public void Focus(GameObject target){"]]
+FOCUS_ANCHORS = [["observedFocusStage=FocusStage(id);StartCoroutine(FocusAfterLayout(id,version));","observedFocusStage=FocusStage(id);TraceCityFocus(\"enqueue\",id,version);StartCoroutine(FocusAfterLayout(id,version));"],["IEnumerator FocusAfterLayout(string id,int version){yield return null;if(version!=focusRequest||id!=Selected)yield break;Canvas.ForceUpdateCanvases();var target=FindTarget(id==\"march-main\"?\"barracks\":id);if(target)Focus(target.gameObject);}","IEnumerator FocusAfterLayout(string id,int version){yield return null;TraceCityFocus(\"resume\",id,version);if(version!=focusRequest||id!=Selected){TraceCityFocus(\"cancel\",id,version);yield break;}Canvas.ForceUpdateCanvases();var target=FindTarget(id==\"march-main\"?\"barracks\":id);if(target){TraceCityFocus(\"before-focus\",id,version);Focus(target.gameObject);TraceCityFocus(\"after-focus\",id,version);}else TraceCityFocus(\"missing-target\",id,version);}"],["public void Focus(GameObject target){","// Diagnostic-only: inserted by disposable city-contract launcher; never shipped.\n   int qaFocusEnqueuedVersion=-1,qaFocusCompletedVersion=-1;\n   void TraceCityFocus(string phase,string id,int version){\n    if(phase==\"enqueue\")qaFocusEnqueuedVersion=version;\n    if(phase==\"after-focus\")qaFocusCompletedVersion=version;\n    if(id!=\"bastion\"||!Ready||InWorld||city.Gateway.Snapshot().BastionLevel!=4)return;\n    var c=PlayerCamera;\n    if(!c||UnityEngine.Screen.width!=844||UnityEngine.Screen.height!=390)return;\n    Debug.Log(\"VALORIA_CITY_FOCUS_TRACE phase=\"+phase+\" frame=\"+Time.frameCount+\n      \" t=\"+Time.realtimeSinceStartup.ToString(\"F6\",System.Globalization.CultureInfo.InvariantCulture)+\n      \" version=\"+version+\" current=\"+focusRequest+\" selected=\"+Selected+\" stage=\"+observedFocusStage+\n      \" pose=\"+c.transform.position.ToString(\"F6\")+\" zoom=\"+c.orthographicSize.ToString(\"F6\",System.Globalization.CultureInfo.InvariantCulture));\n   }\n   public void Focus(GameObject target){"]]
 
 def patch_focus_trace(original):
     nl = b"\r\n" if b"\r\n" in original else b"\n"
@@ -51,6 +51,17 @@ def instrument(data,suite_config):
     start=data.index(marker)
     end=data.index(b"EditorApplication.Exit(0);",start)+len(b"EditorApplication.Exit(0);")
     data=once(data,data[start:end],b"                    host.StartCoroutine(AdvancedGuard());")
+    # Only the city-contract disposable copy uses actual Game-view dimensions.
+    # The existing screenshot helper must not alter the natural camera or reflow
+    # the HUD to a second artificial viewport. Keep its temporary same-size RT.
+    capture=b"        static Screen Capture(BreachWatchHud ui,"
+    start=data.index(capture)
+    prefix,tail=data[:start],data[start:]
+    tail=once(tail,b"camera.aspect=width/(float)height;",
+        b'Need(UnityEngine.Screen.width==width && UnityEngine.Screen.height==height,"Capture requested a different live viewport");')
+    tail=once(tail,b"ui.Reflow(width,height);",b"// Layout already follows the actual Game view.")
+    tail=once(tail,b"camera.targetTexture=lastRt;camera.aspect=lastAspect;",b"camera.targetTexture=lastRt;")
+    data=prefix+tail
     writer=b"File.WriteAllBytes(full,texture.EncodeToPNG());"
     after=b"""
                 global::Eldoria.MigrationQA.ValoriaMigrationCapture.Record(full,camera,width,height);
@@ -87,9 +98,9 @@ def transition_trace(raw):
     for line in raw.decode("utf-8",errors="replace").splitlines():
         if not line.startswith("VALORIA_CITY_TRANSITION "):continue
         row=dict(x.split("=",1) for x in line.split()[1:])
-        if set(row)!={"phase","width","level","frame","selected","version","enqueued","completed","x","y","z","zoom","aspect"}:
+        if set(row)!={"phase","width","level","frame","selected","version","enqueued","completed","x","y","z","zoom","aspect","screenWidth","screenHeight"}:
             raise ValueError("Malformed city transition")
-        for field in ("width","level","frame","version","enqueued","completed"):row[field]=int(row[field])
+        for field in ("width","level","frame","version","enqueued","completed","screenWidth","screenHeight"):row[field]=int(row[field])
         for field in ("x","y","z","zoom","aspect"):
             row[field]=float(row[field])
             if not math.isfinite(row[field]):raise ValueError("Nonfinite camera transition")
@@ -97,7 +108,7 @@ def transition_trace(raw):
         if key in entries:raise ValueError("Duplicate city transition "+str(key))
         entries[key]=row
     phases=("before-close","closed-before-reload","after-reload","reload-settled")
-    rotation=("before-reflow","after-reflow","rotation-settled")
+    rotation=("before-resize","resize-observed","rotation-settled")
     expected={(w,0,p) for w in (390,844) for p in rotation}
     expected|={(w,l,p) for w in (390,844) for l in range(1,6) for p in phases}
     if set(entries)!=expected:raise ValueError("Missing or unexpected city transitions "+str(set(entries)^expected))
@@ -113,6 +124,11 @@ def transition_trace(raw):
     if any(a["frame"]>b["frame"] for a,b in zip(order,order[1:])):
         raise ValueError("City transitions out of order")
     for row in order:
+        height={390:844,844:390}[row["width"]]
+        if row["phase"]!="before-resize" and (row["screenWidth"],row["screenHeight"])!=(row["width"],height):
+            raise ValueError("Synthetic/mismatched Game-view dimensions in city transition")
+        if row["width"]==844 and row["phase"]=="before-resize" and (row["screenWidth"],row["screenHeight"])!=(390,844):
+            raise ValueError("Landscape rotation did not begin at actual portrait size")
         if row["phase"] in ("rotation-settled","closed-before-reload","reload-settled"):
             if row["version"]==row["enqueued"] and row["completed"]!=row["version"]:
                 raise ValueError("Pending focus in settled transition")
@@ -130,6 +146,8 @@ def validate(folder,name,sha,version):
         grids={f"grid-{x}-{y}" for y in range(17) for x in range(13)}
         if not grids<=set(names) or len(names)!=len(set(names)):raise ValueError("Incomplete selection aperture")
         frame=json.loads((folder/(entry["state"]+".sample.json")).read_text(encoding="utf-8-sig"))
+        if (frame["editorWidth"],frame["editorHeight"])!=(frame["width"],frame["height"]):
+            raise ValueError("City frame does not use actual measured Game-view dimensions")
         if (hits["sourceCommit"],hits["frame"],hits["width"],hits["height"],hits["camera"])!=(sha,frame["frame"],frame["width"],frame["height"],frame["camera"]):raise ValueError("Pick sample camera or frame differs")
         entry["pickSha256"]=native.sha256(path.read_bytes())
     result["portraits"]={}
