@@ -78,6 +78,7 @@ jobs:
           case "$target/$suite" in
             main/certify|integration/certify) phases='["inventory","advanced","city-contract","regression","WebGL","Android"]' ;;
             integration/repair-check) phases='["gpu-only","city-contract"]' ;;
+            integration/city-paired) phases='["city-contract-main-reference","city-contract","council-check"]' ;;
             integration/gpu-only) phases='["gpu-only"]' ;;
             council/council-player) phases='["council-player"]' ;;
             council/council-check|main/council-check|integration/council-check) phases='["council-check"]' ;;
@@ -90,6 +91,9 @@ jobs:
             donor/inventory|main/inventory|integration/inventory) phases='["inventory"]' ;;
             *) exit 1 ;;
           esac
+          if [[ "$target/$suite" == integration/city-paired && "$(jq -r '.reference_main.source_commit // empty' "$request")" == "" ]]; then
+            echo 'Paired city diagnostic requires a verified Main reference' >&2; exit 1
+          fi
           if [[ "$target/$suite" == integration/certify && "$(jq -r '.reference_main.source_commit // empty' "$request")" != "" ]]; then
             phases=$(jq -cn --argjson phases "$phases" '["advanced-main-reference","city-contract-main-reference"] + $phases')
           fi
@@ -717,3 +721,75 @@ jobs:
             const {data:next}=await github.rest.git.createCommit({...context.repo,message:'Release shared PC after focused PR201 GPU probe',tree:tree.sha,parents:[main.object.sha]});
             await github.rest.git.updateRef({...context.repo,ref:'heads/main',sha:next.sha,force:false});
             core.info('Shared PC lease released, without assigning another holder: '+next.sha);
+
+  release-focused-city-lease:
+    needs: [verify, capture]
+    if: ${{ always() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - name: Release only this paired city request after terminal cleanup
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const id='valoria-main-art-substitution-20261128', resource='windows-runner-heavy';
+            const requestId='pr201-paired-city-focus-council-20261202', owner='chatgpt-eldoria-pr201-20261202', revision=51;
+            const branch='integration/valoria-main-art-20261128';
+            const requestPath='docs/valoria-main-art-migration/qa/native-request.json';
+            const {data:entryRequest}=await github.rest.repos.getContent({...context.repo,ref:context.sha,path:requestPath});
+            const request=JSON.parse(Buffer.from(entryRequest.content,'base64').toString('utf8'));
+            if(request.request_id!==requestId || request.suite!=='city-paired' || request.ownership_revision!==revision) {
+              core.info('Not this focused request'); return;
+            }
+            const jobs=await github.paginate(github.rest.actions.listJobsForWorkflowRunAttempt,
+              {...context.repo,run_id:context.runId,attempt_number:Number(process.env.GITHUB_RUN_ATTEMPT),per_page:100});
+            const native=jobs.filter(j=>j.name.startsWith('capture '));
+            const verify=jobs.find(j=>j.name==='verify');
+            if(!verify || verify.status!=='completed' ||
+               native.some(j=>j.status!=='completed')) throw Error('Native jobs not terminal');
+            if(verify.conclusion==='success' &&
+               (native.length!==3 || !['capture city-contract-main-reference','capture city-contract','capture council-check'].every(n=>native.some(j=>j.name===n))))
+              throw Error('Missing expected native job');
+            for(const job of native) {
+              const reserve=job.steps.find(s=>s.name==='Reserve fresh private directories and inspect processes');
+              const capture=job.steps.find(s=>s.name==='Capture the native source');
+              const cleanup=job.steps.find(s=>s.name==="Release only this attempt's private scratch directory");
+              if(cleanup?.conclusion==='success') continue;
+              if((!reserve || reserve.conclusion!=='success') && (!capture || capture.conclusion==='skipped')) continue;
+              throw Error('Cannot prove scratch cleanup for '+job.name);
+            }
+            const {data:tip}=await github.rest.git.getRef({...context.repo,ref:'heads/'+branch});
+            if(tip.object.sha!==context.sha) throw Error('Integration moved; preserve another request');
+            const {data:main}=await github.rest.git.getRef({...context.repo,ref:'heads/main'});
+            const {data:entry}=await github.rest.repos.getContent({...context.repo,ref:main.object.sha,path:'pipeline/active-workstreams.json'});
+            const {data:blob}=await github.rest.git.getBlob({...context.repo,file_sha:entry.sha});
+            if(blob.sha!==entry.sha || blob.encoding!=='base64') throw Error('Registry identity unavailable');
+            const raw=Buffer.from(blob.content,'base64').toString('utf8'), reg=JSON.parse(raw);
+            const rotation=reg.resource_rotation, holders=reg.active.filter(x=>(x.resources||[]).includes(resource));
+            if(rotation.current_workstream===null && holders.length===0){core.info('Already shared');return;}
+            if(holders.length!==1 || holders[0].id!==id || holders[0].owner!==owner ||
+               holders[0].ownership_revision!==revision || holders[0].resources.length!==1 ||
+               rotation.current_workstream!==id || rotation.request_id!==requestId ||
+               (rotation.current_run_id!==null && String(rotation.current_run_id)!==String(context.runId)))
+              throw Error('Lease belongs to another request');
+            const anchor=raw.indexOf('"id": "'+id+'"');
+            const marker='\n      "resources": ["windows-runner-heavy"],';
+            const index=raw.indexOf(marker,anchor), split=raw.lastIndexOf('\n  "resource_rotation":');
+            if(anchor<0||index<0||index>split)throw Error('Unexpected registry structure');
+            holders[0].resources=[];
+            reg.resource_rotation={...rotation,current_workstream:null,current_run_id:null,next_workstream:null,return_to:null,
+              status:'shared_available_after_pr201_paired_diagnostic',authorized_by:'Owner direction: release after terminal focused city and Council jobs; no Corona transfer.',
+              previous_completed_run:context.runId};
+            const before=raw.slice(0,split);
+            const patched=before.slice(0,index)+before.slice(index).replace(marker,'\n      "resources": [],')+
+              '\n  "resource_rotation": '+JSON.stringify(reg.resource_rotation,null,2).split('\n').map((line,i)=>i?'  '+line:line).join('\n')+'\n}\n';
+            if(JSON.stringify(JSON.parse(patched))!==JSON.stringify(reg))throw Error('Unexpected registry delta');
+            const {data:commit}=await github.rest.git.getCommit({...context.repo,commit_sha:main.object.sha});
+            const {data:tree}=await github.rest.git.createTree({...context.repo,base_tree:commit.tree.sha,
+              tree:[{path:'pipeline/active-workstreams.json',mode:'100644',type:'blob',content:patched}]});
+            const {data:next}=await github.rest.git.createCommit({...context.repo,message:'Release shared PC after paired PR201 city and Council diagnostic',tree:tree.sha,parents:[main.object.sha]});
+            await github.rest.git.updateRef({...context.repo,ref:'heads/main',sha:next.sha,force:false});
+            core.info('Shared PC released: '+next.sha);

@@ -2,7 +2,7 @@ const fs = require('node:fs');
 
 module.exports = async function verify({ github, context, core }, requestPath) {
   const id = 'valoria-main-art-substitution-20261128';
-  const owner = 'codex-valoria-main-art-20261128';
+  const owner = 'chatgpt-eldoria-pr201-20261202';
   const branch = 'integration/valoria-main-art-20261128';
   const resource = 'windows-runner-heavy';
   const source = {
@@ -100,7 +100,7 @@ module.exports = async function verify({ github, context, core }, requestPath) {
   let referenceSource = '';
   if (request.reference_main !== undefined) {
     const reference = request.reference_main;
-    if (request.target !== 'integration' || !['certify','repair-check'].includes(request.suite) ||
+    if (request.target !== 'integration' || !['certify','repair-check','city-paired'].includes(request.suite) ||
         request.resume !== undefined || !reference ||
         Object.keys(reference).sort().join(',') !== 'repair_pr,source_commit' ||
         reference.repair_pr !== 202 || reference.source_commit !== 'bc4c367300dfec18661887ece3fc5796dfe6b2af') {
