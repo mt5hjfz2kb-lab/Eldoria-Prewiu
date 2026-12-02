@@ -1,4 +1,4 @@
-name: Local media source and timing availability
+name: Local speech measured timing qualification
 on:
   push:
     branches:
@@ -11,52 +11,88 @@ concurrency:
   group: digital-studio-windows-preflight
   cancel-in-progress: false
 jobs:
-  preflight:
+  timing:
     runs-on: unity-6000-3-23f1
-    timeout-minutes: 5
+    timeout-minutes: 8
     steps:
-      - name: Verify existing local inputs without copying them
+      - name: Verify five neutral Spanish speech styles and model phoneme durations
         shell: powershell -ExecutionPolicy Bypass -command ". '{0}'"
         run: |
           $ErrorActionPreference = 'Stop'
           $registry = Invoke-RestMethod -Uri ('https://raw.githubusercontent.com/mt5hjfz2kb-lab/Eldoria-Prewiu/main/pipeline/active-workstreams.json?check=' + [DateTimeOffset]::UtcNow.ToUnixTimeSeconds())
-          if ($null -eq $registry -or -not $registry.PSObject.Properties['active'] -or -not $registry.PSObject.Properties['resource_rotation']) { throw 'Registry unavailable' }
-          if ($registry.resource_rotation.current_workstream -or @($registry.active | Where-Object {$_.resources -contains 'windows-runner-heavy'}).Count) { Write-Host 'SHARED_RESOURCE_FREE=false'; exit 0 }
+          $holders = @($registry.active | Where-Object { $_.resources -contains 'windows-runner-heavy' })
+          if ($holders.Count -ne 1 -or $registry.resource_rotation.current_workstream -ne 'studio-nubi-phoneme-timing-20261202' -or $holders[0].id -ne 'studio-nubi-phoneme-timing-20261202') { throw 'Exclusive reservation missing' }
           $busy = @(Get-Process -ErrorAction Stop | Where-Object { $_.ProcessName -ne 'Unity.Licensing.Client' -and $_.ProcessName -match '^(Unity|UnityHub|UnityShaderCompiler|UnityPackageManager|blender|ffmpeg|ffprobe|gradle|aapt2|ninja|cmake|bee_backend|il2cpp|python|pythonw|piper|godot)([._-].*)?$' })
-          Write-Host "HEAVY_PROCESSES=$($busy.Count)"
-          if ($busy.Count) { Write-Host 'SHARED_RESOURCE_FREE=false'; exit 0 }
-          Write-Host 'SHARED_RESOURCE_FREE=true'
-          $match=0
-          foreach ($dir in @('Downloads','Desktop')) {
-            $folder=Join-Path $env:USERPROFILE $dir
-            foreach ($name in @('Nubi-v0.9.1-proyecto.zip','Nubi-v0.9.1-Cloudflare.zip')) {
-              $candidate=Join-Path $folder $name
-              if (Test-Path -LiteralPath $candidate -PathType Leaf) {
-                $sha=(Get-FileHash -LiteralPath $candidate -Algorithm SHA256).Hash.ToLowerInvariant()
-                if ($sha -in @('07360885d0b3d4923ac50b2e050ba97de814fb1a35133f527186c47b9571f550','e8bb585aae168830236d39743cdbb9e85edb6d3a67a74f01515e91b6136ad3ce')) { $match++; Write-Host "EXACT_LOCAL_SOURCE=$dir/$name" }
-              }
-            }
-          }
-          Write-Host "EXACT_LOCAL_SOURCE_COUNT=$match"
-          $speech=Join-Path $env:LOCALAPPDATA 'StudioMedia\speech-qualification-46906268477'
-          Write-Host "PRIOR_VOICE_RECEIPT_PRESENT=$([bool](Test-Path -LiteralPath (Join-Path $speech 'receipt.json') -PathType Leaf))"
+          if ($busy.Count) { throw 'Heavy processes active; no synthesis started' }
           $root=Join-Path $env:LOCALAPPDATA 'EstudioTactico\Expediente001'
-          $count=0
-          if (Test-Path -LiteralPath $root -PathType Container) {
-            foreach ($dir in @(Get-ChildItem -LiteralPath $root -Directory | Where-Object {$_.Name -like 'isolated-*'})) {
-              $m=Join-Path $dir.FullName 'voices\kokoro-v1.0.onnx'
-              $v=Join-Path $dir.FullName 'voices\voices-v1.0.bin'
-              $py=Join-Path $dir.FullName '.venv\Scripts\python.exe'
-              if ((Test-Path -LiteralPath $m -PathType Leaf) -and (Test-Path -LiteralPath $v -PathType Leaf) -and (Test-Path -LiteralPath $py -PathType Leaf)) {
-                if ((Get-FileHash -LiteralPath $m -Algorithm SHA256).Hash.ToLowerInvariant() -eq 'beb0d1848dee9a49da392cc3df26958d46cfa35d321edf434f52949153f0df3a' -and (Get-FileHash -LiteralPath $v -Algorithm SHA256).Hash.ToLowerInvariant() -eq 'bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d') {
-                  $count++
-                  & $py -B -c "import importlib.util as u, importlib.metadata as m; print('KOKORO_VERSION='+m.version('kokoro-onnx')); print('MODULES='+','.join(x+':'+str(u.find_spec(x) is not None) for x in ('numpy','PIL','scipy','cv2','imageio_ffmpeg','onnxruntime','cryptography'))); from kokoro_onnx import Kokoro; print('CREATE_TIMED_API='+str(hasattr(Kokoro,'create_timed')))"
-                  if ($LASTEXITCODE -ne 0) { throw 'Dependency inspection failed' }
-                }
-              }
+          $matches=@()
+          foreach ($dir in @(Get-ChildItem -LiteralPath $root -Directory | Where-Object {$_.Name -like 'isolated-*'})) {
+            $m=Join-Path $dir.FullName 'voices\kokoro-v1.0.onnx'
+            $v=Join-Path $dir.FullName 'voices\voices-v1.0.bin'
+            $py=Join-Path $dir.FullName '.venv\Scripts\python.exe'
+            if ((Test-Path -LiteralPath $m -PathType Leaf) -and (Test-Path -LiteralPath $v -PathType Leaf) -and (Test-Path -LiteralPath $py -PathType Leaf)) {
+              if ((Get-FileHash -LiteralPath $m -Algorithm SHA256).Hash.ToLowerInvariant() -eq 'beb0d1848dee9a49da392cc3df26958d46cfa35d321edf434f52949153f0df3a' -and (Get-FileHash -LiteralPath $v -Algorithm SHA256).Hash.ToLowerInvariant() -eq 'bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d') { $matches+=@(@{model=$m;voices=$v;python=$py}) }
             }
           }
-          Write-Host "EXACT_NEURAL_CACHE_COUNT=$count"
-          Write-Host "GPP_AVAILABLE=$([bool](Get-Command g++ -ErrorAction SilentlyContinue))"
-          Write-Host "CL_AVAILABLE=$([bool](Get-Command cl -ErrorAction SilentlyContinue))"
-          Write-Host 'PREFLIGHT_COMPLETE=true'
+          if ($matches.Count -ne 1) { throw 'Exact single verified cache required' }
+          $cache=$matches[0]
+          $out=Join-Path $env:LOCALAPPDATA ('StudioMedia\timing-qualification-'+$env:GITHUB_RUN_ID)
+          New-Item -ItemType Directory -Path $out -ErrorAction Stop | Out-Null
+          $script=Join-Path $out 'qualify.py'
+          @'
+          import hashlib,json,sys,wave,math,unicodedata
+          from pathlib import Path
+          import numpy as np
+          from kokoro_onnx import Kokoro
+          m=Kokoro(sys.argv[1],sys.argv[2])
+          root=Path(sys.argv[3])
+          if not m.has_timings: raise RuntimeError('Model duration output missing')
+          required={'ef_dora','em_alex','em_santa'}
+          if not required<=set(m.get_voices()): raise RuntimeError('Expected presets missing')
+          s={n:m.get_voice_style(n) for n in required}
+          profiles={'a':(s['ef_dora'],1.02),'b':(s['em_alex'],1.07),'c':(s['em_santa'],.94),'d':(.78*s['ef_dora']+.22*s['em_alex'],1.04),'e':(.7*s['em_alex']+.3*s['em_santa'],1.02)}
+          mapping={**{x:'A' for x in 'bmp'},**{x:'D' for x in 'aɑæɐ'},**{x:'C' for x in 'eɛəɜ'},**{x:'B' for x in 'iɪɨjyɲɡgkxsʃzʒhɣŋ'},**{x:'E' for x in 'oɔɒ'},**{x:'F' for x in 'uʊwβ'},**{x:'G' for x in 'fv'},**{x:'H' for x in 'lʎtðdθnɾrɹ'},'ɟ':'B','ʧ':'B','ʤ':'B','ç':'B','ʝ':'B','ɸ':'G','ʋ':'G','ɥ':'F'}
+          def mouth(p):
+              p=''.join(c for c in unicodedata.normalize('NFD',str(p)) if not unicodedata.combining(c) and c not in 'ˈˌːˑ‿͡')
+              if not p or all(c.isspace() or unicodedata.category(c).startswith('P') for c in p): return 'X',None
+              if p in mapping:return mapping[p],None
+              vals=[mapping[c] for c in p if c in mapping]
+              if vals and all(v==vals[0] for v in vals):return vals[0],None
+              return 'B',p
+          report=[]
+          for key,(style,speed) in profiles.items():
+              samples,sr,timings=m.create_timed('¡Hola! Hoy tenemos una sorpresa. ¿La descubrimos juntos?',voice=style,speed=speed,lang='es')
+              a=np.asarray(samples,dtype=np.float32); duration=len(a)/sr
+              if a.ndim!=1 or not np.isfinite(a).all() or not 1<=duration<=15 or not timings:raise ValueError('bad waveform or missing timings')
+              last=0.;cues=[];unknown=[];spoken=0;measured=0.
+              def add(x,y,v):
+                  if y<=x:return
+                  if cues and cues[-1]['value']==v and abs(cues[-1]['end']-x)<1e-8:cues[-1]['end']=y
+                  else:cues.append(dict(start=x,end=y,value=v))
+              for t in timings:
+                  x,y=float(t.start),float(t.end)
+                  if not(math.isfinite(x) and math.isfinite(y) and x>=-.001 and y>=x and y<=duration+.03 and x>=last-.001):raise ValueError('invalid measured interval')
+                  x=max(last,min(duration,x));y=max(x,min(duration,y))
+                  if y<=x:continue
+                  v,u=mouth(t.phoneme)
+                  if u:unknown.append(u)
+                  if v!='X':spoken+=1;measured+=y-x
+                  add(last,x,'X');add(x,y,v);last=y
+              add(last,duration,'X')
+              if not spoken or measured/duration<.20 or len(unknown)/spoken>.08:raise ValueError('timing coverage inadequate')
+              if not cues or cues[0]['start']!=0 or cues[-1]['end']!=duration or any(abs(c['end']-d['start'])>1e-8 for c,d in zip(cues,cues[1:])):raise ValueError('cue continuity failed')
+              wav=root/(key+'.wav')
+              peak=float(np.max(np.abs(a)))
+              if not .01<peak<=1.05:raise ValueError('invalid peak')
+              a*=min(1.0,.82/peak)
+              with wave.open(str(wav),'wb') as f:
+                  f.setparams((1,2,sr,0,'NONE','not compressed'));f.writeframes(np.rint(a*32767).astype('<i2').tobytes())
+              cue=root/(key+'.json');cue.write_text(json.dumps({'mouthCues':cues,'provenance':'measured_neural_phonemes','review':'pending'},indent=2),encoding='utf-8')
+              report.append(dict(style=key,duration=round(duration,3),phonemes=spoken,cues=len(cues),mapping_coverage=round(1-len(unknown)/spoken,4),measured_speech_fraction=round(measured/duration,4),unknown_count=len(unknown),wav_sha256=hashlib.sha256(wav.read_bytes()).hexdigest(),cue_sha256=hashlib.sha256(cue.read_bytes()).hexdigest()))
+          (root/'receipt.json').write_text(json.dumps(report,indent=2),encoding='utf-8')
+          print(json.dumps(report))
+          print('MEASURED_TIMING_QUALIFICATION_COMPLETE=true')
+          '@ | Set-Content -LiteralPath $script -Encoding UTF8
+          & $cache.python -B $script $cache.model $cache.voices $out
+          if ($LASTEXITCODE -ne 0) { throw 'Timing qualification failed' }
+          Write-Host 'NO_PRIVATE_SOURCE_OR_MEDIA_TRANSFER=true'
