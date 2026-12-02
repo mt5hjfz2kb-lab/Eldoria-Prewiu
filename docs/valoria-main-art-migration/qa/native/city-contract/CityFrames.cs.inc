@@ -25,6 +25,43 @@
             return CityFocusVersion("qaFocusEnqueuedVersion")==version &&
                 CityFocusVersion("qaFocusCompletedVersion")==version;
         }
+        // ReloadForProbe replaces the gateway, not the camera. Preserve and
+        // observe the real selected-building rotation before closing its sheet;
+        // never let that old selection dispatch focus into a different save.
+        static void ObserveCityTransition(string phase, int width, int level, Camera camera) {
+            var culture=System.Globalization.CultureInfo.InvariantCulture;
+            var p=camera.transform.position;
+            Debug.Log("VALORIA_CITY_TRANSITION phase="+phase+" width="+width+" level="+level+
+                " frame="+Time.frameCount+" selected="+(host.Selected??"")+
+                " version="+CityFocusVersion("focusRequest")+
+                " enqueued="+CityFocusVersion("qaFocusEnqueuedVersion")+
+                " completed="+CityFocusVersion("qaFocusCompletedVersion")+
+                " x="+p.x.ToString("R",culture)+" y="+p.y.ToString("R",culture)+" z="+p.z.ToString("R",culture)+
+                " zoom="+camera.orthographicSize.ToString("R",culture)+" aspect="+camera.aspect.ToString("R",culture));
+        }
+        static System.Collections.IEnumerator AwaitCityTransition(string phase,int width,int level,Camera camera) {
+            string selected=host.Selected??"";
+            int stable=0,lastVersion=-1;
+            var lastPose=camera.transform.position;
+            var lastProjection=camera.projectionMatrix;
+            float deadline=Time.realtimeSinceStartup+3f;
+            // Keep observing across the production .25s visual-sync interval.
+            float earliest=Time.realtimeSinceStartup+.5f;
+            while((stable<3 || Time.realtimeSinceStartup<earliest)&&Time.realtimeSinceStartup<deadline) {
+                yield return null;
+                Need(host.PlayerCamera==camera && !host.InWorld && (host.Selected??"")==selected,
+                    "Unexpected selection/camera during "+phase);
+                int version=CityFocusVersion("focusRequest");
+                bool pending=CityFocusVersion("qaFocusEnqueuedVersion")==version &&
+                    CityFocusVersion("qaFocusCompletedVersion")!=version;
+                bool unchanged=version==lastVersion && camera.transform.position.Equals(lastPose) &&
+                    camera.projectionMatrix.Equals(lastProjection);
+                stable=!pending && unchanged?stable+1:0;
+                lastVersion=version;lastPose=camera.transform.position;lastProjection=camera.projectionMatrix;
+            }
+            Need(stable>=3 && Time.realtimeSinceStartup>=earliest,"Camera transition did not settle: "+phase);
+            ObserveCityTransition(phase,width,level,camera);
+        }
         static System.Collections.IEnumerator CityContractFrames() {
             var ui=BreachWatchHud.Install(host);
             Need(ui && ui.ProductionPresentation && ui.IndependentCanvas && ui.LegacyPresentationHidden,
@@ -38,8 +75,16 @@
                 var orientation=new RenderTexture(size.x,size.y,24);
                 try {
                     orientation.Create();camera.targetTexture=orientation;camera.aspect=(float)size.x/size.y;
+                    ObserveCityTransition("before-reflow",size.x,0,camera);
                     ui.Reflow(size.x,size.y);
+                    ObserveCityTransition("after-reflow",size.x,0,camera);
+                    yield return AwaitCityTransition("rotation-settled",size.x,0,camera);
                     for(int level=1;level<=5;level++) {
+                        ObserveCityTransition("before-close",size.x,level,camera);
+                        ui.SelectBuilding("");
+                        Need(string.IsNullOrEmpty(host.Selected) && string.IsNullOrEmpty(ui.SelectedBuildingId),
+                            "Production close did not clear selection before reload");
+                        yield return AwaitCityTransition("closed-before-reload",size.x,level,camera);
                         // Isolated progress fixtures used identically for Main and the integration.
                         // Gateway, player HUD, camera, physics and focus all remain production components.
                         var state=JsonUtility.FromJson<PlayerState>(original);
@@ -53,9 +98,14 @@
                         foreach(var beat in new[]{"start","world","mark","barracks","secured","frontier-open","fissure-closed"})
                             if(!state.ChapterProgress.SeenNarrative.Contains(beat))state.ChapterProgress.SeenNarrative.Add(beat);
                         new Eldoria.Infrastructure.FileStateStore(host.City.SaveFile).Save(state);
-                        host.City.ReloadForProbe();yield return new WaitForSecondsRealtime(.5f);
+                        host.City.ReloadForProbe();
+                        ObserveCityTransition("after-reload",size.x,level,camera);
+                        yield return new WaitForSecondsRealtime(.5f);
                         for(int page=0;page<40&&host.Hud.NarrativeOpen;page++){host.Hud.Modal.Extra.onClick.Invoke();yield return null;}
                         Need(!host.InWorld && !host.Hud.NarrativeOpen && host.PlayerCamera==camera,"City fixture could not settle");
+                        Need(string.IsNullOrEmpty(host.Selected) && string.IsNullOrEmpty(ui.SelectedBuildingId),
+                            "Reload unexpectedly restored a building selection");
+                        yield return AwaitCityTransition("reload-settled",size.x,level,camera);
                         foreach(var id in new[]{"overview","bastion","sawmill","barracks","granary","stoneworks"}) {
                             ui.SelectBuilding("");yield return null;
                             var spot=id=="overview"?null:host.FindTarget(id);
