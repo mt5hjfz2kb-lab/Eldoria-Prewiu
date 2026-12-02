@@ -80,6 +80,44 @@ def staged(project,probe,hashes):
                 raise RuntimeError("Unexpected concurrent source change during disposable focus trace")
             path.write_bytes(original)
 
+def transition_trace(raw):
+    """Require the real selected rotation and every closure/reload to be observed."""
+    import math
+    entries={}
+    for line in raw.decode("utf-8",errors="replace").splitlines():
+        if not line.startswith("VALORIA_CITY_TRANSITION "):continue
+        row=dict(x.split("=",1) for x in line.split()[1:])
+        if set(row)!={"phase","width","level","frame","selected","version","enqueued","completed","x","y","z","zoom","aspect"}:
+            raise ValueError("Malformed city transition")
+        for field in ("width","level","frame","version","enqueued","completed"):row[field]=int(row[field])
+        for field in ("x","y","z","zoom","aspect"):
+            row[field]=float(row[field])
+            if not math.isfinite(row[field]):raise ValueError("Nonfinite camera transition")
+        key=(row["width"],row["level"],row["phase"])
+        if key in entries:raise ValueError("Duplicate city transition "+str(key))
+        entries[key]=row
+    phases=("before-close","closed-before-reload","after-reload","reload-settled")
+    rotation=("before-reflow","after-reflow","rotation-settled")
+    expected={(w,0,p) for w in (390,844) for p in rotation}
+    expected|={(w,l,p) for w in (390,844) for l in range(1,6) for p in phases}
+    if set(entries)!=expected:raise ValueError("Missing or unexpected city transitions "+str(set(entries)^expected))
+    order=[]
+    for w in (390,844):
+        for p in rotation:order.append(entries[(w,0,p)])
+        if w==844 and any(entries[(w,0,p)]["selected"]!="stoneworks" for p in rotation):
+            raise ValueError("Selected Bastion V stoneworks rotation not exercised")
+        for l in range(1,6):
+            for p in phases:
+                row=entries[(w,l,p)];order.append(row)
+                if p!="before-close" and row["selected"]!="":raise ValueError("Old selection leaked into progression fixture")
+    if any(a["frame"]>b["frame"] for a,b in zip(order,order[1:])):
+        raise ValueError("City transitions out of order")
+    for row in order:
+        if row["phase"] in ("rotation-settled","closed-before-reload","reload-settled"):
+            if row["version"]==row["enqueued"] and row["completed"]!=row["version"]:
+                raise ValueError("Pending focus in settled transition")
+    return order
+
 validate_frames=native.validate
 def validate(folder,name,sha,version):
     result=validate_frames(folder,name,sha,version)
@@ -121,6 +159,7 @@ def validate(folder,name,sha,version):
     if not {"before-select","selected","frame-1","frame-2","after-original-capture","end"}<=fixture_phases:
         raise ValueError("Missing passive Bastion IV trace phases")
     result["focusTrace"]={"logSha256":native.sha256(raw),"lines":len(trace),"fixturePhases":sorted(fixture_phases)}
+    result["transitionTrace"]=transition_trace(raw)
     result["measurementInputs"]={p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in (HERE/"run.py",HERE/"CityFrames.cs.inc",HERE/"CityPortraitEvidence.cs",advanced)}
     return result
 native.stage=staged
