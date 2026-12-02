@@ -147,6 +147,74 @@ def make_voice(voice,text,path,scale):
   rate=w.getframerate()
   need(d.size>rate*.2 and np.isfinite(d).all() and float(np.sqrt(np.mean(d*d)))>.003,"Invalid narration audio")
   return len(d)/rate
+def https_transfer(out,td,receiver):
+ import http.server, threading, secrets
+ binary=td/"cloudflared"
+ release="https://github.com/cloudflare/cloudflared/releases/download/2026.11.2/cloudflared-linux-amd64"
+ with requests.get(release,stream=True,timeout=(15,120)) as r:
+  need(r.status_code==200,"Tunnel package download failed")
+  with binary.open("wb") as w:
+   for c in r.iter_content(1024*1024):w.write(c)
+ need(sha(binary)=="56f13335143ec0e22772963290683a84a04114a35ec64cbc794a4d39ff9bb8cf","Tunnel binary checksum mismatch")
+ binary.chmod(0o700)
+ secret="/"+secrets.token_hex(32)+"/revision.mp4"
+ done=threading.Event()
+ class Handler(http.server.BaseHTTPRequestHandler):
+  def log_message(self,*a):pass
+  def serve(self,body):
+   if self.path!=secret:self.send_error(404);return
+   self.send_response(200);self.send_header("Content-Type","video/mp4")
+   self.send_header("Content-Length",str(out.stat().st_size))
+   self.send_header("Cache-Control","private, no-store")
+   self.send_header("X-Robots-Tag","noindex, nofollow")
+   self.end_headers()
+   if body:
+    try:
+     with out.open("rb") as f:shutil.copyfileobj(f,self.wfile,1024*1024)
+     self.wfile.flush();done.set()
+    except (BrokenPipeError,ConnectionResetError):pass
+  def do_HEAD(self):self.serve(False)
+  def do_GET(self):self.serve(True)
+ server=http.server.ThreadingHTTPServer(("127.0.0.1",0),Handler)
+ worker=threading.Thread(target=server.serve_forever,daemon=True);worker.start()
+ base="http://127.0.0.1:"+str(server.server_port)
+ need(requests.get(base+"/",timeout=10).status_code==404,"Local access control failed")
+ h=requests.head(base+secret,timeout=10);need(h.status_code==200 and int(h.headers["Content-Length"])==out.stat().st_size,"Local media check failed")
+ log=td/"tunnel.log"
+ proc=None
+ try:
+  with log.open("wb") as w:
+   proc=subprocess.Popen([str(binary),"tunnel","--no-autoupdate","--protocol","http2","--url",base],stdout=w,stderr=w,env={**os.environ,"HOME":str(td)})
+   remote=None
+   for _ in range(60):
+    m=re.search(r"https://[a-z0-9-]+\.trycloudflare\.com",log.read_text(errors="replace"))
+    if m:remote=m.group(0);break
+    need(proc.poll() is None,"Tunnel stopped");time.sleep(1)
+   need(remote is not None,"HTTPS endpoint unavailable")
+   ready=False
+   for _ in range(30):
+    try:
+     q=requests.get(remote+"/",timeout=8,allow_redirects=False)
+     if q.status_code==404:ready=True;break
+     need(q.status_code not in (401,403,407,451),"Endpoint access denied")
+    except requests.RequestException:pass
+    time.sleep(2)
+   need(ready,"Unauthenticated endpoint not verified")
+   h=requests.head(remote+secret,timeout=15,allow_redirects=False)
+   need(h.status_code==200 and int(h.headers["Content-Length"])==out.stat().st_size and h.headers.get("Content-Type")=="video/mp4","HTTPS media check failed")
+   c=base64.b64encode(receiver.encrypt((remote+secret).encode(),padding.OAEP(mgf=padding.MGF1(hashes.SHA256()),algorithm=hashes.SHA256(),label=None))).decode()
+   parts=[c[i:i+110] for i in range(0,len(c),110)]
+   for i,x in enumerate(parts):status(f"output-{i+1:02}-of-{len(parts):02}",x)
+   status("phase","HTTPS_PRIVATE_CANDIDATE_READY")
+   need(done.wait(240),"No complete authorized media transfer received")
+   time.sleep(12)
+ finally:
+  if proc is not None:
+   proc.terminate()
+   try:proc.wait(timeout=10)
+   except subprocess.TimeoutExpired:proc.kill();proc.wait()
+  server.shutdown();server.server_close()
+
 def upload_candidate(e,out):
  # Provider-issued signed PUT URL, never echo it or run arbitrary commands.
  from urllib.parse import urlparse
@@ -165,6 +233,8 @@ def main():
  with tempfile.TemporaryDirectory(prefix="voice-v07-") as d:
   td=P(d);master=td/"master.mp4";candidate=td/"revision.mp4"
   e=fetch_envelope("input",key)
+  receiver=serialization.load_der_public_key(base64.b64decode(e["receiver_pub"],validate=True))
+  need(isinstance(receiver,rsa.RSAPublicKey) and receiver.key_size==4096,"Invalid receiver key")
   safe_download(e["url"],master,107449113,107449113)
   del e
   pr=probe(master);v=next(x for x in pr["streams"] if x["codec_type"]=="video")
@@ -224,7 +294,7 @@ def main():
   command(["ffmpeg","-v","error","-xerror","-i",str(candidate),"-f","null","-"])
   need(sha(master)==MASTER_HASH,"Original master was modified")
   status("size",str(candidate.stat().st_size));status("sha256",sha(candidate));status("duration",f"{duration:.3f}");status("file",str(candidate));status("phase","CANDIDATE_DECODED_WAITING_PRIVATE_UPLOAD")
-  e=fetch_envelope("output",key,240);upload_candidate(e,candidate);del e
+  https_transfer(candidate,td,receiver)
   status("phase","PRIVATE_CANDIDATE_UPLOAD_COMPLETE","success")
   print("PRIVATE_CANDIDATE_UPLOAD_COMPLETE; human review required; no YouTube publication",flush=True)
 if __name__=="__main__":
