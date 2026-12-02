@@ -65,6 +65,9 @@ def stamp(n,ass=False):
  return f"{h}:{m:02}:{s:02}.{ms//10:02}" if ass else f"{h:02}:{m:02}:{s:02},{ms:03}"
 def srt_text(boundaries,cues):
  return "\n".join(f"{i+1}\n{stamp(boundaries[i])} --> {stamp(boundaries[i+1])}\n{t}\n" for i,t in enumerate(cues))
+def srt_hash_matches(bounds,cues):
+ s=srt_text(bounds,cues)
+ return any(hashlib.sha256(x.encode("utf-8")).hexdigest()==SRT_HASH for x in (s,s.replace("\n","\r\n")))
 def probe(f):return json.loads(command(["ffprobe","-v","error","-show_streams","-show_format","-of","json",str(f)]))
 def get_original_cues(master,cues,estimates=None):
  # Original captions are already burned into the master. Detect text-mask
@@ -83,7 +86,7 @@ def get_original_cues(master,cues,estimates=None):
   prev=x.copy();count+=1
  need(p.wait()==0 and 6300<count<6500,"Original decoded frame count mismatch")
  def valid(bounds):
-  return len(bounds)==66 and hashlib.sha256(srt_text(bounds,cues).encode()).hexdigest()==SRT_HASH
+  return len(bounds)==66 and srt_hash_matches(bounds,cues)
  for t,values in metrics.items():
   values=np.array(values);indices=np.argsort(values)[::-1]
   for spacing in (3,5,7,9,12):
@@ -177,10 +180,12 @@ def main():
   voice=PiperVoice.load(str(model),config_path=str(config))
   sample=td/"sample.wav";sampledur=make_voice(voice,"Observar es útil. Interpretar exige contexto. Y concluir exige evidencias.",sample,1.0)
   status("phase",f"PIPER_DAVEFX_REAL_SYNTHESIS_OK {sampledur:.2f}s")
-  status("phase","RECONSTRUCTING_TIMING_FROM_EXACT_ORIGINAL_MODEL")
-  estimates=original_timing(original,td)
-  if hashlib.sha256(srt_text(estimates,original).encode()).hexdigest()==SRT_HASH:bounds=estimates
-  else:bounds=get_original_cues(master,original,estimates)
+  try:bounds=get_original_cues(master,original)
+  except RuntimeError:
+   status("phase","RECONSTRUCTING_TIMING_FROM_EXACT_ORIGINAL_MODEL")
+   estimates=original_timing(original,td)
+   if srt_hash_matches(estimates,original):bounds=estimates
+   else:bounds=get_original_cues(master,original,estimates)
   status("phase","ORIGINAL_65_CUES_SHA256_VERIFIED")
   cues=original[:63]+["Esto es El Táctico Invisible.","Si quieres más contenido como este, dale a Me gusta y suscríbete al canal.","Nos vemos en el próximo expediente."]
   schedule=[];raw=td/"voice.pcm";cursor=0
