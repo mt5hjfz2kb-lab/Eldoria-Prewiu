@@ -88,6 +88,7 @@ jobs:
                   if v!='X':spoken+=1;measured+=y-x
                   add(last,x,'X');add(x,y,v);last=y
               add(last,duration,'X')
+              print(json.dumps({'diagnostic_style':key,'phoneme_count':spoken,'duration':duration,'measured_fraction':measured/duration,'unknown_count':len(unknown),'unknown_symbols':sorted(set(unknown)),'symbols':sorted(set(str(t.phoneme) for t in timings))},ensure_ascii=True),flush=True)
               if not spoken or measured/duration<.20 or len(unknown)/spoken>.08:raise ValueError('timing coverage inadequate')
               if not cues or cues[0]['start']!=0 or cues[-1]['end']!=duration or any(abs(c['end']-d['start'])>1e-8 for c,d in zip(cues,cues[1:])):raise ValueError('cue continuity failed')
               wav=root/(key+'.wav')
