@@ -17,9 +17,15 @@ jobs:
     steps:
       - name: Verify five neutral Spanish speech styles and model phoneme durations
         shell: powershell -ExecutionPolicy Bypass -command ". '{0}'"
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           $ErrorActionPreference = 'Stop'
-          $registry = Invoke-RestMethod -Uri ('https://raw.githubusercontent.com/mt5hjfz2kb-lab/Eldoria-Prewiu/main/pipeline/active-workstreams.json?check=' + [DateTimeOffset]::UtcNow.ToUnixTimeSeconds())
+          $headers=@{Authorization="Bearer $env:GH_TOKEN";Accept='application/vnd.github+json';'Cache-Control'='no-cache'}
+          $response=Invoke-RestMethod -Uri 'https://api.github.com/repos/mt5hjfz2kb-lab/Eldoria-Prewiu/contents/pipeline/active-workstreams.json?ref=main' -Headers $headers
+          if ($response.sha -ne '442118571d8e5cbe22f97cdbce97715b44c53c6e' -or $response.encoding -ne 'base64') { throw 'Registry blob mismatch; stop safely' }
+          $registry=[Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($response.content)) | ConvertFrom-Json
+          Remove-Item Env:GH_TOKEN
           $holders = @($registry.active | Where-Object { $_.resources -contains 'windows-runner-heavy' })
           if ($holders.Count -ne 1 -or $registry.resource_rotation.current_workstream -ne 'studio-nubi-phoneme-timing-20261202' -or $holders[0].id -ne 'studio-nubi-phoneme-timing-20261202') { throw 'Exclusive reservation missing' }
           $busy = @(Get-Process -ErrorAction Stop | Where-Object { $_.ProcessName -ne 'Unity.Licensing.Client' -and $_.ProcessName -match '^(Unity|UnityHub|UnityShaderCompiler|UnityPackageManager|blender|ffmpeg|ffprobe|gradle|aapt2|ninja|cmake|bee_backend|il2cpp|python|pythonw|piper|godot)([._-].*)?$' })
