@@ -736,7 +736,7 @@ jobs:
         with:
           script: |
             const id='valoria-main-art-substitution-20261128', resource='windows-runner-heavy';
-            const requestId='pr201-settled-city-focus-20261202', owner='chatgpt-eldoria-pr201-20261202', revision=52;
+            const requestId='pr201-rotation-reload-contract-20261202', owner='chatgpt-eldoria-pr201-20261202', revision=53;
             const branch='integration/valoria-main-art-20261128';
             const requestPath='docs/valoria-main-art-migration/qa/native-request.json';
             const {data:entryRequest}=await github.rest.repos.getContent({...context.repo,ref:context.sha,path:requestPath});
