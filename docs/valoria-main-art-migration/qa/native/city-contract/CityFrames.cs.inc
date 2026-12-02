@@ -1,4 +1,4 @@
-        // Retain original two-frame capture; observe any later natural motion
+        // Retain the original two-frame trace; observe natural motion
         // separately. No call to Focus, layout forcing, or camera assignment.
         static void ObserveBastionIVFocus(string phase, Camera camera, global::Eldoria.Presentation.WorldHotspot spot) {
             var field=typeof(ValoriaIntegratedWorld).GetField("focusRequest",BindingFlags.Instance|BindingFlags.NonPublic);
@@ -11,6 +11,19 @@
                 " pose="+camera.transform.position.ToString("F6")+
                 " zoom="+camera.orthographicSize.ToString("F6",System.Globalization.CultureInfo.InvariantCulture)+
                 " projected="+projected.ToString("F6")+" viewport="+visible.ToString("F6")+" framed="+framed);
+        }
+        // Observe the natural coroutine, never invoke Focus or force the layout.
+        // A fixed two-frame sleep can race with a viewport-triggered replacement
+        // request; require the latest request to have actually run before capture.
+        static int CityFocusVersion(string name) {
+            var field=typeof(ValoriaIntegratedWorld).GetField(name,BindingFlags.Instance|BindingFlags.NonPublic);
+            Need(field!=null,"Missing disposable focus observation field "+name);
+            return (int)field.GetValue(host);
+        }
+        static bool CityFocusCompleted() {
+            int version=CityFocusVersion("focusRequest");
+            return CityFocusVersion("qaFocusEnqueuedVersion")==version &&
+                CityFocusVersion("qaFocusCompletedVersion")==version;
         }
         static System.Collections.IEnumerator CityContractFrames() {
             var ui=BreachWatchHud.Install(host);
@@ -59,8 +72,26 @@
                             var expected=available?(id=="barracks" && state.BarracksLevel>0?"upgrade-barracks":id):"";
                             Need((host.Selected??"")==expected && (ui.SelectedBuildingId??"")==expected,
                                 "City selection disagrees with production dispatch");
+                            if(available) {
+                                float focusDeadline=Time.realtimeSinceStartup+2f;
+                                int stableFrames=0,lastVersion=-1;
+                                while(stableFrames<3 && Time.realtimeSinceStartup<focusDeadline) {
+                                    yield return null;
+                                    Need(host.Selected==expected && ui.SelectedBuildingId==expected && host.PlayerCamera==camera,
+                                        "Selection/camera changed while awaiting natural focus "+id);
+                                    int version=CityFocusVersion("focusRequest");
+                                    stableFrames=CityFocusCompleted()?(version==lastVersion?stableFrames+1:1):0;
+                                    lastVersion=version;
+                                }
+                                Need(stableFrames>=3 && CityFocusCompleted(),
+                                    "Natural focus did not complete and settle: "+level+"/"+id+"/"+size.x);
+                                Debug.Log("VALORIA_CITY_FOCUS_SETTLED state="+level+"/"+id+"/"+size.x+
+                                    " frame="+Time.frameCount+" version="+lastVersion);
+                            }
                             Capture(ui,frames,"contract-"+level+"-"+id,size.x,size.y,
                                 ()=>host.City.Gateway.Snapshot().BastionLevel==level && host.PlayerCamera==camera);
+                            if(available)Need(CityFocusCompleted(),
+                                "New focus request during capture: "+level+"/"+id+"/"+size.x);
                             if(trace) {
                                 ObserveBastionIVFocus("after-original-capture",camera,spot);
                                 float deadline=Time.realtimeSinceStartup+.75f;
