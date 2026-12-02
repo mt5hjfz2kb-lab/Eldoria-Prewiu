@@ -16,6 +16,7 @@ import tempfile
 
 import run as city
 from narrative_quiet import narrative_quiet_trace
+from interior_coverage import require_interior_coverage
 
 HERE = Path(__file__).resolve().parent
 MODE = "Unity Windows standalone; actual framebuffer; disposable fixture save"
@@ -395,8 +396,14 @@ def main():
                        for row in run["samples"]}
         run["narrativeQuietTrace"]=narrative_quiet_trace(load(log),focus_samples)
         run["measurementInputs"]["standaloneLauncher"]=manifest["launcherSha256"]
+        run["measurementInputs"]["interiorCoverage"]=digest((HERE/"interior_coverage.py").read_bytes())
+        run["interiorCoverage"]={}
         for row in run["samples"]:
             state=row["state"]
+            picks=json.loads(load(folder/(state+".picks.json")))
+            run["interiorCoverage"][state]=require_interior_coverage(focus_samples[state],picks)
+            if run["interiorCoverage"][state]["interiorRays"]==0:
+                raise ValueError("No direct active collider interior rays: "+state)
             sample=json.loads(load(out/"city-contract"/(state+".sample.json")))
             if sample["mode"]!=MODE or sample["cameraTarget"]!="":
                 raise ValueError("Synthetic or foreign player frame "+state)
