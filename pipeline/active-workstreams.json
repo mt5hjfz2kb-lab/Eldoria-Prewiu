@@ -156,7 +156,7 @@
       "title": "Sustitución artística integral de Main con arte compatible de Valoria",
       "owner": "chatgpt-eldoria-pr201-20261202",
       "ownership_state": "claimed",
-      "ownership_revision": 54,
+      "ownership_revision": 55,
       "write_scope_released": false,
       "status": "active",
       "branch": "integration/valoria-main-art-20261128",
@@ -805,7 +805,7 @@
         ".github/workflows/tester-qa.yml",
         "Unity/Assets/Eldoria/BreachWatch/Runtime/BreachWatchCityComposition.cs"
       ],
-      "resources": [],
+      "resources": ["windows-runner-heavy"],
       "delivery_definition": {
         "deliverable": "Sustitución visual en una PR dedicada con paridad jugable de Main.",
         "evidence": "Inventario, capturas reales comparables, recorrido I–V, paridad de controles, perfilado y dispositivos de aceptación.",
@@ -25963,13 +25963,13 @@
   "resource_rotation": {
     "resource": "windows-runner-heavy",
     "mode": "exclusive_one_workstream_at_a_time",
-    "current_workstream": null,
+    "current_workstream": "valoria-main-art-substitution-20261128",
     "current_run_id": null,
     "next_workstream": null,
     "return_to": null,
-    "status": "shared_available_after_pr201_viewport_reference",
-    "request_id": "pr201-real-viewport-main-20261202",
-    "authorized_by": "Owner direction: release after one terminal Main viewport diagnostic; no Corona transfer.",
+    "status": "pr201_webgl_viewport_reference_temporary_claim",
+    "request_id": "pr201-webgl-viewport-main-20261202",
+    "authorized_by": "Owner continued PR201. Actual WebGL viewport and private browser smoke only; existing process guard and isolated cleanup; release to shared scheduling, never Corona.",
     "previous_completed_run": 46871380945,
     "previous_rotation": {
       "resource": "windows-runner-heavy",
