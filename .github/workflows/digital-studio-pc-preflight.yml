@@ -1,4 +1,4 @@
-name: Local speech measured timing qualification
+name: PR201 conditional handoff physical guard (read only)
 on:
   push:
     branches:
@@ -11,112 +11,43 @@ concurrency:
   group: digital-studio-windows-preflight
   cancel-in-progress: false
 jobs:
-  timing:
+  preflight:
     runs-on: unity-6000-3-23f1
-    timeout-minutes: 8
+    timeout-minutes: 5
     steps:
-      - name: Verify five neutral Spanish speech styles and model phoneme durations
+      - name: PR201 physical snapshot - no reservation or Unity
         shell: powershell -ExecutionPolicy Bypass -command ". '{0}'"
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
           $ErrorActionPreference = 'Stop'
-          $headers=@{Authorization="Bearer $env:GH_TOKEN";Accept='application/vnd.github+json';'Cache-Control'='no-cache'}
-          $response=Invoke-RestMethod -Uri 'https://api.github.com/repos/mt5hjfz2kb-lab/Eldoria-Prewiu/contents/pipeline/active-workstreams.json?ref=main' -Headers $headers
-          if ($response.sha -ne '442118571d8e5cbe22f97cdbce97715b44c53c6e') { throw 'Live registry blob differs; stop safely' }
-          # The live registry is larger than 1 MiB: Contents API can omit its payload.
-          $blob=Invoke-RestMethod -Uri ('https://api.github.com/repos/mt5hjfz2kb-lab/Eldoria-Prewiu/git/blobs/'+$response.sha) -Headers $headers
-          if ($blob.sha -ne $response.sha -or $blob.encoding -ne 'base64') { throw 'Registry blob unavailable; stop safely' }
-          $registry=[Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($blob.content)) | ConvertFrom-Json
-          Remove-Item Env:GH_TOKEN
-          $holders = @($registry.active | Where-Object { $_.resources -contains 'windows-runner-heavy' })
-          if ($holders.Count -ne 1 -or $registry.resource_rotation.current_workstream -ne 'studio-nubi-phoneme-timing-20261202' -or $holders[0].id -ne 'studio-nubi-phoneme-timing-20261202') { throw 'Exclusive reservation missing' }
-          $busy = @(Get-Process -ErrorAction Stop | Where-Object { $_.ProcessName -ne 'Unity.Licensing.Client' -and $_.ProcessName -match '^(Unity|UnityHub|UnityShaderCompiler|UnityPackageManager|blender|ffmpeg|ffprobe|gradle|aapt2|ninja|cmake|bee_backend|il2cpp|python|pythonw|piper|godot)([._-].*)?$' })
-          if ($busy.Count) { throw 'Heavy processes active; no synthesis started' }
-          $sourceCount=0
-          foreach ($dir in @('Downloads','Desktop','Documents')) {
-            $folder=Join-Path $env:USERPROFILE $dir
-            if (Test-Path -LiteralPath $folder -PathType Container) {
-              foreach ($candidate in @(Get-ChildItem -LiteralPath $folder -Filter 'Nubi*v0.9.1*.zip' -File -ErrorAction SilentlyContinue)) {
-                if ($candidate.Length -in @(5374307,1458921)) {
-                  $hash=(Get-FileHash -LiteralPath $candidate.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
-                  if ($hash -in @('07360885d0b3d4923ac50b2e050ba97de814fb1a35133f527186c47b9571f550','e8bb585aae168830236d39743cdbb9e85edb6d3a67a74f01515e91b6136ad3ce')) {$sourceCount++}
-                }
-              }
-            }
+          $request = 'pr201-webgl-viewport-candidate-20261202'
+          $registrySha = '6f1a4f600f83a99a6084381f5c130263f166585d'
+          $expectedHead = '29b5ced64cd971ffc022b410c02cec71938b4655'
+          $uri = 'https://raw.githubusercontent.com/mt5hjfz2kb-lab/Eldoria-Prewiu/main/pipeline/active-workstreams.json?check=' + [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
+          $response = Invoke-WebRequest -UseBasicParsing -Uri $uri
+          [byte[]]$bytes = $response.RawContentStream.ToArray()
+          [byte[]]$header = [System.Text.Encoding]::ASCII.GetBytes(('blob ' + $bytes.Length + [char]0))
+          $sha1 = [System.Security.Cryptography.SHA1]::Create()
+          try {
+            $actual = ([BitConverter]::ToString($sha1.ComputeHash([byte[]]($header + $bytes)))).Replace('-','').ToLowerInvariant()
+          } finally { $sha1.Dispose() }
+          if ($actual -cne $registrySha) { throw 'Registry changed or bytes unavailable; revalidate before a new guard' }
+          $registry = [System.Text.Encoding]::UTF8.GetString($bytes) | ConvertFrom-Json
+          if ($null -eq $registry -or -not $registry.PSObject.Properties['active'] -or -not $registry.PSObject.Properties['resource_rotation']) { throw 'Registry unavailable' }
+          $entry = @($registry.active | Where-Object { $_.id -eq 'valoria-main-art-substitution-20261128' })
+          if ($entry.Count -ne 1 -or $entry[0].ownership_revision -ne 55 -or $entry[0].owner -ne 'chatgpt-eldoria-pr201-20261202') { throw 'Unexpected PR201 identity or revision' }
+          if ($registry.resource_rotation.current_workstream -or $registry.resource_rotation.current_run_id -or @($registry.active | Where-Object { $_.resources -contains 'windows-runner-heavy' }).Count) { throw 'Registry reports occupied resource' }
+          $pattern = '^(Unity|UnityHub|UnityShaderCompiler|UnityPackageManager|UnityCrashHandler32|UnityCrashHandler64|blender|ffmpeg|ffprobe|gradle|aapt2|ninja|cmake|bee_backend|il2cpp|python|pythonw|piper|godot)([._-].*)?$'
+          $counts = @()
+          for ($i=0; $i -lt 2; $i++) {
+            $busy = @(Get-Process -ErrorAction Stop | Where-Object { $_.ProcessName -ne 'Unity.Licensing.Client' -and $_.ProcessName -match $pattern })
+            $counts += $busy.Count
+            if ($busy.Count -ne 0) { throw 'Heavy processes detected; do not grant' }
+            if ($i -eq 0) { Start-Sleep -Seconds 2 }
           }
-          Write-Host "EXACT_LOCAL_NUBI_SOURCES=$sourceCount"
-          Write-Host "GIT_AVAILABLE=$([bool](Get-Command git.exe -ErrorAction SilentlyContinue))"
-          $root=Join-Path $env:LOCALAPPDATA 'EstudioTactico\Expediente001'
-          $matches=@()
-          foreach ($dir in @(Get-ChildItem -LiteralPath $root -Directory | Where-Object {$_.Name -like 'isolated-*'})) {
-            $m=Join-Path $dir.FullName 'voices\kokoro-v1.0.onnx'
-            $v=Join-Path $dir.FullName 'voices\voices-v1.0.bin'
-            $py=Join-Path $dir.FullName '.venv\Scripts\python.exe'
-            if ((Test-Path -LiteralPath $m -PathType Leaf) -and (Test-Path -LiteralPath $v -PathType Leaf) -and (Test-Path -LiteralPath $py -PathType Leaf)) {
-              if ((Get-FileHash -LiteralPath $m -Algorithm SHA256).Hash.ToLowerInvariant() -eq 'beb0d1848dee9a49da392cc3df26958d46cfa35d321edf434f52949153f0df3a' -and (Get-FileHash -LiteralPath $v -Algorithm SHA256).Hash.ToLowerInvariant() -eq 'bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d') { $matches+=@(@{model=$m;voices=$v;python=$py}) }
-            }
-          }
-          if ($matches.Count -ne 1) { throw 'Exact single verified cache required' }
-          $cache=$matches[0]
-          $out=Join-Path $env:LOCALAPPDATA ('StudioMedia\timing-qualification-'+$env:GITHUB_RUN_ID)
-          New-Item -ItemType Directory -Path $out -ErrorAction Stop | Out-Null
-          $script=Join-Path $out 'qualify.py'
-          @'
-          import hashlib,json,sys,wave,math,unicodedata
-          from pathlib import Path
-          import numpy as np
-          from kokoro_onnx import Kokoro
-          m=Kokoro(sys.argv[1],sys.argv[2])
-          root=Path(sys.argv[3])
-          if not m.has_timings: raise RuntimeError('Model duration output missing')
-          required={'ef_dora','em_alex','em_santa'}
-          if not required<=set(m.get_voices()): raise RuntimeError('Expected presets missing')
-          s={n:m.get_voice_style(n) for n in required}
-          profiles={'a':(s['ef_dora'],1.02),'b':(s['em_alex'],1.07),'c':(s['em_santa'],.94),'d':(.78*s['ef_dora']+.22*s['em_alex'],1.04),'e':(.7*s['em_alex']+.3*s['em_santa'],1.02)}
-          mapping={**{x:'A' for x in 'bmp'},**{x:'D' for x in 'a\u0251\u00e6\u0250'},**{x:'C' for x in 'e\u025b\u0259\u025c'},**{x:'B' for x in 'i\u026a\u0268jy\u0272\u0261gkxs\u0283z\u0292h\u0263\u014b'},**{x:'E' for x in 'o\u0254\u0252'},**{x:'F' for x in 'u\u028aw\u03b2'},**{x:'G' for x in 'fv'},**{x:'H' for x in 'l\u028et\u00f0d\u03b8n\u027er\u0279'},'\u025f':'B','\u02a7':'B','\u02a4':'B','\u00e7':'B','\u029d':'B','\u0278':'G','\u028b':'G','\u0265':'F'}
-          def mouth(p):
-              p=''.join(c for c in unicodedata.normalize('NFD',str(p)) if not unicodedata.combining(c) and c not in '\u02c8\u02cc\u02d0\u02d1\u203f\u0361')
-              if not p or all(c.isspace() or unicodedata.category(c).startswith('P') for c in p): return 'X',None
-              if p in mapping:return mapping[p],None
-              vals=[mapping[c] for c in p if c in mapping]
-              if vals and all(v==vals[0] for v in vals):return vals[0],None
-              return 'B',p
-          report=[]
-          for key,(style,speed) in profiles.items():
-              samples,sr,timings=m.create_timed('\u00a1Hola! Hoy tenemos una sorpresa. \u00bfLa descubrimos juntos?',voice=style,speed=speed,lang='es')
-              a=np.asarray(samples,dtype=np.float32); duration=len(a)/sr
-              if a.ndim!=1 or not np.isfinite(a).all() or not 1<=duration<=15 or not timings:raise ValueError('bad waveform or missing timings')
-              last=0.;cues=[];unknown=[];spoken=0;measured=0.
-              def add(x,y,v):
-                  if y<=x:return
-                  if cues and cues[-1]['value']==v and abs(cues[-1]['end']-x)<1e-8:cues[-1]['end']=y
-                  else:cues.append(dict(start=x,end=y,value=v))
-              for t in timings:
-                  x,y=float(t.start),float(t.end)
-                  if not(math.isfinite(x) and math.isfinite(y) and x>=-.001 and y>=x and y<=duration+.03 and x>=last-.001):raise ValueError('invalid measured interval')
-                  x=max(last,min(duration,x));y=max(x,min(duration,y))
-                  if y<=x:continue
-                  v,u=mouth(t.phoneme)
-                  if u:unknown.append(u)
-                  if v!='X':spoken+=1;measured+=y-x
-                  add(last,x,'X');add(x,y,v);last=y
-              add(last,duration,'X')
-              print(json.dumps({'diagnostic_style':key,'phoneme_count':spoken,'duration':duration,'measured_fraction':measured/duration,'unknown_count':len(unknown),'unknown_symbols':sorted(set(unknown)),'symbols':sorted(set(str(t.phoneme) for t in timings))},ensure_ascii=True),flush=True)
-              if not spoken or measured/duration<.20 or len(unknown)/spoken>.08:raise ValueError('timing coverage inadequate')
-              if not cues or cues[0]['start']!=0 or cues[-1]['end']!=duration or any(abs(c['end']-d['start'])>1e-8 for c,d in zip(cues,cues[1:])):raise ValueError('cue continuity failed')
-              wav=root/(key+'.wav')
-              peak=float(np.max(np.abs(a)))
-              if not .01<peak<=1.05:raise ValueError('invalid peak')
-              a*=min(1.0,.82/peak)
-              with wave.open(str(wav),'wb') as f:
-                  f.setparams((1,2,sr,0,'NONE','not compressed'));f.writeframes(np.rint(a*32767).astype('<i2').tobytes())
-              cue=root/(key+'.json');cue.write_text(json.dumps({'mouthCues':cues,'provenance':'measured_neural_phonemes','review':'pending'},indent=2),encoding='utf-8')
-              report.append(dict(style=key,duration=round(duration,3),phonemes=spoken,cues=len(cues),mapping_coverage=round(1-len(unknown)/spoken,4),measured_speech_fraction=round(measured/duration,4),unknown_count=len(unknown),wav_sha256=hashlib.sha256(wav.read_bytes()).hexdigest(),cue_sha256=hashlib.sha256(cue.read_bytes()).hexdigest()))
-          (root/'receipt.json').write_text(json.dumps(report,indent=2),encoding='utf-8')
-          print(json.dumps(report))
-          print('MEASURED_TIMING_QUALIFICATION_COMPLETE=true')
-          '@ | Set-Content -LiteralPath $script -Encoding UTF8
-          & $cache.python -B $script $cache.model $cache.voices $out
-          if ($LASTEXITCODE -ne 0) { throw 'Timing qualification failed' }
-          Write-Host 'NO_PRIVATE_SOURCE_OR_MEDIA_TRANSFER=true'
+          Write-Host ('PR201_PHYSICAL_SNAPSHOT=' + ([ordered]@{
+            request_id=$request; registry_blob=$actual; observed_revision=55;
+            expected_head=$expectedHead; run_id=$env:GITHUB_RUN_ID;
+            observed_utc=[DateTimeOffset]::UtcNow.ToString('o');
+            heavy_process_counts=$counts; scope='physical_snapshot_only';
+            grants_lease=$false; global_exclusion_verified=$false
+          } | ConvertTo-Json -Compress))
