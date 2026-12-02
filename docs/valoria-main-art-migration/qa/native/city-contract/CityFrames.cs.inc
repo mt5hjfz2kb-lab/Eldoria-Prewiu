@@ -83,6 +83,52 @@
 
             ObserveCityTransition(phase,width,level,camera);
         }
+        // A selected building is not proof that its context is unobstructed.
+        // The real narrative can open asynchronously after ReloadForProbe or
+        // after SelectionChanged. Observe and advance only the canonical
+        // story control; keep all awarded/seen state, never suppress a modal
+        // or assign a camera. Preserve every action in the diagnostic log.
+        static bool CityModalVisible() {
+            return host.Hud.NarrativeOpen ||
+                (host.Hud.Modal && host.Hud.Modal.gameObject.activeInHierarchy);
+        }
+        static System.Collections.IEnumerator AwaitCityFixtureQuiet(string state,int width,int level,string selection) {
+            float deadline=Time.realtimeSinceStartup+30f;
+            float quietSince=-1f;
+            int quietFrames=0,actions=0;
+            while(Time.realtimeSinceStartup<deadline) {
+                yield return null;
+                Need(!host.InWorld && (host.Selected??"")==selection,
+                    "Unexpected city selection while observing canonical story: "+state);
+                if(CityModalVisible()) {
+                    quietSince=-1f;quietFrames=0;
+                    Need(host.Hud.NarrativeOpen,"Unexpected non-narrative modal in city fixture "+state);
+                    var button=host.Hud.Modal.Extra;
+                    if(button && button.isActiveAndEnabled && button.IsInteractable()) {
+                        Need(actions<40,"Canonical story did not finish in "+state);
+                        actions++;
+                        var speaker=Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(host.Hud.NarrativeSpeaker??""));
+                        Debug.Log("VALORIA_CITY_NARRATIVE_ACTION width="+width+" level="+level+" state="+state+
+                            " frame="+Time.frameCount+" action="+actions+" speaker64="+speaker);
+                        button.onClick.Invoke();
+                    }
+                } else {
+                    if(quietSince<0f)quietSince=Time.realtimeSinceStartup;
+                    quietFrames++;
+                    // Three frames alone can occur before the .25s visual
+                    // synchronization. Require three complete intervals.
+                    if(quietFrames>=3 && Time.realtimeSinceStartup-quietSince>=.75f) {
+                        var seen=host.City.Gateway.Snapshot().ChapterProgress.SeenNarrative;
+                        string keys=string.Join(",",seen.OrderBy(key=>key,StringComparer.Ordinal));
+                        Debug.Log("VALORIA_CITY_QUIET width="+width+" level="+level+" state="+state+
+                            " frame="+Time.frameCount+" selected="+selection+" actions="+actions+
+                            " quietFrames="+quietFrames+" seen="+keys);
+                        yield break;
+                    }
+                }
+            }
+            throw new InvalidOperationException("Canonical story or modal did not settle: "+state);
+        }
         static System.Collections.IEnumerator CityContractFrames() {
             var ui=BreachWatchHud.Install(host);
             Need(ui && ui.ProductionPresentation && ui.IndependentCanvas && ui.LegacyPresentationHidden,
@@ -137,8 +183,9 @@
                         host.City.ReloadForProbe();
                         ObserveCityTransition("after-reload",size.x,level,camera);
                         yield return new WaitForSecondsRealtime(.5f);
-                        for(int page=0;page<40&&host.Hud.NarrativeOpen;page++){host.Hud.Modal.Extra.onClick.Invoke();yield return null;}
-                        Need(!host.InWorld && !host.Hud.NarrativeOpen && host.PlayerCamera==camera,"City fixture could not settle");
+                        var afterStory=AwaitCityFixtureQuiet("reload",size.x,level,"");
+                        while(afterStory.MoveNext())yield return afterStory.Current;
+                        Need(!host.InWorld && !CityModalVisible() && host.PlayerCamera==camera,"City fixture could not settle");
                         Need(string.IsNullOrEmpty(host.Selected) && string.IsNullOrEmpty(ui.SelectedBuildingId),
                             "Reload unexpectedly restored a building selection");
                         var reloaded=AwaitCityTransition("reload-settled",size.x,level,camera);
@@ -159,8 +206,10 @@
                             var expected=available?(id=="barracks" && state.BarracksLevel>0?"upgrade-barracks":id):"";
                             Need((host.Selected??"")==expected && (ui.SelectedBuildingId??"")==expected,
                                 "City selection disagrees with production dispatch");
+                            var unobstructed=AwaitCityFixtureQuiet(id,size.x,level,expected);
+                            while(unobstructed.MoveNext())yield return unobstructed.Current;
                             if(available) {
-                                float focusDeadline=Time.realtimeSinceStartup+2f;
+                                float focusDeadline=Time.realtimeSinceStartup+30f;
                                 int stableFrames=0,lastVersion=-1;
                                 while(stableFrames<3 && Time.realtimeSinceStartup<focusDeadline) {
                                     yield return null;
@@ -175,8 +224,8 @@
                                 Debug.Log("VALORIA_CITY_FOCUS_SETTLED state="+level+"/"+id+"/"+size.x+
                                     " frame="+Time.frameCount+" version="+lastVersion);
                             }
-                            Need(UnityEngine.Screen.width==size.x && UnityEngine.Screen.height==size.y,
-                                "Real viewport missing before city capture");
+                            Need(UnityEngine.Screen.width==size.x && UnityEngine.Screen.height==size.y && !CityModalVisible(),
+                                "Real unobstructed viewport missing before city capture");
                             var poseBefore=camera.transform.position;
                             var rotationBefore=camera.transform.rotation;
                             float zoomBefore=camera.orthographicSize,aspectBefore=camera.aspect;
@@ -185,6 +234,7 @@
                             Need(camera.transform.position.Equals(poseBefore) && camera.transform.rotation.Equals(rotationBefore)
                                 && camera.orthographicSize.Equals(zoomBefore) && camera.aspect.Equals(aspectBefore),
                                 "Screenshot writer changed live camera framing: "+level+"/"+id+"/"+size.x);
+                            Need(!CityModalVisible(),"Narrative opened during capture: "+level+"/"+id+"/"+size.x);
                             if(available)Need(CityFocusCompleted(),
                                 "New focus request during capture: "+level+"/"+id+"/"+size.x);
                             if(trace) {
