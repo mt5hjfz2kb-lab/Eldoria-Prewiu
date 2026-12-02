@@ -23,8 +23,11 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $headers=@{Authorization="Bearer $env:GH_TOKEN";Accept='application/vnd.github+json';'Cache-Control'='no-cache'}
           $response=Invoke-RestMethod -Uri 'https://api.github.com/repos/mt5hjfz2kb-lab/Eldoria-Prewiu/contents/pipeline/active-workstreams.json?ref=main' -Headers $headers
-          if ($response.sha -ne '442118571d8e5cbe22f97cdbce97715b44c53c6e' -or $response.encoding -ne 'base64') { throw 'Registry blob mismatch; stop safely' }
-          $registry=[Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($response.content)) | ConvertFrom-Json
+          if ($response.sha -ne '442118571d8e5cbe22f97cdbce97715b44c53c6e') { throw 'Live registry blob differs; stop safely' }
+          # The live registry is larger than 1 MiB: Contents API can omit its payload.
+          $blob=Invoke-RestMethod -Uri ('https://api.github.com/repos/mt5hjfz2kb-lab/Eldoria-Prewiu/git/blobs/'+$response.sha) -Headers $headers
+          if ($blob.sha -ne $response.sha -or $blob.encoding -ne 'base64') { throw 'Registry blob unavailable; stop safely' }
+          $registry=[Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($blob.content)) | ConvertFrom-Json
           Remove-Item Env:GH_TOKEN
           $holders = @($registry.active | Where-Object { $_.resources -contains 'windows-runner-heavy' })
           if ($holders.Count -ne 1 -or $registry.resource_rotation.current_workstream -ne 'studio-nubi-phoneme-timing-20261202' -or $holders[0].id -ne 'studio-nubi-phoneme-timing-20261202') { throw 'Exclusive reservation missing' }
