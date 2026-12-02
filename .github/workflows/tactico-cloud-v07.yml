@@ -38,7 +38,7 @@ jobs:
           fi
           ffmpeg -version | sed -n '1p'
           ffprobe -version | sed -n '1p'
-      - name: Verify original, synthesize, and transfer privately
+      - name: Verify original, synthesize, and deliver via authorized temporary HTTPS
         env:
           GITHUB_TOKEN: ${{ github.token }}
           OMP_NUM_THREADS: '2'
