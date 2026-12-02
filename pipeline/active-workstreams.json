@@ -156,13 +156,13 @@
       "title": "Sustitución artística integral de Main con arte compatible de Valoria",
       "owner": "chatgpt-eldoria-pr201-20261202",
       "ownership_state": "claimed",
-      "ownership_revision": 53,
+      "ownership_revision": 54,
       "write_scope_released": false,
       "status": "active",
       "branch": "integration/valoria-main-art-20261128",
       "base_main_sha": "d74f1a29d5472e9037d8534142768d4c13667ddd",
       "claimed_at": "2026-11-28T17:22:00.956677+00:00",
-      "phase": "FOCUSED_CITY_AND_COUNCIL_DIAGNOSTIC",
+      "phase": "FOCUSED_REAL_VIEWPORT_REFERENCE",
       "ownership_history": [{"owner":"codex-valoria-main-art-20261128","ownership_revision":50,"branch_head":"a22d8ce324f03eff1137cd8e2ac0a6b6fab109ff","reason":"Owner-directed same PR continuation on 2026-12-02; preceding native jobs terminal and resource formally shared. Preserve prior source, scope and evidence."}],
       "scope": [
         "docs/valoria-main-art-migration/**",
@@ -805,7 +805,7 @@
         ".github/workflows/tester-qa.yml",
         "Unity/Assets/Eldoria/BreachWatch/Runtime/BreachWatchCityComposition.cs"
       ],
-      "resources": [],
+      "resources": ["windows-runner-heavy"],
       "delivery_definition": {
         "deliverable": "Sustitución visual en una PR dedicada con paridad jugable de Main.",
         "evidence": "Inventario, capturas reales comparables, recorrido I–V, paridad de controles, perfilado y dispositivos de aceptación.",
@@ -25963,13 +25963,13 @@
   "resource_rotation": {
     "resource": "windows-runner-heavy",
     "mode": "exclusive_one_workstream_at_a_time",
-    "current_workstream": null,
+    "current_workstream": "valoria-main-art-substitution-20261128",
     "current_run_id": null,
     "next_workstream": null,
     "return_to": null,
-    "status": "shared_available_after_pr201_paired_diagnostic",
-    "request_id": "pr201-rotation-reload-contract-20261202",
-    "authorized_by": "Owner direction: release after terminal focused city and Council jobs; no Corona transfer.",
+    "status": "pr201_real_viewport_main_temporary_claim",
+    "request_id": "pr201-real-viewport-main-20261202",
+    "authorized_by": "Owner continued PR201. Single Main viewport diagnostic only; native process guard and isolated cleanup; release to shared scheduling, never Corona.",
     "previous_completed_run": 46854527048,
     "previous_rotation": {
       "resource": "windows-runner-heavy",
