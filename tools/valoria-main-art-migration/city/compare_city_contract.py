@@ -8,6 +8,18 @@ from PIL import Image
 from compare_focus import compare as focus
 from compare_portraits import compare as portraits
 
+STANDALONE_MODE="Unity Windows standalone; actual framebuffer; disposable fixture save"
+
+def story_module():
+    import importlib.util
+    directory=Path(__file__).resolve().parent
+    path=directory/"narrative_quiet.py"
+    if not path.is_file():
+        path=directory.parents[2]/"docs/valoria-main-art-migration/qa/native/city-contract/narrative_quiet.py"
+    spec=importlib.util.spec_from_file_location("city_story_provenance",path)
+    module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
+    return module
+
 BASE="d74f1a29d5472e9037d8534142768d4c13667ddd"
 IDS=("overview","bastion","sawmill","barracks","granary","stoneworks")
 SIZES=("390x844","844x390")
@@ -44,6 +56,13 @@ def checked(directory,sha):
                 if Path(png).name!=png or png!=observed["framePng"] or digest(folder/"portraits"/png)!=row["pngSha256"]:raise ValueError("Portrait PNG changed")
                 pics.add(png)
     if not pics or seen!={p.name for p in (folder/"portraits").glob("*.json")} or pics!={p.name for p in (folder/"portraits").glob("*.png")}:raise ValueError("Unexpected/missing native portrait artifacts")
+    if m.get("mode") == STANDALONE_MODE:
+        log=directory/"city-contract.log"
+        if digest(log)!=run["focusTrace"]["logSha256"]:
+            raise ValueError("Changed native narrative/focus log")
+        frames={state:read(folder/(state+".city-focus.json")) for state in STATES}
+        if story_module().narrative_quiet_trace(log.read_text(encoding="utf-8-sig"),frames)!=run.get("narrativeQuietTrace"):
+            raise ValueError("Narrative trace does not match the observed native log")
     return folder,m
 
 def compare(a,b,sha,baseline_sha=BASE,focus_output=None):
@@ -61,7 +80,13 @@ def compare(a,b,sha,baseline_sha=BASE,focus_output=None):
         x=read(a/(state+".sample.json"));y=read(b/(state+".sample.json"))
         for k in ("suite","state","camera","scene","unity","graphicsDevice","width","height","editorWidth","editorHeight","mode"):
             if x[k]!=y[k]:raise ValueError("Unmatched measurement "+state+"/"+k)
-    proof={"baseline":baseline_sha,"candidate":sha,"focusAndPicks":focus(a,b,sha,baseline_sha)}
+    proof={"baseline":baseline_sha,"candidate":sha}
+    if am.get("mode")==STANDALONE_MODE or bm.get("mode")==STANDALONE_MODE:
+        if am.get("mode")!=bm.get("mode"):
+            raise ValueError("Unmatched measurement mode")
+        proof["narrative"]=story_module().compare_narrative(am["runs"]["city-contract"]["narrativeQuietTrace"],
+                                             bm["runs"]["city-contract"]["narrativeQuietTrace"])
+    proof["focusAndPicks"]=focus(a,b,sha,baseline_sha)
     if focus_output is not None:
         with focus_output.open("x",encoding="utf-8") as f:
             json.dump(dict(proof,status="FOCUS_AND_PICKS_ONLY"),f,indent=2)
