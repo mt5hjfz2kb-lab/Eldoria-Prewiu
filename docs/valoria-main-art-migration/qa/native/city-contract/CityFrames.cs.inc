@@ -37,14 +37,20 @@
                 " enqueued="+CityFocusVersion("qaFocusEnqueuedVersion")+
                 " completed="+CityFocusVersion("qaFocusCompletedVersion")+
                 " x="+p.x.ToString("R",culture)+" y="+p.y.ToString("R",culture)+" z="+p.z.ToString("R",culture)+
-                " zoom="+camera.orthographicSize.ToString("R",culture)+" aspect="+camera.aspect.ToString("R",culture));
+                " zoom="+camera.orthographicSize.ToString("R",culture)+" aspect="+camera.aspect.ToString("R",culture)+
+                " screenWidth="+UnityEngine.Screen.width+" screenHeight="+UnityEngine.Screen.height);
         }
         static System.Collections.IEnumerator AwaitCityTransition(string phase,int width,int level,Camera camera) {
             string selected=host.Selected??"";
-            int stable=0,lastVersion=-1;
+            int stable=0,lastVersion=-1,frames=0,poseChanges=0,projectionChanges=0,versionChanges=0,pendingFrames=0;
             var lastPose=camera.transform.position;
+            var lastRotation=camera.transform.rotation;
             var lastProjection=camera.projectionMatrix;
-            float deadline=Time.realtimeSinceStartup+3f;
+            var lastRaw=camera.nonJitteredProjectionMatrix;
+            int rawChanges=0;
+            // Keep the exact numerical condition. Allow the slow software/editor
+            // frame loop to produce observations, not a larger spatial tolerance.
+            float deadline=Time.realtimeSinceStartup+30f;
             // Keep observing across the production .25s visual-sync interval.
             float earliest=Time.realtimeSinceStartup+.5f;
             while((stable<3 || Time.realtimeSinceStartup<earliest)&&Time.realtimeSinceStartup<deadline) {
@@ -54,12 +60,27 @@
                 int version=CityFocusVersion("focusRequest");
                 bool pending=CityFocusVersion("qaFocusEnqueuedVersion")==version &&
                     CityFocusVersion("qaFocusCompletedVersion")!=version;
-                bool unchanged=version==lastVersion && camera.transform.position.Equals(lastPose) &&
-                    camera.projectionMatrix.Equals(lastProjection);
+                frames++;
+                bool samePose=camera.transform.position.Equals(lastPose) && camera.transform.rotation.Equals(lastRotation);
+                bool sameProjection=camera.projectionMatrix.Equals(lastProjection);
+                if(!samePose)poseChanges++;
+                if(!sameProjection)projectionChanges++;
+                if(!camera.nonJitteredProjectionMatrix.Equals(lastRaw))rawChanges++;
+                if(version!=lastVersion)versionChanges++;
+                if(pending)pendingFrames++;
+                bool unchanged=version==lastVersion && samePose && sameProjection;
                 stable=!pending && unchanged?stable+1:0;
-                lastVersion=version;lastPose=camera.transform.position;lastProjection=camera.projectionMatrix;
+                lastVersion=version;lastPose=camera.transform.position;lastRotation=camera.transform.rotation;
+                lastProjection=camera.projectionMatrix;lastRaw=camera.nonJitteredProjectionMatrix;
+                Need(UnityEngine.Screen.width==width && UnityEngine.Screen.height==(width==390?844:390),
+                    "Editor viewport changed while observing "+phase);
             }
-            Need(stable>=3 && Time.realtimeSinceStartup>=earliest,"Camera transition did not settle: "+phase);
+            Need(stable>=3 && Time.realtimeSinceStartup>=earliest,
+                "Camera transition did not settle: "+phase+" frames="+frames+" stable="+stable+
+                " poseChanges="+poseChanges+" projectionChanges="+projectionChanges+" nonJitteredChanges="+rawChanges+
+                " versionChanges="+versionChanges+" pendingFrames="+pendingFrames+
+                " screen="+UnityEngine.Screen.width+"x"+UnityEngine.Screen.height+" aspect="+camera.aspect);
+
             ObserveCityTransition(phase,width,level,camera);
         }
         static System.Collections.IEnumerator CityContractFrames() {
@@ -69,15 +90,27 @@
             var root=Path.Combine(Environment.GetEnvironmentVariable("VALORIA_MIGRATION_OUTPUT"),"city-contract");
             var frames=Path.Combine(root,"fixture");Directory.CreateDirectory(frames);
             var original=JsonUtility.ToJson(host.City.Gateway.Snapshot());
+            // Use an actual Game-view resize, not a synthetic render target
+            // competing with the 640x480 Screen inputs to production LateUpdate.
+            // Unity documents that SetResolution is deferred to frame end.
+            // Batch support is not assumed: reject a mismatched viewport.
+            int initialWidth=UnityEngine.Screen.width,initialHeight=UnityEngine.Screen.height;
+            try {
             foreach(var size in new[]{new Vector2Int(390,844),new Vector2Int(844,390)}) {
                 var camera=host.PlayerCamera;
-                var prior=camera.targetTexture;float aspect=camera.aspect;
-                var orientation=new RenderTexture(size.x,size.y,24);
-                try {
-                    orientation.Create();camera.targetTexture=orientation;camera.aspect=(float)size.x/size.y;
-                    ObserveCityTransition("before-reflow",size.x,0,camera);
-                    ui.Reflow(size.x,size.y);
-                    ObserveCityTransition("after-reflow",size.x,0,camera);
+                {
+                    ObserveCityTransition("before-resize",size.x,0,camera);
+                    UnityEngine.Screen.SetResolution(size.x,size.y,FullScreenMode.Windowed);
+                    float resizeDeadline=Time.realtimeSinceStartup+30f;
+                    do {
+                        yield return null;
+                        Need(host.PlayerCamera==camera && !host.InWorld,"Camera changed during viewport resize");
+                    } while((UnityEngine.Screen.width!=size.x || UnityEngine.Screen.height!=size.y)
+                        && Time.realtimeSinceStartup<resizeDeadline);
+                    Need(UnityEngine.Screen.width==size.x && UnityEngine.Screen.height==size.y,
+                        "Native editor viewport resize unsupported: requested "+size.x+"x"+size.y+
+                        " observed "+UnityEngine.Screen.width+"x"+UnityEngine.Screen.height);
+                    ObserveCityTransition("resize-observed",size.x,0,camera);
                     var rotated=AwaitCityTransition("rotation-settled",size.x,0,camera);
                     while(rotated.MoveNext())yield return rotated.Current;
                     for(int level=1;level<=5;level++) {
@@ -142,8 +175,16 @@
                                 Debug.Log("VALORIA_CITY_FOCUS_SETTLED state="+level+"/"+id+"/"+size.x+
                                     " frame="+Time.frameCount+" version="+lastVersion);
                             }
+                            Need(UnityEngine.Screen.width==size.x && UnityEngine.Screen.height==size.y,
+                                "Real viewport missing before city capture");
+                            var poseBefore=camera.transform.position;
+                            var rotationBefore=camera.transform.rotation;
+                            float zoomBefore=camera.orthographicSize,aspectBefore=camera.aspect;
                             Capture(ui,frames,"contract-"+level+"-"+id,size.x,size.y,
                                 ()=>host.City.Gateway.Snapshot().BastionLevel==level && host.PlayerCamera==camera);
+                            Need(camera.transform.position.Equals(poseBefore) && camera.transform.rotation.Equals(rotationBefore)
+                                && camera.orthographicSize.Equals(zoomBefore) && camera.aspect.Equals(aspectBefore),
+                                "Screenshot writer changed live camera framing: "+level+"/"+id+"/"+size.x);
                             if(available)Need(CityFocusCompleted(),
                                 "New focus request during capture: "+level+"/"+id+"/"+size.x);
                             if(trace) {
@@ -159,6 +200,7 @@
                             }
                         }
                     }
-                } finally {camera.targetTexture=prior;camera.aspect=aspect;orientation.Release();Object.DestroyImmediate(orientation);}
+                }
             }
+            } finally {UnityEngine.Screen.SetResolution(initialWidth,initialHeight,FullScreenMode.Windowed);}
         }
