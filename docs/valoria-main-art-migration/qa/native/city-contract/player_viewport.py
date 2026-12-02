@@ -139,11 +139,12 @@ namespace Eldoria.MigrationQA {
         IEnumerator Guard(){
             var sequence=Run();
             while(true){
-                object current=null;bool more;
+                object current=null;bool more=false;Exception failure=null;
                 try { more=sequence.MoveNext();if(more)current=sequence.Current; }
-                catch(Exception error){
-                    Debug.LogException(error);
-                    File.WriteAllText(Path.Combine(output,"player-error.txt"),error.ToString());
+                catch(Exception error){failure=error;}
+                if(failure!=null){
+                    Debug.LogException(failure);
+                    File.WriteAllText(Path.Combine(output,"player-error.txt"),failure.ToString());
                     UnityEngine.Application.Quit(1);yield break;
                 }
                 if(!more)break;
@@ -161,7 +162,8 @@ namespace Eldoria.MigrationQA {
                 if(host&&host.Ready&&host.City&&host.Hud)break;
                 yield return null;
             }
-            Need(host&&host.Ready&&host.City&&host.City.Probe&&host.Hud,"Disposable production host unavailable");
+            Need(host&&host.Ready&&host.City&&host.City.Probe&&host.Hud&&host.City.Clock is ValoriaReferenceCleanGameplay.TestClock,
+                "Disposable production host and fixture clock unavailable");
             // Canonical first-entry flow from ValoriaIntegrationBuild; do not write name directly.
             var coordinator=host.Hud.GetComponent<Eldoria.PlayerClarity.RoyalPlayerEntryCoordinator>();
             Need(coordinator,"Missing real first-entry coordinator");
