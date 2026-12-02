@@ -31,7 +31,9 @@ try {
     $python=(Get-Command python -ErrorAction Stop).Source
     $integrationSave=$env:TARGET -eq 'integration' -and $env:PHASE -eq 'WebGL'
     $driverEnv=$null
+    $previousViewport=$env:VALORIA_QA_REAL_VIEWPORT
     try {
+      $env:VALORIA_QA_REAL_VIEWPORT=if ($request.suite -eq 'viewport-player') { '1' } else { $null }
       & $python -c "from importlib.metadata import version; assert all(version(k)==v for k,v in [('playwright','1.56.0'),('UnityPy','1.25.4'),('lz4','4.4.5'),('Brotli','1.2.1')])"
       if ($LASTEXITCODE) {
         $driverEnv=Join-Path $env:RUNNER_TEMP ("valoria-webdriver-"+[guid]::NewGuid().ToString('N'))
@@ -98,6 +100,7 @@ try {
         if ($LASTEXITCODE) { throw 'Missing matched Chromium, WebKit, council or continuous I–V evidence' }
       }
     } finally {
+      $env:VALORIA_QA_REAL_VIEWPORT=$previousViewport
       if ($driverEnv -and (Test-Path -LiteralPath $driverEnv)) { Remove-Item -LiteralPath $driverEnv -Recurse -Force }
     }
   }
