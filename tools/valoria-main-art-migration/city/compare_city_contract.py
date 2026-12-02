@@ -10,15 +10,16 @@ from compare_portraits import compare as portraits
 
 STANDALONE_MODE="Unity Windows standalone; actual framebuffer; disposable fixture save"
 
-def story_module():
+def qa_module(name):
     import importlib.util
     directory=Path(__file__).resolve().parent
-    path=directory/"narrative_quiet.py"
-    if not path.is_file():
-        path=directory.parents[2]/"docs/valoria-main-art-migration/qa/native/city-contract/narrative_quiet.py"
-    spec=importlib.util.spec_from_file_location("city_story_provenance",path)
+    path=directory.parents[2]/"docs/valoria-main-art-migration/qa/native/city-contract"/(name+".py")
+    spec=importlib.util.spec_from_file_location("city_qa_"+name,path)
     module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
     return module
+
+def story_module():
+    return qa_module("narrative_quiet")
 
 BASE="d74f1a29d5472e9037d8534142768d4c13667ddd"
 IDS=("overview","bastion","sawmill","barracks","granary","stoneworks")
@@ -61,6 +62,7 @@ def checked(directory,sha):
         if digest(log)!=run["focusTrace"]["logSha256"]:
             raise ValueError("Changed native narrative/focus log")
         frames={state:read(folder/(state+".city-focus.json")) for state in STATES}
+        qa_module("interior_coverage").verify_receipt(folder,frames,run)
         if story_module().narrative_quiet_trace(log.read_text(encoding="utf-8-sig"),frames)!=run.get("narrativeQuietTrace"):
             raise ValueError("Narrative trace does not match the observed native log")
     return folder,m
