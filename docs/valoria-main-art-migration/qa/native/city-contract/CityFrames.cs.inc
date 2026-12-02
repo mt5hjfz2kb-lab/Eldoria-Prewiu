@@ -78,13 +78,16 @@
                     ObserveCityTransition("before-reflow",size.x,0,camera);
                     ui.Reflow(size.x,size.y);
                     ObserveCityTransition("after-reflow",size.x,0,camera);
-                    yield return AwaitCityTransition("rotation-settled",size.x,0,camera);
+                    var rotated=AwaitCityTransition("rotation-settled",size.x,0,camera);
+                    while(rotated.MoveNext())yield return rotated.Current;
                     for(int level=1;level<=5;level++) {
                         ObserveCityTransition("before-close",size.x,level,camera);
                         ui.SelectBuilding("");
+                        yield return null;
                         Need(string.IsNullOrEmpty(host.Selected) && string.IsNullOrEmpty(ui.SelectedBuildingId),
                             "Production close did not clear selection before reload");
-                        yield return AwaitCityTransition("closed-before-reload",size.x,level,camera);
+                        var closed=AwaitCityTransition("closed-before-reload",size.x,level,camera);
+                        while(closed.MoveNext())yield return closed.Current;
                         // Isolated progress fixtures used identically for Main and the integration.
                         // Gateway, player HUD, camera, physics and focus all remain production components.
                         var state=JsonUtility.FromJson<PlayerState>(original);
@@ -105,7 +108,8 @@
                         Need(!host.InWorld && !host.Hud.NarrativeOpen && host.PlayerCamera==camera,"City fixture could not settle");
                         Need(string.IsNullOrEmpty(host.Selected) && string.IsNullOrEmpty(ui.SelectedBuildingId),
                             "Reload unexpectedly restored a building selection");
-                        yield return AwaitCityTransition("reload-settled",size.x,level,camera);
+                        var reloaded=AwaitCityTransition("reload-settled",size.x,level,camera);
+                        while(reloaded.MoveNext())yield return reloaded.Current;
                         foreach(var id in new[]{"overview","bastion","sawmill","barracks","granary","stoneworks"}) {
                             ui.SelectBuilding("");yield return null;
                             var spot=id=="overview"?null:host.FindTarget(id);
