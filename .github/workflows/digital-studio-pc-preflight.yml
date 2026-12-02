@@ -1,4 +1,4 @@
-name: Local media neural speech qualification
+name: Local media source and timing availability
 on:
   push:
     branches:
@@ -11,76 +11,52 @@ concurrency:
   group: digital-studio-windows-preflight
   cancel-in-progress: false
 jobs:
-  speech:
+  preflight:
     runs-on: unity-6000-3-23f1
-    timeout-minutes: 8
+    timeout-minutes: 5
     steps:
-      - name: Synthesize neutral Spanish dialogue locally from verified existing cache
+      - name: Verify existing local inputs without copying them
         shell: powershell -ExecutionPolicy Bypass -command ". '{0}'"
         run: |
           $ErrorActionPreference = 'Stop'
           $registry = Invoke-RestMethod -Uri ('https://raw.githubusercontent.com/mt5hjfz2kb-lab/Eldoria-Prewiu/main/pipeline/active-workstreams.json?check=' + [DateTimeOffset]::UtcNow.ToUnixTimeSeconds())
-          $holders = @($registry.active | Where-Object { $_.resources -contains 'windows-runner-heavy' })
-          if ($holders.Count -ne 1 -or $registry.resource_rotation.current_workstream -ne 'studio-nubi-audiovisual-20261202' -or $holders[0].id -ne 'studio-nubi-audiovisual-20261202') { throw 'Exclusive reservation missing' }
+          if ($null -eq $registry -or -not $registry.PSObject.Properties['active'] -or -not $registry.PSObject.Properties['resource_rotation']) { throw 'Registry unavailable' }
+          if ($registry.resource_rotation.current_workstream -or @($registry.active | Where-Object {$_.resources -contains 'windows-runner-heavy'}).Count) { Write-Host 'SHARED_RESOURCE_FREE=false'; exit 0 }
           $busy = @(Get-Process -ErrorAction Stop | Where-Object { $_.ProcessName -ne 'Unity.Licensing.Client' -and $_.ProcessName -match '^(Unity|UnityHub|UnityShaderCompiler|UnityPackageManager|blender|ffmpeg|ffprobe|gradle|aapt2|ninja|cmake|bee_backend|il2cpp|python|pythonw|piper|godot)([._-].*)?$' })
-          if ($busy.Count) { throw 'Heavy processes active; no synthesis started' }
-          $root=Join-Path $env:LOCALAPPDATA 'EstudioTactico\Expediente001'
-          $matches=@()
-          foreach ($dir in @(Get-ChildItem -LiteralPath $root -Directory | Where-Object {$_.Name -like 'isolated-*'})) {
-            $m=Join-Path $dir.FullName 'voices\kokoro-v1.0.onnx'
-            $v=Join-Path $dir.FullName 'voices\voices-v1.0.bin'
-            $py=Join-Path $dir.FullName '.venv\Scripts\python.exe'
-            if ((Test-Path -LiteralPath $m -PathType Leaf) -and (Test-Path -LiteralPath $v -PathType Leaf) -and (Test-Path -LiteralPath $py -PathType Leaf)) {
-              if ((Get-FileHash -LiteralPath $m -Algorithm SHA256).Hash.ToLowerInvariant() -eq 'beb0d1848dee9a49da392cc3df26958d46cfa35d321edf434f52949153f0df3a' -and (Get-FileHash -LiteralPath $v -Algorithm SHA256).Hash.ToLowerInvariant() -eq 'bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d') {
-                $matches+=@(@{model=$m;voices=$v;python=$py})
+          Write-Host "HEAVY_PROCESSES=$($busy.Count)"
+          if ($busy.Count) { Write-Host 'SHARED_RESOURCE_FREE=false'; exit 0 }
+          Write-Host 'SHARED_RESOURCE_FREE=true'
+          $match=0
+          foreach ($dir in @('Downloads','Desktop')) {
+            $folder=Join-Path $env:USERPROFILE $dir
+            foreach ($name in @('Nubi-v0.9.1-proyecto.zip','Nubi-v0.9.1-Cloudflare.zip')) {
+              $candidate=Join-Path $folder $name
+              if (Test-Path -LiteralPath $candidate -PathType Leaf) {
+                $sha=(Get-FileHash -LiteralPath $candidate -Algorithm SHA256).Hash.ToLowerInvariant()
+                if ($sha -in @('07360885d0b3d4923ac50b2e050ba97de814fb1a35133f527186c47b9571f550','e8bb585aae168830236d39743cdbb9e85edb6d3a67a74f01515e91b6136ad3ce')) { $match++; Write-Host "EXACT_LOCAL_SOURCE=$dir/$name" }
               }
             }
           }
-          if ($matches.Count -ne 1) { throw 'Exact single verified cache required' }
-          $cache=$matches[0]
-          $out=Join-Path $env:LOCALAPPDATA ('StudioMedia\speech-qualification-'+$env:GITHUB_RUN_ID)
-          New-Item -ItemType Directory -Path $out -ErrorAction Stop | Out-Null
-          $script=Join-Path $out 'qualify.py'
-          @'
-          import hashlib,json,sys,wave
-          from pathlib import Path
-          import numpy as np
-          from kokoro_onnx import Kokoro
-          m=Kokoro(sys.argv[1],sys.argv[2])
-          root=Path(sys.argv[3])
-          names=set(m.get_voices())
-          required={'ef_dora','em_alex','em_santa'}
-          if not required<=names: raise RuntimeError('Expected Spanish presets unavailable')
-          s={n:m.get_voice_style(n) for n in required}
-          profiles={
-              'voice-a':(s['ef_dora'],1.02,'ef_dora'),
-              'voice-b':(s['em_alex'],1.07,'em_alex'),
-              'voice-c':(s['em_santa'],0.94,'em_santa'),
-              'voice-d':(0.78*s['ef_dora']+0.22*s['em_alex'],1.04,'0.78 ef_dora + 0.22 em_alex'),
-              'voice-e':(0.7*s['em_alex']+0.3*s['em_santa'],1.02,'0.70 em_alex + 0.30 em_santa')}
-          neutral=[('01','voice-a','¡Hola! ¡Qué alegría verte! ¿Jugamos juntos?'),
-              ('02','voice-b','¡Mirad! Hay una estrella escondida.'),
-              ('03','voice-c','Una, dos... ¿Dónde está la tercera?'),
-              ('04','voice-d','¡Mira! Ahí está, detrás de ti.'),
-              ('05','voice-e','¡Je, je! ¡Tres estrellas! Juntos lo hemos conseguido.'),
-              ('06','voice-a','¡Hasta la próxima aventura!')]
-          def save(stem,actor,txt):
-              style,speed,recipe=profiles[actor]
-              samples,sr=m.create(txt,voice=style,speed=speed,lang='es')
-              a=np.asarray(samples,dtype=np.float32)
-              if a.ndim!=1 or not np.isfinite(a).all() or not 1<=len(a)/sr<=15 or not 0.01<float(np.max(np.abs(a)))<=1.05: raise ValueError('bad waveform')
-              peak=float(np.max(np.abs(a)));a*=min(1.0,0.82/peak)
-              path=root/(stem+'.wav')
-              with wave.open(str(path),'wb') as f:
-                  f.setparams((1,2,sr,0,'NONE','not compressed'));f.writeframes(np.rint(a*32767).astype('<i2').tobytes())
-              return dict(id=stem,voice=actor,recipe=recipe,speed=speed,language='es',duration=round(len(a)/sr,3),sha256=hashlib.sha256(path.read_bytes()).hexdigest(),peak=round(float(np.max(np.abs(a))),4),review='pending')
-          receipt=[save('audition-'+k,k,'¡Hola! Hoy tenemos una sorpresa. ¿La descubrimos juntos?') for k in profiles]
-          receipt.extend(save('dialogue-'+i,actor,txt) for i,actor,txt in neutral)
-          if len({r['sha256'] for r in receipt})!=11: raise ValueError('duplicate waveform')
-          (root/'receipt.json').write_text(json.dumps({'backend':'kokoro-onnx','native_presets':3,'derived_mixed_embeddings':2,'production_approval':False,'files':receipt},ensure_ascii=False,indent=2),encoding='utf-8')
-          print(json.dumps({'native_presets':3,'mixed_embeddings':2,'files':receipt},ensure_ascii=True))
-          print('LOCAL_SPEECH_SYNTHESIS_COMPLETE=true')
-          '@ | Set-Content -LiteralPath $script -Encoding UTF8
-          & $cache.python -B $script $cache.model $cache.voices $out
-          if ($LASTEXITCODE -ne 0) { throw 'Speech generation failed' }
-          Write-Host 'FILES_RETAINED_LOCALLY=true; NO_TRANSFER_OR_PUBLICATION=true'
+          Write-Host "EXACT_LOCAL_SOURCE_COUNT=$match"
+          $speech=Join-Path $env:LOCALAPPDATA 'StudioMedia\speech-qualification-46906268477'
+          Write-Host "PRIOR_VOICE_RECEIPT_PRESENT=$([bool](Test-Path -LiteralPath (Join-Path $speech 'receipt.json') -PathType Leaf))"
+          $root=Join-Path $env:LOCALAPPDATA 'EstudioTactico\Expediente001'
+          $count=0
+          if (Test-Path -LiteralPath $root -PathType Container) {
+            foreach ($dir in @(Get-ChildItem -LiteralPath $root -Directory | Where-Object {$_.Name -like 'isolated-*'})) {
+              $m=Join-Path $dir.FullName 'voices\kokoro-v1.0.onnx'
+              $v=Join-Path $dir.FullName 'voices\voices-v1.0.bin'
+              $py=Join-Path $dir.FullName '.venv\Scripts\python.exe'
+              if ((Test-Path -LiteralPath $m -PathType Leaf) -and (Test-Path -LiteralPath $v -PathType Leaf) -and (Test-Path -LiteralPath $py -PathType Leaf)) {
+                if ((Get-FileHash -LiteralPath $m -Algorithm SHA256).Hash.ToLowerInvariant() -eq 'beb0d1848dee9a49da392cc3df26958d46cfa35d321edf434f52949153f0df3a' -and (Get-FileHash -LiteralPath $v -Algorithm SHA256).Hash.ToLowerInvariant() -eq 'bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d') {
+                  $count++
+                  & $py -B -c "import importlib.util as u, importlib.metadata as m; print('KOKORO_VERSION='+m.version('kokoro-onnx')); print('MODULES='+','.join(x+':'+str(u.find_spec(x) is not None) for x in ('numpy','PIL','scipy','cv2','imageio_ffmpeg','onnxruntime','cryptography'))); from kokoro_onnx import Kokoro; print('CREATE_TIMED_API='+str(hasattr(Kokoro,'create_timed')))"
+                  if ($LASTEXITCODE -ne 0) { throw 'Dependency inspection failed' }
+                }
+              }
+            }
+          }
+          Write-Host "EXACT_NEURAL_CACHE_COUNT=$count"
+          Write-Host "GPP_AVAILABLE=$([bool](Get-Command g++ -ErrorAction SilentlyContinue))"
+          Write-Host "CL_AVAILABLE=$([bool](Get-Command cl -ErrorAction SilentlyContinue))"
+          Write-Host 'PREFLIGHT_COMPLETE=true'
