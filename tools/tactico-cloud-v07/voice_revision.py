@@ -66,7 +66,7 @@ def stamp(n,ass=False):
 def srt_text(boundaries,cues):
  return "\n".join(f"{i+1}\n{stamp(boundaries[i])} --> {stamp(boundaries[i+1])}\n{t}\n" for i,t in enumerate(cues))
 def probe(f):return json.loads(command(["ffprobe","-v","error","-show_streams","-show_format","-of","json",str(f)]))
-def get_original_cues(master,cues):
+def get_original_cues(master,cues,estimates=None):
  # Original captions are already burned into the master. Detect text-mask
  # changes, not OCR, and accept only the exact independently recorded SRT hash.
  p=subprocess.Popen(["ffmpeg","-v","error","-i",str(master),"-an","-vf","crop=1920:126:0:930","-pix_fmt","gray","-f","rawvideo","-"],stdout=subprocess.PIPE,stderr=subprocess.DEVNULL)
@@ -94,8 +94,43 @@ def get_original_cues(master,cues):
     if len(keep)==64:break
    bounds=[0]+sorted(keep)+[count]
    if valid(bounds):return bounds
- # If visual timing extraction is not exact, don't guess. The recovered sidecar is required.
+ # A deterministic estimate from the exact previous model narrows the
+ # search without accepting an approximation as the original.
+ if estimates is not None:
+  for t,values in metrics.items():
+   for radius in (2,3,5,8,12,16,24):
+    trial=[0]
+    for f in estimates[1:-1]:
+     low=max(trial[-1]+1,f-radius,1);high=min(count-1,f+radius)
+     if low>high:break
+     peak=max(range(low,high+1),key=lambda j:values[j-1])
+     trial.append(peak)
+    trial.append(count)
+    if valid(trial):return trial
  raise RuntimeError("Exact original caption timing not reconstructed; authentic SRT required")
+def original_timing(cues,td):
+ from kokoro_onnx import Kokoro
+ import soundfile as sf
+ release="https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.1/"
+ files={"kokoro-v1.0.onnx":"beb0d1848dee9a49da392cc3df26958d46cfa35d321edf434f52949153f0df3a","voices-v1.0.bin":"bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d"}
+ for n,digest in files.items():
+  file=td/n
+  with requests.get(release+n,stream=True,timeout=(20,180)) as r:
+   need(r.status_code==200,"Original timing model download refused")
+   count=0
+   with file.open("wb") as w:
+    for c in r.iter_content(1024*1024):
+     count+=len(c);need(count<=600*1024*1024,"Model exceeds limit");w.write(c)
+  need(sha(file)==digest,"Original timing model hash mismatch")
+ os.environ.setdefault("ONNX_PROVIDER","CPUExecutionProvider")
+ model=Kokoro(str(td/"kokoro-v1.0.onnx"),str(td/"voices-v1.0.bin"))
+ bounds=[0]
+ for text in cues:
+  samples,sr=model.create(text,voice="em_alex",speed=.94,lang="es")
+  w=td/"timing.wav";sf.write(str(w),np.asarray(samples,dtype=np.float32),sr,subtype="PCM_16")
+  pcm=command(["ffmpeg","-v","error","-i",str(w),"-ar","22050","-ac","1","-c:a","pcm_s16le","-f","s16le","-"])
+  nf=math.ceil((len(pcm)//2/22050+.08)*24);bounds.append(bounds[-1]+nf)
+ return bounds
 def bed(path,seconds):
  sr=22050;n=round(seconds*sr);t=np.arange(n,dtype=np.float64)/sr
  env=np.minimum(1,np.minimum(t/2,(seconds-t)/2)).clip(0,1)
@@ -142,7 +177,11 @@ def main():
   voice=PiperVoice.load(str(model),config_path=str(config))
   sample=td/"sample.wav";sampledur=make_voice(voice,"Observar es útil. Interpretar exige contexto. Y concluir exige evidencias.",sample,1.0)
   status("phase",f"PIPER_DAVEFX_REAL_SYNTHESIS_OK {sampledur:.2f}s")
-  bounds=get_original_cues(master,original);status("phase","ORIGINAL_65_CUES_SHA256_VERIFIED")
+  status("phase","RECONSTRUCTING_TIMING_FROM_EXACT_ORIGINAL_MODEL")
+  estimates=original_timing(original,td)
+  if hashlib.sha256(srt_text(estimates,original).encode()).hexdigest()==SRT_HASH:bounds=estimates
+  else:bounds=get_original_cues(master,original,estimates)
+  status("phase","ORIGINAL_65_CUES_SHA256_VERIFIED")
   cues=original[:63]+["Esto es El Táctico Invisible.","Si quieres más contenido como este, dale a Me gusta y suscríbete al canal.","Nos vemos en el próximo expediente."]
   schedule=[];raw=td/"voice.pcm";cursor=0
   with raw.open("wb") as out:
@@ -179,7 +218,7 @@ def main():
   need(v["width"]==1920 and v["height"]==1080 and abs(float(q["format"]["duration"])-duration)<.15,"Candidate duration or resolution mismatch")
   command(["ffmpeg","-v","error","-xerror","-i",str(candidate),"-f","null","-"])
   need(sha(master)==MASTER_HASH,"Original master was modified")
-  status("size",str(candidate.stat().st_size));status("sha256",sha(candidate));status("duration",f"{duration:.3f}");status("phase","CANDIDATE_DECODED_WAITING_PRIVATE_UPLOAD")
+  status("size",str(candidate.stat().st_size));status("sha256",sha(candidate));status("duration",f"{duration:.3f}");status("file",str(candidate));status("phase","CANDIDATE_DECODED_WAITING_PRIVATE_UPLOAD")
   e=fetch_envelope("output",key,240);upload_candidate(e,candidate);del e
   status("phase","PRIVATE_CANDIDATE_UPLOAD_COMPLETE","success")
   print("PRIVATE_CANDIDATE_UPLOAD_COMPLETE; human review required; no YouTube publication",flush=True)
