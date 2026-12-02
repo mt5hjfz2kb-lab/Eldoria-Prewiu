@@ -1,8 +1,6 @@
 {
-  "target": "main",
+  "target": "integration",
   "suite": "viewport-player",
-  "ownership_revision": 55,
-  "request_id": "pr201-webgl-viewport-main-20261202",
-  "repair_pr": 202,
-  "source_commit": "bc4c367300dfec18661887ece3fc5796dfe6b2af"
+  "ownership_revision": 56,
+  "request_id": "pr201-webgl-viewport-candidate-20261202"
 }
