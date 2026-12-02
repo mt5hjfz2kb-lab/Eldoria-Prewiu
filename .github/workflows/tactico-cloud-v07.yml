@@ -1,0 +1,38 @@
+name: Private voice revision on standard hosted runner
+on:
+  push:
+    branches: [ops/local-media-preflight-20261201]
+    paths: ['.github/workflows/tactico-cloud-v07.yml']
+permissions:
+  contents: read
+  statuses: write
+concurrency:
+  group: tactico-hosted-revision-v07
+  cancel-in-progress: false
+jobs:
+  revision:
+    if: github.repository == 'mt5hjfz2kb-lab/Eldoria-Prewiu' && github.event.repository.private == false && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          sparse-checkout: |
+            tools/tactico-cloud-v07/voice_revision.py
+            pipeline/isolated-tactico-v06/episodio.json
+          sparse-checkout-cone-mode: false
+      - name: Install open-source synthesis dependencies on ephemeral VM
+        run: |
+          python3 -m venv "$RUNNER_TEMP/voice-v07-venv"
+          "$RUNNER_TEMP/voice-v07-venv/bin/python" -m pip install --quiet --disable-pip-version-check piper-tts==1.8.0 numpy requests cryptography
+          command -v ffmpeg
+          command -v ffprobe
+      - name: Verify original, synthesize, and transfer privately
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          OMP_NUM_THREADS: '2'
+          OPENBLAS_NUM_THREADS: '2'
+        run: |
+          "$RUNNER_TEMP/voice-v07-venv/bin/python" tools/tactico-cloud-v07/voice_revision.py
