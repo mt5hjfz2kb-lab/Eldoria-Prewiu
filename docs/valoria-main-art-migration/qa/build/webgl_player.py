@@ -16,6 +16,7 @@ from threading import Thread
 import time
 from playwright.sync_api import sync_playwright
 from private_build import digest, measure, need, read, write
+from viewport_contract import selected_rotation
 
 HERE = Path(__file__).resolve().parent
 WIDTH, HEIGHT = 390, 844
@@ -93,8 +94,9 @@ def run_session(browser,profile,uri,output,receipt,second,software,mobile_templa
         if mobile_template and cdp:
             cdp.send("Network.setUserAgentOverride",{"userAgent":ua+" Mobile Android"})
         session["browserVersion"]=cdp.send("Browser.getVersion") if cdp else {"engine":"webkit","version":context.browser.version,"userAgent":ua}
-        state={}; latest={}; chunks={}
+        state={}; latest={}; chunks={}; frame_serial=0
         def receive(message):
+            nonlocal frame_serial
             match=CHUNK.search(message.text)
             if not match:
                 if message.type=="error" and len(session["consoleErrors"])<12:
@@ -111,6 +113,7 @@ def run_session(browser,profile,uri,output,receipt,second,software,mobile_templa
             chunks.pop(seq)
             state.clear();state.update(frame)
             latest.clear();latest.update(save)
+            frame_serial+=1
             if not session["stateTransitions"] or session["stateTransitions"][-1]["world"]!=frame["inWorld"]:
                 session["stateTransitions"].append({"world":frame["inWorld"],"observedMs":(time.monotonic()-boot)*1000})
         def navigated(frame):
@@ -251,6 +254,10 @@ def run_session(browser,profile,uri,output,receipt,second,software,mobile_templa
         click(x,y)
         wait(lambda:state["selected"]=="sawmill","Sawmill selection")
         snap("selection")
+        if os.environ.get("VALORIA_QA_REAL_VIEWPORT")=="1":
+            session["selectedRotation"]=selected_rotation(page,state,latest,lambda:frame_serial,
+                wait,snap,output,phase,digest)
+            write(output/"playtest.json",receipt)
         click(310,667);wait(lambda:state["sawmill"]==1,"Sawmill construction")
         click(350,460);wait(lambda:not state["selected"],"Sawmill close");sample("initial-city")
         # Building the sawmill opens the early guidance after its panel closes.
