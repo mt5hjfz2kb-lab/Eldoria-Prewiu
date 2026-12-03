@@ -51,3 +51,4 @@ jobs:
             heavy_process_counts=$counts; scope='physical_snapshot_only';
             grants_lease=$false; global_exclusion_verified=$false
           } | ConvertTo-Json -Compress))
+# Owner-directed PR201 physical preflight renewal; 2026-12-04; no change to guard logic.
