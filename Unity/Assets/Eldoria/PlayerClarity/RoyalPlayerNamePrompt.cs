@@ -225,6 +225,7 @@ namespace Eldoria.PlayerClarity
                 return;
             }
             persist = null;
+            ceremonyBackdrop.texture = null;
             gameObject.SetActive(false);
         }
     }
