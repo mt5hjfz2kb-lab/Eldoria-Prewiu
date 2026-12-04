@@ -1,0 +1,200 @@
+{
+  "archive_sha256": "005001d1b638ee11018e0d03b947d1f8ee515dfb53eb1e8d4608504acaec02e1",
+  "art_approved": false,
+  "files": {
+    "action_arcane.png": {
+      "bytes": 95877,
+      "guid": "5c0a87579c696fb799825061608232b5",
+      "sha256": "2309593d9eac30c8da82410502d9ba36539c8a9d5cce12457ba62005adf40339"
+    },
+    "army.png": {
+      "bytes": 197572,
+      "guid": "3a0d034404b4e1dea7662481faa5e69b",
+      "sha256": "9bdf51613ac8e579ccdba0106f6368951ba63a2873b09bba9165db9f6ef8a540"
+    },
+    "ash-memorial.png": {
+      "bytes": 183963,
+      "guid": "5964fba53de3bca94c217e1054e47683",
+      "sha256": "106fa23a415fd2091a70ec0c515d02830092b5eed7592a8da7cb5940ecf613e0"
+    },
+    "ashes.png": {
+      "bytes": 197772,
+      "guid": "6d004ec24e634e77b0b406e0f8ed7dd7",
+      "sha256": "89fb9033925b6be4125f51aaefd966c18557450560efd62570165fae7ce29326"
+    },
+    "banner.png": {
+      "bytes": 190401,
+      "guid": "4bdb8c9c10f79afd538754583b477f6e",
+      "sha256": "dea8c3c8bc4a711f74bca9726207af6315bdff80d60d17216b57a9b03cf9cc4a"
+    },
+    "bastion.png": {
+      "bytes": 225913,
+      "guid": "ca1dc32c836d615d57641e162abf33de",
+      "sha256": "fd83b4f4ddb263b5021e126d6db1ec25c663706314ae3cbf60b313eed7d43912"
+    },
+    "chronicle.png": {
+      "bytes": 206970,
+      "guid": "32683f06da72719f175c77e776d21272",
+      "sha256": "1e724b96ad1dd7e98b7d82093cc6e9e1055d8928e456cbb81ee2298cdded2258"
+    },
+    "explorers.png": {
+      "bytes": 219242,
+      "guid": "7f3f3e6130af595f920bde68c7c17599",
+      "sha256": "cf547a9636aafc447af87c6f1e75ff8106829c1a1722fe5b2b587d4cd7188a0d"
+    },
+    "fissure-memorial.png": {
+      "bytes": 201833,
+      "guid": "3a8a1a33d44253579fa114a991440a46",
+      "sha256": "5965e0ae2049b56bad89be3f94eac5dc1ea336fd1990e08650affa2c408c9833"
+    },
+    "fissure.png": {
+      "bytes": 209820,
+      "guid": "cfe367ccbff806a567bdbb5d86905347",
+      "sha256": "706b8043ce8e199c3607bfa1f287fbf13ea048af6aa9086f83573664aa4d0e3f"
+    },
+    "founder.png": {
+      "bytes": 169288,
+      "guid": "ed54f36ed0de1444894454d9217d3e7a",
+      "sha256": "644270a48567d7ff0300aac5dbf8b800e22e8d4aeec05602fc826aace740fe32"
+    },
+    "fountain.png": {
+      "bytes": 210849,
+      "guid": "b1c59090300d392da524df1ae9f4d2a5",
+      "sha256": "d1088440cdbe635574be8455393a061013b0786c564435794c94ac63687bd435"
+    },
+    "frontier.png": {
+      "bytes": 208864,
+      "guid": "dfd5a8a0a619b81418b5caeab800fc2a",
+      "sha256": "a341eae34cbf5b5c88ccf21d819dce48fd6602c98387cd4a25e1aec6b232642a"
+    },
+    "gem.png": {
+      "bytes": 206298,
+      "guid": "fe377d64010e9e8dd1a404161c727d9b",
+      "sha256": "b5f000a8a933ce145c09b661b250129109e826579d4eacae490e345a3bbcf231"
+    },
+    "guard.png": {
+      "bytes": 210264,
+      "guid": "b79a56ea664e8b4153d7cc0f45709f3c",
+      "sha256": "35b677fee5f47315c62d767128e38604012e83d098cebd3f41bff437fad96aa7"
+    },
+    "hall.jpg": {
+      "bytes": 286820,
+      "guid": "9553aa42d66ae7901192c15ba6f2de63",
+      "sha256": "37e3054bfa4949b62078a716a210d58a0e24472bff351adb4c5662674976ffb3"
+    },
+    "hunt.png": {
+      "bytes": 204784,
+      "guid": "1767f9f084d32955bf5b7e1b3484c221",
+      "sha256": "c2f7f4577b889b8ce302237f4f4c841a5ec424edf724704f082f297cba0cbc43"
+    },
+    "hunters.png": {
+      "bytes": 209400,
+      "guid": "ab895ba1cc4c4b7cd34e69769b335824",
+      "sha256": "00e4f260623b351ae02988b876afdc3639e00e2779b37e49cfaf6a69b1102e8a"
+    },
+    "hunting-monument.png": {
+      "bytes": 188648,
+      "guid": "82f54aa321fc87846a8b4b19a847bf13",
+      "sha256": "4b51266b38a86da1bbe56a14bf180f467e4624c33d4ed76513a86a4fcec2524f"
+    },
+    "icon_city.png": {
+      "bytes": 90571,
+      "guid": "b78a4ae9a0c30d5fb659adb03472e399",
+      "sha256": "c0b2c80cf1c9b02e788dd6bdee19c910d4c5ebdc9d576da539ef57aa9d5b9e0d"
+    },
+    "icon_scroll.png": {
+      "bytes": 104684,
+      "guid": "06af53900e7c6bdf13ae17734652307e",
+      "sha256": "98037c7d9bdf0d19a3f9df8f5d642043dbe0e0f1e2f96d38b116050c75c5c26a"
+    },
+    "icon_task.png": {
+      "bytes": 71336,
+      "guid": "b9b556fa33f1ab1b46fd65d519edf2b3",
+      "sha256": "f89b805846932febf5781593196d273268bb194b14d8697f5cf3923830c1f6b7"
+    },
+    "identity_crest.png": {
+      "bytes": 98843,
+      "guid": "523fab27c39b8254628edbaf06cefb68",
+      "sha256": "65b319f9543f6d941974ed6311d5d252cf65b921185cc943d6de9db21c2f90cc"
+    },
+    "kingdom.png": {
+      "bytes": 203504,
+      "guid": "7094cf3e5206e92c72847ad3af9d1aae",
+      "sha256": "e74c20c64ffe222110a35655312bf590412a415d6934c880e0e36d46114bca3c"
+    },
+    "nav_medallion.png": {
+      "bytes": 93680,
+      "guid": "d74ff05ccd43f33da75dcc206cf621a7",
+      "sha256": "7fc1cfa50b0865a88337a2be2e099673f7857fea8517ea6f6667b2961a81374c"
+    },
+    "objective_rune.png": {
+      "bytes": 126941,
+      "guid": "ace2717f9dffd7e825234388519dafbc",
+      "sha256": "80cce6dfe80556b04f2daeab17d3cdb43c193c0778f512d26d53b1acd69837d9"
+    },
+    "panel_obsidian.png": {
+      "bytes": 137869,
+      "guid": "ab55dbb18bd77a77f391c5d89454776f",
+      "sha256": "2e3cebad9c72fb1bfe2c79936fcfd88bde8369bf2018f6a94c1db081df6f901d"
+    },
+    "power.png": {
+      "bytes": 219397,
+      "guid": "f618ef75f306af9c655e0a2043b0a016",
+      "sha256": "08a07125912127279e2e3d6d5b5e924a1da5e64abda038835db68711f01b1a2a"
+    },
+    "prestige.png": {
+      "bytes": 203655,
+      "guid": "42e919f1ac78c0a70594b44b788ffbd0",
+      "sha256": "f0bff5a0c9b91d07340080422dd6f3067afb638712b716f461df5d64d608aaac"
+    },
+    "profile.png": {
+      "bytes": 210517,
+      "guid": "0e9d372dd511f39ba287833d08510e6d",
+      "sha256": "957f72d3f858065217398265b50513dc6a01434ab46d3001554d2baa80718a6b"
+    },
+    "relic.jpg": {
+      "bytes": 393543,
+      "guid": "b50a49d966e39180a02c8bca0cada2c4",
+      "sha256": "9d0b92356b9ac2cd2674eb0cea3a5d4808b425a5255106da7f6bdd7f776410cb"
+    },
+    "scout.png": {
+      "bytes": 203411,
+      "guid": "6210ede0ef43254f9a9232cc5b2b3169",
+      "sha256": "b147b3c251228db414de94987cb31ca4807dcce71d53ff186d82cfa55b0c172f"
+    },
+    "seal.png": {
+      "bytes": 180851,
+      "guid": "4c621370ce1e2f9466f1973a0d85d965",
+      "sha256": "27f1bcb9ef0bda920fb984e4ca022ffa29148fa8c929a5c6e3c1aeac52f458ba"
+    },
+    "title.png": {
+      "bytes": 209599,
+      "guid": "ca3edfd3983e8b40aa4fcbb6edacf9de",
+      "sha256": "4cf7997b3f2e29d45f20347a7336e69406835a57afccba73569b4411826f005d"
+    },
+    "trophy.png": {
+      "bytes": 206002,
+      "guid": "dd7e3b443db1cd1b970b53c29b781ab9",
+      "sha256": "1b68012e7509ebff72bfaa9c5e4e20b51bda621d6616b9ca8d0183f1e54df5ae"
+    },
+    "unknown.png": {
+      "bytes": 194539,
+      "guid": "471124ba2fa6ce27a52136b5ade24d34",
+      "sha256": "ad3708453936d39e0bb05495d50b3c1c9a44c69e4cf28f3fc4c80dff987766e2"
+    },
+    "vigilants.png": {
+      "bytes": 189115,
+      "guid": "1150d745b8ef724e8f333facb1e532b6",
+      "sha256": "bf0e3de73daaa99d10c5d8fbecdeb527b774630cfaaf760476226f36575f0b62"
+    },
+    "world_rune.png": {
+      "bytes": 78227,
+      "guid": "80de67085227fe21f9a2039f3f8cebf3",
+      "sha256": "cc96457f255a7c6916146478126d0e79e2d0b18182fb8cc6efa47979c43f0d07"
+    }
+  },
+  "native_approved": false,
+  "source_artifact": 15281359314,
+  "source_note": "Exact selected hosted prototype artwork; existing generated and reused source lineage in studio run. Do not promote before native A/B and rights checks.",
+  "source_run": 46192529307
+}

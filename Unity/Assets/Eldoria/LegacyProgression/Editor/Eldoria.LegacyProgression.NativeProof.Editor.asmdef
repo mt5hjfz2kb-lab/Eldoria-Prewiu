@@ -1,0 +1,15 @@
+{
+  "name": "Eldoria.LegacyProgression.NativeProof.Editor",
+  "rootNamespace": "Eldoria.LegacyProgression.Editor",
+  "references": [
+    "Eldoria.LegacyProgression",
+    "Eldoria.LegacyProgression.UI",
+    "Eldoria.Domain",
+    "Eldoria.Application",
+    "Unity.ugui"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "autoReferenced": true
+}
