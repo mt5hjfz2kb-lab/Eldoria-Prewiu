@@ -778,10 +778,19 @@ namespace Eldoria.ReferenceClean {
     else if(selected=="engendro-valoria"&&!action.Enabled&&!s.EngendroDefeated)b.Requirements=L("Necesitas Bastión II, cuartel y una marcha confirmada.","Requires Bastion II, barracks and a confirmed march.");
     else if(!action.Enabled&&s.Available.Total<1)b.Requirements=L("No hay tropas disponibles para salir.","No troops are available to depart.");
     if(!thisMarch&&!string.IsNullOrEmpty(action.Kind))b.Action=new RoyalAction(action.Kind,selected,action.Label,b.Requirements,s.Revision,action.Enabled);
+    if(b.Action?.Kind=="Gather")binding.RememberWorldGatherOffer(b.Action,s,english,current=>WorldGatherStillEnabled(current,selected));
     if(!thisMarch&&(selected=="forest-valoria"||selected=="quarry-valoria"))b.Time=L("Ida + trabajo + regreso: ","Travel + work + return: ")+(2*SliceRules.TravelSeconds+SliceRules.GatherSeconds)+" s";
     data.Building=b;
    }
    return data;
+  }
+  bool WorldGatherStillEnabled(PlayerState current,string target){
+   if(boundGateway.Snapshot().Revision!=current.Revision)return false;
+   var fresh=world.Inspect(target);
+   if(!fresh.Enabled||fresh.Kind!="Gather"||fresh.TargetId!=target)return false;
+   foreach(var march in MarchCapacityRules.WorldMarches(current))
+    if(march.Phase!="idle"&&march.TargetId==target)return false;
+   return boundGateway.Snapshot().Revision==current.Revision;
   }
   public string MarchStatus(PlayerState s)=>MarchStatus(s.March);
   public string MarchStatus(MarchState m){string phase=m.Phase;return phase=="outbound"?L("En camino a ","Travelling to ")+TargetName(m.TargetId):phase=="gathering"?L("Recolectando en ","Gathering at ")+TargetName(m.TargetId):phase=="returning"?L("Regresando a Valoria","Returning to Valoria"):L("Expedición disponible","Expedition ready");}
