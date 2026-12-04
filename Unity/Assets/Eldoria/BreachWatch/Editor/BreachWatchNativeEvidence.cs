@@ -904,12 +904,17 @@ namespace Eldoria.BreachWatch.Editor
                          trim.GetComponentInParent<BreachWatchIdentityPresentation>(true) &&
                          !trim.isActiveAndEnabled),
                      "City contains visible fallback trim or trim outside the closed identity modal: "+name);
-                Need(ui.HasSinglePremiumIdentity,
+                var identity=ui.GetComponentsInChildren<RectTransform>(true).Single(rect=>rect.name=="Valoria identity");
+                var identityGraphics=identity.GetComponentsInChildren<Image>(true);
+                Need(identityGraphics.Count(image=>image.sprite)==2 &&
+                     identityGraphics.Any(image=>image.sprite && image.sprite==Resources.Load<Sprite>("ValoriaModular25D/UI/CoronaBrecha/portrait_ring")) &&
+                     identityGraphics.Any(image=>image.sprite && image.sprite==Resources.Load<Sprite>("ValoriaModular25D/UI/UmbralII/aldric_avatar")),
                     "Superseded player plate or second bevel stacked over the one definitive premium profile");
                 Need(!ui.GetComponentsInChildren<Transform>(true).Any(t=>
                          t && t.name=="Independent forged copper surface trim"),
                     "New premium Vigilia must DELETE obsolete stacked bevel surfaces, not overlay them");
-                Need(ui.HasPremiumCarvedQuest,
+                var quest=ui.GetComponentsInChildren<BreachWatchPlate>(true).Single(plate=>plate.name=="Chapter side tablet");
+                Need(quest.sprite && quest.sprite==Resources.Load<Sprite>("ValoriaModular25D/UI/CoronaBrecha/activity_panel_wide") && !quest.preserveAspect,
                     "Chapter objective must be the new angled carved nine-slice tablet, not an old rectangular overlay");
                 if(selection=="bastion" && (w>h || h>=w))
                 {
@@ -918,7 +923,7 @@ namespace Eldoria.BreachWatch.Editor
                     Need(section && !section.raycastTarget &&
                          !section.gameObject.activeInHierarchy &&
                          authoredCard && authoredCard.sprite &&
-                         authoredCard.sprite.name=="panel",
+                         authoredCard.sprite==Resources.Load<Sprite>("ValoriaModular25D/UI/CoronaBrecha/activity_panel_wide"),
                          "The authored card owns its single painted rule; a procedural divider must not duplicate it");
                 }
                 var depthLayers=ui.GetComponentsInChildren<Shadow>(true)
