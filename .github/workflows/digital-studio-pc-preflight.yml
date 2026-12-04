@@ -1,4 +1,4 @@
-name: PR201 held-lease reconciliation probe (read only)
+name: PR201 PC availability check (read only)
 on:
   push:
     branches:
@@ -15,13 +15,13 @@ jobs:
     runs-on: [self-hosted, windows, unity-6000-3-23f1]
     timeout-minutes: 5
     steps:
-      - name: PR201 retained lease physical snapshot - no state changes
+      - name: PR201 available PC physical snapshot - no state changes
         shell: powershell -ExecutionPolicy Bypass -command ". '{0}'"
         run: |
           $ErrorActionPreference = 'Stop'
-          $request = 'pr201-webgl-viewport-candidate-20261202'
-          $registrySha = 'bb17496239cac4ef91dbcf0c88a647033fb26480'
-          $expectedHead = '7bb5336056fc8dfc7d39ad2ef15737841e9e52a9'
+          $request = 'pr201-art-certification-20261204'
+          $registrySha = 'd72a997e056d3a097378be6edf352511fc10497d'
+          $expectedHead = '930c129ce7a95705807b49f72e831ecdf8272594'
           $uri = 'https://raw.githubusercontent.com/mt5hjfz2kb-lab/Eldoria-Prewiu/main/pipeline/active-workstreams.json?check=' + [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
           $response = Invoke-WebRequest -UseBasicParsing -Uri $uri
           [byte[]]$bytes = $response.RawContentStream.ToArray()
@@ -34,12 +34,10 @@ jobs:
           $registry = [System.Text.Encoding]::UTF8.GetString($bytes) | ConvertFrom-Json
           if ($null -eq $registry -or -not $registry.PSObject.Properties['active'] -or -not $registry.PSObject.Properties['resource_rotation']) { throw 'Registry unavailable' }
           $entry = @($registry.active | Where-Object { $_.id -eq 'valoria-main-art-substitution-20261128' })
-          if ($entry.Count -ne 1 -or $entry[0].ownership_revision -ne 56 -or $entry[0].owner -ne 'chatgpt-eldoria-pr201-20261202') { throw 'Unexpected PR201 identity or revision' }
+          if ($entry.Count -ne 1 -or $entry[0].ownership_revision -ne 57 -or $entry[0].owner -ne 'codex-work-eldoria-private-beta-20261204' -or $entry[0].ownership_state -ne 'claimed') { throw 'Unexpected PR201 identity or revision' }
           $rotation = $registry.resource_rotation
-          if ($rotation.current_workstream -cne 'valoria-main-art-substitution-20261128' -or
-              $rotation.request_id -cne $request -or
-              $rotation.status -cne 'pr201_webgl_candidate_temporary_claim' -or
-              $rotation.current_run_id) { throw 'Expected retained PR201 claim not found' }
+          $held=@($registry.active | Where-Object { $_.resources -contains 'windows-runner-heavy' })
+          if ($held.Count -ne 0 -or $rotation.current_workstream -or $rotation.current_run_id) { throw 'Existing native reservation' }
           if ($env:RUNNER_NAME -cne 'DESKTOP-R10PE55' -or $env:COMPUTERNAME -cne 'DESKTOP-R10PE55') { throw 'Unexpected runner machine' }
           $scope = 'C:/actions-runner-eldoria/_work/_temp/vm-art-47229066142-1'
           if ($env:RUNNER_TEMP.Replace('\','/').TrimEnd('/') -cne 'C:/actions-runner-eldoria/_work/_temp') { throw 'Unexpected runner work root' }
@@ -53,11 +51,13 @@ jobs:
             if ($i -eq 0) { Start-Sleep -Seconds 2 }
           }
           if (Test-Path -LiteralPath $scope -ErrorAction Stop) { throw 'Owned scratch exists after sampling' }
+          $prior=Join-Path $env:LOCALAPPDATA 'Eldoria/PrivateQA/PR201/4bc0b5535caaaacdea57b2fd098ef5315e885954/WebGL/46529020948-1-delivery/manifest.json'
+          $priorVerified=(Test-Path -LiteralPath $prior -PathType Leaf) -and ((Get-FileHash -LiteralPath $prior).Hash -ieq '7d9e7a711bb2f93fdbf6b458e29376eef979d1eee5da6fdc9762e8d7c024add5')
           Write-Host ('PR201_PHYSICAL_SNAPSHOT=' + ([ordered]@{
-            request_id=$request; registry_blob=$actual; observed_revision=56; source_run=47229066142; source_attempt=1; scratch_absent=$true;
+            request_id=$request; registry_blob=$actual; observed_revision=57; last_native_run=47443629128; prior_manifest_verified=$priorVerified; scratch_absent=$true;
             observed_runner=$env:RUNNER_NAME; expected_head=$expectedHead; run_id=$env:GITHUB_RUN_ID;
             observed_utc=[DateTimeOffset]::UtcNow.ToString('o');
-            heavy_process_counts=$counts; scope='retained_lease_physical_read_only';
+            heavy_process_counts=$counts; scope='available_pc_physical_read_only';
             grants_lease=$false; global_exclusion_verified=$false
           } | ConvertTo-Json -Compress))
 # Read-only; independent exclusion and canonical reconciliation remain mandatory.
