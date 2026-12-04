@@ -44,6 +44,8 @@ namespace Eldoria.BreachWatch.Editor
             public string role, componentType, kind, reviewReceipt;
             // Assets/… project path and Git blob SHA of the real source.
             public string assetPath, gitBlob;
+            // A nondefault material needs its own pinned shader provenance.
+            public string shaderPath, shaderGitBlob;
             public bool enabled, activeInHierarchy, raycastTarget;
             public bool preserveAspect, useSpriteRect;
             public int imageType;
@@ -71,7 +73,7 @@ namespace Eldoria.BreachWatch.Editor
         static string GitBlob(string path)
         {
             // Import validation without Resources.Load of old textures.
-            var bytes=File.ReadAllBytes(Path.Combine(Application.dataPath,"..",path));
+            var bytes=File.ReadAllBytes(Path.Combine(UnityEngine.Application.dataPath,"..",path));
             var header=Encoding.ASCII.GetBytes("blob "+bytes.Length+"\0");
             using(var sha=SHA1.Create())
             {
@@ -175,6 +177,19 @@ namespace Eldoria.BreachWatch.Editor
             Need(actual.Length==expectedByKey.Count,
                 "graphic count differs: an unlisted/disabled layer still exists or art is missing");
             var checkedPaths=new Dictionary<string,string>(StringComparer.Ordinal);
+            foreach(var button in ui.NavButtons)
+            {
+                Need(button,"canonical navigation button missing");
+                var hit=button.GetComponent<Image>();
+                Need(hit && hit.GetType()==typeof(Image) && !hit.sprite && !hit.overrideSprite &&
+                    hit.raycastTarget && hit.color.a==0f,"navigation hit surface paints "+button.name);
+                var painted=button.GetComponentsInChildren<Image>(true).Where(x=>x!=hit && x.sprite).ToArray();
+                Need(painted.Length==1 && !painted[0].raycastTarget &&
+                    button.targetGraphic==painted[0] && button.transition==Selectable.Transition.ColorTint &&
+                    button.colors.disabledColor==Color.white,"duplicate medallion or interaction drift "+button.name);
+                Need(button.GetComponentsInChildren<BreachWatchGlyph>(true).Length==0,
+                    "old vector navigation art retained "+button.name);
+            }
             foreach(var g in actual)
             {
                 var key=Key(PathOf(root,g.transform),Array.IndexOf(g.GetComponents<Graphic>(),g));
@@ -239,6 +254,21 @@ namespace Eldoria.BreachWatch.Editor
                 }
                 else Need(string.IsNullOrEmpty(b.assetPath) && string.IsNullOrEmpty(b.gitBlob),
                     "non-asset binding has false source claim "+b.role);
+                // Also catch a legacy crest shader or other custom material
+                // retained under otherwise correct donor pixels.
+                var shader=g.material?g.material.shader:null;
+                var shaderPath=AssetPath(shader);
+                Need(!forbidden.Contains(shaderPath),"legacy shader "+b.role);
+                if(g.material!=g.defaultMaterial)
+                {
+                    Need(shader && !string.IsNullOrEmpty(shaderPath) && shaderPath==b.shaderPath &&
+                        !string.IsNullOrWhiteSpace(b.shaderGitBlob),"unreviewed custom material "+b.role);
+                    if(!checkedPaths.TryGetValue(shaderPath,out var shaderDigest))
+                    {shaderDigest=GitBlob(shaderPath);checkedPaths.Add(shaderPath,shaderDigest);}
+                    Need(shaderDigest==b.shaderGitBlob,"shader source changed "+b.role);
+                }
+                else Need(string.IsNullOrEmpty(b.shaderPath) && string.IsNullOrEmpty(b.shaderGitBlob),
+                    "declared custom material missing "+b.role);
                 expectedByKey.Remove(key);
             }
             Need(expectedByKey.Count==0,"declared graphic missing");
