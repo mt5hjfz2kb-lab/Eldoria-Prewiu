@@ -738,7 +738,7 @@ namespace Eldoria.UI.RoyalGold.V2
                     (s.RecruitmentCompletesUtcTicks-utcTicks())/(double)TimeSpan.TicksPerSecond)):0;
                 summary.Put(
                     "Madera "+wood+" · Piedra "+stone+"\nTiempo total  "+Clock(seconds));
-                if(true && root.rect.height>root.rect.width)
+                if(root.rect.height>root.rect.width)
                 {
                     summary.fontSize=30;
                     while(summary.fontSize>26 &&
@@ -1135,12 +1135,12 @@ namespace Eldoria.UI.RoyalGold.V2
             Place(subheading.rectTransform,16,56,width*.48f,26);
             if(!wide)
             {
-                float inset=true ? 28f : 16f;
-                float titleTop=true ? 20f : 8f;
+                float inset=28f;
+                float titleTop=20f;
                 Place(heading.rectTransform,inset,titleTop,width-2*inset,40);
                 Place(subheading.rectTransform,inset,59,width-2*inset,32);
                 float n=(width-48)/3;
-                if(true && !heroesButton.gameObject.activeSelf)
+                if(!heroesButton.gameObject.activeSelf)
                 {
                     float pair=(width-3*inset)*.5f;
                     Place(switchDestination.transform as RectTransform,inset,100f,pair,70f);
@@ -1159,13 +1159,13 @@ namespace Eldoria.UI.RoyalGold.V2
             float portraitOrderH=Mathf.Min(485f,bodyH*.47f);
             float artH=wide?bodyH:bodyH-portraitOrderH-12;
             Place(left,x,bodyY,wide?width*.54f:width,artH);
-            float floorMargin=true && !wide ? artH*.095f : 0f;
+            float floorMargin=!wide ? artH*.095f : 0f;
             float archerH=Mathf.Min(artH-floorMargin, (wide?width*.51f:width*.65f)*1.5f);
             float archerW=archerH/1.5f;
             PlaceArcher(width*(wide?.10f:.09f),artH-archerH-floorMargin,archerW,archerH);
             float rosterW=wide?Mathf.Clamp(width*.15f,156f,180f):184f;
             float rosterH=wide?Mathf.Min(155f,artH*.30f):164f;
-            bool sideRoster=true && !wide;
+            bool sideRoster=!wide;
             if(sideRoster){rosterW=width*.32f;rosterH=Mathf.Min(86f,artH*.17f);}
             float rosterTop=sideRoster?artH*.37f:artH*.15f;
             for(int i=0;i<2;i++)
@@ -1234,7 +1234,7 @@ namespace Eldoria.UI.RoyalGold.V2
             Place(trainingProgress,pad,trainingStatusY-11f,orderW-pad*2f,7f);
             Place(action.transform as RectTransform,pad,
                 actionY,orderW-pad*2f,wide?52f:78f);
-            summary.fontSize=wide?21:true?30:26;
+            summary.fontSize=wide?21:30;
             status.fontSize=wide?16:23;
             actionLabel.fontSize=wide?18:25;
             float qw=quantityRow.rect.width;
@@ -1312,8 +1312,8 @@ namespace Eldoria.UI.RoyalGold.V2
 
             float leftW=wide?(width-gap)*.58f:width;
             float rightW=wide?width-leftW-gap:width;
-            float heroH=wide?bodyH*.53f:bodyH*(true?.36f:.34f);
-            float troopH=wide?bodyH-heroH:bodyH*(true?.30f:.28f);
+            float heroH=wide?bodyH*.53f:bodyH*.36f;
+            float troopH=wide?bodyH-heroH:bodyH*.30f;
             float summaryH=wide?bodyH:bodyH-heroH-troopH-gap;
             Place(left,x,bodyY,leftW,heroH+troopH);
             Place(right,wide?x+leftW+gap:x,
@@ -1336,7 +1336,7 @@ namespace Eldoria.UI.RoyalGold.V2
             float cardHeight=Mathf.Max(83f,heroH-cardTop-6f);
             float cardGap=Mathf.Clamp(lw*.010f,5f,11f);
             float cardW=(lw-24f-cardGap*2f)/3f;
-            bool commandRoster=true && !wide;
+            bool commandRoster=!wide;
             for(int i=0;i<3;i++)
             {
                 var card=(RectTransform)heroSlotButtons[i].transform;
@@ -1392,7 +1392,7 @@ namespace Eldoria.UI.RoyalGold.V2
                         Mathf.Clamp(cardHeight*.24f,55f,78f);
                     float apH=cardHeight-nameH-12f,apW=cardW-12f;
                     Place(heroPortraitViewports[i],6f,5f,apW,apH);
-                    float imgW=true && !wide ? Mathf.Min(apW*1.17f,apH*ratio) : Mathf.Min(apW-8f,apH*ratio);
+                    float imgW=!wide ? Mathf.Min(apW*1.17f,apH*ratio) : Mathf.Min(apW-8f,apH*ratio);
                     float imgH=imgW/Mathf.Max(.1f,ratio);
                     Place(approvedHeroes[i].rectTransform,(apW-imgW)*.5f,
                         (apH-imgH)*(wide?.5f:.25f),imgW,imgH);
@@ -1413,7 +1413,7 @@ namespace Eldoria.UI.RoyalGold.V2
                 lw-38f,wide?34f:43f);
             marchTroopChapter.fontSize=wide?22:29;
             marchTroopChapter.gameObject.SetActive(true);
-            float troopPicW=wide?lw*.25f:lw*(true?.30f:.40f);
+            float troopPicW=wide?lw*.25f:lw*.30f;
             float picY=troopTop+(wide?46f:53f);
             float picH=Mathf.Max(55f,troopH-(wide?54f:62f));
             Place(approvedTroopRow.rectTransform,13f,picY,troopPicW,picH);
@@ -1430,18 +1430,18 @@ namespace Eldoria.UI.RoyalGold.V2
             float selectorsH=Mathf.Clamp(orderH*.26f,wide?40f:56f,wide?54f:83f);
             // The live quantity owns more width than the mode switch in Corona portrait.
             // Preserve the two existing actions and their relative order.
-            float quantityW=orderW*(wide?.53f:true?.58f:.48f);
+            float quantityW=orderW*(wide?.53f:.58f);
             float percentW=orderW-quantityW-8f;
             Place(percentModeButton.transform as RectTransform,
                 orderX,selectorsY,percentW,selectorsH);
             Place(quantityRow,orderX+percentW+8f,selectorsY,quantityW,selectorsH);
             float buttonW=Mathf.Min(selectorsH*.85f,quantityW*.29f);
-            if(true && !wide)
+            if(!wide)
                 buttonW=Mathf.Min(buttonW,Mathf.Max(1f,(quantityW-48f-6f)*.5f));
             Place(minus.transform as RectTransform,0f,0f,buttonW,selectorsH);
             Place(plus.transform as RectTransform,quantityW-buttonW,0f,buttonW,selectorsH);
             Place(selectedText.rectTransform,buttonW+3f,0f,
-                true && !wide?
+                !wide?
                     Mathf.Max(1f,quantityW-2f*buttonW-6f):
                     Mathf.Max(36f,quantityW-2f*buttonW-6f),selectorsH);
             selectedText.fontSize=wide?21:27;
@@ -1457,7 +1457,7 @@ namespace Eldoria.UI.RoyalGold.V2
             bool showInset=!wide && rw>=360f && rh>=165f;
             // On a portrait handset leave the full manuscript width for six
             // attribute values. The vignette repeats the selected formation.
-            if(true && !wide) showInset=false;
+            if(!wide) showInset=false;
             float insetW=showInset?rw*.30f:0f;
             float statsW=showInset?rw-insetW-12f:rw;
             Place(marchSummaryBacking,5f,3f,statsW-10f,wide?43f:49f);

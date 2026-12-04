@@ -533,13 +533,12 @@ namespace Eldoria.BreachWatch
                 statusCard=Find(right,"March / status parchment cartouche");
             }
             if(!right || !status || !statusCard)return false;
-            RefreshSecondaryInformation(root,true);
-            return information && detailReturn && donorInformationOwner;
+            return RefreshSecondaryInformation(root,true) && information && detailReturn && donorInformationOwner;
         }
-        void RefreshSecondaryInformation(RectTransform root,bool donorOnly=false)
+        bool RefreshSecondaryInformation(RectTransform root,bool donorOnly=false)
         {
-            if(!status || !statusCard)return;
-            if(information && donorOnly!=donorInformationOwner)return;
+            if(!status || !statusCard)return false;
+            if(information && donorOnly!=donorInformationOwner)return false;
             // No direct donor state has been certified for this existing Main-only action. Use the same approved military art pending explicit exception review.
             Sprite donorPanel=null,donorButton=null,donorReturn=null;
             if(donorOnly)
@@ -547,7 +546,7 @@ namespace Eldoria.BreachWatch
                 donorPanel=Resources.Load<Sprite>("ValoriaModular25D/UI/CoronaBrecha/panel_obsidian");
                 donorButton=Resources.Load<Sprite>("ValoriaModular25D/UI/CoronaBrecha/wallet_inset");
                 donorReturn=Resources.Load<Sprite>("ValoriaModular25D/UI/CoronaBrecha/action_arcane");
-                if(!donorPanel||!donorButton||!donorReturn)return;
+                if(!donorPanel||!donorButton||!donorReturn)return false;
             }
             if(!statusCaptured)
             {
@@ -628,6 +627,7 @@ namespace Eldoria.BreachWatch
             At(rect,12f,Mathf.Max(0,right.rect.height-43f),Mathf.Max(1,right.rect.width-24f),38f);
             if(SecondaryDetailsOpen)detailText.text=LiveArmyDetails();
             status.gameObject.SetActive(false);statusCard.gameObject.SetActive(false);
+            return true;
         }
 
         public void Restore()
@@ -656,6 +656,8 @@ namespace Eldoria.BreachWatch
             thirdHeroOriginalLabel=null;thirdHeroLabel=null;
             if(statusCaptured){if(status)status.gameObject.SetActive(statusWasActive);if(statusCard)statusCard.gameObject.SetActive(statusCardWasActive);}
             statusCaptured=false;
+            // Candidate details must be inactive immediately even if Destroy is deferred to frame end.
+            if(donorInformationOwner){if(information)information.gameObject.SetActive(false);if(detailSheet)detailSheet.gameObject.SetActive(false);}
             if(information)Destroy(information.gameObject);
             if(detailSheet)Destroy(detailSheet.gameObject);
             information=null;detailSheet=detailCard=null;detailText=detailHeading=detailReturnText=null;detailReturn=null;

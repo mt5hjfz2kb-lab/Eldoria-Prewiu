@@ -335,6 +335,23 @@
     "proposal": "BreachWatchMarchComposition.cs.txt",
     "preservedClickAndLiveDetailAnchors": 6,
     "status": "unlinked candidate-only method; bridge authorization and visual exception review pending",
-    "exception": "Existing Main army details button and modal must remain functional; no direct same-state donor certified. Reuse existing donor military panel/face/action only after exception review, no new action."
-  }
+    "exception": "Existing Main army details button and modal must remain functional; no direct same-state donor certified. Reuse existing donor military panel/face/action only after exception review, no new action.",
+    "failClosed": "explicit bool return on missing donor assets or wrong route; original action listeners unchanged; candidate details hidden synchronously before destruction; Unity not compiled",
+    "bridge": "BreachWatchDestinationBridge.cs blob fwd check in original source; hold rev147; no edit to held file"
+  },
+  "fontPins": [
+    {
+      "name": "CormorantGaramond-SemiBold.ttf",
+      "blob": "c30cb04d87c0abdb7bb86db19272d6790ed46758",
+      "candidateMeta": "4b90d128af9b43a2fbfc295d7cdf7a5ebaa45e2b",
+      "donorMeta": "1e5478e1a87f5c46290eb0f12aac070129721a03"
+    },
+    {
+      "name": "SourceSans3-Semibold.ttf",
+      "blob": "4aff9a3aea9b5f1e746f03ed40e1b293740dc8a2",
+      "candidateMeta": "69040219dda7f9779f4ad1ccdfcf068e1a877556",
+      "donorMeta": "b6eb4eb08079078234149aed112bbf053698250b"
+    }
+  ],
+  "importerNote": "Patio JPG and archers textureType=0 in both trees: use existing exact-source sprite creation, not Load<Sprite> only. Panels/buttons textureType=8; no metadata regeneration."
 }
