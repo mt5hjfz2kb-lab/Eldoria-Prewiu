@@ -41,7 +41,9 @@ namespace Eldoria.World4XCanon
  public sealed class RegionOneBlenderLandscape : MonoBehaviour
  {
   const string AssetRoot="World4X/Blender/";
-  static int nx,nz; static float width,depth; static float[] heights; static byte[] masks; static CompactTerrainVerification sourceVertices; static int sourceVertexCount;
+  static int nx,nz; static float width,depth; static float[] heights; static byte[] masks;
+  static float minimumHeight,maximumHeight; static bool heightRangeReady;
+  static CompactTerrainVerification sourceVertices; static int sourceVertexCount;
   GameObject artwork; MeshFilter terrain; readonly List<Mesh> fittedPigments=new List<Mesh>();
   static RegionOneBlenderLandscape activeSurface;
   Vector3[] contactVertices,contactNormals;int[] contactTriangles;
@@ -60,8 +62,11 @@ namespace Eldoria.World4XCanon
    // never allocate the former local -> world -> relative intermediate arrays.
    contactVertices=terrain.sharedMesh.vertices;contactTriangles=terrain.sharedMesh.triangles;
    for(int i=0;i<contactVertices.Length;i++)contactVertices[i]=terrain.transform.TransformPoint(contactVertices[i])-origin;
-   contactNormals=terrain.sharedMesh.normals;
+   if (!RegionOneModularArt.Enabled)
+   {
+    contactNormals=terrain.sharedMesh.normals;
    for(int i=0;i<contactNormals.Length;i++)contactNormals[i]=terrain.transform.TransformDirection(contactNormals[i]).normalized;
+   }
    var slice=new RegionOneFrameSlice(16384);
    for(int i=0;i<contactTriangles.Length;i+=3){var a=contactVertices[contactTriangles[i]];var b=contactVertices[contactTriangles[i+1]];var c=contactVertices[contactTriangles[i+2]];
     int x0=Mathf.FloorToInt(Mathf.Min(a.x,Mathf.Min(b.x,c.x))/16),x1=Mathf.FloorToInt(Mathf.Max(a.x,Mathf.Max(b.x,c.x))/16);
@@ -136,6 +141,14 @@ namespace Eldoria.World4XCanon
     return positions;
    }
   }
+  public static Bounds GeographicBounds(Vector3 origin)
+  {
+   EnsureData();
+   if(!heightRangeReady)throw new InvalidOperationException("Canonical Blender height range is unavailable");
+   float height=Mathf.Max(.01f,maximumHeight-minimumHeight);
+   return new Bounds(origin+new Vector3(0,(minimumHeight+maximumHeight)*.5f,0),
+    new Vector3(width,height,depth));
+  }
   public Texture2D GeographicMask
   {
    get {EnsureData();var texture=new Texture2D(nx,nz,TextureFormat.RGBA32,false,true);texture.LoadRawTextureData(masks);texture.Apply();return texture;}
@@ -152,7 +165,8 @@ namespace Eldoria.World4XCanon
   internal static void TraceStartupMemory(string phase)
   {
    bool enabled=UnityEngine.Application.platform==RuntimePlatform.WebGLPlayer
-    ?UnityEngine.Application.absoluteURL.Contains("eldoria_profile=1")
+    ?(UnityEngine.Application.absoluteURL.Contains("eldoria_profile=1") ||
+      (Uri.TryCreate(UnityEngine.Application.absoluteURL,UriKind.Absolute,out var probe) && probe.IsLoopback && probe.Query=="?journey-qa"))
     :Environment.GetEnvironmentVariable("ELDORIA_MEMORY_PHASES")=="1";
    if(!enabled)return;
    Debug.Log("ELDORIA_MEMORY_PHASE phase="+phase+
@@ -195,8 +209,14 @@ namespace Eldoria.World4XCanon
    // Verification stays mandatory, but its hundreds of thousands of buckets
    // must not coexist with contact/routing construction or remain resident.
    TraceStartupMemory("verify-before");
+#if UNITY_WEBGL && !UNITY_EDITOR
+   // The native acceptance run checks the same immutable imported mesh before packaging.
+   // The vertex comparison index has no gameplay consumers.
+   EnsureData();
+#else
    try {EnsureData(true);TraceStartupMemory("verify-index");instance.ValidateImportedSurface(host.WorldHome);}
    finally {sourceVertices=null;sourceVertexCount=0;}
+#endif
    TraceStartupMemory("verify-released");
    yield return null;
    // Lazy iPhone world builds subdivide contact bucketing; editor/eager keeps exact tape.
@@ -205,15 +225,29 @@ namespace Eldoria.World4XCanon
    else instance.BuildContactSurface(host.WorldHome);
    TraceStartupMemory("contact-ready");
    yield return null;
-   instance.FitImportedPigment(host.WorldHome);
+   // These five meshes are hidden by the illustrated presentation. Their
+   // fitted vertices and normals never supply terrain queries or navigation.
+   if(!RegionOneModularArt.Enabled)
+    instance.FitImportedPigment(host.WorldHome);
    // Only CoincidentGroundNormal reads these copied normals, exclusively during
    // FitImportedPigment above. Keep contact vertices/triangles/cells for gameplay.
    // Do not discard shared Mesh CPU data: a later scene load still reads it.
    instance.contactNormals=null;
    TraceStartupMemory("pigment-ready");
    yield return null;
-   RegionOneProductionLod.Install(instance.artwork);
+   // The GLB is still authoritative for geographic queries and tree
+   // clearance. The modular scene must match the legacy tree footprint in
+   // the route lattice without instantiating the old visual near/far LODs.
+   // Only the same pre-existing near-crown transform fitting is required.
+   if(RegionOneModularArt.Enabled)
+    RegionOneProductionLod.PreserveClearanceOnly(instance.artwork);
+   else
+    RegionOneProductionLod.Install(instance.artwork);
    RegionOneLookDevelopment.Install(instance.artwork,host.WorldCamera);
+   if(RegionOneModularArt.Enabled){
+    var paint=RegionOneModularArt.Install(instance.artwork,host);
+    while(paint.MoveNext())yield return null;
+   }
    Debug.Log("REGION1_BLENDER_IMPORTED source=GLB procedural_terrain=0 metres=1 anchor=-260,150");
    completed(instance);
   }
@@ -245,7 +279,13 @@ namespace Eldoria.World4XCanon
     if(reader.ReadInt32()!=0x31424c45)throw new InvalidDataException("Unknown Blender query format");
     nx=reader.ReadInt32();nz=reader.ReadInt32();width=reader.ReadSingle();depth=reader.ReadSingle();
     if(nx<2||nz<2||nx*nz>2000000||width!=1820||depth!=3600)throw new InvalidDataException("Unexpected Blender terrain dimensions");
-    var data=heights??new float[nx*nz];for(int i=0;i<data.Length;i++)data[i]=reader.ReadSingle();
+    var data=heights??new float[nx*nz];
+    float low=float.PositiveInfinity,high=float.NegativeInfinity;
+    for(int i=0;i<data.Length;i++){
+     float value=reader.ReadSingle();data[i]=value;
+     low=Mathf.Min(low,value);high=Mathf.Max(high,value);
+    }
+    minimumHeight=low;maximumHeight=high;heightRangeReady=true;
     masks=reader.ReadBytes(data.Length*4);if(masks.Length!=data.Length*4)throw new InvalidDataException("Truncated Blender masks");
     if(!includeVerification){heights=data;return;}
     if(reader.ReadInt32()!=0x32564c45)throw new InvalidDataException("Exact Blender source vertices missing");
@@ -270,6 +310,7 @@ namespace Eldoria.World4XCanon
   // Saturates at +/-16m: explicitly a signed proximity mask, not unbounded distance.
   public static float Shore(float x,float z)=>(Sample(x,z,0)-.5f)*32;
   public static float Water(float x,float z)=>Sample(x,z,1);
+  internal static float GeographicHeight(float x,float z)=>Sample(x,z,-1);
   public static float Road(float x,float z)=>Sample(x,z,2);
   public static float Forest(float x,float z)=>Sample(x,z,3);
   public static float RoadDistance(float x,float z)=>(1-Road(x,z))*3;
