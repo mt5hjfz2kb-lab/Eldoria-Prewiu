@@ -92,10 +92,17 @@
   },
   "gates": {
     "globalGuid": "pending full exact checkout .meta scan; identical meta blobs absent in entire candidate tree, not proof of GUID uniqueness",
-    "folder": "CoronaBrecha.meta exact existing; UmbralII directory and .meta absent in candidate, donor tree has no tracked UmbralII.meta; obtain scope for stable folder meta before import",
+    "folder": "CoronaBrecha.meta must be valid in the pinned clean checkout. UmbralII.meta remains external; full checkout GUID verification is required before adoption.",
     "scope": "no shared HUD edit until two owners acknowledge",
     "source": "module not attached to runtime; C# compile, same state orientation and old renderer absence pending",
     "art": "does not certify full HUD, destinations, city or world",
     "functional": "Gather repair remains separate"
+  },
+  "proposedFolder": {
+    "destination": "Unity/Assets/Eldoria/Resources/ValoriaModular25D/UI/UmbralII.meta",
+    "input": "UmbralII.meta.txt",
+    "guid": "1f4a7325340655aabdbde6b0ffb48fe0",
+    "blob": "580866430b3b686942ed667cebcb867793a21c2a",
+    "authority": 7409200644
   }
 }
