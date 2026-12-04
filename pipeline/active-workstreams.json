@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "policy": "docs/ELDORIA_PARALLEL_WORKSTREAM_PROTOCOL.md",
-  "updated_at": "2026-12-04T20:55:29.714Z",
+  "updated_at": "2026-12-04T20:58:17.920Z",
   "owner_production_pause": {
     "active": true,
     "requested_on": "2026-10-18",
@@ -818,7 +818,16 @@
         "Unity/Assets/Eldoria/UI/ValoriaRoyalHUDV2/Runtime/RoyalGoldV41SourceArt.cs",
         "tools/eldoria-private-beta/lazy-world-ux-parity.test.mjs",
         ".github/workflows/tester-qa.yml",
-        "Unity/Assets/Eldoria/BreachWatch/Runtime/BreachWatchCityComposition.cs"
+        "Unity/Assets/Eldoria/BreachWatch/Runtime/BreachWatchCityComposition.cs",
+        "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/Illustrated.meta",
+        "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/Illustrated/AshStalker.png",
+        "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/Illustrated/AshStalker.png.meta",
+        "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/Illustrated/Camp.png",
+        "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/Illustrated/Camp.png.meta",
+        "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/Illustrated/Ruin.png",
+        "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/Illustrated/Ruin.png.meta",
+        "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/Illustrated/Wolf.png",
+        "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/Illustrated/Wolf.png.meta"
       ],
       "resources": [],
       "delivery_definition": {
