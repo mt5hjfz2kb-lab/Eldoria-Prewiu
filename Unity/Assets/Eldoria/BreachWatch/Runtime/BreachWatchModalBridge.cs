@@ -19,7 +19,7 @@ namespace Eldoria.BreachWatch
     {
         const string Stone="ValoriaModular25D/UI/CoronaBrecha/activity_panel_wide";
         const string Burgundy="ValoriaModular25D/UI/CoronaBrecha/action_arcane";
-        const string CloseMetal="VigiliaArt/OwnerControls/close_medallion";
+        const string CloseMetal="ValoriaModular25D/UI/CoronaBrecha/nav_medallion";
         readonly Dictionary<Text,Color> oldTextColors=new Dictionary<Text,Color>();
         readonly Dictionary<Text,UnityEngine.Events.UnityAction> inkCallbacks=
             new Dictionary<Text,UnityEngine.Events.UnityAction>();
@@ -82,18 +82,7 @@ namespace Eldoria.BreachWatch
                 if(!rect)continue;
                 var old=rect.GetComponent<Graphic>();
                 if(old)Hide(old);
-                if(button==realModal.Close)
-                {
-                    // The close medallion already paints its own X.
-                    // Suppress the obsolete vector glyph rather than
-                    // drawing two crosses on top of each other.
-                    var oldSymbol=rect.Find("Symbol");
-                    if(oldSymbol)
-                    {
-                        var text=oldSymbol.GetComponent<Graphic>();
-                        if(text)Hide(text);
-                    }
-                }
+                // The donor medallion uses the existing close glyph above its painted face.
                 oldTargets[button]=button.targetGraphic;
                 oldTransitions[button]=button.transition;
                 var img=AddSurface(rect,button==realModal.Close?close:action,

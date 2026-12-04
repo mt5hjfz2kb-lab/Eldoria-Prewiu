@@ -191,11 +191,11 @@ namespace Eldoria.BreachWatch
         public bool UsesExactOwnerApprovedGoldBorder =>
             !exactOwnerGoldBorder && panel && panel.GetComponent<Image>() &&
             panel.GetComponent<Image>().sprite ==
-                Resources.Load<Sprite>("VigiliaArt/CleanRoom/panel");
+                Resources.Load<Sprite>("ValoriaModular25D/UI/CoronaBrecha/activity_panel_wide");
         public bool UsesSinglePremiumContext =>
             panel && panel.GetComponent<Image>() &&
             panel.GetComponent<Image>().sprite ==
-                Resources.Load<Sprite>("VigiliaArt/CleanRoom/panel") &&
+                Resources.Load<Sprite>("ValoriaModular25D/UI/CoronaBrecha/activity_panel_wide") &&
             panel.GetComponent<Image>().type==Image.Type.Simple &&
             !panel.GetComponent<BreachWatchPanelInk>() &&
             !panel.GetComponent<BreachWatchPlate>() &&
@@ -478,9 +478,9 @@ namespace Eldoria.BreachWatch
             objective=Rect("Chapter side tablet",uiRoot);
             var chapterStone=Plate(objective,BreachWatchPlate.PlateType.Basalt);
             var angledPlate=Resources.Load<Sprite>(
-                "VigiliaArt/CleanRoom/mission");
+                "ValoriaModular25D/UI/CoronaBrecha/activity_panel_wide");
             if(!angledPlate)throw new InvalidOperationException(
-                "Missing Vigilia's approved integral chapter tablet");
+                "Missing Corona de la Brecha activity panel");
             // The actual tapered ornament is a single authored silhouette:
             // never silently fall back to a generic procedural dark panel.
             chapterStone.ApplyIndependentArt(angledPlate,true);
@@ -530,18 +530,8 @@ namespace Eldoria.BreachWatch
             mailCaption.rectTransform.anchoredPosition=Vector2.zero;
             ValoriaControllerArtwork.Mark(mail);
             panel=Rect("Independent selected-building cartouche",uiRoot);
-            // ONE actual authored dark-stone surface owns this root canvas.
-            // Delete the obsolete intermediate nine-slice panel and its
-            // second dark child. The bright outer metal is a separate,
-            // transparent approved border; neither competes with the other.
-            // Actual warm stone from the owner's approved, BLANK texture
-            // source. It REPLACES the featureless procedural PanelInk mesh:
-            // exactly one painted surface behind the single transparent
-            // outer-gold reference border, never another card layered on top.
-            // Rebuilt from a blank canvas: one complete ORIGINAL 2K card.
-            // All previous gold borders, slate slabs and inset frames are gone.
-            var finishedPanel=Resources.Load<Sprite>("VigiliaArt/CleanRoom/panel");
-            if(!finishedPanel)throw new InvalidOperationException("Missing original 2K selected-building panel");
+            var finishedPanel=Resources.Load<Sprite>("ValoriaModular25D/UI/CoronaBrecha/activity_panel_wide");
+            if(!finishedPanel)throw new InvalidOperationException("Missing Corona de la Brecha building panel");
             var singleSlate=panel.gameObject.AddComponent<Image>();
             singleSlate.sprite=finishedPanel;
             singleSlate.color=Color.white;
@@ -599,22 +589,20 @@ namespace Eldoria.BreachWatch
             closeButton.targetGraphic=closeHit;
             closeButton.transition=Selectable.Transition.None;
             var goldenClose=Resources.Load<Sprite>(
-                "VigiliaArt/OwnerControls/close_medallion");
+                "ValoriaModular25D/UI/CoronaBrecha/nav_medallion");
             if(!goldenClose)
                 throw new InvalidOperationException(
-                    "Vigilia requires a real round golden X from the owner's reference");
+                    "Missing Corona de la Brecha close medallion");
             closePainted=Rect("Single owner-approved circular gold X",closeRect);
             var closeIcon=closePainted.gameObject.AddComponent<Image>();
             closeIcon.sprite=goldenClose;
             closeIcon.preserveAspect=true;
             closeIcon.raycastTarget=false;
+            var closeGlyph=Label(closePainted,"Close building",24,TextAnchor.MiddleCenter,TextIvory,true);
+            closeGlyph.text="×";
+            closeGlyph.raycastTarget=false;
+            Fill(closeGlyph.rectTransform);
             UseSourceArtInteraction(closeButton,closeIcon);
-            // Actual owner-approved burgundy CTA is a COMPLETE 246x60
-            // painted motif (including its hammers). Nine-slicing a narrow
-            // 147-unit button with 78px left border exaggerated the hammer
-            // half and squeezed/collided with the text. Render the illustration
-            // ONCE at natural aspect in a shorter well; a separate completely
-            // transparent, full-height hit target provides >=44px phone taps.
             var actionRect=Rect("Original gameplay action / new presentation",panel);
             var actionHit=actionRect.gameObject.AddComponent<Image>();
             actionHit.color=new Color(0f,0f,0f,0f);
@@ -622,10 +610,10 @@ namespace Eldoria.BreachWatch
             actionButton=Button(actionRect,SubmitSelectedBuilding);
             actionButton.targetGraphic=actionHit;
             actionButton.transition=Selectable.Transition.None;
-            var originalArt=Resources.Load<Sprite>("VigiliaArt/CleanRoom/upgrade");
+            var originalArt=Resources.Load<Sprite>("ValoriaModular25D/UI/CoronaBrecha/action_arcane");
             if(!originalArt)
                 throw new InvalidOperationException(
-                    "Vigilia requires the owner's standalone upgrade image");
+                    "Missing Corona de la Brecha action plate");
             var actionVisual=Rect("One owner-approved real hammered burgundy image",actionRect);
             actionPlate=Plate(actionVisual,BreachWatchPlate.PlateType.Action);
             actionPlate.ApplyIndependentArt(originalArt);
@@ -683,7 +671,7 @@ namespace Eldoria.BreachWatch
             }
             feedbackPlate=Rect("Temporary real action requirement tablet",uiRoot);
             var feedbackStone=Plate(feedbackPlate,BreachWatchPlate.PlateType.Resource);
-            var authoredStone=Resources.Load<Sprite>("VigiliaArt/CleanRoom/resource");
+            var authoredStone=Resources.Load<Sprite>("ValoriaModular25D/UI/CoronaBrecha/world_rune");
             if(authoredStone)feedbackStone.ApplyIndependentArt(authoredStone,true);
             feedbackStone.raycastTarget=false;
             feedback=Label(feedbackPlate,"Action feedback / live or disabled",
@@ -1349,47 +1337,23 @@ namespace Eldoria.BreachWatch
             costHeader.resizeTextForBestFit=false;
             FitBuildingName();
 
-            // A real set of crossed hammers is engraved at the LEFT of the
-            // authored burgundy artwork. Keep the live Cormorant/Baskerville
-            // caption strictly to its right: earlier native screenshots showed
-            // the hammers cutting through "MEJORAR" despite a technically
-            // valid clickable Button.
+            // Fit the live caption inside the original Corona action plate.
             if(actionLabel && actionButton)
             {
                 var plate=(RectTransform)actionButton.transform;
-                // One original source sprite contains the left-side
-                // hammered ornament. Leave its width entirely clear for
-                // the dynamic upgrade label, no procedural icon overlay.
                 var illustration=(RectTransform)actionPlate.transform;
-                // Render the owner's SINGLE source 246x60 burgundy asset
-                // at its exact natural aspect while filling the button's
-                // available WIDTH. A constant 36u height caused letterboxing
-                // on large landscape screens: the word "II" escaped the
-                // PAINTED red geometry even when all touch and text-Rect
-                // bounds technically passed. Source-image proportions are
-                // never distorted, and no second hammer layer is introduced.
                 float artAspect=actionPlate.sprite
                     ?actionPlate.sprite.rect.width/
                         Mathf.Max(1f,actionPlate.sprite.rect.height)
                     :246f/60f;
-                // The NEW independent 2K painting is 3.45:1 instead of the
-                // old 246:60 sprite. Contain it in BOTH dimensions so its
-                // real source gold border cannot protrude into the timer.
                 float paintedHeight=Mathf.Min(plate.rect.height-4f,
                     plate.rect.width/Mathf.Max(1f,artAspect));
                 float paintedWidth=paintedHeight*artAspect;
                 float paintedLeft=(plate.rect.width-paintedWidth)*.5f;
                 float paintedTop=(plate.rect.height-paintedHeight)*.5f;
                 At(illustration,paintedLeft,paintedTop,paintedWidth,paintedHeight);
-                // Caption is anchored to PAINTED pixels, not the larger
-                // invisible accessible touch target. Hammers occupy ~28%.
-                // Extra clearance after native GPU test showed the new 2K hammer
-                // relief extends beyond 28% of the painted button.
-                float captionLeft=paintedLeft+paintedWidth*.30f;
-                // Keep eight source units clear of the right gilded edge.
-                // The prior fourteen-unit inset truncated Bastion II with the
-                // production font despite spare painted space on its right.
-                float captionRight=paintedLeft+paintedWidth-8f;
+                float captionLeft=paintedLeft+paintedWidth*.10f;
+                float captionRight=paintedLeft+paintedWidth*.90f;
                 At(actionLabel.rectTransform,captionLeft,
                     paintedTop+3f,
                     Mathf.Max(20f,captionRight-captionLeft),
