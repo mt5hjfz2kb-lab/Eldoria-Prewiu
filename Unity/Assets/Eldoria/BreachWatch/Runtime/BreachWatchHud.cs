@@ -1655,19 +1655,16 @@ namespace Eldoria.BreachWatch
 
         GameObject ActualBuildingModel(string id)
         {
-            if(!host || !host.City) return null;
-            if(id=="bastion")
-            {
-                var level=host.City.Gateway.Snapshot().BastionLevel;
-                if(level>=2 && host.City.BastionTwo &&
-                    host.City.BastionTwo.activeInHierarchy) return host.City.BastionTwo;
-                return host.City.BastionOne;
-            }
-            if(!host.City.Parcels) return null;
-            if(id=="sawmill") return host.City.Parcels.LeftBuilt;
-            if(id=="barracks" || id=="upgrade-barracks")
-                return host.City.Parcels.RightBuilt;
-            return null; // Never invent an illustration for other sites.
+            if(!host || !host.Hud) return null;
+            var cityHud=host.Hud.GetComponent<Eldoria.UI.RoyalGold.V2.RoyalGoldV2Hud>();
+            var model=cityHud ? cityHud.BuildingModelFor?.Invoke(id) : null;
+            if(model && model.activeInHierarchy) return model;
+            // Earlier granary and quarry tiers expose a prefab through the preview binding.
+            // The cartouche renders the active painted instance at the selected site.
+            if(id!="granary" && id!="stoneworks") return null;
+            var site=host.FindTarget(id);
+            var painted=site ? site.GetComponentInChildren<ValoriaPaintedBuilding>() : null;
+            return painted ? painted.gameObject : null;
         }
 
         void OnDestroy()

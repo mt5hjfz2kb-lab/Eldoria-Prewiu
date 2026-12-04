@@ -59,6 +59,31 @@ namespace Eldoria.BreachWatch.Editor
             EditorApplication.update -= Tick;
             EditorApplication.update += Tick;
         }
+        static void CheckCoronaControls(BreachWatchHud ui)
+        {
+            const string prefix="ValoriaModular25D/UI/CoronaBrecha/";
+            var buttons=ui.NativeCanvas.GetComponentsInChildren<Button>(true);
+            string[] labels={"REINO","RECURSOS","EJÉRCITO","EXPLORAR","HÉROES"};
+            string[] keys={"icon_city","icon_resources","icon_army","icon_world","icon_heroes"};
+            for(int i=0;i<labels.Length;i++)
+            {
+                var matches=buttons.Where(b=>b.name==labels[i] && b.transform.parent.name=="Corona navigation").ToArray();
+                Need(matches.Length==1,"Expected a single navigation button: "+labels[i]);
+                var button=matches[0];
+                var expected=Resources.Load<Sprite>(prefix+keys[i]);
+                var faces=button.GetComponentsInChildren<Image>(true).Where(image=>image.sprite).ToArray();
+                Need(expected && faces.Length==1 && faces[0].sprite==expected &&
+                     faces[0].enabled && faces[0].preserveAspect && button.targetGraphic==faces[0],
+                     "Wrong or duplicate navigation painting: "+labels[i]);
+                Need(button.GetComponentsInChildren<Text>(true).Count(label=>label.text==labels[i])==1,
+                     "Missing navigation inscription: "+labels[i]);
+            }
+            var panel=ui.NativeCanvas.GetComponentsInChildren<Image>(true)
+                .Single(image=>image.name=="Independent selected-building cartouche");
+            Need(panel.sprite && panel.sprite==Resources.Load<Sprite>(prefix+"activity_panel_wide"),
+                 "Building details must use the original Corona panel");
+        }
+
         static void Need(bool ok, string message)
         {
             if (!ok) throw new InvalidOperationException(message);
@@ -508,12 +533,7 @@ namespace Eldoria.BreachWatch.Editor
                  b.gameObject.activeInHierarchy),
                  "Future utility buttons must not appear before their gameplay exists");
             Need(!ui.transform.IsChildOf(host.Hud.transform), "New Canvas must not be attached to legacy HUD");
-            Need(ui.UsesOriginalPaintedMedallions && ui.UsesApprovedReferenceMedallions &&
-                 ui.UsesPremiumSculptedMedallions && ui.UsesPremiumForgedPortraitFrame &&
-                 ui.UsesCompactRealmCrest && ui.UsesSinglePremiumContext &&
-                 ui.UsesExactOwnerApprovedGoldBorder && ui.UsesPremiumBurgundyAction,
-                "Vigilia needs original 5 sculpted medallions, true 9-slice basalt, deep burgundy gameplay button and premium brass 3D portrait frame");
-
+            CheckCoronaControls(ui);
 
             var shots = new List<Shot>();
             foreach (var selection in new [] {"", "bastion"})
@@ -912,19 +932,7 @@ namespace Eldoria.BreachWatch.Editor
                 Need(depthLayers.Length==0,
                      "Extra uGUI contact shadows double the original "+
                      "painted relief and leave the HUD floating: "+name);
-                var profilePlate=ui.GetComponentsInChildren<RectTransform>(true)
-                    .FirstOrDefault(x=>x && x.name=="Identity / basalt crest");
-                var duplicatedLion=ui.GetComponentsInChildren<RectTransform>(true)
-                    .FirstOrDefault(x=>x && x.name=="Independent circular realm crest");
-                // The independently regenerated gold lion is part of the one
-                // finished profile illustration; any second crest is a bug.
-                Need(profilePlate && !duplicatedLion &&
-                     profilePlate.GetComponentsInChildren<Graphic>(true).Length==3,
-                     "Duplicate lion badge or second identity surface in "+name);
-                // Strict cleanroom invariant: the entire panel must have
-                // precisely one independent high-resolution sprite.
-                // No old owner_gold_border overlay, separate brass portrait
-                // plate or procedural fallback can survive underneath it.
+                CheckCoronaControls(ui);
                 var oldGold=ui.BuildingPanel.GetComponentsInChildren<Image>(true)
                     .Count(i=>i && i.sprite && i.sprite.name=="owner_gold_border");
                 var oldBrass=ui.BuildingPanel.GetComponentsInChildren<BreachWatchPlate>(true)
@@ -932,37 +940,33 @@ namespace Eldoria.BreachWatch.Editor
                 var cleanPanel=ui.BuildingPanel.GetComponent<Image>();
                 Need(oldGold==0 && oldBrass==0 &&
                      cleanPanel && cleanPanel.sprite &&
-                     cleanPanel.sprite==Resources.Load<Sprite>("VigiliaArt/CleanRoom/panel") &&
+                     cleanPanel.sprite==Resources.Load<Sprite>("ValoriaModular25D/UI/CoronaBrecha/activity_panel_wide") &&
                      cleanPanel.type==Image.Type.Simple && cleanPanel.raycastTarget &&
                      ui.UsesPremiumForgedPortraitFrame &&
-                     ui.UsesSinglePremiumContext,
+                     ui.BuildingPanel.GetComponents<Image>().Length==1,
                      "Old panel artwork, detached rim or duplicate portrait frame "+
                      "is still layered under the new 2K painted panel: "+name);
                 var palette=ui.GetComponentsInChildren<Image>(true)
                     .Where(x=>x && x.sprite).ToArray();
-                Need(palette.Count(x=>x.sprite.name=="panel" &&
-                         x.color.r>=.95f && x.color.g>=.95f)==1 &&
-                     palette.Count(x=>x.sprite.name=="profile" &&
-                         x.color.r>=.95f && x.color.g>=.95f)==1 &&
-                     palette.Count(x=>x.sprite.name=="resource" &&
-                         x.color.r>=.95f && x.color.g>=.95f)>=2,
-                     "Player, resources and cartouche no longer share "+
-                     "the same warm material treatment: "+name);
-                Need(ui.HasPremiumResourceSurfaces,
-                    "All three live resources must use original complete 2K cleanroom capsules, not old procedural frames");
-                Need(ui.HasOwnerApprovedUtilityArtwork,
-                    "The three compact utility seals must match the separately cropped "+
-                    "gold medallions in the owner's approved UI, not generic hexagons");
+                const string corona="ValoriaModular25D/UI/CoronaBrecha/";
+                foreach(var key in new[]{"portrait_ring","top_velvet_ribbon","icon_supplies","action_arcane","nav_medallion"})
+                {
+                    var sprite=Resources.Load<Sprite>(corona+key);
+                    Need(sprite && palette.Any(image=>image.sprite==sprite && image.enabled),
+                         "Missing authored HUD surface: "+key);
+                }
+                var wallet=Resources.Load<Sprite>(corona+"wallet_inset");
+                Need(wallet && palette.Count(image=>image.sprite==wallet &&
+                     image.transform.parent.name=="Independent resources")==3,
+                     "Expected a Corona wallet for each of the three resource bindings");
                 var mineral=ui.BuildingPanel.GetComponent<Image>();
                 Need(mineral && mineral.sprite &&
-                     mineral.sprite.name=="panel" &&
+                     mineral.sprite==Resources.Load<Sprite>(corona+"activity_panel_wide") &&
                      mineral.type==Image.Type.Simple && mineral.raycastTarget &&
                      ui.BuildingPanel.GetComponentsInChildren<BreachWatchPanelInk>(true).Length==0 &&
                      !ui.BuildingPanel.GetComponent<BreachWatchPlate>(),
                      "Old procedural card mesh or duplicate border still exists in "+
                      "place of the real owner-reference mineral material: "+name);
-                Need(ui.UsesCompactRealmCrest,
-                    "Compact circular Valoria crest missing, or discarded red header returned: "+name);
                 Need(!ui.GetComponentsInChildren<Text>(true).Any(t=>
                     t && t.gameObject.activeInHierarchy && t.name=="Vigilia de la Brecha"),
                     "Large redundant central title must not cover the real city: "+name);
@@ -977,7 +981,7 @@ namespace Eldoria.BreachWatch.Editor
                 Need(!ui.GetComponentsInChildren<Graphic>(true).Any(g=>g &&
                          g.name=="Selected medallion / warm engraved relief"),
                      "Old duplicated selection halo remains in native scene: "+name);
-                var expectedMedallions=new[]{"nav_castle","nav_provisions","nav_swords","nav_raven","nav_helm"};
+                var expectedMedallions=new[]{"icon_city","icon_resources","icon_army","icon_world","icon_heroes"};
                 Need(nav.Count(x=>x.gameObject.activeInHierarchy)==
                      (host.CanOpen(RoyalSection.World)?3:2),
                      "Incorrect count of unlocked destination icons: "+name);
@@ -988,7 +992,7 @@ namespace Eldoria.BreachWatch.Editor
                     Need(rootImage && rootImage.raycastTarget &&
                          rootImage.color.a<=.001f,
                          "Native navigation must use an invisible, touch-only hit image: "+name);
-                    var painted=button.GetComponentsInChildren<BreachWatchPlate>(true);
+                    var painted=button.GetComponentsInChildren<Image>(true).Where(image=>image.sprite).ToArray();
                     Need(painted.Length==1 && painted[0] &&
                          painted[0].sprite &&
                          painted[0].sprite.name==expectedMedallions[index] &&
@@ -1007,7 +1011,7 @@ namespace Eldoria.BreachWatch.Editor
                     var visiblePaint=button.GetComponentsInChildren<Graphic>(true)
                         .Count(g=>g && g.enabled &&
                             g.gameObject.activeInHierarchy && g.color.a>.01f);
-                    Need(visiblePaint==(button.gameObject.activeInHierarchy?1:0),
+                    Need(visiblePaint==(button.gameObject.activeInHierarchy?2:0),
                          "Unimplemented or duplicated painted navigation appears in "+
                          name+"/"+button.name);
                 }

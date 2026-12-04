@@ -160,6 +160,16 @@ namespace Eldoria.BreachWatch.Editor
             EditorApplication.update-=Tick;
             EditorApplication.update+=Tick;
         }
+        static bool HasCanonicalMailboxPainting(BreachWatchHud ui)
+        {
+            var windows=ui.NativeCanvas.GetComponentsInChildren<RectTransform>(true)
+                .Where(rect=>rect.name=="V41 / Buzón destination" && rect.gameObject.activeInHierarchy).ToArray();
+            if(windows.Length!=1 || windows[0].GetComponent<BreachWatchMailboxTheme>())return false;
+            var ribbon=Resources.Load<Sprite>("ValoriaModular25D/UI/CoronaBrecha/top_velvet_ribbon");
+            return ribbon && windows[0].GetComponentsInChildren<Image>()
+                .Count(image=>image.isActiveAndEnabled && image.sprite==ribbon)==1;
+        }
+
         static void Need(bool ok,string why)
         {
             if(!ok)throw new InvalidOperationException(why);
@@ -439,11 +449,11 @@ namespace Eldoria.BreachWatch.Editor
                      mailButton.interactable,
                      "Genuine mail entry medallion not shown after first delivery");
                 ClickActualMailControl(ui,mailButton);
-                Need(mail!=null && mail.IsShowing && mail.ReplacedOldPainting &&
+                Need(mail!=null && mail.IsShowing && HasCanonicalMailboxPainting(ui) &&
                      !mailButton.gameObject.activeInHierarchy,
                      "Mail medallion did not open canonical new UI or stayed over its panel");
                 CaptureMany(ui,folder,"mail",shots,()=>mail.IsShowing &&
-                    mail.ReplacedOldPainting);
+                    HasCanonicalMailboxPainting(ui));
 
                 // Art QA of the POPULATED mailbox is indispensable. The
                 // original 16 screenshots exercised only empty categories.
@@ -468,14 +478,14 @@ namespace Eldoria.BreachWatch.Editor
                 canonicalMailbox.Refresh();
                 mail.SynchronizeVisual();
                 Need(canonicalMailbox.VisibleMessageRows>0 &&
-                     mail.ReplacedOldPainting,
+                     HasCanonicalMailboxPainting(ui),
                     "A real category message still has obsolete art or no live row");
                 foreach(var size in new[]{(900,1600),(390,844)})
                     mailContentShots.Add(Capture(ui,folder,"mail-with-report-row",
                         size.Item1,size.Item2,
                         ()=>mail.IsShowing &&
                             canonicalMailbox.VisibleMessageRows>0 &&
-                            mail.ReplacedOldPainting));
+                            HasCanonicalMailboxPainting(ui)));
                 // The canonical controller is attached to the DISABLED old
                 // HUD but its actual window has been reparented to the
                 // independent Vigilia Canvas. Searching controller children
@@ -499,7 +509,7 @@ namespace Eldoria.BreachWatch.Editor
                         size.Item1,size.Item2,
                         ()=>mail.IsShowing &&
                             actualDocument.gameObject.activeInHierarchy &&
-                            mail.ReplacedOldPainting));
+                            HasCanonicalMailboxPainting(ui)));
                 mail.Close();
                 Need(!mail.IsShowing,"Mailbox exit failed");
                 // Previously unverified canonical Vigilantes/Exploradores
