@@ -43,7 +43,7 @@ namespace Eldoria.BreachWatch
         Font font, boldFont, bodyFont, bodyBoldFont;
         RectTransform uiRoot;
         RectTransform identity, objective, panel, portraitFrame, descriptionDivider, buttonRow, utilityRail, feedbackPlate;
-        RectTransform closePainted;
+        RectTransform closePainted, firstBuildGuide, firstBuildParcel;
         RectTransform[] resourceChips = new RectTransform[3];
         Text identityName, identityPower, chapterName, chapterObjective, chapterProgress;
         int buildingNameMaxFont=18,buildingNameMinFont=16;
@@ -786,6 +786,7 @@ namespace Eldoria.BreachWatch
             if(mailboxBridge.TryOpen())
             {
                 SetFeedback("");
+                UpdateFirstBuildGuide(playerState);
                 UpdateMailSeal();
             }
         }
@@ -885,6 +886,12 @@ namespace Eldoria.BreachWatch
             if(lastWidth!=Screen.width||lastHeight!=Screen.height||
                lastSafeArea!=Screen.safeArea)
                 Reflow(Screen.width,Screen.height);
+            if(firstBuildGuide && firstBuildGuide.gameObject.activeInHierarchy)
+            {
+                bool parcel=firstBuildGuide.parent==firstBuildParcel;
+                float pulse=3f*Mathf.Sin(Time.unscaledTime*3f);
+                firstBuildGuide.anchoredPosition=new Vector2(firstBuildGuide.localScale.x<0f?-2f:2f,parcel?3f+pulse:-2f-pulse);
+            }
             if(Time.unscaledTime<nextRefresh)return;
             nextRefresh=Time.unscaledTime+.25f;RenderNow();
         }
@@ -1556,6 +1563,7 @@ namespace Eldoria.BreachWatch
                     navButtons[i].interactable=(visibleTabs & (1<<i))!=0;
                     navFaces[i].color=i==activeTab?new Color(1f,.97f,.87f):Color.white;
                 }
+                UpdateFirstBuildGuide(playerState);
                 UpdateMailSeal();
                 if(resourceBagBridge)resourceBagBridge.Synchronize();
             }
@@ -1564,6 +1572,50 @@ namespace Eldoria.BreachWatch
                 SetFeedback("Error en datos reales: "+e.GetType().Name);
                 Debug.LogException(e);throw;
             }
+        }
+        void UpdateFirstBuildGuide(Eldoria.Domain.PlayerState state)
+        {
+            RectTransform target=null;
+            if(productionPresentation && state.BastionLevel==1 && state.SawmillLevel==0 &&
+               !string.IsNullOrEmpty(state.PlayerName) && string.IsNullOrEmpty(state.BuildingTaskId) &&
+               !host.InWorld && !host.Hud.NarrativeOpen &&
+               !(host.Hud.Modal && host.Hud.Modal.gameObject.activeSelf))
+            {
+                if(selected=="sawmill" && actionButton.interactable) target=(RectTransform)actionButton.transform;
+                else if(string.IsNullOrEmpty(selected))
+                {
+                    if(!firstBuildParcel) firstBuildParcel=transform.Find("World and construction labels/Guidance sawmill") as RectTransform;
+                    if(firstBuildParcel && firstBuildParcel.gameObject.activeInHierarchy) target=firstBuildParcel;
+                }
+            }
+            if(!target)
+            {
+                if(firstBuildGuide) firstBuildGuide.gameObject.SetActive(false);
+                return;
+            }
+            if(!firstBuildGuide)
+            {
+                firstBuildGuide=Rect("Guía de la primera obra",target);
+                var hand=firstBuildGuide.gameObject.AddComponent<Image>();
+                hand.sprite=Resources.Load<Sprite>("ValoriaModular25D/UI/CoronaBrecha/guante_guia");
+                if(!hand.sprite)throw new InvalidOperationException("Missing first construction guide artwork");
+                hand.preserveAspect=true;
+                hand.raycastTarget=false;
+                firstBuildGuide.pivot=new Vector2(.21f,.86f);
+                firstBuildGuide.sizeDelta=new Vector2(74f,74f);
+                var edge=hand.gameObject.AddComponent<Shadow>();
+                edge.effectColor=new Color(.085f,.06f,.055f,.9f);
+                edge.effectDistance=new Vector2(1.7f,-2.1f);
+            }
+            if(firstBuildGuide.parent!=target) firstBuildGuide.SetParent(target,false);
+            bool parcel=target==firstBuildParcel;
+            Vector2 westTip=RectTransformUtility.WorldToScreenPoint(canvas.worldCamera,
+                target.TransformPoint(new Vector2(target.rect.xMin+target.rect.width*.24f,target.rect.yMax)));
+            bool fromWest=parcel && westTip.x-Screen.safeArea.xMin>=firstBuildGuide.rect.width*canvas.scaleFactor;
+            firstBuildGuide.anchorMin=firstBuildGuide.anchorMax=parcel?new Vector2(fromWest?.24f:.76f,.86f):new Vector2(.68f,.18f);
+            firstBuildGuide.localScale=new Vector3(fromWest?-1f:1f,1f,1f);
+            firstBuildGuide.localRotation=parcel?Quaternion.Euler(0f,0f,fromWest?-85f:85f):Quaternion.identity;
+            firstBuildGuide.gameObject.SetActive(true);
         }
         void FitBuildingName()
         {

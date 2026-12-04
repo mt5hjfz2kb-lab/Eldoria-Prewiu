@@ -33,7 +33,7 @@ try {
     $driverEnv=$null
     $previousViewport=$env:VALORIA_QA_REAL_VIEWPORT
     try {
-      $env:VALORIA_QA_REAL_VIEWPORT=if ($request.suite -eq 'viewport-player') { '1' } else { $null }
+      $env:VALORIA_QA_REAL_VIEWPORT=if ($request.suite -in @('viewport-player','certify')) { '1' } else { $null }
       & $python -c "from importlib.metadata import version; assert all(version(k)==v for k,v in [('playwright','1.56.0'),('UnityPy','1.25.4'),('lz4','4.4.5'),('Brotli','1.2.1')])"
       if ($LASTEXITCODE) {
         $driverEnv=Join-Path $env:RUNNER_TEMP ("valoria-webdriver-"+[guid]::NewGuid().ToString('N'))
