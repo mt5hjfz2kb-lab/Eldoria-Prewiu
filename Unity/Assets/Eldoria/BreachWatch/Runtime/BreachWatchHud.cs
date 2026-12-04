@@ -42,7 +42,7 @@ namespace Eldoria.BreachWatch
         float originalAlpha;
         Font font, boldFont, bodyFont, bodyBoldFont;
         RectTransform uiRoot;
-        RectTransform identity, objective, panel, portraitFrame, descriptionDivider, buttonRow, utilityRail, centerMark, feedbackPlate;
+        RectTransform identity, objective, panel, portraitFrame, descriptionDivider, buttonRow, utilityRail, feedbackPlate;
         RectTransform closePainted;
         RectTransform[] resourceChips = new RectTransform[3];
         Text identityName, identityPower, chapterName, chapterObjective, chapterProgress;
@@ -202,7 +202,7 @@ namespace Eldoria.BreachWatch
             UsesExactOwnerApprovedGoldBorder;
         public bool UsesPremiumBurgundyAction =>
             actionPlate && actionPlate.sprite &&
-            actionPlate.sprite.name=="upgrade" &&
+            actionPlate.sprite==Resources.Load<Sprite>("ValoriaModular25D/UI/CoronaBrecha/action_arcane") &&
             actionPlate.type==Image.Type.Simple &&
             actionPlate.preserveAspect &&
             !actionPlate.raycastTarget &&
@@ -402,15 +402,7 @@ namespace Eldoria.BreachWatch
             var graphic=rect.GetComponent<BreachWatchPlate>();
             if(graphic)graphic.raycastTarget=true; // actual graphic participates in EventSystem raycasting
             var b=rect.gameObject.AddComponent<Button>();
-            b.transition=Selectable.Transition.ColorTint;
-            var tint=b.colors;
-            tint.normalColor=Color.white;
-            tint.highlightedColor=new Color(1f,.94f,.85f,1f);
-            tint.pressedColor=new Color(.73f,.69f,.65f,1f);
-            tint.disabledColor=new Color(.84f,.79f,.71f,1f);
-            tint.fadeDuration=.08f;
-            b.colors=tint;
-            if(graphic)b.targetGraphic=graphic;
+            UseSourceArtInteraction(b,graphic ? (Graphic)graphic : rect.GetComponent<Graphic>());
             b.onClick.AddListener(()=>click());return b;
         }
         // The painted sprite is also the visible input state. The invisible
@@ -418,18 +410,16 @@ namespace Eldoria.BreachWatch
         // displays a separate pressed plate, ring or hover graphic.
         static void UseSourceArtInteraction(Button button,Graphic paint)
         {
-            if(!button || !paint)return;
+            if(!button)return;
             var colors=button.colors;
             colors.normalColor=Color.white;
-            colors.highlightedColor=new Color(1f,.975f,.91f,1f);
-            colors.selectedColor=new Color(1f,.975f,.91f,1f);
-            colors.pressedColor=new Color(.78f,.73f,.67f,1f);
-            // Keep source art fully readable while an authentic action
-            // is blocked; explanation is handled by the input-only hint.
-            colors.disabledColor=Color.white;
+            colors.highlightedColor=new Color32(250,239,213,255);
+            colors.selectedColor=new Color(.90f,.96f,.93f);
+            colors.pressedColor=new Color(.74f,.82f,.77f,1f);
+            colors.disabledColor=new Color(.55f,.57f,.56f,.7f);
             colors.fadeDuration=.09f;
             button.colors=colors;
-            button.targetGraphic=paint;
+            if(paint)button.targetGraphic=paint;
             button.transition=Selectable.Transition.ColorTint;
         }
         RectTransform BuildButton(Transform parent,string name,BreachWatchGlyph.Sigil icon,Action action,
@@ -460,21 +450,6 @@ namespace Eldoria.BreachWatch
             resourceAmounts=coronaHeader.ResourceAmounts;
             identityName=coronaHeader.IdentityName;
             identityPower=coronaHeader.IdentityPower;
-            // One authentic transparent gold/orange break and chiseled
-            // horizontal filigree from the owner's accepted screenshot.
-            // This replaces, never overlays, the former generic X-shaped
-            // procedural Breach; it is decoration, not a gameplay control.
-            centerMark=Rect("One owner-approved transparent Breach signal",uiRoot);
-            var approvedRift=Resources.Load<Sprite>(
-                "VigiliaArt/OwnerControls/breach_signal");
-            if(!approvedRift)
-                throw new InvalidOperationException(
-                    "Vigilia requires its original standalone orange Breach artwork");
-            var crack=centerMark.gameObject.AddComponent<Image>();
-            crack.sprite=approvedRift;
-            crack.type=Image.Type.Simple;
-            crack.preserveAspect=true;
-            crack.raycastTarget=false;
             objective=Rect("Chapter side tablet",uiRoot);
             var chapterStone=Plate(objective,BreachWatchPlate.PlateType.Basalt);
             var angledPlate=Resources.Load<Sprite>(
@@ -1003,7 +978,6 @@ namespace Eldoria.BreachWatch
                     chip,chipHeight,chipGap,visibleResources,smallPhone?14:12,
                     smallPhone?13:11,smallPhone?14:12,symbolSize);
 
-                At(centerMark,w*.50f-56,69,112,30);
                 // Single carved plate taken from the owner's approved 864x1536
                 // original: the castle insignia is PAINTED IN that one plate.
                 // Keep live chapter, objective and progress editable on top.
@@ -1199,7 +1173,6 @@ namespace Eldoria.BreachWatch
                 coronaHeader.Layout(new UnityEngine.Rect(margin,11f,234f,66f),
                     new UnityEngine.Rect(w-margin-resourcesWidth,16f,resourcesWidth,43f),
                     chip,41f,7f,visibleResources,17,14,16,23f);
-                At(centerMark,w*.49f-60,18,120,28);
                 // On the real 844x390 Unity capture, the previous 61+19
                 // progress position left only 2.6 physical pixels above
                 // the bottom bevel. Keep true text visibly inside the stone.

@@ -217,9 +217,14 @@ namespace Eldoria.World4XCanon
 #endif
    TraceStartupMemory("verify-released");
    yield return null;
-   // Lazy iPhone world builds subdivide contact bucketing; editor/eager keeps exact tape.
-   if(ValoriaIntegratedWorld.P0LazyWorldProbe)
-    yield return instance.BuildContactSurfaceStaged(host.WorldHome);
+   // Give the browser frame boundaries during the ordinary WebGL build as well.
+   // Drive the iterator here so synchronous Install() still drains the whole index.
+   if(UnityEngine.Application.platform==RuntimePlatform.WebGLPlayer || ValoriaIntegratedWorld.P0LazyWorldProbe)
+   {
+    var contact=instance.BuildContactSurfaceStaged(host.WorldHome);
+    try {while(contact.MoveNext())yield return contact.Current;}
+    finally {(contact as IDisposable)?.Dispose();}
+   }
    else instance.BuildContactSurface(host.WorldHome);
    TraceStartupMemory("contact-ready");
    yield return null;

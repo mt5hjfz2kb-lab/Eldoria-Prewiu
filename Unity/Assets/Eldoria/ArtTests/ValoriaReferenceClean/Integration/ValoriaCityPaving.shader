@@ -2,6 +2,7 @@ Shader "Eldoria/Valoria City Paving" {
  Properties { [MainTexture] _MainTex ("Paving",2D)="white"{} _Meters ("Repeat metres",Float)=3
               _DistrictPaving ("District paving",2D)="white"{}
               _Earth ("Earth",2D)="white"{}
+              [HideInInspector] _DistrictEdgeZ ("Northern edge",Float)=100000
               [Toggle(_CITY_ROAD)] _CityRoad ("Road paint",Float)=0 }
  SubShader {
   Tags { "RenderPipeline"="UniversalPipeline" "RenderType"="Opaque" "Queue"="Geometry" }
@@ -15,13 +16,14 @@ Shader "Eldoria/Valoria City Paving" {
    TEXTURE2D(_DistrictPaving); SAMPLER(sampler_DistrictPaving);
    TEXTURE2D(_Earth); SAMPLER(sampler_Earth);
    CBUFFER_START(UnityPerMaterial)
-   float _Meters;
+   float _Meters, _DistrictEdgeZ;
    CBUFFER_END
    struct Attributes { float4 positionOS:POSITION; };
    struct Varyings { float4 positionCS:SV_POSITION; float2 uv:TEXCOORD0; };
    Varyings vert(Attributes a) { Varyings v; float3 world=TransformObjectToWorld(a.positionOS.xyz); v.positionCS=TransformWorldToHClip(world); v.uv=world.xz/_Meters; return v; }
    half4 frag(Varyings v):SV_Target {
       float2 p = v.uv;
+      clip(_DistrictEdgeZ - p.y * _Meters);
       float2 soilUV = float2(.24 + .44 * frac(.29 * p.x + .09 * p.y), frac(.31 * p.y));
       half3 soil = SAMPLE_TEXTURE2D(_Earth, sampler_Earth, soilUV).rgb;
       #if defined(_CITY_ROAD)

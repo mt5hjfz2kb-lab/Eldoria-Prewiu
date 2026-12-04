@@ -78,10 +78,29 @@ namespace Eldoria.BreachWatch.Editor
                 Need(button.GetComponentsInChildren<Text>(true).Count(label=>label.text==labels[i])==1,
                      "Missing navigation inscription: "+labels[i]);
             }
+            var mail=buttons.Single(b=>b.name=="CORREO / real introduced mailbox");
+            var mailFaces=mail.GetComponentsInChildren<Image>(true).Where(image=>image.sprite).ToArray();
+            Need(mailFaces.Length==1 && mailFaces[0].sprite==Resources.Load<Sprite>(prefix+"icon_supplies") &&
+                 mailFaces[0].enabled && mailFaces[0].preserveAspect && mailFaces[0].raycastTarget &&
+                 HasCoronaFeedback(mail,mailFaces[0]),
+                 "Mailbox must own the single illustrated supplies medallion and its native input state");
             var panel=ui.NativeCanvas.GetComponentsInChildren<Image>(true)
                 .Single(image=>image.name=="Independent selected-building cartouche");
             Need(panel.sprite && panel.sprite==Resources.Load<Sprite>(prefix+"activity_panel_wide"),
                  "Building details must use the original Corona panel");
+        }
+
+        static bool HasCoronaFeedback(Button button,Graphic face)
+        {
+            if(!button || !face || button.targetGraphic!=face ||
+               button.transition!=Selectable.Transition.ColorTint)return false;
+            var state=button.colors;
+            return state.normalColor==Color.white &&
+                   state.highlightedColor==(Color)new Color32(250,239,213,255) &&
+                   state.selectedColor==new Color(.90f,.96f,.93f) &&
+                   state.pressedColor==new Color(.74f,.82f,.77f,1f) &&
+                   state.disabledColor==new Color(.55f,.57f,.56f,.7f) &&
+                   Mathf.Approximately(state.fadeDuration,.09f);
         }
 
         static void Need(bool ok, string message)
@@ -890,16 +909,9 @@ namespace Eldoria.BreachWatch.Editor
                 var atmosphericVeil=ui.GetComponentInChildren<BreachWatchAtmosphere>(true);
                 Need(!atmosphericVeil,
                      "Fresh HUD rebuild must NOT overlay a previous fullscreen atmospheric layer: "+name);
-                var rift=ui.GetComponentsInChildren<Image>(true)
-                    .FirstOrDefault(x=>x && x.sprite &&
-                        x.sprite.name=="breach_signal");
-                Need(rift && rift.gameObject.activeInHierarchy &&
-                     rift.type==Image.Type.Simple && rift.preserveAspect &&
-                     !rift.raycastTarget &&
-                     ui.GetComponentsInChildren<Image>(true).Count(x=>
-                         x && x.sprite && x.sprite.name=="breach_signal")==1,
-                     "Owner's approved glowing fissure must be ONE native transparent "+
-                     "painted sprite, never the generic procedural X: "+name);
+                Need(!ui.GetComponentsInChildren<Image>(true).Any(image=>
+                         image.sprite && image.sprite.name=="breach_signal"),
+                     "Old breach decoration must not overlap the Corona ribbon: "+name);
                 Need(ui.GetComponentsInChildren<BreachWatchFrameEngraving>(true).All(trim=>
                          trim.GetComponentInParent<BreachWatchIdentityPresentation>(true) &&
                          !trim.isActiveAndEnabled),
@@ -1000,14 +1012,12 @@ namespace Eldoria.BreachWatch.Editor
                     var painted=button.GetComponentsInChildren<Image>(true).Where(image=>image.sprite).ToArray();
                     Need(painted.Length==1 && painted[0] &&
                          painted[0].sprite &&
-                         painted[0].sprite.name==expectedMedallions[index] &&
+                         painted[0].sprite==Resources.Load<Sprite>(corona+expectedMedallions[index]) &&
                          !painted[0].raycastTarget &&
                          painted[0].type==Image.Type.Simple,
                          "Incorrect or duplicated approved icon art in "+
                          name+"/"+button.name);
-                    Need(button.transition==Selectable.Transition.ColorTint &&
-                         button.targetGraphic==painted[0] &&
-                         button.colors.disabledColor==Color.white,
+                    Need(HasCoronaFeedback(button,painted[0]),
                          "Premium nav button has no genuine painted pressed state, "+
                          "or a second hit illustration is being tinted: "+name+"/"+button.name);
                     Need(button.GetComponentsInChildren<BreachWatchGlyph>(true).Length==0,
@@ -1381,22 +1391,18 @@ namespace Eldoria.BreachWatch.Editor
                         "Live status overlaps main action: "+name);
                     Need(Bottom(action)<=ui.BuildingPanel.rect.height+.5f,
                         "Main building action clipped by native card: "+name);
-                    // This new native CTA is one approved owner sprite,
-                    // with its forged hammers INSIDE the painted source,
-                    // not another procedural child stacked on the button.
+                    // The single painted action plate handles visual state and the root handles taps.
                     var actionArt=ui.BuildingAction.GetComponentInChildren<BreachWatchPlate>(true);
                     var actionHit=ui.BuildingAction.GetComponent<Image>();
                     Need(actionArt && actionArt.sprite &&
-                         actionArt.sprite.name=="upgrade" &&
+                         actionArt.sprite==Resources.Load<Sprite>(corona+"action_arcane") &&
                          actionArt.type==Image.Type.Simple &&
                          actionArt.preserveAspect && !actionArt.raycastTarget &&
                          actionHit && actionHit.color.a<=.001f &&
                          actionHit.raycastTarget,
-                         "Owner's hammered button must render as one undistorted original image plus only an invisible native hit area: "+name);
-                    Need(ui.BuildingAction.transition==Selectable.Transition.ColorTint &&
-                         ui.BuildingAction.targetGraphic==actionArt &&
-                         ui.BuildingAction.colors.disabledColor==Color.white,
-                         "Real red button has no pressed feedback or its invisible "+
+                         "Corona action button must render as one undistorted original image plus only an invisible native hit area: "+name);
+                    Need(HasCoronaFeedback(ui.BuildingAction,actionArt),
+                         "Corona action has no pressed feedback or its invisible "+
                          "raycast image is mistakenly being tinted: "+name);
                     var artImages=ui.BuildingAction.GetComponentsInChildren<Image>(true);
                     Need(artImages.Length==2 && artImages.Count(x=>x && x.color.a>.01f)==1 &&
@@ -1414,25 +1420,25 @@ namespace Eldoria.BreachWatch.Editor
                     float artBottomInCard=artTopInCard+visualRect.rect.height;
                     Need(artTopInCard>=Bottom(state)-.65f &&
                          artBottomInCard<=ui.BuildingPanel.rect.height+.5f,
-                         "Actual painted burgundy art overlaps gameplay status or escapes card: "+name);
+                         "Actual painted action overlaps gameplay status or escapes card: "+name);
                     var actionText=ui.BuildingAction.GetComponentsInChildren<Text>(true)
                         .FirstOrDefault(q=>q && q.name=="Real action title");
-                    // Compare against VISIBLE sprite geometry (246x60)
+                    // Compare against the actual Corona painting
                     // instead of the wider invisible touch target. A caption
-                    // can be inside the Button but outside the red painting.
+                    // can be inside the Button but outside the painted plate.
                     float artDrawnWidth=Mathf.Min(visualRect.rect.width,
                         visualRect.rect.height*artAspect);
                     float artDrawnLeft=(action.rect.width-artDrawnWidth)*.5f;
                     Need(artDrawnWidth>=action.rect.width*.70f,
-                         "Real 2K burgundy action is too small relative to its touch target: "+name);
+                         "Painted action is too small relative to its touch target: "+name);
                     Need(actionText && actionText.gameObject.activeInHierarchy &&
                          actionText.rectTransform.anchoredPosition.x>=
-                           artDrawnLeft+artDrawnWidth*.28f,
-                         "Real upgrade text intersects the painted source hammers: "+name);
+                           artDrawnLeft+artDrawnWidth*.10f-.5f,
+                         "Upgrade text intersects the action plate border: "+name);
                     Need(actionText.rectTransform.anchoredPosition.x+
                          actionText.rectTransform.rect.width<=
-                           artDrawnLeft+artDrawnWidth-3f,
-                         "Real upgrade caption escapes the PAINTED burgundy sprite: "+name);
+                           artDrawnLeft+artDrawnWidth*.90f+.5f,
+                         "Real upgrade caption escapes the Corona action plate: "+name);
                     // Full destination title fits on roomy portrait; landscape shows
                     // the same real Bastion II action in one clear line.
                     bool fullCaption=h>w && w>=800;
@@ -1449,22 +1455,21 @@ namespace Eldoria.BreachWatch.Editor
                          actionText.cachedTextGenerator.vertexCount>=4 &&
                          actionText.preferredWidth<=
                              actionText.rectTransform.rect.width-1f,
-                         "Real one-line upgrade caption escapes original burgundy art: "+
+                         "Real one-line upgrade caption escapes the original Corona art: "+
                          name+" font="+actionText.fontSize+
                          " glyphWidth="+actionText.preferredWidth.ToString("F1")+
                          " available="+actionText.rectTransform.rect.width.ToString("F1"));
-                    // The approved reference's circular gold X is one
-                    // painted image, never a generic octagonal Backing +
-                    // painted vector X. Hidden root image owns the hit only.
+                    // The Corona medallion carries one accessible cross over the touch target.
                     var closeRoot=ui.BuildingClose;
                     var realClose=closeRoot.GetComponentsInChildren<Image>(true);
-                    var sourceX=realClose.FirstOrDefault(x=>x && x.sprite &&
-                        x.sprite.name=="close_medallion");
+                    var closeMedallion=Resources.Load<Sprite>(corona+"nav_medallion");
+                    var sourceX=realClose.SingleOrDefault(x=>x && x.sprite && x.sprite==closeMedallion);
                     var closeHit=closeRoot.GetComponent<Image>();
-                    Need(closeRoot.transition==Selectable.Transition.ColorTint &&
-                         closeRoot.targetGraphic==sourceX &&
-                         closeRoot.colors.disabledColor==Color.white,
-                         "Real golden close glyph has no painted pressed state: "+name);
+                    var closeText=closeRoot.GetComponentsInChildren<Text>(true);
+                    Need(HasCoronaFeedback(closeRoot,sourceX) && closeText.Length==1 &&
+                         closeText[0].text=="×" && closeText[0].isActiveAndEnabled &&
+                         !closeText[0].raycastTarget && closeText[0].transform.IsChildOf(sourceX.transform),
+                         "Close must tint the original medallion and display its single readable cross: "+name);
                     Need(realClose.Length==2 && sourceX &&
                          realClose.Count(x=>x && x.color.a>.01f)==1 &&
                          sourceX.preserveAspect && !sourceX.raycastTarget &&

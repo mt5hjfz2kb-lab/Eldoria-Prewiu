@@ -33,9 +33,9 @@ namespace Eldoria.BreachWatch
         public void Initialize(Canvas oldCanvas)
         {
             retired=oldCanvas;
-            stone=Resources.Load<Sprite>("VigiliaArt/PremiumSurfaces/panel_fill");
-            action=Resources.Load<Sprite>("VigiliaArt/PremiumSurfaces/burgundy_action");
-            emptyHero=Resources.Load<Sprite>("VigiliaArt/CleanRoom/nav_helm");
+            stone=Resources.Load<Sprite>("ValoriaModular25D/UI/CoronaBrecha/activity_panel_wide");
+            action=Resources.Load<Sprite>("ValoriaModular25D/UI/CoronaBrecha/action_arcane");
+            emptyHero=Resources.Load<Sprite>("ValoriaModular25D/UI/CoronaBrecha/icon_heroes");
             for(int i=0;i<3;i++)resources[i]=Resources.Load<Sprite>("VigiliaArt/FreshArt/"+(i==0?"wood":i==1?"stone":"food"));
             if(!retired || !stone || !action || !emptyHero || !resources[0] || !resources[1] || !resources[2])
                 throw new InvalidOperationException("Production Vigilia source artwork missing");
@@ -256,20 +256,22 @@ namespace Eldoria.BreachWatch
             var rect=go.GetComponent<RectTransform>();rect.SetParent(original.transform,false);
             rect.anchorMin=Vector2.zero;rect.anchorMax=Vector2.one;rect.offsetMin=rect.offsetMax=Vector2.zero;
             int kind=original.Icon;
-            if(kind==13 || kind==14)
+            if(kind==11 || kind==13 || kind==14)
             {
-                var text=go.AddComponent<Text>();text.text=kind==13?"−":"+";
+                var text=go.AddComponent<Text>();text.text=kind==11?"×":kind==13?"−":"+";
                 text.font=Resources.Load<Font>("VigiliaArt/Fonts/SourceSans3-Semibold");
                 text.fontSize=24;text.alignment=TextAnchor.MiddleCenter;
                 text.resizeTextForBestFit=true;text.resizeTextMinSize=10;text.resizeTextMaxSize=24;
                 text.color=new Color(.96f,.91f,.80f);text.raycastTarget=false;return text;
             }
-            string asset=kind==0?"CleanRoom/profile":kind==4?"CleanRoom/nav_helm":
-                kind==5?"CleanRoom/nav_swords":kind==6?"CleanRoom/mission":
-                kind==7?"CleanRoom/nav_provisions":kind==9?"CleanRoom/nav_castle":
-                kind==11?"OwnerControls/close_medallion":kind==17?"CleanRoom/nav_raven":null;
+            string asset=kind switch
+            {
+                0=>"identity_crest", 4=>"icon_heroes", 5=>"icon_army", 6=>"icon_task",
+                7=>"icon_supplies", 8=>"icon_world", 9=>"icon_city", 15=>"icon_hammer",
+                16=>"icon_world", 17=>"icon_scroll", _=>null
+            };
             var sprite=kind>=1 && kind<=3?resources[kind-1]:
-                asset!=null?Resources.Load<Sprite>("VigiliaArt/"+asset):null;
+                asset!=null?Resources.Load<Sprite>("ValoriaModular25D/UI/CoronaBrecha/"+asset):null;
             if(sprite)
             {
                 var image=go.AddComponent<Image>();image.sprite=sprite;

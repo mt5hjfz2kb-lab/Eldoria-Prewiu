@@ -543,9 +543,9 @@ namespace Eldoria.BreachWatch
             Sprite donorPanel=null,donorButton=null,donorReturn=null;
             if(donorOnly && !information)
             {
-                donorPanel=Resources.Load<Sprite>("VigiliaArt/PremiumSurfaces/panel_fill");
-                donorButton=donorPanel;
-                donorReturn=Resources.Load<Sprite>("VigiliaArt/PremiumSurfaces/burgundy_action");
+                donorPanel=Resources.Load<Sprite>("ValoriaModular25D/UI/CoronaBrecha/activity_panel_wide");
+                donorButton=Resources.Load<Sprite>("ValoriaModular25D/UI/CoronaBrecha/action_arcane");
+                donorReturn=donorButton;
                 if(!donorPanel||!donorButton||!donorReturn)return false;
             }
             if(!statusCaptured)

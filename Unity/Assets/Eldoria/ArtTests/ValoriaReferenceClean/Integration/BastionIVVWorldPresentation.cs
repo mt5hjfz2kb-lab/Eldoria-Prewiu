@@ -14,6 +14,9 @@ namespace Eldoria.ReferenceClean {
   readonly List<(GameObject root,bool wasActive)> keepTorches=new List<(GameObject,bool)>(),quarryTrees=new List<(GameObject,bool)>();
   readonly List<(GameObject model,int level)> stoneStock=new List<(GameObject,int)>();
   public GameObject WorldModel=>worldFive;
+  static readonly Vector3 StoneworksSitePosition=new Vector3(19,.56f,9);
+  static readonly Vector3 StoneworksSiteSize=new Vector3(11,6,10);
+  internal static Vector3 StoneworksEntrance=>StoneworksSitePosition-Vector3.forward*(StoneworksSiteSize.z*.5f);
   public void RotateCityForReview(float delta){foreach(var model in models.Values)if(model){var b=Bounds(model);model.transform.RotateAround(new Vector3(b.center.x,b.min.y,b.center.z),Vector3.up,delta);}}
   public GameObject ModelFor(string id)=>models.TryGetValue(id,out var model)?model:null;
   public void Initialize(ValoriaIntegratedWorld h){host=h;cityRoot=new GameObject("Bastion IV V architecture");cityRoot.transform.SetParent(transform,false);
@@ -25,9 +28,9 @@ namespace Eldoria.ReferenceClean {
    Add("sawmill","aserradero-v",h.City.Parcels.LeftBuilt,12);
    Add("barracks","cuartel-v",h.City.Parcels.RightBuilt,13);
    models["granary"]=Load("granero-v",cityRoot.transform,new Vector3(-19,.56f,9),10.4f);
-   stoneSite=new GameObject("Stoneworks site");stoneSite.transform.SetParent(cityRoot.transform,false);stoneSite.transform.position=new Vector3(19,.56f,9);stoneSite.layer=8;
+   stoneSite=new GameObject("Stoneworks site");stoneSite.transform.SetParent(cityRoot.transform,false);stoneSite.transform.position=StoneworksSitePosition;stoneSite.layer=8;
    foreach(var r in UnityEngine.Object.FindObjectsByType<Renderer>(FindObjectsInactive.Include,FindObjectsSortMode.None)){if(r.transform.IsChildOf(h.WorldRoot.transform)||r.transform.IsChildOf(cityRoot.transform))continue;string n=r.name.ToLowerInvariant();if(!n.Contains("tree")&&!n.Contains("pine")&&!n.Contains("conifer"))continue;var d=r.bounds.center-stoneSite.transform.position;d.y=0;if(d.sqrMagnitude<100&&!quarryTrees.Exists(x=>x.root==r.gameObject))quarryTrees.Add((r.gameObject,r.gameObject.activeSelf));}
-   stoneSite.AddComponent<WorldHotspot>().Id="stoneworks";var box=stoneSite.AddComponent<BoxCollider>();box.size=new Vector3(11,6,10);box.center=new Vector3(0,3,0);
+   stoneSite.AddComponent<WorldHotspot>().Id="stoneworks";var box=stoneSite.AddComponent<BoxCollider>();box.size=StoneworksSiteSize;box.center=new Vector3(0,3,0);
    // Reuse an existing authored workshop for I-IV, never the complete tier-V silhouette early.
    stoneBase=Load("stoneworks-base",stoneSite.transform,Vector3.zero,8.5f);
    models["stoneworks"]=Load("cantera-v",stoneSite.transform,Vector3.zero,11);

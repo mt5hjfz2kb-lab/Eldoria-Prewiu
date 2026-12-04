@@ -18,6 +18,7 @@ namespace Eldoria.ReferenceClean {
  public sealed class ValoriaIntegratedWorld : MonoBehaviour,IPlayableSceneHost,IRoyalNavigation,IRoyalSession {
   public GameObject HudPrefab,WorldRoot,LabelPrefab,WorldBastionOne,WorldBastionTwo,WorldSawmill;
   public ValoriaJourneyGuidance Guidance {get;private set;}
+  ValoriaCityDistrictPresentation cityDistricts;
   public Camera WorldCamera;
   public ZoneOneStrategicCamera WorldNavigation;
   public Vector3 WorldHome=new Vector3(982,0,24);
@@ -201,6 +202,11 @@ namespace Eldoria.ReferenceClean {
    gameObject.AddComponent<BastionIIIWorldPresentation>().Initialize(this);
    gameObject.AddComponent<BastionIVVWorldPresentation>().Initialize(this);
    targets=Object.FindObjectsByType<WorldHotspot>(FindObjectsInactive.Include,FindObjectsSortMode.None);
+   if(city.GetComponent<ValoriaCityModelPaint>()){
+    var districts=new GameObject("Valoria painted urban districts");districts.transform.SetParent(transform,false);
+    cityDistricts=districts.AddComponent<ValoriaCityDistrictPresentation>();
+    cityDistricts.Initialize(this);
+   }
    // One modestly wider authored entry view (about 10%), without changing near limits or world scale.
    city.Controls.homeZoom=Mathf.Min(65f,city.PlayerCamera.orthographicSize*1.08f);
    city.Controls.ResetView();
@@ -452,6 +458,7 @@ namespace Eldoria.ReferenceClean {
    Hud.SelectBuilding("");Hud.Modal.Hide();city.Presenter.ClosePanel();
    unappliedDragPixels=Vector2.zero;
    InWorld=open;WorldRoot.SetActive(open);city.PlayerCamera.enabled=!open;WorldCamera.enabled=open;
+   if(cityDistricts)cityDistricts.gameObject.SetActive(!open);
    if(open&&P0LazyWorldProbe)Debug.Log("ELDORIA_P0_LAZY_WORLD_ENTERED");
    if(!open)city.Controls.ResetView();
    RenderSettings.fog=open?false:cityFog;
@@ -485,7 +492,7 @@ namespace Eldoria.ReferenceClean {
   }
   public void Open(RoyalSection section){if(section==RoyalSection.Mailbox){Hud.GetComponent<RoyalGoldV41MailboxScreen>()?.Open();return;}if(section==RoyalSection.World)TrySetWorld(!InWorld);else if(section==RoyalSection.Inventory){var s=boundGateway.Snapshot();Hud.ShowNarrative(L("ARCÓN","CHEST"),string.Join("\n\n",s.ChapterThree.Inventory.OrderBy(x=>x=="breach-manuscript"?0:1).Select(x=>x=="breach-manuscript"?L("Manuscrito de la Fisura · Misterio sin descifrar. No utilizable todavía.","Fissure Manuscript · An unsolved mystery. Not usable yet."):x=="treated-hide"?L("Piel curtida de ceniza · Material del Granero","Ash-treated hide · Granary material"):x=="iron-brace"?L("Abrazadera de hierro antiguo · Material del Aserradero","Ancient iron brace · Sawmill material"):L("Colmillo pétreo · Material de construcción","Stone tusk · Building material"))));}}
   public void Navigate(string target){TrySetWorld(target=="Frontier");}
-  public void Apply(PlayerState state)=>city.Apply(state);
+  public void Apply(PlayerState state){city.Apply(state);if(cityDistricts)cityDistricts.Apply(state);}
   public void Home(){
    // Do not replay old gesture momentum after an explicit home command.
    unappliedDragPixels=Vector2.zero;
