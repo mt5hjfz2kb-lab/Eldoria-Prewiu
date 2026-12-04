@@ -51,6 +51,22 @@ test('lazy-world game host restores exactly to unchanged 19-overlay UX baseline'
     back=back.replace(migratedFocus,originalFocus);
   }
   exactlyOne(back,originalFocus);
+  // The IV wood-return fix revalidates the displayed offer after a passive tick.
+  // Remove only those two exact additions before comparing every remaining byte.
+  const gatherBindings = [
+    `    if(b.Action?.Kind=="Gather")binding.RememberWorldGatherOffer(b.Action,s,english,current=>WorldGatherStillEnabled(current,selected));
+`,
+    `  bool WorldGatherStillEnabled(PlayerState current,string target){
+   if(boundGateway.Snapshot().Revision!=current.Revision)return false;
+   var fresh=world.Inspect(target);
+   if(!fresh.Enabled||fresh.Kind!="Gather"||fresh.TargetId!=target)return false;
+   foreach(var march in MarchCapacityRules.WorldMarches(current))
+    if(march.Phase!="idle"&&march.TargetId==target)return false;
+   return boundGateway.Snapshot().Revision==current.Revision;
+  }
+`
+  ];
+  for (const binding of gatherBindings) back = back.replace(exactlyOne(back, binding), '');
   assert.equal(back,frozen,'Unrelated UX, telemetry, progress, mailbox or save behavior changed');
 });
 
