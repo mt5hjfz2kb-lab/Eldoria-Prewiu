@@ -786,7 +786,6 @@ namespace Eldoria.BreachWatch
             if(mailboxBridge.TryOpen())
             {
                 SetFeedback("");
-                UpdateFirstBuildGuide(playerState);
                 UpdateMailSeal();
             }
         }
