@@ -12,7 +12,7 @@ namespace Eldoria.World4XCanon
  public sealed class RegionOneReferenceNodes : MonoBehaviour
  {
   public const float BastionOneVisualWidth=24f;
-  ValoriaIntegratedWorld host;Material nodes,trees;bool before,canonicalCity;
+  ValoriaIntegratedWorld host;Material nodes,trees;bool before,canonicalCity,hasCanonicalResourcePrefab;
   [Serializable] sealed class CityAnchor {public float u,v;}
   readonly List<Material> cityMaterials=new List<Material>();
   Material upperKeep;Texture upperKeepTwo;int upperPaintTier;
@@ -27,7 +27,9 @@ namespace Eldoria.World4XCanon
    if(!texture||!shader)return null;
    var c=parent.gameObject.AddComponent<RegionOneReferenceNodes>();c.host=host;
    c.nodes=new Material(shader){name="Region1 reference city quarry ruin"};c.nodes.mainTexture=texture;
-   c.trees=new Material(shader){name="Region1 real wood node grove"};c.trees.mainTexture=Resources.Load<Texture2D>("World4X/RegionOnePaintedForest");
+   // The old billboards are fallback only. Do not construct them when the existing renderer would hide them.
+   c.hasCanonicalResourcePrefab=Resources.Load<GameObject>("World4X/Blender/RegionOneResources");
+   if(!c.hasCanonicalResourcePrefab){c.trees=new Material(shader){name="Region1 real wood node grove"};c.trees.mainTexture=Resources.Load<Texture2D>("World4X/RegionOnePaintedForest");}
    c.canonicalCity=Resources.Load<Texture2D>("ValoriaStrategic/BastionI")&&Resources.Load<Texture2D>("ValoriaStrategic/BastionII");
    c.Build();RegionOneStoneBridge.Install(parent,host);return c;
   }
@@ -43,7 +45,7 @@ namespace Eldoria.World4XCanon
    if(host.WorldBastionOne){var b=BoundsOf(host.WorldBastionOne);Sprite("Reference city Bastion I",Foot(b),BastionOneVisualWidth,0,host.WorldBastionOne);Hide(host.WorldBastionOne);}
    if(host.WorldBastionTwo){var b=BoundsOf(host.WorldBastionTwo);Sprite("Reference city Bastion II",Foot(b),28,0,host.WorldBastionTwo);Hide(host.WorldBastionTwo);}
    Hide(host.WorldSawmill);
-   var quarry=host.FindTarget("quarry-valoria");if(quarry){var f=quarry.transform.position;f.y=host.WorldHome.y+RegionOneCanonicalLandscape.SampleHeight(f.x-host.WorldHome.x,f.z-host.WorldHome.z)+.1f;Sprite("Reference existing quarry",f,13,1,null);}
+   var quarry=host.FindTarget("quarry-valoria");if(quarry&&!hasCanonicalResourcePrefab){var f=quarry.transform.position;f.y=host.WorldHome.y+RegionOneCanonicalLandscape.SampleHeight(f.x-host.WorldHome.x,f.z-host.WorldHome.z)+.1f;Sprite("Reference existing quarry",f,13,1,null);}
    foreach(var t in host.WorldRoot.GetComponentsInChildren<Transform>(true))
    {
     if(t.name.StartsWith("Existing Holotna rock",StringComparison.Ordinal))
@@ -55,7 +57,7 @@ namespace Eldoria.World4XCanon
    {var f=ruin.transform.position;f=GroundFoot(f);Sprite("Reference existing neutral watch ruin",f,11,2,null);
     foreach(var name in new[]{"Recovered neutral ruin Arch_Gothic.fbx","Recovered neutral ruin Wall_Broken.fbx","Recovered neutral ruin Column_Round.fbx"}){var t=Find(name);if(t)Hide(t.gameObject);}}
    var timber=Find("Wood resource existing timber stock");var wood=host.FindTarget("forest-valoria");
-   if(timber&&wood){var b=BoundsOf(timber.gameObject);BuildWoodGrove(GroundFoot(wood.transform.position));Hide(timber.gameObject);}
+   if(timber&&wood){if(!hasCanonicalResourcePrefab)BuildWoodGrove(GroundFoot(wood.transform.position));Hide(timber.gameObject);}
    foreach(var t in host.WorldRoot.GetComponentsInChildren<Transform>(true))
     if(t.name.StartsWith("Existing Holotna mountain",StringComparison.Ordinal))Hide(t.gameObject,true);
    foreach(var id in new[]{"forest-valoria","quarry-valoria"}){var t=host.FindTarget(id);if(t)resourceOrigins[id]=t.transform.position;}
@@ -128,7 +130,7 @@ namespace Eldoria.World4XCanon
     bool available=id==null||(id=="forest-valoria"?state.ForestRemaining>0:state.QuarryRemaining>0);
     if(id!=null&&resourceOrigins.TryGetValue(id,out var original)){var target=host.FindTarget(id);if(target){var delta=target.transform.position-original;var saved=state.WorldResourceLocations.Find(x=>x.TargetId==id);if(saved!=null&&saved.Generation>0)delta.y=target.transform.position.y-GroundFoot(original).y;current[i].transform.position=delta;}}
     bool city=current[i].name.StartsWith("Reference city Bastion",StringComparison.Ordinal);
-    current[i].enabled=!(id!=null&&Resources.Load<GameObject>("World4X/Blender/RegionOneResources"))&&!before&&
+    current[i].enabled=!(id!=null&&hasCanonicalResourcePrefab)&&!before&&
      (city?(canonicalCity||!panorama):!far)&&available&&(!gates[i]||gates[i].activeInHierarchy);
     if(city){
      var mesh=current[i].GetComponent<MeshFilter>().sharedMesh;var foot=mesh.vertices[0];
