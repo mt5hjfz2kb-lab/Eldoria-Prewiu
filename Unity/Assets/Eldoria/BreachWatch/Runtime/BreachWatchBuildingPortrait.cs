@@ -160,7 +160,7 @@ namespace Eldoria.BreachWatch
 #endif
                 foreach(var renderer in originals)
                 {
-                    if(!renderer || !renderer.enabled || !renderer.gameObject.activeInHierarchy)continue;
+                    if(!renderer || !renderer.enabled || renderer.forceRenderingOff || !renderer.gameObject.activeInHierarchy)continue;
                     if(renderer is MeshRenderer mr)
                     {
                         var filter=mr.GetComponent<MeshFilter>();
@@ -182,7 +182,7 @@ namespace Eldoria.BreachWatch
                 Bounds copiedBounds = default;
                 foreach(var original in originals)
                 {
-                    if(!original || !original.enabled || !original.gameObject.activeInHierarchy)continue;
+                    if(!original || !original.enabled || original.forceRenderingOff || !original.gameObject.activeInHierarchy)continue;
                     Mesh mesh = null;
                     if(original is MeshRenderer meshRenderer)
                     {

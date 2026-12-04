@@ -92,7 +92,7 @@ namespace Eldoria.UI.RoyalGold.V2
             var identity=Layer("March art / real-name enamel ribbon",card,
                 new Color(.029f,.045f,.062f,.85f));
             identity.rectTransform.anchorMin=new Vector2(.035f,.02f);
-            identity.rectTransform.anchorMax=new Vector2(.965f,.39f);
+            identity.rectTransform.anchorMax=new Vector2(.965f,.245f);
             identity.rectTransform.offsetMin=identity.rectTransform.offsetMax=Vector2.zero;
             identity.transform.SetSiblingIndex(name.transform.GetSiblingIndex());
 
