@@ -55,6 +55,8 @@ namespace Eldoria.BreachWatch
         Button actionButton, closeButton;
         RawImage portraitView;
         BreachWatchBuildingPortrait buildingPortrait;
+        ValoriaWorldPortraits worldPortraits;
+        Texture2D destinationPainting;
         BreachWatchCityComposition cityComposition;
         BreachWatchPlate actionPlate;
         Image exactOwnerGoldBorder;
@@ -1424,6 +1426,17 @@ namespace Eldoria.BreachWatch
         void CropPortraitToTrueGeometry()
         {
             if(!portraitView || !portraitView.texture || !buildingPortrait)return;
+            if(destinationPainting)
+            {
+                var aperture=portraitFrame.rect;
+                float scale=Mathf.Min((aperture.width-4f)/destinationPainting.width,
+                    (aperture.height-4f)/destinationPainting.height);
+                if(scale<=0f)return;
+                float w=destinationPainting.width*scale, h=destinationPainting.height*scale;
+                At(portraitView.rectTransform,(aperture.width-w)*.5f,(aperture.height-h)*.5f,w,h);
+                portraitView.uvRect=new Rect(0f,0f,1f,1f);
+                return;
+            }
             var bounds=buildingPortrait.LastGeometryUvBounds;
             if(bounds.width<.02f || bounds.height<.02f)return;
             var shown=portraitView.rectTransform.rect;
@@ -1467,7 +1480,8 @@ namespace Eldoria.BreachWatch
                    lastResourceCount!=(snapshot.ShowFood?3:2))
                     Reflow(lastWidth>0?lastWidth:Screen.width,
                            lastHeight>0?lastHeight:Screen.height);
-                var realName=host.City.Gateway.Snapshot().PlayerName;
+                var playerState=host.City.Gateway.Snapshot();
+                var realName=playerState.PlayerName;
                 identityName.text=string.IsNullOrWhiteSpace(realName)?"VALORIA":realName;
                 identityPower.text="PODER  "+RoyalFormatting.Amount(snapshot.Power);
                 // The ornate objective tablet already bears the Breach seal.
@@ -1506,7 +1520,18 @@ namespace Eldoria.BreachWatch
                     buildingLevel.text="NIVEL "+b.Level;
                     if(buildingPortrait)
                     {
-                        buildingPortrait.Show(ActualBuildingModel(b.Id),host.PlayerCamera,
+                        if(host.InWorld && !worldPortraits)
+                            worldPortraits=Resources.Load<ValoriaWorldPortraits>("World4X/ValoriaWorldPortraits");
+                        var painting=host.InWorld && worldPortraits
+                            ? worldPortraits.ForDestination(b.Id,playerState) : null;
+                        if(destinationPainting && !painting)Fill(portraitView.rectTransform,2f);
+                        destinationPainting=painting;
+                        if(painting)
+                        {
+                            portraitView.texture=painting;
+                            portraitView.enabled=true;
+                        }
+                        else buildingPortrait.Show(ActualBuildingModel(b.Id),host.PlayerCamera,
                             b.Id+"/"+b.Level);
                         CropPortraitToTrueGeometry();
                     }
