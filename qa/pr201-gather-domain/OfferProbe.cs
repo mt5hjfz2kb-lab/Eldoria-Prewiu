@@ -38,7 +38,7 @@ static class OfferProbe
    ScoutDefeated=true,EngendroDefeated=true,
    Resources=new ResourceWallet{Wood=500,Stone=600,Food=900},
    Available=new ArmyRoster{ArcherT1=40},ForestRemaining=900,QuarryRemaining=1500,
-   ChapterThree=new ChapterThreeState{DevelopmentPriority="production",GranaryLevel=2,FissureClosed=true,
+   ChapterThree=new BastionThreeState{DevelopmentPriority="production",GranaryLevel=2,FissureClosed=true,
       Inventory=new System.Collections.Generic.List<string>{"iron-brace","treated-hide","stone-tusk"}}
   };
   var gateway=new AuditGateway(new LocalGateway(clock,new Store{Value=state}));
