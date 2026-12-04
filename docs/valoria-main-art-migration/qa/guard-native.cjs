@@ -2,7 +2,7 @@ const fs = require('node:fs');
 
 module.exports = async function verify({ github, context, core }, requestPath) {
   const id = 'valoria-main-art-substitution-20261128';
-  const owner = 'chatgpt-eldoria-pr201-20261202';
+  const owner = 'codex-work-eldoria-private-beta-20261204';
   const branch = 'integration/valoria-main-art-20261128';
   const resource = 'windows-runner-heavy';
   const source = {

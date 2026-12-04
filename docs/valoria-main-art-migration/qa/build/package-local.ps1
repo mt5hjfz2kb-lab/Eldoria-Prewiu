@@ -77,7 +77,8 @@ try {
         $saveEvidence=Join-Path $env:VM_ROOT 'save-test-local'
         $original=Join-Path $env:VM_ROOT 'authenticated-original.zip'
         if (!(Test-Path -LiteralPath $original -PathType Leaf)) { $original=Join-Path $env:VM_ROOT 'authenticated-original-members' }
-        & $python "$Kit/build/certify_existing_save.py" --archive $original --package $local --source $env:SOURCE --manifest $builtManifest --out $saveEvidence
+        $historical=if ($env:VALORIA_PRIOR_DELIVERY) { @('--prior-package',$env:VALORIA_PRIOR_DELIVERY) } else { @('--archive',$original) }
+        & $python "$Kit/build/certify_existing_save.py" @historical --package $local --source $env:SOURCE --manifest $builtManifest --out $saveEvidence
         $saveExit=$LASTEXITCODE
         $receipt=Join-Path $saveEvidence 'observation.json'
         if (Test-Path -LiteralPath $receipt -PathType Leaf) {

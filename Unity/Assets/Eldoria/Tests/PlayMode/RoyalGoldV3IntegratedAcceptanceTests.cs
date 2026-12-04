@@ -1106,14 +1106,18 @@ namespace Eldoria.Tests
             var crowns=renderers.Where(r=>r.name.StartsWith("BLD_ForestMass_",StringComparison.Ordinal)).ToArray();
             Assert.That(crowns.Length,Is.EqualTo(5047),"All authored sources remain available for reversal.");
             int hidden=crowns.Count(r=>r.forceRenderingOff);
-            Assert.That(hidden,Is.EqualTo(3251),"Remove the inventoried rejected crowns and infill only.");
-            Assert.That(crowns.Count(r=>!r.forceRenderingOff),Is.GreaterThan(1500));
+            bool illustrated=RegionOneCanonIntegratedAcceptanceTests.ExpectsIllustratedWorld;
+            Assert.That(hidden,Is.EqualTo(illustrated ? crowns.Length : 3251));
+            if(illustrated)
+                RegionOneCanonIntegratedAcceptanceTests.VerifyIllustratedForest(world);
+            else
+                Assert.That(crowns.Count(r=>!r.forceRenderingOff),Is.GreaterThan(1500));
             Assert.That(crowns.All(r=>r.gameObject.activeSelf&&r.GetComponent<Collider>()==null),Is.True);
             foreach(var near in crowns)
             {
                 var far=renderers.Single(r=>r.name==near.name.Replace("BLD_ForestMass_","BLD_ForestFar_"));
                 Assert.That(far.forceRenderingOff,Is.EqualTo(near.forceRenderingOff),near.name+" must stay coherent across zoom.");
-                if(near.forceRenderingOff)
+                if(near.forceRenderingOff && !illustrated)
                 {
                     // Boot starts in the city: the preserved world hierarchy is inactive.
                     var group=near.GetComponentInParent<LODGroup>(true);
@@ -1123,7 +1127,7 @@ namespace Eldoria.Tests
             }
             var protectedPines=renderers.Where(r=>r.name.StartsWith("Pilot_Pine",StringComparison.Ordinal)).ToArray();
             Assert.That(protectedPines.Length,Is.EqualTo(462));
-            Assert.That(protectedPines.All(r=>!r.forceRenderingOff),Is.True,"Keep original AF/AG near geometry.");
+            Assert.That(protectedPines.All(r=>r.forceRenderingOff==illustrated),Is.True,"Keep original AF/AG near geometry.");
             Assert.That(crowns.Where(r=>r.sharedMaterials.Any(m=>m&&m.name.StartsWith("Player broadleaf crown shade ",StringComparison.Ordinal)))
                 .All(r=>r.forceRenderingOff),Is.True,"Rejected artificial rounded model must not remain active.");
             Assert.That(Object.FindObjectsByType<MonoBehaviour>(FindObjectsSortMode.None)

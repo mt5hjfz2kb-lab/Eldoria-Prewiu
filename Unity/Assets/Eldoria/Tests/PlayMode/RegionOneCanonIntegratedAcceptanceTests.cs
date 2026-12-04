@@ -19,6 +19,41 @@ namespace Eldoria.Tests
     /// </summary>
     public sealed class RegionOneCanonIntegratedAcceptanceTests
     {
+        internal static bool ExpectsIllustratedWorld =>
+            !UnityEngine.Application.isEditor || Environment.GetEnvironmentVariable("ELDORIA_WORLD_ART_BASELINE") != "1";
+
+        internal static void VerifyIllustratedForest(GameObject world)
+        {
+            var surface=world.transform.Find("Region 1 canonical continuous geography/Illustrated Region 1");
+            Assert.That(surface,Is.Not.Null);
+            var batches=surface.GetComponentsInChildren<MeshRenderer>(true);
+            foreach(string family in new[]{"CityOak","CityGrove","PaintedFir","PaintedForestGrove"})
+            {
+                var stands=batches.Where(r=>r.name=="Illustrated "+family).ToArray();
+                Assert.That(stands.Length,Is.GreaterThan(1),family+" must span multiple map sectors");
+                var positions=new System.Collections.Generic.HashSet<Vector3>();
+                foreach(var stand in stands)
+                {
+                    Assert.That(stand.enabled && !stand.forceRenderingOff && stand.gameObject.activeSelf,Is.True);
+                    Assert.That(stand.sharedMaterial.mainTexture,Is.Not.Null);
+                    Assert.That(stand.sharedMaterial.shader.name,Is.EqualTo("Eldoria/World4X/LocalCanopy"));
+                    var mesh=stand.GetComponent<MeshFilter>().sharedMesh;
+                    var feet=mesh.vertices;
+                    var offsets=mesh.uv2;
+                    Assert.That(offsets.Length,Is.EqualTo(feet.Length));
+                    Assert.That(feet.Length%4,Is.Zero);
+                    bool positiveArea=true;
+                    for(int i=0;i<feet.Length;i+=4)
+                    {
+                        positiveArea &= offsets[i+2].x>offsets[i].x && offsets[i+2].y>offsets[i].y;
+                        positions.Add(feet[i]);
+                    }
+                    Assert.That(positiveArea,Is.True);
+                }
+                Assert.That(positions.Count,Is.GreaterThan(10));
+            }
+        }
+
         sealed class PopulationClock : Eldoria.Application.IClock { public long UtcTicks {get;set;} = TimeSpan.FromDays(2).Ticks; }
         sealed class PopulationStore : Eldoria.Application.IStateStore
         {
@@ -257,6 +292,26 @@ namespace Eldoria.Tests
                     {
                         var site=state.WorldCreatureLocations.First(x=>x.Alive&&x.CreatureKind==family);
                         var target=Call(host,"FindTarget",site.TargetId) as Component;
+                        if(ExpectsIllustratedWorld)
+                        {
+                            var ink=target.GetComponentsInChildren<MeshRenderer>(true).Single();
+                            Assert.That(ink.name,Is.EqualTo("Valoria art · "+(family=="boar"?"Boar":"Spawn")));
+                            Assert.That(ink.enabled && !ink.forceRenderingOff && ink.gameObject.activeInHierarchy,Is.True);
+                            Assert.That(ink.sharedMaterial.mainTexture,Is.Not.Null);
+                            var props=new MaterialPropertyBlock();
+                            ink.GetPropertyBlock(props);
+                            var offsets=ink.GetComponent<MeshFilter>().sharedMesh.uv2;
+                            float factor=props.GetFloat("_BillboardScale");
+                            var foot=ink.transform.position;
+                            var low=foot+camera.transform.up*offsets.Min(v=>v.y)*factor;
+                            var high=foot+camera.transform.up*offsets.Max(v=>v.y)*factor;
+                            float fraction=camera.WorldToViewportPoint(high).y-camera.WorldToViewportPoint(low).y;
+                            Assert.That(fraction,Is.InRange(.05f,.09f),family+" regional footprint, aspect "+aspect);
+                            var tap=camera.ViewportPointToRay(camera.WorldToViewportPoint((low+high)*.5f));
+                            Assert.That(target.GetComponent<Collider>().Raycast(tap,out _,100000f),Is.True);
+                            Assert.That(target.transform.position,Is.EqualTo(new Vector3(site.X,site.Y,site.Z)));
+                            continue;
+                        }
                         var far=target.GetComponentsInChildren<Transform>(true)
                             .Single(x=>x.name=="Original Tripo "+family+" far "+site.TargetId);
                         Assert.That(far.gameObject.activeInHierarchy,Is.True);
@@ -291,7 +346,11 @@ namespace Eldoria.Tests
                             .Single(x=>x.name=="Production resource impostor "+site.TargetId);
                         Assert.That(image.enabled&&image.gameObject.activeInHierarchy,Is.True);
                         var offsets=image.GetComponent<MeshFilter>().sharedMesh.uv2;
-                        float scale=image.sharedMaterial.GetFloat("_BillboardScale");
+                        var props=new MaterialPropertyBlock();
+                        image.GetPropertyBlock(props);
+                        float scale=ExpectsIllustratedWorld ? props.GetFloat("_BillboardScale") : image.sharedMaterial.GetFloat("_BillboardScale");
+                        if(ExpectsIllustratedWorld)
+                            Assert.That(image.sharedMaterial.name,Is.EqualTo("Valoria · "+(kind=="wood"?"Timber":"Quarry")));
                         float lo=offsets.Min(x=>x.y),hi=offsets.Max(x=>x.y);
                         var bottom=image.transform.position+camera.transform.up*lo*scale;
                         var top=image.transform.position+camera.transform.up*hi*scale;
@@ -308,6 +367,13 @@ namespace Eldoria.Tests
                             " aspect="+aspect+" heightFraction="+footprint+" zoom="+camera.orthographicSize);
                     }
                     Call(navigation,"SetZoomLevel",0,true);Call(adapter,"RefreshForCapture");
+                    if(ExpectsIllustratedWorld)
+                        foreach(var site in state.WorldCreatureLocations.Where(c=>c.Alive))
+                        {
+                            var target=(Component)Call(host,"FindTarget",site.TargetId);
+                            Assert.That(target.GetComponentInChildren<MeshRenderer>(true).enabled,Is.False);
+                            Assert.That(target.GetComponent<Collider>().enabled,Is.False);
+                        }
                     foreach(var renderer in world.GetComponentsInChildren<Renderer>(true)
                         .Where(x=>x.transform.GetComponentsInParent<Transform>(true)
                             .Any(t=>t.name.StartsWith("Original Tripo ",StringComparison.Ordinal))))
@@ -700,13 +766,23 @@ namespace Eldoria.Tests
             float minimum=0,maximum=0;int parts=0;
             foreach(var root in actualRoots)
             foreach(var part in root.GetComponentsInChildren<MeshFilter>(true)){
-                var points=part.sharedMesh.vertices.Select(part.transform.TransformPoint).ToArray();float bottom=points.Min(p=>p.y);
-                foreach(var p in points.Where(p=>p.y<bottom+.03f)){float ground=origin.y+(float)height.Invoke(null,new object[]{p.x-origin.x,p.z-origin.z});minimum=Mathf.Min(minimum,p.y-ground);maximum=Mathf.Max(maximum,p.y-ground);}parts++;
+                var points=part.sharedMesh.vertices.Select(part.transform.TransformPoint).ToArray();
+                float bottom=points.Min(p=>p.y);
+                // The painted yard is a conforming decal with an 8 cm depth bias. Its
+                // entire grid must follow the terrain. Model parts use their supports.
+                foreach(var p in points.Where(p=>ExpectsIllustratedWorld || p.y<bottom+.03f))
+                {
+                    float ground=origin.y+(float)height.Invoke(null,new object[]{p.x-origin.x,p.z-origin.z});
+                    float residual=p.y-ground-(ExpectsIllustratedWorld ? .08f : 0f);
+                    minimum=Mathf.Min(minimum,residual);
+                    maximum=Mathf.Max(maximum,residual);
+                }
+                parts++;
             }
             // Approved coherent models join structural parts so the crane and canopy
             // remain assembled while grounding. Coverage follows the complete real
             // resource inventory, independent of the donor's old fragment count.
-            Assert.That(parts,Is.GreaterThanOrEqualTo(actualRoots.Length));Assert.That(maximum,Is.LessThan(.005f),"Floating resource supports");Assert.That(minimum,Is.GreaterThan(-.65f),"Excessive burial must be repaired, not hidden with collider offsets");
+            Assert.That(parts,Is.GreaterThanOrEqualTo(actualRoots.Length));Assert.That(maximum,Is.LessThan(.005f),"Floating resource supports");Assert.That(minimum,Is.GreaterThan(ExpectsIllustratedWorld ? -.005f : -.65f),"Excessive burial must be repaired, not hidden with collider offsets");
             foreach(var pair in originalColliders)Assert.That(pair.Key.transform.position,Is.EqualTo(pair.Value));
             // The 3D model and the billboard must not change footprint abruptly
             // as the player crosses close (109) -> regional (110) on a phone.
@@ -718,7 +794,11 @@ namespace Eldoria.Tests
             Call(navigation,"RestoreView",(Vector3)Member(navigation,"target"),110.1f);
             Call(modelService,"RefreshNow");
             Assert.That(regionalSprite.enabled,Is.True,"Regional graphics must appear at the 110 threshold.");
-            float actualWidth=32f*regionalSprite.sharedMaterial.GetFloat("_BillboardScale");
+            var paintProperties=new MaterialPropertyBlock();
+            regionalSprite.GetPropertyBlock(paintProperties);
+            float factor=ExpectsIllustratedWorld ? paintProperties.GetFloat("_BillboardScale") : regionalSprite.sharedMaterial.GetFloat("_BillboardScale");
+            var offsets=regionalSprite.GetComponent<MeshFilter>().sharedMesh.uv2;
+            float actualWidth=(offsets.Max(v=>v.x)-offsets.Min(v=>v.x))*factor;
             float closeWidth=24f*.85f;
             Assert.That(actualWidth/closeWidth,Is.InRange(.98f,1.04f),
                 "The regional node must start at the close model width rather than popping to 32 metres.");
@@ -746,7 +826,7 @@ namespace Eldoria.Tests
                     !r.name.StartsWith("BLD_ForestMass_Ecotone_",StringComparison.Ordinal)).ToArray();
             Assert.That(ordinaryCrowns.Length,Is.EqualTo(4988),"Retained Blender forest source census absent");
             int pruned=ordinaryCrowns.Count(r=>r.forceRenderingOff);
-            Assert.That(pruned,Is.EqualTo(3223),
+            Assert.That(pruned,Is.EqualTo(ExpectsIllustratedWorld ? ordinaryCrowns.Length : 3223),
                 "Remove the rejected model and complete infill cohorts; retain 1765 ordinary crowns plus 31 fir ecotones.");
             Assert.That(ordinaryCrowns.All(r=>r.gameObject.activeSelf),Is.True,
                 "Keep original source geometry and anchors for nondestructive artistic rollback");
@@ -757,7 +837,10 @@ namespace Eldoria.Tests
                 .Select(r=>Mathf.Max(r.bounds.size.x,r.bounds.size.z)).ToArray();
             Assert.That(visibleCrownWidths.Length,Is.GreaterThan(20));
             Assert.That(visibleCrownWidths.Max(),Is.GreaterThan(.01f));
-            Assert.That(visibleCrownWidths.Max(),Is.LessThan(10.2f),
+            if(ExpectsIllustratedWorld)
+                VerifyIllustratedForest(world);
+            else
+                Assert.That(visibleCrownWidths.Max(),Is.LessThan(10.2f),
                 "The 20.4m near gather nodes must remain wider than two close tree crowns");
             var retainedTreeSources=world.GetComponentsInChildren<MeshRenderer>(true)
                 .Where(r=>r.name.StartsWith("Forest retained Valoria pine",StringComparison.Ordinal) ||
@@ -787,8 +870,8 @@ namespace Eldoria.Tests
             Assert.That(colliders.Length, Is.GreaterThanOrEqualTo(3));
             Assert.That(colliders.Any(x => (string)Member(x, "Id") == "forest-valoria"), Is.True);
             Assert.That(colliders.Any(x => (string)Member(x, "Id") == "quarry-valoria"), Is.True);
-            foreach(var name in new[]{"Reference city Bastion I","Reference existing quarry","Reference existing neutral watch ruin","Reference existing wood grove"})
-                Assert.That(geo.GetComponentsInChildren<MeshFilter>(true).Any(f=>f.name==name),Is.True,"Reference-derived real node art missing: "+name);
+            foreach(var name in ExpectsIllustratedWorld ? new[]{"Reference city Bastion I","Valoria art · Ruin","Valoria work site forest-valoria","Valoria work site quarry-valoria"} : new[]{"Reference city Bastion I","Reference existing quarry","Reference existing neutral watch ruin","Reference existing wood grove"})
+                Assert.That(geo.GetComponentsInChildren<Transform>(true).Any(f=>f.name==name),Is.True,"Reference-derived real node art missing: "+name);
             foreach(var oldResource in geo.GetComponentsInChildren<Renderer>(true).Where(r=>r.name=="Reference existing quarry"||r.name=="Reference existing wood grove")) Assert.That(oldResource.enabled,Is.False,"Replaced resource graphic must stay hidden during capture too");
             foreach(var donor in world.GetComponentsInChildren<Transform>(true).Where(t=>t.name.StartsWith("Quarry Geological Scarp /",StringComparison.Ordinal)||t.name=="Connected graded extraction apron"||t.name.StartsWith("Valoria map / retained ruins",StringComparison.Ordinal)||t.name=="Forest cut timber and sawbuck"))
                 Assert.That(donor.GetComponentsInChildren<Renderer>(true).All(r=>!r.enabled),Is.True,"A replaced legacy node visual reappeared: "+donor.name);
@@ -1186,19 +1269,27 @@ namespace Eldoria.Tests
                 Assert.That(canopies.Length,Is.GreaterThanOrEqualTo(40),"Both real canopy LOD populations must remain imported");
                 // Equal projected granularity across the protected/continental seam:
                 // compare actual imported crown bounds, not implementation scales.
-                var retainedFar=world.GetComponentsInChildren<MeshRenderer>(true)
-                    .Where(r=>r.name.StartsWith("Far_Pilot_Pine",StringComparison.Ordinal)&&r.gameObject.activeSelf).ToArray();
-                var continentFar=world.GetComponentsInChildren<MeshRenderer>(true)
-                    .Where(r=>r.name.StartsWith("BLD_ForestFar_",StringComparison.Ordinal)&&r.gameObject.activeSelf).ToArray();
-                Assert.That(retainedFar.Length,Is.GreaterThan(10),"The same retained woodland needs a legible strategic representation.");
-                var retainedWidths=retainedFar.Select(r=>r.bounds.size.x).OrderBy(x=>x).ToArray();
-                var continentWidths=continentFar.Select(r=>r.bounds.size.x).OrderBy(x=>x).ToArray();
-                var retainedHeights=retainedFar.Select(r=>r.bounds.size.y).OrderBy(x=>x).ToArray();
-                var continentHeights=continentFar.Select(r=>r.bounds.size.y).OrderBy(x=>x).ToArray();
-                Assert.That(retainedWidths[retainedWidths.Length/2]/continentWidths[continentWidths.Length/2],Is.InRange(.65f,1.45f),
-                    "Regional crown footprints must not expose the old rectangular sector through a finer tree scale.");
-                Assert.That(retainedHeights[retainedHeights.Length/2]/continentHeights[continentHeights.Length/2],Is.InRange(.65f,1.45f),
-                    "Regional crown height must remain coherent across the same continuous world.");
+                if(ExpectsIllustratedWorld)
+                {
+                    VerifyIllustratedForest(world);
+                    Assert.That(canopies.All(f=>f.GetComponent<Renderer>().forceRenderingOff),Is.True);
+                }
+                else
+                {
+                    var retainedFar=world.GetComponentsInChildren<MeshRenderer>(true)
+                        .Where(r=>r.name.StartsWith("Far_Pilot_Pine",StringComparison.Ordinal)&&r.gameObject.activeSelf).ToArray();
+                    var continentFar=world.GetComponentsInChildren<MeshRenderer>(true)
+                        .Where(r=>r.name.StartsWith("BLD_ForestFar_",StringComparison.Ordinal)&&r.gameObject.activeSelf).ToArray();
+                    Assert.That(retainedFar.Length,Is.GreaterThan(10),"The same retained woodland needs a legible strategic representation.");
+                    var retainedWidths=retainedFar.Select(r=>r.bounds.size.x).OrderBy(x=>x).ToArray();
+                    var continentWidths=continentFar.Select(r=>r.bounds.size.x).OrderBy(x=>x).ToArray();
+                    var retainedHeights=retainedFar.Select(r=>r.bounds.size.y).OrderBy(x=>x).ToArray();
+                    var continentHeights=continentFar.Select(r=>r.bounds.size.y).OrderBy(x=>x).ToArray();
+                    Assert.That(retainedWidths[retainedWidths.Length/2]/continentWidths[continentWidths.Length/2],Is.InRange(.65f,1.45f),
+                        "Regional crown footprints must not expose the old rectangular sector through a finer tree scale.");
+                    Assert.That(retainedHeights[retainedHeights.Length/2]/continentHeights[continentHeights.Length/2],Is.InRange(.65f,1.45f),
+                        "Regional crown height must remain coherent across the same continuous world.");
+                }
                 Assert.That(canopies.All(t=>t.gameObject.activeSelf), Is.True,
                     "Panorama must retain forest silhouettes, not blank green circles.");
                 Call(navigation, "SetZoomLevel", 1, true);
@@ -1220,7 +1311,7 @@ namespace Eldoria.Tests
                 Assert.That(closeDetail.Length,Is.GreaterThanOrEqualTo(4),"Inspect the actual multi-material detail primitives");
                 foreach(var renderer in closeDetail){
                     TestContext.WriteLine("ACTUAL_REGIONAL_GROUND_DETAIL name="+renderer.name+" parent="+renderer.transform.parent.name+" enabled="+renderer.enabled+" bounds="+renderer.bounds);
-                    Assert.That(renderer.enabled,Is.False,"A close-only ground-detail primitive exposed the AF/AG rectangle: "+renderer.name);
+                    Assert.That(renderer.enabled && !renderer.forceRenderingOff,Is.False,"A close-only ground-detail primitive exposed the AF/AG rectangle: "+renderer.name);
                 }
                 foreach (float intermediateZoom in new [] { 55f, 90f, 145f, 153f, 113f })
                 {

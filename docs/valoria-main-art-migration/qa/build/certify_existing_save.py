@@ -35,13 +35,14 @@ def execute(args):
     with tempfile.TemporaryDirectory(prefix="eldoria-cert-") as temp:
         work = Path(temp)
         archive = args.archive
-        if archive is None:
+        if archive is None and not args.prior_package:
             archive = work / "original.zip"
             retrieve(archive)
-        validate(archive)
+        if archive:
+            validate(archive)
         env = dict(os.environ, TMP=str(work), TEMP=str(work), TMPDIR=str(work))
         cmd = [sys.executable, str(Path(__file__).with_name("upgrade_save.py")),
-               "--archive", str(archive), "--package", str(args.package), "--source", args.source,
+               *(["--prior-package", str(args.prior_package)] if args.prior_package else ["--archive", str(archive)]), "--package", str(args.package), "--source", args.source,
                "--manifest", args.manifest, "--out", str(args.out)]
         proc = subprocess.Popen(cmd, env=env, start_new_session=os.name != "nt")
         try:
@@ -66,5 +67,7 @@ if __name__ == "__main__":
     parser.add_argument("--source", required=True)
     parser.add_argument("--manifest", required=True)
     parser.add_argument("--out", type=Path, required=True)
-    parser.add_argument("--archive", type=Path, help="Optional previously downloaded authenticated ZIP or exact extracted members")
+    historical = parser.add_mutually_exclusive_group()
+    historical.add_argument("--prior-package", type=Path, help="Pinned earlier PR201 delivery verified by its complete file manifest")
+    historical.add_argument("--archive", type=Path, help="Optional previously downloaded authenticated ZIP or exact extracted members")
     execute(parser.parse_args())

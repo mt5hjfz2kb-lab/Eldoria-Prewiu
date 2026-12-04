@@ -118,6 +118,12 @@ namespace Eldoria.World4XCanon
             return renderer;
         }
 
+        internal static Rect InkBounds(Renderer image)
+        {
+            var corners=image.GetComponent<MeshFilter>().sharedMesh.uv2;
+            return Rect.MinMaxRect(corners[0].x,corners[0].y,corners[2].x,corners[2].y);
+        }
+
         Material soilMaterial;
         readonly List<Mesh> yards=new List<Mesh>();
         public void SettleYard(Transform pad,Func<Vector3,float> ground)

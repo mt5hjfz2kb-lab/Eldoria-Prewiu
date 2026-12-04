@@ -18,6 +18,7 @@ namespace Eldoria.World4XCanon
             public GameObject Near, Far;
             public float NearScale;
             public MeshRenderer Painted;
+            public float PaintedHeight;
             public float PaintScale=-1;
         }
         readonly Dictionary<string,Encounter> instances=new Dictionary<string,Encounter>();
@@ -103,6 +104,7 @@ namespace Eldoria.World4XCanon
                         entity=new Encounter{Hotspot=hot,NearScale=1f};
                         entity.Painted=modularArt.Place(go.transform,
                             creature.CreatureKind=="boar"?"Boar":"Spawn",width,go.transform.position);
+                        entity.PaintedHeight=RegionOneModularArt.InkBounds(entity.Painted).height;
                     }else{
                         var close=MakeModel(creature.CreatureKind,"near",go.transform,creature.TargetId);
                         var far=MakeModel(creature.CreatureKind,"far",go.transform,creature.TargetId);
@@ -118,10 +120,8 @@ namespace Eldoria.World4XCanon
                     // are ONE canonical encounter; no old 3D actor is spawned.
                     float width=RegionOneReferenceNodes.BastionOneVisualWidth*
                         (creature.CreatureKind=="boar"?.45f:.55f);
-                    float scale=zoom<110?1f:
-                        Mathf.Lerp(1f,1.95f,Mathf.InverseLerp(110f,280f,zoom))*
-                        Mathf.Max(1f,zoom/280f)*
-                        Mathf.Lerp(1f,.70f,Mathf.InverseLerp(280f,860f,zoom));
+                    float blend=Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(110f,280f,zoom));
+                    float scale=Mathf.Lerp(1f,2f*zoom*.062f/entity.PaintedHeight,blend);
                     bool visible=creature.Alive&&!panorama;
                     var click=(BoxCollider)entity.Hotspot.GetComponent<Collider>();
                     click.enabled=visible;
@@ -133,15 +133,12 @@ namespace Eldoria.World4XCanon
                         position.x-host.WorldHome.x,position.z-host.WorldHome.z)+.08f;
                     entity.Painted.transform.position=position;
                     entity.Painted.enabled=visible;
-                    // At strategic zoom keep the original touch area; the painted
-                    // animal recedes so the fault and city remain landmarks.
-                    float artScale=scale*Mathf.Lerp(1f,.65f,Mathf.InverseLerp(115f,760f,zoom));
-                    if(Mathf.Abs(artScale-entity.PaintScale)>.0001f){
-                        entity.PaintScale=artScale;
-                        paintProperties.SetFloat("_BillboardScale",artScale);
+                    if(Mathf.Abs(scale-entity.PaintScale)>.0001f){
+                        entity.PaintScale=scale;
+                        paintProperties.SetFloat("_BillboardScale",scale);
                         entity.Painted.SetPropertyBlock(paintProperties);
                         entity.Painted.localBounds=new Bounds(
-                            Vector3.up*width*artScale*.5f,Vector3.one*width*artScale*2f);
+                            Vector3.up*width*scale*.5f,Vector3.one*width*scale*2f);
                     }
                     continue;
                 }

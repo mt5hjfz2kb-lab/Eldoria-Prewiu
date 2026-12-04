@@ -62,11 +62,9 @@ namespace Eldoria.World4XCanon
    // never allocate the former local -> world -> relative intermediate arrays.
    contactVertices=terrain.sharedMesh.vertices;contactTriangles=terrain.sharedMesh.triangles;
    for(int i=0;i<contactVertices.Length;i++)contactVertices[i]=terrain.transform.TransformPoint(contactVertices[i])-origin;
-   if (!RegionOneModularArt.Enabled)
-   {
-    contactNormals=terrain.sharedMesh.normals;
-   for(int i=0;i<contactNormals.Length;i++)contactNormals[i]=terrain.transform.TransformDirection(contactNormals[i]).normalized;
-   }
+   contactNormals=terrain.sharedMesh.normals;
+   for(int i=0;i<contactNormals.Length;i++)
+    contactNormals[i]=terrain.transform.TransformDirection(contactNormals[i]).normalized;
    var slice=new RegionOneFrameSlice(16384);
    for(int i=0;i<contactTriangles.Length;i+=3){var a=contactVertices[contactTriangles[i]];var b=contactVertices[contactTriangles[i+1]];var c=contactVertices[contactTriangles[i+2]];
     int x0=Mathf.FloorToInt(Mathf.Min(a.x,Mathf.Min(b.x,c.x))/16),x1=Mathf.FloorToInt(Mathf.Max(a.x,Mathf.Max(b.x,c.x))/16);

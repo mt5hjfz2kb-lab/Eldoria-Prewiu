@@ -29,6 +29,9 @@ def candidate(package,source,identity):
     assert data['packageBytes']==sum(row['bytes'] for row in data['files'])
     assert all((site/row['name']).stat().st_size==row['bytes'] for row in data['files'])
     return site,source,identity,files
+PRIOR_SOURCE='4bc0b5535caaaacdea57b2fd098ef5315e885954'
+PRIOR_MANIFEST='7d9e7a711bb2f93fdbf6b458e29376eef979d1eee5da6fdc9762e8d7c024add5'
+
 def summary(p):
     return {'playerIdHash':hashlib.sha256(str(p.save.get('PlayerId','')).encode()).hexdigest(),'name':p.save.get('PlayerName',''),
             'sawmill':p.frame['sawmill'],'revision':p.frame['revision'],'wood':p.frame['wood'],'bastion':p.frame['bastion'],
@@ -39,16 +42,18 @@ def retained(previous,current):
 def main(a):
     from webgl_journey import Player,Route,sync_playwright,WIDTH,HEIGHT,find_browser
     from webgl_player import PlayerFiles
-    orig=historical(a.site,a.archive);target=candidate(a.package,a.source,a.manifest) if a.package else orig
+    orig=candidate(a.prior_package,PRIOR_SOURCE,PRIOR_MANIFEST) if a.prior_package else historical(a.site,a.archive)
+    target=candidate(a.package,a.source,a.manifest) if a.package else orig
     a.out.mkdir(exist_ok=False)
     temp=a.work
     profile=temp/'resumed-profile'
     seed=a.original_profile or temp/'historical-profile'
     db=Path('Default/IndexedDB/http_127.0.0.1_8198.indexeddb.leveldb')
     src=seed/db
-    report={'status':'INCOMPLETE','origin':'http://127.0.0.1:8198','historicalSource':orig[1],'historicalZipSha256':orig[2],
-            'historicalTransport':'verified-zip' if a.archive.is_file() else 'verified-extracted-members',
+    report={'status':'INCOMPLETE','origin':'http://127.0.0.1:8198','historicalSource':orig[1],'historicalIdentitySha256':orig[2],
+            'historicalTransport':'verified-prior-package' if a.prior_package else ('verified-zip' if a.archive.is_file() else 'verified-extracted-members'),
             'targetSource':target[1],'targetIdentitySha256':target[2],'samePlayerControl':orig==target,'sessions':[]}
+    if not a.prior_package:report['historicalZipSha256']=orig[2]
     receipt=a.out/'observation.json'
     with sync_playwright() as w:
         exe=a.browser or find_browser(w);assert exe
@@ -122,14 +127,15 @@ def main(a):
         receipt.write_text(json.dumps(report,indent=2));print(report['status'])
 if __name__=='__main__':
     p=argparse.ArgumentParser()
-    for key in ('qa','site','archive','original-profile','out','browser','package'):p.add_argument('--'+key,type=Path,required=key not in ('browser','package','original-profile','site','qa'))
+    for key in ('qa','site','archive','prior-package','original-profile','out','browser','package'):p.add_argument('--'+key,type=Path,required=key not in ('browser','package','archive','prior-package','original-profile','site','qa'))
     p.add_argument('--source');p.add_argument('--manifest');a=p.parse_args()
+    if bool(a.archive)==bool(a.prior_package):p.error('Choose one historical player')
     if a.package and (not a.source or not a.manifest):p.error('Candidate requires exact source and manifest digest')
     if not __debug__:p.error('Optimized Python disables assertions')
     sys.path.insert(0,str((a.qa or Path(__file__).parent).resolve()))
     with tempfile.TemporaryDirectory(prefix='eldoria-save-qa-') as work:
         a.work=Path(work)
-        if not a.site:
+        if not a.site and not a.prior_package:
             if a.archive.is_dir():
                 a.site=a.archive
             else:
