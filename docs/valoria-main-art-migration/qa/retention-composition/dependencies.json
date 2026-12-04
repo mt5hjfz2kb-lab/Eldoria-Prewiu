@@ -437,5 +437,310 @@
   "testsRequired": [
     "same-state scouts ready/underway/claim, three real discoveries and six reports/four families; real battle win/loss, guardian 5/15 plus 10/20/25 and ordinary patrols; verify title/discovery semantics, dispatch/claim IDs/rewards/persistence, no duplicate action, one panel/Canvas, old art not loaded/drawn, real rotation/close/reopen, device tests",
     "No donor evidence for nine substates; acquire matched captures, no screenshot scaling or inferred PASS."
-  ]
+  ],
+  "correction": {
+    "reason": "CoronaFinish and CoronaPresentation are absent in exact candidate; use local direct donor visual helpers with canonical fonts, no global switch",
+    "donorHelperBlob": "bd11edf583d728535f7961c9c3ca81b038820b14",
+    "candidateRoyalGoldHud": "d6d051276d3112460c8d4f1c0e3fa971c203234e",
+    "retentionAssetPins": [
+      {
+        "path": "Unity/Assets/Eldoria/Resources/EldoriaRetention/encounter-panel-v3.png",
+        "donor": "4038009a34977031264ab5df351d92d3dae8654f",
+        "base": "4038009a34977031264ab5df351d92d3dae8654f"
+      },
+      {
+        "path": "Unity/Assets/Eldoria/Resources/EldoriaRetention/encounter-panel-v3.png.meta",
+        "donor": "42c5fd0bfabea8cdc2c80ed11a63fbd2ebf5cae8",
+        "base": "42c5fd0bfabea8cdc2c80ed11a63fbd2ebf5cae8"
+      },
+      {
+        "path": "Unity/Assets/Eldoria/Resources/EldoriaRetention/engendro-portrait.png",
+        "donor": "89a4a57230a5126e3a179e20a008c4073c464227",
+        "base": "89a4a57230a5126e3a179e20a008c4073c464227"
+      },
+      {
+        "path": "Unity/Assets/Eldoria/Resources/EldoriaRetention/engendro-portrait.png.meta",
+        "donor": "bde739baa7fce1ec5fb53881afcaa10bad82fea2",
+        "base": "bde739baa7fce1ec5fb53881afcaa10bad82fea2"
+      },
+      {
+        "path": "Unity/Assets/Eldoria/Resources/EldoriaRetention/engendro-reference-v3.png",
+        "donor": "6d9418caa69d964954057813d550a53084638964",
+        "base": "6d9418caa69d964954057813d550a53084638964"
+      },
+      {
+        "path": "Unity/Assets/Eldoria/Resources/EldoriaRetention/engendro-reference-v3.png.meta",
+        "donor": "df03e4dd969599a513312cb48e2ce04e9be5ff91",
+        "base": "df03e4dd969599a513312cb48e2ce04e9be5ff91"
+      },
+      {
+        "path": "Unity/Assets/Eldoria/Resources/EldoriaRetention/guardian-banner-v4.png",
+        "donor": "2f12152c2c13116c50ffdb7089b832039215cf86",
+        "base": "2f12152c2c13116c50ffdb7089b832039215cf86"
+      },
+      {
+        "path": "Unity/Assets/Eldoria/Resources/EldoriaRetention/guardian-banner-v4.png.meta",
+        "donor": "6371db221109812ca69e58701c2e505166c07b48",
+        "base": "6371db221109812ca69e58701c2e505166c07b48"
+      },
+      {
+        "path": "Unity/Assets/Eldoria/Resources/EldoriaRetention/reference-serif-license.txt",
+        "donor": "b3d93a1235a82213fbc451853317c40e62ed9272",
+        "base": "b3d93a1235a82213fbc451853317c40e62ed9272"
+      },
+      {
+        "path": "Unity/Assets/Eldoria/Resources/EldoriaRetention/reference-serif-license.txt.meta",
+        "donor": "86d918895dd8ba5b680fc07034235d53556664ac",
+        "base": "86d918895dd8ba5b680fc07034235d53556664ac"
+      },
+      {
+        "path": "Unity/Assets/Eldoria/Resources/EldoriaRetention/reference-serif.ttf",
+        "donor": "daf016501efdd5deb039d3cb384ce4de90268885",
+        "base": "daf016501efdd5deb039d3cb384ce4de90268885"
+      },
+      {
+        "path": "Unity/Assets/Eldoria/Resources/EldoriaRetention/reference-serif.ttf.meta",
+        "donor": "bf8a003d4dd5aafdb0505752823526205cf52207",
+        "base": "bf8a003d4dd5aafdb0505752823526205cf52207"
+      },
+      {
+        "path": "Unity/Assets/Eldoria/Resources/EldoriaRetention/scout-action-skin-v4.png",
+        "donor": "a1213f6c000fb7672ce5fc1fcee65ec3004ccbb7",
+        "base": "a1213f6c000fb7672ce5fc1fcee65ec3004ccbb7"
+      },
+      {
+        "path": "Unity/Assets/Eldoria/Resources/EldoriaRetention/scout-action-skin-v4.png.meta",
+        "donor": "57ce1d54d8e605a619abbe4147dd2c080d2ef498",
+        "base": "57ce1d54d8e605a619abbe4147dd2c080d2ef498"
+      },
+      {
+        "path": "Unity/Assets/Eldoria/Resources/EldoriaRetention/scout-medallions-v5.png",
+        "donor": "562fdaf9a3075d59e4b591560900d4a4890437f4",
+        "base": "562fdaf9a3075d59e4b591560900d4a4890437f4"
+      },
+      {
+        "path": "Unity/Assets/Eldoria/Resources/EldoriaRetention/scout-medallions-v5.png.meta",
+        "donor": "50aaa121f151f4a69787aab60dc248d54de87f7f",
+        "base": "50aaa121f151f4a69787aab60dc248d54de87f7f"
+      },
+      {
+        "path": "Unity/Assets/Eldoria/Resources/EldoriaRetention/scout-mission-vignettes-v4.png",
+        "donor": "9cef9d88f2a5ed67fbeb4f6d9b256449a901152a",
+        "base": "9cef9d88f2a5ed67fbeb4f6d9b256449a901152a"
+      },
+      {
+        "path": "Unity/Assets/Eldoria/Resources/EldoriaRetention/scout-mission-vignettes-v4.png.meta",
+        "donor": "9143f4c3b142cc81fea42c377a303cd5000846fb",
+        "base": "9143f4c3b142cc81fea42c377a303cd5000846fb"
+      },
+      {
+        "path": "Unity/Assets/Eldoria/Resources/EldoriaRetention/scout-parchment-v3.png",
+        "donor": "60863f3045eee2782237472f7b9aa0f2b30e96cb",
+        "base": "60863f3045eee2782237472f7b9aa0f2b30e96cb"
+      },
+      {
+        "path": "Unity/Assets/Eldoria/Resources/EldoriaRetention/scout-parchment-v3.png.meta",
+        "donor": "3bcffd4e67e4eba91ef4d52e783001ba00a8e580",
+        "base": "3bcffd4e67e4eba91ef4d52e783001ba00a8e580"
+      },
+      {
+        "path": "Unity/Assets/Eldoria/Resources/EldoriaRetention/scouts-crest.png",
+        "donor": "3cd5a6e27f8cf158ee620078e095d09c71e69929",
+        "base": "3cd5a6e27f8cf158ee620078e095d09c71e69929"
+      },
+      {
+        "path": "Unity/Assets/Eldoria/Resources/EldoriaRetention/scouts-crest.png.meta",
+        "donor": "bd46f3185faaa6f5bfc0af8d72ac4ebbc14afe53",
+        "base": "bd46f3185faaa6f5bfc0af8d72ac4ebbc14afe53"
+      },
+      {
+        "path": "Unity/Assets/Eldoria/Resources/EldoriaRetention/scouts-illustration.png",
+        "donor": "dfa0cdb395ea55fa1b8f4e018906b0148d279cd5",
+        "base": "dfa0cdb395ea55fa1b8f4e018906b0148d279cd5"
+      },
+      {
+        "path": "Unity/Assets/Eldoria/Resources/EldoriaRetention/scouts-illustration.png.meta",
+        "donor": "2e8a2ba16ee79a2b3fc278e19b864473c0a804d0",
+        "base": "2e8a2ba16ee79a2b3fc278e19b864473c0a804d0"
+      },
+      {
+        "path": "Unity/Assets/Eldoria/Resources/EldoriaRetention/scouts-painterly-v2.png",
+        "donor": "ed0226ace75d54a0404fb8d220dad7119d4e524f",
+        "base": "ed0226ace75d54a0404fb8d220dad7119d4e524f"
+      },
+      {
+        "path": "Unity/Assets/Eldoria/Resources/EldoriaRetention/scouts-painterly-v2.png.meta",
+        "donor": "964306f4be1c77301dccd9ebbea3cef82c89c506",
+        "base": "964306f4be1c77301dccd9ebbea3cef82c89c506"
+      },
+      {
+        "path": "Unity/Assets/Eldoria/Resources/EldoriaRetention/scouts-painterly.jpg",
+        "donor": "2fc52a0fc3343271179a32d24ab5eb372be1e05b",
+        "base": "2fc52a0fc3343271179a32d24ab5eb372be1e05b"
+      },
+      {
+        "path": "Unity/Assets/Eldoria/Resources/EldoriaRetention/scouts-painterly.jpg.meta",
+        "donor": "802980655ae5614916793d0d5baa34b266266cf4",
+        "base": "802980655ae5614916793d0d5baa34b266266cf4"
+      },
+      {
+        "path": "Unity/Assets/Eldoria/Resources/EldoriaRetention/vigilant-corrupt-patrol.png",
+        "donor": "fd196711a4a6cb8d386fd4085a43f63dc931d826",
+        "base": "fd196711a4a6cb8d386fd4085a43f63dc931d826"
+      },
+      {
+        "path": "Unity/Assets/Eldoria/Resources/EldoriaRetention/vigilant-corrupt-patrol.png.meta",
+        "donor": "2133eed3fafd2aea48c57420dbfdfba55c86d510",
+        "base": "2133eed3fafd2aea48c57420dbfdfba55c86d510"
+      },
+      {
+        "path": "Unity/Assets/Eldoria/Resources/EldoriaRetention/vigilant-guardian-centinela-v5.png",
+        "donor": "b7f8ef019a8bd8856e484720ac660781a67b629b",
+        "base": "b7f8ef019a8bd8856e484720ac660781a67b629b"
+      },
+      {
+        "path": "Unity/Assets/Eldoria/Resources/EldoriaRetention/vigilant-guardian-centinela-v5.png.meta",
+        "donor": "0f1a13427aa3b216628fbe7c8a30133d6631fb36",
+        "base": "0f1a13427aa3b216628fbe7c8a30133d6631fb36"
+      },
+      {
+        "path": "Unity/Assets/Eldoria/Resources/EldoriaRetention/vigilant-guardian-coraza-v5.png",
+        "donor": "87cb5a241416586896db9b7a357f80c285762c7d",
+        "base": "87cb5a241416586896db9b7a357f80c285762c7d"
+      },
+      {
+        "path": "Unity/Assets/Eldoria/Resources/EldoriaRetention/vigilant-guardian-coraza-v5.png.meta",
+        "donor": "cbd7b4a2eb4692b09eb8b4311ece891009921133",
+        "base": "cbd7b4a2eb4692b09eb8b4311ece891009921133"
+      },
+      {
+        "path": "Unity/Assets/Eldoria/Resources/EldoriaRetention/vigilant-guardian-umbral-v5.png",
+        "donor": "d1be1f62a472e96a87707266a7eb74b774f6d3fb",
+        "base": "d1be1f62a472e96a87707266a7eb74b774f6d3fb"
+      },
+      {
+        "path": "Unity/Assets/Eldoria/Resources/EldoriaRetention/vigilant-guardian-umbral-v5.png.meta",
+        "donor": "65ecaa6f6d817383032f68661b9944fe56e47b0d",
+        "base": "65ecaa6f6d817383032f68661b9944fe56e47b0d"
+      },
+      {
+        "path": "Unity/Assets/Eldoria/Resources/EldoriaRetention/vigilant-guardian-vigia-v5.png",
+        "donor": "e35b562a0df38dc55850765283e1826ce5bc18c9",
+        "base": "e35b562a0df38dc55850765283e1826ce5bc18c9"
+      },
+      {
+        "path": "Unity/Assets/Eldoria/Resources/EldoriaRetention/vigilant-guardian-vigia-v5.png.meta",
+        "donor": "d0dd9754434400828dd1edfc4a88e8605bb0019e",
+        "base": "d0dd9754434400828dd1edfc4a88e8605bb0019e"
+      },
+      {
+        "path": "Unity/Assets/Eldoria/Resources/EldoriaRetention/vigilants-compass.png",
+        "donor": "54568a33619fb51c4e73639bb2fb5bf393e351ed",
+        "base": "54568a33619fb51c4e73639bb2fb5bf393e351ed"
+      },
+      {
+        "path": "Unity/Assets/Eldoria/Resources/EldoriaRetention/vigilants-compass.png.meta",
+        "donor": "ee5f9c476a43c6a98cab47e103dcd61da3db2635",
+        "base": "ee5f9c476a43c6a98cab47e103dcd61da3db2635"
+      },
+      {
+        "path": "Unity/Assets/Eldoria/Resources/EldoriaRetention/vigilants-illustration.png",
+        "donor": "9f7f4238fd743b1b421ff4562a63bd6bdb8701b3",
+        "base": "9f7f4238fd743b1b421ff4562a63bd6bdb8701b3"
+      },
+      {
+        "path": "Unity/Assets/Eldoria/Resources/EldoriaRetention/vigilants-illustration.png.meta",
+        "donor": "388a8f0868f09c4fb723bf29851926dd4948aecd",
+        "base": "388a8f0868f09c4fb723bf29851926dd4948aecd"
+      },
+      {
+        "path": "Unity/Assets/Eldoria/Resources/EldoriaRetention/vigilants-painterly-v2.png",
+        "donor": "08fd852901ddd4043f35767b2c1bf9a62ef163bb",
+        "base": "08fd852901ddd4043f35767b2c1bf9a62ef163bb"
+      },
+      {
+        "path": "Unity/Assets/Eldoria/Resources/EldoriaRetention/vigilants-painterly-v2.png.meta",
+        "donor": "9f3c3a2f659d3b4ab4a36fba7029dec4b11023ac",
+        "base": "9f3c3a2f659d3b4ab4a36fba7029dec4b11023ac"
+      },
+      {
+        "path": "Unity/Assets/Eldoria/Resources/EldoriaRetention/vigilants-painterly.jpg",
+        "donor": "db32180846fb6617514c71c5a9951d3824df4074",
+        "base": "db32180846fb6617514c71c5a9951d3824df4074"
+      },
+      {
+        "path": "Unity/Assets/Eldoria/Resources/EldoriaRetention/vigilants-painterly.jpg.meta",
+        "donor": "146a5631369f19aceefd11db23cfa6ec783b56b8",
+        "base": "146a5631369f19aceefd11db23cfa6ec783b56b8"
+      }
+    ],
+    "visualPins": [
+      {
+        "basePath": "Unity/Assets/Eldoria/Resources/ValoriaModular25D/UI/CoronaBrecha/action_arcane.png",
+        "donorPath": "Unity/Assets/Experimentos/ValoriaModular25D/Resources/ValoriaModular25D/UI/CoronaBrecha/action_arcane.png",
+        "base": "51932925ee29793a67518f34521f349cafca63ad",
+        "donor": "51932925ee29793a67518f34521f349cafca63ad"
+      },
+      {
+        "basePath": "Unity/Assets/Eldoria/Resources/ValoriaModular25D/UI/CoronaBrecha/activity_panel_wide.png",
+        "donorPath": "Unity/Assets/Experimentos/ValoriaModular25D/Resources/ValoriaModular25D/UI/CoronaBrecha/activity_panel_wide.png",
+        "base": "745428f47f46a9c7f1aec1f190ff5667531842fa",
+        "donor": "745428f47f46a9c7f1aec1f190ff5667531842fa"
+      },
+      {
+        "basePath": "Unity/Assets/Eldoria/Resources/ValoriaModular25D/UI/CoronaBrecha/action_arcane.png.meta",
+        "donorPath": "Unity/Assets/Experimentos/ValoriaModular25D/Resources/ValoriaModular25D/UI/CoronaBrecha/action_arcane.png.meta",
+        "base": "3de1784423d6a481d268876e66479c2cddad74d1",
+        "donor": "3de1784423d6a481d268876e66479c2cddad74d1"
+      },
+      {
+        "basePath": "Unity/Assets/Eldoria/Resources/ValoriaModular25D/UI/CoronaBrecha/activity_panel_wide.png.meta",
+        "donorPath": "Unity/Assets/Experimentos/ValoriaModular25D/Resources/ValoriaModular25D/UI/CoronaBrecha/activity_panel_wide.png.meta",
+        "base": "712bcab558418e2dfed956ebb48277802c2edddb",
+        "donor": "712bcab558418e2dfed956ebb48277802c2edddb"
+      },
+      {
+        "basePath": "Unity/Assets/Eldoria/BreachWatch/Resources/VigiliaArt/Fonts/CormorantGaramond-SemiBold.ttf",
+        "donorPath": "Unity/Assets/Experimentos/ValoriaModular25D/Resources/ValoriaModular25D/UI/Fonts/CormorantGaramond-SemiBold.ttf",
+        "base": "c30cb04d87c0abdb7bb86db19272d6790ed46758",
+        "donor": "c30cb04d87c0abdb7bb86db19272d6790ed46758"
+      },
+      {
+        "basePath": "Unity/Assets/Eldoria/BreachWatch/Resources/VigiliaArt/Fonts/CormorantGaramond-SemiBold.ttf.meta",
+        "donorPath": "Unity/Assets/Experimentos/ValoriaModular25D/Resources/ValoriaModular25D/UI/Fonts/CormorantGaramond-SemiBold.ttf.meta",
+        "base": "4b90d128af9b43a2fbfc295d7cdf7a5ebaa45e2b",
+        "donor": "1e5478e1a87f5c46290eb0f12aac070129721a03"
+      },
+      {
+        "basePath": "Unity/Assets/Eldoria/BreachWatch/Resources/VigiliaArt/Fonts/SourceSans3-Semibold.ttf",
+        "donorPath": "Unity/Assets/Experimentos/ValoriaModular25D/Resources/ValoriaModular25D/UI/Fonts/SourceSans3-Semibold.ttf",
+        "base": "4aff9a3aea9b5f1e746f03ed40e1b293740dc8a2",
+        "donor": "4aff9a3aea9b5f1e746f03ed40e1b293740dc8a2"
+      },
+      {
+        "basePath": "Unity/Assets/Eldoria/BreachWatch/Resources/VigiliaArt/Fonts/SourceSans3-Semibold.ttf.meta",
+        "donorPath": "Unity/Assets/Experimentos/ValoriaModular25D/Resources/ValoriaModular25D/UI/Fonts/SourceSans3-Semibold.ttf.meta",
+        "base": "69040219dda7f9779f4ad1ccdfcf068e1a877556",
+        "donor": "b6eb4eb08079078234149aed112bbf053698250b"
+      },
+      {
+        "basePath": "Unity/Assets/Eldoria/BreachWatch/Resources/VigiliaArt/FreshArt/wood.png",
+        "donorPath": "Unity/Assets/Experimentos/ValoriaModular25D/Resources/ValoriaModular25D/UI/CoronaBrecha/icon_wood.png",
+        "base": "d5405bcc23fb1f97b8e490a345ee032f64cc5c8d",
+        "donor": "d5405bcc23fb1f97b8e490a345ee032f64cc5c8d"
+      },
+      {
+        "basePath": "Unity/Assets/Eldoria/BreachWatch/Resources/VigiliaArt/FreshArt/stone.png",
+        "donorPath": "Unity/Assets/Experimentos/ValoriaModular25D/Resources/ValoriaModular25D/UI/CoronaBrecha/icon_stone.png",
+        "base": "e19f42b19f6e6c17586e8baa7686e7a2b4500744",
+        "donor": "e19f42b19f6e6c17586e8baa7686e7a2b4500744"
+      },
+      {
+        "basePath": "Unity/Assets/Eldoria/BreachWatch/Resources/VigiliaArt/FreshArt/food.png",
+        "donorPath": "Unity/Assets/Experimentos/ValoriaModular25D/Resources/ValoriaModular25D/UI/CoronaBrecha/icon_food.png",
+        "base": "339bea11186edfc5caf8dc647fdbfd38471fa37a",
+        "donor": "339bea11186edfc5caf8dc647fdbfd38471fa37a"
+      }
+    ]
+  }
 }

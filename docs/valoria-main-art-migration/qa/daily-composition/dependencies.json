@@ -1,0 +1,188 @@
+{
+  "status": "DETACHED_SOURCE_PROPOSAL_NOT_COMPILED_NOT_ADOPTED",
+  "base": "7bb5336056fc8dfc7d39ad2ef15737841e9e52a9",
+  "donor": "6057c2604de84ae27f47ede44eafa294c96bcd24",
+  "source": {
+    "path": "Unity/Assets/Eldoria/DailyTreasures/Runtime/DailyTreasurePanel.cs",
+    "base": "d0d9a130ef1ce4dcfbf4bf9821a56f2284287a6f",
+    "donor": "8c7f0dc6053f3d85e4491bfa35c353fa26b55c5d"
+  },
+  "directRouteBlob": "986621684db82fd335ca262391ae78c605647514",
+  "referenceIndex": "436caca6ad7e697d33accde3b3e09b8e79bd9479",
+  "states": [
+    {
+      "key": "real-unity-treasures-1600x900",
+      "main": {
+        "run": 46189973255,
+        "file": "destinations/real-unity-treasures-1600x900.png",
+        "sha256": "d67c4f801816792b2197cf58f41161a3c67ffcbd09ab91490c4067e890c2feaf",
+        "size": [
+          1600,
+          900
+        ]
+      },
+      "reference": null,
+      "contextual": {
+        "run": 46200165138,
+        "file": "screens/screens/sistema-daily-horizontal.png",
+        "sha256": "ace4c236f6df5d757840516c79201ed77003bd1b53bddf0bcf6c16c0a24f1a09",
+        "size": [
+          844,
+          390
+        ]
+      },
+      "candidateEvidence": null,
+      "status": "PENDING"
+    },
+    {
+      "key": "real-unity-treasures-390x844",
+      "main": {
+        "run": 46189973255,
+        "file": "destinations/real-unity-treasures-390x844.png",
+        "sha256": "c07dc0d642e81581f26f5af5e6f4359a55d7f8fa677c24dd90f983b807514755",
+        "size": [
+          390,
+          844
+        ]
+      },
+      "reference": {
+        "run": 46200165138,
+        "file": "screens/screens/sistema-daily.png",
+        "sha256": "d343cae486835951918a185ee20823d1ea881060a86227ce5573ad547fb3cfb0",
+        "size": [
+          390,
+          844
+        ]
+      },
+      "contextual": null,
+      "candidateEvidence": null,
+      "status": "PENDING"
+    },
+    {
+      "key": "real-unity-treasures-844x390",
+      "main": {
+        "run": 46189973255,
+        "file": "destinations/real-unity-treasures-844x390.png",
+        "sha256": "d411ab64cf3cfe7cf4940ffe7b1c75047c8314642e25aeec790c2f0123ece72f",
+        "size": [
+          844,
+          390
+        ]
+      },
+      "reference": {
+        "run": 46200165138,
+        "file": "screens/screens/sistema-daily-horizontal.png",
+        "sha256": "ace4c236f6df5d757840516c79201ed77003bd1b53bddf0bcf6c16c0a24f1a09",
+        "size": [
+          844,
+          390
+        ]
+      },
+      "contextual": null,
+      "candidateEvidence": null,
+      "status": "PENDING"
+    },
+    {
+      "key": "real-unity-treasures-900x1600",
+      "main": {
+        "run": 46189973255,
+        "file": "destinations/real-unity-treasures-900x1600.png",
+        "sha256": "dce5585ec2bce71baff0782d168e2d8ace627df7c9857ef0139a75a7f96e19e3",
+        "size": [
+          900,
+          1600
+        ]
+      },
+      "reference": null,
+      "contextual": {
+        "run": 46200165138,
+        "file": "screens/screens/sistema-daily.png",
+        "sha256": "d343cae486835951918a185ee20823d1ea881060a86227ce5573ad547fb3cfb0",
+        "size": [
+          390,
+          844
+        ]
+      },
+      "candidateEvidence": null,
+      "status": "PENDING"
+    }
+  ],
+  "protectedSourceAnchors": 44,
+  "visualPins": [
+    {
+      "basePath": "Unity/Assets/Eldoria/Resources/ValoriaModular25D/UI/CoronaBrecha/action_arcane.png",
+      "donorPath": "Unity/Assets/Experimentos/ValoriaModular25D/Resources/ValoriaModular25D/UI/CoronaBrecha/action_arcane.png",
+      "base": "51932925ee29793a67518f34521f349cafca63ad",
+      "donor": "51932925ee29793a67518f34521f349cafca63ad"
+    },
+    {
+      "basePath": "Unity/Assets/Eldoria/Resources/ValoriaModular25D/UI/CoronaBrecha/activity_panel_wide.png",
+      "donorPath": "Unity/Assets/Experimentos/ValoriaModular25D/Resources/ValoriaModular25D/UI/CoronaBrecha/activity_panel_wide.png",
+      "base": "745428f47f46a9c7f1aec1f190ff5667531842fa",
+      "donor": "745428f47f46a9c7f1aec1f190ff5667531842fa"
+    },
+    {
+      "basePath": "Unity/Assets/Eldoria/Resources/ValoriaModular25D/UI/CoronaBrecha/action_arcane.png.meta",
+      "donorPath": "Unity/Assets/Experimentos/ValoriaModular25D/Resources/ValoriaModular25D/UI/CoronaBrecha/action_arcane.png.meta",
+      "base": "3de1784423d6a481d268876e66479c2cddad74d1",
+      "donor": "3de1784423d6a481d268876e66479c2cddad74d1"
+    },
+    {
+      "basePath": "Unity/Assets/Eldoria/Resources/ValoriaModular25D/UI/CoronaBrecha/activity_panel_wide.png.meta",
+      "donorPath": "Unity/Assets/Experimentos/ValoriaModular25D/Resources/ValoriaModular25D/UI/CoronaBrecha/activity_panel_wide.png.meta",
+      "base": "712bcab558418e2dfed956ebb48277802c2edddb",
+      "donor": "712bcab558418e2dfed956ebb48277802c2edddb"
+    },
+    {
+      "basePath": "Unity/Assets/Eldoria/BreachWatch/Resources/VigiliaArt/Fonts/CormorantGaramond-SemiBold.ttf",
+      "donorPath": "Unity/Assets/Experimentos/ValoriaModular25D/Resources/ValoriaModular25D/UI/Fonts/CormorantGaramond-SemiBold.ttf",
+      "base": "c30cb04d87c0abdb7bb86db19272d6790ed46758",
+      "donor": "c30cb04d87c0abdb7bb86db19272d6790ed46758"
+    },
+    {
+      "basePath": "Unity/Assets/Eldoria/BreachWatch/Resources/VigiliaArt/Fonts/CormorantGaramond-SemiBold.ttf.meta",
+      "donorPath": "Unity/Assets/Experimentos/ValoriaModular25D/Resources/ValoriaModular25D/UI/Fonts/CormorantGaramond-SemiBold.ttf.meta",
+      "base": "4b90d128af9b43a2fbfc295d7cdf7a5ebaa45e2b",
+      "donor": "1e5478e1a87f5c46290eb0f12aac070129721a03"
+    },
+    {
+      "basePath": "Unity/Assets/Eldoria/BreachWatch/Resources/VigiliaArt/Fonts/SourceSans3-Semibold.ttf",
+      "donorPath": "Unity/Assets/Experimentos/ValoriaModular25D/Resources/ValoriaModular25D/UI/Fonts/SourceSans3-Semibold.ttf",
+      "base": "4aff9a3aea9b5f1e746f03ed40e1b293740dc8a2",
+      "donor": "4aff9a3aea9b5f1e746f03ed40e1b293740dc8a2"
+    },
+    {
+      "basePath": "Unity/Assets/Eldoria/BreachWatch/Resources/VigiliaArt/Fonts/SourceSans3-Semibold.ttf.meta",
+      "donorPath": "Unity/Assets/Experimentos/ValoriaModular25D/Resources/ValoriaModular25D/UI/Fonts/SourceSans3-Semibold.ttf.meta",
+      "base": "69040219dda7f9779f4ad1ccdfcf068e1a877556",
+      "donor": "b6eb4eb08079078234149aed112bbf053698250b"
+    },
+    {
+      "basePath": "Unity/Assets/Eldoria/BreachWatch/Resources/VigiliaArt/FreshArt/wood.png",
+      "donorPath": "Unity/Assets/Experimentos/ValoriaModular25D/Resources/ValoriaModular25D/UI/CoronaBrecha/icon_wood.png",
+      "base": "d5405bcc23fb1f97b8e490a345ee032f64cc5c8d",
+      "donor": "d5405bcc23fb1f97b8e490a345ee032f64cc5c8d"
+    },
+    {
+      "basePath": "Unity/Assets/Eldoria/BreachWatch/Resources/VigiliaArt/FreshArt/stone.png",
+      "donorPath": "Unity/Assets/Experimentos/ValoriaModular25D/Resources/ValoriaModular25D/UI/CoronaBrecha/icon_stone.png",
+      "base": "e19f42b19f6e6c17586e8baa7686e7a2b4500744",
+      "donor": "e19f42b19f6e6c17586e8baa7686e7a2b4500744"
+    },
+    {
+      "basePath": "Unity/Assets/Eldoria/BreachWatch/Resources/VigiliaArt/FreshArt/food.png",
+      "donorPath": "Unity/Assets/Experimentos/ValoriaModular25D/Resources/ValoriaModular25D/UI/CoronaBrecha/icon_food.png",
+      "base": "339bea11186edfc5caf8dc647fdbfd38471fa37a",
+      "donor": "339bea11186edfc5caf8dc647fdbfd38471fa37a"
+    }
+  ],
+  "decisions": [
+    "Preserve Main canonical unified resource loader (wood/stone/food byte-identical to donor silhouettes) and single-pass authored CTA frame. No CoronaPresentation.Active or missing assembly helper. Donor coffer, continuous seven-day surface, portrait grid and actual ceremony offsets transferred; no duplicate reward glyph when illustration exists.",
+    "Skip/close position from donor is presentation only, requires native hit test; preserve exact callback, 45px authored size and all claim, save, report, milestone/camera gates.",
+    "Donor contextual screenshots do not prove exact rewards or substate; calendar, seven days, two-resource days, reward precommit, ceremony stages, close/skip/reopen, restart/reload, one Canvas/raycast/asset residency and physical orientation must be tested. No synthetic evidence counts as accepted."
+  ],
+  "limitations": [
+    "No Unity or device test, no changes to real branch, no asset adoption, no release. Other DailyTreasure runtime files and camera/foley/queue are not edited; compare them and their actual draw against donor before adoption.",
+    "Retain fallback glyph only when icon genuinely missing; this is not accepted visual parity for a known compatible donor. Exact importer and runtime validation still required."
+  ]
+}

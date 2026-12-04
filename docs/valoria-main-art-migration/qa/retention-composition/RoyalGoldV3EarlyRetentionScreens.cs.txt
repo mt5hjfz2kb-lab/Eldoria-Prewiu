@@ -256,12 +256,35 @@ namespace Eldoria.UI.RoyalGold.V2
         }
         static void TL(RectTransform r,float x,float y,float w,float h)
             =>Pos(r,new Vector2(0,1),new Vector2(0,1),x,-y,w,h);
+        static readonly Color32 DonorIvory=new Color32(250,239,213,255);
+        static readonly Color32 DonorMuted=new Color32(201,205,192,255);
+        static readonly Color32 DonorStatusGold=new Color32(234,207,151,255);
+        static readonly Color32 DonorInProgress=new Color32(210,231,238,255);
+        static Font DonorFont(bool heading)
+        {
+            // Same original bytes as Experimental; canonical retained resource path.
+            var font=Resources.Load<Font>("VigiliaArt/Fonts/"+(heading?"CormorantGaramond-SemiBold":"SourceSans3-Semibold"));
+            if(!font)throw new InvalidOperationException("Missing donor font");
+            return font;
+        }
+        static void DonorFeedback(Selectable control)
+        {
+            control.transition=Selectable.Transition.ColorTint;
+            var state=control.colors;
+            state.normalColor=Color.white;
+            state.highlightedColor=new Color32(250,239,213,255);
+            state.selectedColor=new Color(.90f,.96f,.93f);
+            state.pressedColor=new Color(.74f,.82f,.77f,1f);
+            state.disabledColor=new Color(.55f,.57f,.56f,.7f);
+            state.fadeDuration=.09f;
+            control.colors=state;
+        }
         static RoyalText Text(Transform parent,string id,int size,Color tint,bool bold=false)
         {
             var r=Rect(id,parent);
             r.gameObject.AddComponent<CanvasRenderer>();
             var t=r.gameObject.AddComponent<RoyalText>();
-            t.font=CoronaFinish.ResolveFont(bold);
+            t.font=DonorFont(bold);
             t.fontSize=size;t.fontStyle=bold?FontStyle.Bold:FontStyle.Normal;
             t.color=tint;t.raycastTarget=false;
             t.alignment=TextAnchor.MiddleLeft;
@@ -312,7 +335,7 @@ namespace Eldoria.UI.RoyalGold.V2
             surface.raycastTarget=true;
             var b=r.gameObject.AddComponent<RoyalButton>();
             b.targetGraphic=surface;
-            CoronaFinish.ApplyButtonFeedback(b);
+            DonorFeedback(b);
             caption=Text(r,"Original gilded label",17,Ivory,true);
             caption.alignment=TextAnchor.MiddleCenter;
             Stretch(caption.rectTransform,5);
@@ -697,7 +720,7 @@ namespace Eldoria.UI.RoyalGold.V2
                     // raised paper border and double gilt thumbnail mounts
                     // compete with the illustrated table at phone scale.
                     scoutTitles[i].color=Ivory;
-                    scoutCards[i].color=CoronaFinish.Ivory;
+                    scoutCards[i].color=DonorIvory;
                 }
                 cell.name="Scout / live contract "+(i+1);
             }
@@ -1699,8 +1722,8 @@ namespace Eldoria.UI.RoyalGold.V2
                     "Disponibles: "+s.Available.Total+" · Ajusta la selección"));
                 reward.Put("Al vencer: "+(30+stage*2)+" madera · "+(10+stage)+
                     " piedra · "+(20+stage/5*3)+" XP");
-                formation.color=eligibleTroops?CoronaFinish.Ivory:CoronaFinish.StatusGold;
-                reward.color=CoronaFinish.StatusGold;
+                formation.color=eligibleTroops?DonorIvory:DonorStatusGold;
+                reward.color=DonorStatusGold;
                 int xp=EarlyRetentionRules.UnclaimedIdleXp(p,now());
                 // Preserve true XP and cap while guaranteeing the original
                 // mobile font never shrinks below 12 physical pixels.
@@ -1757,7 +1780,7 @@ namespace Eldoria.UI.RoyalGold.V2
                         scoutTitles[i].Put("SIN ENCARGOS NUEVOS");
                         t.Put("Vuelve a consultar la mesa más tarde.");
                         if(scoutSheets[i])
-                            t.color=CoronaFinish.Muted;
+                            t.color=DonorMuted;
                         a.interactable=false;label.Put("ESPERAR");scoutIds[i]="";
                         continue;
                     }
@@ -1827,8 +1850,8 @@ namespace Eldoria.UI.RoyalGold.V2
                     scoutTitles[i].Put(EarlyRetentionRules.ScoutTitle(order.Kind));
                     t.Put(EarlyRetentionRules.ScoutRewardText(order.Kind)+"\n"+state);
                     if(scoutSheets[i])
-                        t.color=order.StartedUtcTicks==0?CoronaFinish.Ivory:
-                            order.EndsUtcTicks<=now()?CoronaFinish.StatusGold:CoronaFinish.InProgress;
+                        t.color=order.StartedUtcTicks==0?DonorIvory:
+                            order.EndsUtcTicks<=now()?DonorStatusGold:DonorInProgress;
                     bool hasParty=MarchCapacityRules.Fits(party,s.Available,capacity)&&
                         (route==0||party.Total>=required);
                     bool hasSlot=MarchCapacityRules.CanStart(s,now());
