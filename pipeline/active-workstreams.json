@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "policy": "docs/ELDORIA_PARALLEL_WORKSTREAM_PROTOCOL.md",
-  "updated_at": "2026-12-02T15:22:52.608Z",
+  "updated_at": "2026-12-04T20:55:29.714Z",
   "owner_production_pause": {
     "active": true,
     "requested_on": "2026-10-18",
@@ -154,14 +154,14 @@
     {
       "id": "valoria-main-art-substitution-20261128",
       "title": "Sustitución artística integral de Main con arte compatible de Valoria",
-      "owner": "chatgpt-eldoria-pr201-20261202",
+      "owner": "codex-work-eldoria-private-beta-20261204",
       "ownership_state": "claimed",
-      "ownership_revision": 56,
+      "ownership_revision": 57,
       "write_scope_released": false,
       "status": "active",
       "branch": "integration/valoria-main-art-20261128",
       "base_main_sha": "d74f1a29d5472e9037d8534142768d4c13667ddd",
-      "claimed_at": "2026-11-28T17:22:00.956677+00:00",
+      "claimed_at": "2026-12-04T20:55:29.714Z",
       "phase": "FOCUSED_REAL_VIEWPORT_REFERENCE",
       "ownership_history": [
         {
@@ -169,6 +169,14 @@
           "ownership_revision": 50,
           "branch_head": "a22d8ce324f03eff1137cd8e2ac0a6b6fab109ff",
           "reason": "Owner-directed same PR continuation on 2026-12-02; preceding native jobs terminal and resource formally shared. Preserve prior source, scope and evidence."
+        },
+        {
+          "owner": "chatgpt-eldoria-pr201-20261202",
+          "ownership_revision": 56,
+          "branch_head": "7bb5336056fc8dfc7d39ad2ef15737841e9e52a9",
+          "candidate": "414c9cc3e0a95304cf587c1d693eee81a8ba553d",
+          "reason": "Continuación del mismo encargo y PR por instrucción directa del titular. Conservar cambios de todos los equipos y el turno compartido de Windows.",
+          "at": "2026-12-04T20:55:29.714Z"
         }
       ],
       "scope": [
