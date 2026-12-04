@@ -198,7 +198,8 @@
       },
       {
         "key": "real-unity-heroes-1600x900",
-        "donor": {
+        "donor": null,
+        "contextualDonor": {
           "run": 46200165138,
           "file": "screens/screens/sistema-heroes-horizontal.png",
           "sha256": "c5343608b5139b5a21d941cbfb13291060a70a59f203a3fb6dce83d1f3ad3229",
@@ -207,7 +208,6 @@
             390
           ]
         },
-        "contextualDonor": null,
         "candidateEvidence": null,
         "status": "PENDING"
       },
@@ -243,7 +243,8 @@
       },
       {
         "key": "real-unity-heroes-900x1600",
-        "donor": {
+        "donor": null,
+        "contextualDonor": {
           "run": 46200165138,
           "file": "screens/screens/sistema-heroes.png",
           "sha256": "bd4cfea6ed5bc9f9ce8cdaddd00bd1fec2d0f9197e169c028d64922fc766c4ee",
@@ -252,11 +253,42 @@
             844
           ]
         },
-        "contextualDonor": null,
         "candidateEvidence": null,
         "status": "PENDING"
       }
-    ]
+    ],
+    "referenceGate": {
+      "observedExactOverviewReferences": 2,
+      "contextOnlyReferences": 12,
+      "candidateCaptures": 0,
+      "compareOnlyWhen": "Same route, state, pixel dimensions and live controller; matching orientation alone is not evidence. Keep candidates PENDING until candidate captures are verified. Preserve exact mobile overview references; obtain two desktop overview references and ten hero-state references through the existing integral QA plan, not a separate Windows run."
+    },
+    "bridgeAcceptance": {
+      "base": "7bb5336056fc8dfc7d39ad2ef15737841e9e52a9",
+      "bridge": "3c04f49aa05e2aaf06d0abfde86cd793134be81f",
+      "pendingOwnerConsent": true,
+      "legacyThemeReappliedAt": [
+        77,
+        84,
+        145
+      ],
+      "authoritativeReader": [
+        119,
+        136,
+        185,
+        188
+      ],
+      "singleOriginalReturn": [
+        161,
+        167
+      ],
+      "require": [
+        "Preserve the Lyra portrait variant on matching source art and never alter authoritative data, unlocks, or live callbacks.",
+        "Preserve one original Close callback and one army adoption without a second Open; test from Marches, building/recruitment, direct navigation, close/back, then re-open.",
+        "Reflow in portrait and landscape with candidate composition active and no old theme draw; historical theme predicate cannot certify the candidate.",
+        "Restore parent, sibling, and original reader on successful close or candidate failure; no duplicated callbacks or memory leaks."
+      ]
+    }
   },
   "limitations": [
     "Source reasoning only; no new native capture or browser run, no asset import/compile.",
