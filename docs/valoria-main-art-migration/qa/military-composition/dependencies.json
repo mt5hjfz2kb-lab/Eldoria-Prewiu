@@ -1,0 +1,329 @@
+{
+  "base": "7bb5336056fc8dfc7d39ad2ef15737841e9e52a9",
+  "donor": "6057c2604de84ae27f47ede44eafa294c96bcd24",
+  "sourcePath": "Unity/Assets/Eldoria/UI/ValoriaRoyalHUDV2/Runtime/RoyalGoldV3ManagementScreens.cs",
+  "sourceBlob": "91940b29dbc85d176c81e27706e15e2cc7ec66ca",
+  "donorBlob": "9a1b12f6f6db9df8b4394dd30ac9072edecb4d8e",
+  "referenceIndexBlob": "436caca6ad7e697d33accde3b3e09b8e79bd9479",
+  "sourcePreflightReceipt": "79031eb350d792c741e0c651aff2072a29d1cd22",
+  "status": "DETACHED_PROPOSAL_NOT_COMPILED_NOT_ADOPTED",
+  "donorLayoutHunks": [
+    797,
+    1133,
+    1141,
+    1197,
+    1200,
+    1210,
+    1212,
+    1215,
+    1219,
+    1223,
+    1225,
+    1239,
+    1241,
+    1279,
+    1294,
+    1301,
+    1308,
+    1353,
+    1364,
+    1377,
+    1382,
+    1400,
+    1403,
+    1406,
+    1424,
+    1439,
+    1445,
+    1448,
+    1450,
+    1460,
+    1492,
+    1499
+  ],
+  "functionalAnchorsUnchanged": 72,
+  "retiredAtSource": [
+    "RoyalGoldV3ManagementBackdropGraphic x3",
+    "RoyalGoldV3LayeredFinish (root + 4 panes)",
+    "procedural frame on 4 noninteractive panes",
+    "extra action frame"
+  ],
+  "assetsAlreadyExact": {
+    "patio_de_instruccion": "3d17d3723cfcf70c6e23e51ee2b769c988b29808",
+    "wallet_inset": "0cef6f0b239b049fd2d81c33c7c83de83817ca3c",
+    "top_velvet_ribbon": "bcdd6f0ba44b26334f6f6eb1dedb3db915a6d21e",
+    "panel_obsidian": "185f7690cc0ace59c662ed0e3036de819d4dfb2e",
+    "action_arcane": "51932925ee29793a67518f34521f349cafca63ad",
+    "arquera": "45bce27908d954c526d61b74dc415cbe0da7f766",
+    "arquera_veterana": "22ac87a74962a2d16b374d3a9669806408fb345a"
+  },
+  "sharedDonorHall": "e689070c051a1622708016ff4ffb4ff8525c6af1",
+  "remainingReview": [
+    "full original donor orientation/state vs candidate",
+    "BreachWatchMarchComposition and shared destination theme may still paint after this source; do not install both",
+    "remaining procedural frames/hero and troop artwork must be checked role by role, shared donor hall exact source retained pending runtime draw evidence",
+    "portrait masks, target hit geometry and feedback require native clicks",
+    "C# compile and asset residency/draw trace not performed"
+  ],
+  "states": [
+    {
+      "screen": "destinations",
+      "state": "real-unity-march-1600x900",
+      "main": {
+        "run": 46189973255,
+        "file": "destinations/real-unity-march-1600x900.png",
+        "sha256": "42e70342bdd5c904a4eca8005734adc2f8173d40840f325f4dab1f94c5b307f5",
+        "size": [
+          1600,
+          900
+        ]
+      },
+      "donor": {
+        "run": 46200165138,
+        "file": "screens/screens/sistema-march-horizontal.png",
+        "sha256": "0821edec5e6b6f6131ad52bda837fdb724520a8d07d85e60adfd88f17420155d",
+        "size": [
+          844,
+          390
+        ]
+      },
+      "contextualDonor": null,
+      "candidateEvidence": null,
+      "status": "PENDING_NATIVE_FULL_COMPOSITION"
+    },
+    {
+      "screen": "destinations",
+      "state": "real-unity-march-390x844",
+      "main": {
+        "run": 46189973255,
+        "file": "destinations/real-unity-march-390x844.png",
+        "sha256": "524abfa402e900b1448a55fde572a6e4caf04d6ef119dcf255aaa1769365d963",
+        "size": [
+          390,
+          844
+        ]
+      },
+      "donor": {
+        "run": 46200165138,
+        "file": "screens/screens/sistema-march.png",
+        "sha256": "a85999b6a0c6aa83124fa67774eccf02a0111cafe655839649218ada8bbfcade",
+        "size": [
+          390,
+          844
+        ]
+      },
+      "contextualDonor": null,
+      "candidateEvidence": null,
+      "status": "PENDING_NATIVE_FULL_COMPOSITION"
+    },
+    {
+      "screen": "destinations",
+      "state": "real-unity-march-844x390",
+      "main": {
+        "run": 46189973255,
+        "file": "destinations/real-unity-march-844x390.png",
+        "sha256": "5cc84bf08e205dd27f486c58ac32485ea3ba56746b96a82efc6a83ec2d4865c7",
+        "size": [
+          844,
+          390
+        ]
+      },
+      "donor": {
+        "run": 46200165138,
+        "file": "screens/screens/sistema-march-horizontal.png",
+        "sha256": "0821edec5e6b6f6131ad52bda837fdb724520a8d07d85e60adfd88f17420155d",
+        "size": [
+          844,
+          390
+        ]
+      },
+      "contextualDonor": null,
+      "candidateEvidence": null,
+      "status": "PENDING_NATIVE_FULL_COMPOSITION"
+    },
+    {
+      "screen": "destinations",
+      "state": "real-unity-march-900x1600",
+      "main": {
+        "run": 46189973255,
+        "file": "destinations/real-unity-march-900x1600.png",
+        "sha256": "9ee19f660ac6312ddc7159047dc3adec477412204a018a7dac58f257e09077a4",
+        "size": [
+          900,
+          1600
+        ]
+      },
+      "donor": {
+        "run": 46200165138,
+        "file": "screens/screens/sistema-march.png",
+        "sha256": "a85999b6a0c6aa83124fa67774eccf02a0111cafe655839649218ada8bbfcade",
+        "size": [
+          390,
+          844
+        ]
+      },
+      "contextualDonor": null,
+      "candidateEvidence": null,
+      "status": "PENDING_NATIVE_FULL_COMPOSITION"
+    },
+    {
+      "screen": "destinations",
+      "state": "real-unity-march-information-390x844",
+      "main": {
+        "run": 46189973255,
+        "file": "destinations/real-unity-march-information-390x844.png",
+        "sha256": "1cc8c1082b6807b63e954c35f532218fefa3509c01ba5f9986e1e836712f46ab",
+        "size": [
+          390,
+          844
+        ]
+      },
+      "donor": null,
+      "contextualDonor": {
+        "run": 46200165138,
+        "file": "screens/screens/sistema-march.png",
+        "size": [
+          390,
+          844
+        ],
+        "sha256": "a85999b6a0c6aa83124fa67774eccf02a0111cafe655839649218ada8bbfcade"
+      },
+      "candidateEvidence": null,
+      "status": "PENDING_NATIVE_FULL_COMPOSITION"
+    },
+    {
+      "screen": "destinations",
+      "state": "real-unity-training-1600x900",
+      "main": {
+        "run": 46189973255,
+        "file": "destinations/real-unity-training-1600x900.png",
+        "sha256": "1632d69580d8c9d9a1b4c5f06dc6ecbb937712c4a0c50bb67e0f7fc6e2bd270d",
+        "size": [
+          1600,
+          900
+        ]
+      },
+      "donor": {
+        "run": 46200165138,
+        "file": "screens/screens/sistema-training-horizontal.png",
+        "sha256": "81bc88c76f6a65faf6eb918034833a8e83917031c83fe6b0f844d736b8eba90c",
+        "size": [
+          844,
+          390
+        ]
+      },
+      "contextualDonor": null,
+      "candidateEvidence": null,
+      "status": "PENDING_NATIVE_FULL_COMPOSITION"
+    },
+    {
+      "screen": "destinations",
+      "state": "real-unity-training-390x844",
+      "main": {
+        "run": 46189973255,
+        "file": "destinations/real-unity-training-390x844.png",
+        "sha256": "cf73c00554ce4860e6032d9970d43da8a71afb51693fbd72be5e5d8bec4cf50b",
+        "size": [
+          390,
+          844
+        ]
+      },
+      "donor": {
+        "run": 46200165138,
+        "file": "screens/screens/sistema-training.png",
+        "sha256": "cc4e5463d64cf160a246f1608bc150c70554c6c815eace5bd55357f2e93535f6",
+        "size": [
+          390,
+          844
+        ]
+      },
+      "contextualDonor": null,
+      "candidateEvidence": null,
+      "status": "PENDING_NATIVE_FULL_COMPOSITION"
+    },
+    {
+      "screen": "destinations",
+      "state": "real-unity-training-844x390",
+      "main": {
+        "run": 46189973255,
+        "file": "destinations/real-unity-training-844x390.png",
+        "sha256": "809b03be8a10d093913a7dfcbcc8e243bbc32d6de086a05d839615495622bf9a",
+        "size": [
+          844,
+          390
+        ]
+      },
+      "donor": {
+        "run": 46200165138,
+        "file": "screens/screens/sistema-training-horizontal.png",
+        "sha256": "81bc88c76f6a65faf6eb918034833a8e83917031c83fe6b0f844d736b8eba90c",
+        "size": [
+          844,
+          390
+        ]
+      },
+      "contextualDonor": null,
+      "candidateEvidence": null,
+      "status": "PENDING_NATIVE_FULL_COMPOSITION"
+    },
+    {
+      "screen": "destinations",
+      "state": "real-unity-training-900x1600",
+      "main": {
+        "run": 46189973255,
+        "file": "destinations/real-unity-training-900x1600.png",
+        "sha256": "00ed1b1f582679648e0d55ae3898609e0407d2e14826c0c6dd78ed7fb5369c62",
+        "size": [
+          900,
+          1600
+        ]
+      },
+      "donor": {
+        "run": 46200165138,
+        "file": "screens/screens/sistema-training.png",
+        "sha256": "cc4e5463d64cf160a246f1608bc150c70554c6c815eace5bd55357f2e93535f6",
+        "size": [
+          390,
+          844
+        ]
+      },
+      "contextualDonor": null,
+      "candidateEvidence": null,
+      "status": "PENDING_NATIVE_FULL_COMPOSITION"
+    },
+    {
+      "screen": "advanced",
+      "state": "real-unity-three-active-marches-390x844",
+      "main": {
+        "run": 46192543201,
+        "file": "advanced/real-unity-three-active-marches-390x844.png",
+        "sha256": "9d18b17d591c177ff3b39f37e9ed9ba36ad65a8b48190b98f70c511ff2406421",
+        "size": [
+          390,
+          844
+        ]
+      },
+      "donor": null,
+      "contextualDonor": null,
+      "candidateEvidence": null,
+      "status": "PENDING_NATIVE_FULL_COMPOSITION"
+    },
+    {
+      "screen": "advanced",
+      "state": "real-unity-three-active-marches-844x390",
+      "main": {
+        "run": 46192543201,
+        "file": "advanced/real-unity-three-active-marches-844x390.png",
+        "sha256": "c6e98ff7ae41d521c71db7327073d228c70ab73b89f46eca6b389ee8b45a0dfc",
+        "size": [
+          844,
+          390
+        ]
+      },
+      "donor": null,
+      "contextualDonor": null,
+      "candidateEvidence": null,
+      "status": "PENDING_NATIVE_FULL_COMPOSITION"
+    }
+  ]
+}
