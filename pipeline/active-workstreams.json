@@ -865,7 +865,7 @@
         "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/RegionOnePaintLibrary.asset",
         "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/RegionOnePaintLibrary.asset.meta"
       ],
-      "resources": [],
+      "resources": ["windows-runner-heavy"],
       "delivery_definition": {
         "deliverable": "Sustitución visual en una PR dedicada con paridad jugable de Main.",
         "evidence": "Inventario, capturas reales comparables, recorrido I–V, paridad de controles, perfilado y dispositivos de aceptación.",
@@ -26090,13 +26090,13 @@
   "resource_rotation": {
     "resource": "windows-runner-heavy",
     "mode": "exclusive_one_workstream_at_a_time",
-    "current_workstream": null,
+    "current_workstream": "valoria-main-art-substitution-20261128",
     "current_run_id": null,
     "next_workstream": null,
     "return_to": null,
-    "status": "shared_available_after_pr201_webgl_candidate_cleanup_reconciled",
-    "previous_completed_run": 47229066142,
-    "authorized_by": "Owner direct order 04/12: terminal candidate 47229066142; exact scratch absence before/after, same Windows runner, counts 0/0, guard 47327581179 job 145022599553 at 11:42:22Z; receipt 7395187466 and fresh 15 GitHub status queries across three repositories. Resource only; no scope/owner change or automatic grant. Eldoria full art first eligible.",
+    "status": "pr201_full_art_private_certification",
+    "previous_completed_run": 47443629128,
+    "authorized_by": "Owner directed complete private candidate. Physical preflight 47446542167 on DESKTOP-R10PE55 at 23:25:01Z: 0/0 heavy processes, private prior manifest verified. Three-repository active job check clear; no automatic handoff.",
     "previous_rotation": {
       "resource": "windows-runner-heavy",
       "mode": "exclusive_one_workstream_at_a_time",
@@ -26521,6 +26521,6 @@
         "Guard processes; release after terminal job"
       ]
     },
-    "request_id": "pr201-webgl-viewport-candidate-20261202"
+    "request_id": "pr201-art-certification-20261204"
   }
 }
