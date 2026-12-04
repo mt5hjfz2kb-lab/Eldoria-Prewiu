@@ -35,10 +35,14 @@ namespace Eldoria.BreachWatch
         {
             if (!parent || !font || !wood || !stone || !food)
                 throw new ArgumentException("Missing pinned HUD dependency");
-            if (parent.Find("Shared player and resource ribbon") ||
-                parent.Find("Identity / basalt crest") ||
-                parent.Find("Separate resource stones"))
-                throw new InvalidOperationException("HUD already built; replace at origin");
+            // Unity Transform.Find interprets '/' as a path separator, not
+            // as part of a literal Main GameObject name. Compare children.
+            foreach (Transform child in parent)
+                if (child.name=="Shared player and resource ribbon" ||
+                    child.name=="Identity / basalt crest" ||
+                    child.name=="Separate resource stones" ||
+                    child.name=="Valoria identity" || child.name=="Independent resources")
+                    throw new InvalidOperationException("HUD already built; replace at origin");
             var velvet = Need(Prefix+"CoronaBrecha/top_velvet_ribbon");
             wallet = Need(Prefix+"CoronaBrecha/wallet_inset");
             var bezel = Need(Prefix+"CoronaBrecha/portrait_ring");
@@ -144,8 +148,11 @@ namespace Eldoria.BreachWatch
                 var e=entries[i];
                 if(e==null || e.Action!=keys[i] || !e.Button ||
                     !e.ApprovedWholeFace || string.IsNullOrWhiteSpace(e.ApprovedEvidence) ||
-                    !e.Button.targetGraphic ||
-                    e.Button.transform.childCount!=0)
+                    !(e.Button.targetGraphic is Image touch) ||
+                    touch.transform!=e.Button.transform || touch.sprite || touch.overrideSprite ||
+                    touch.color.a!=0f || !touch.raycastTarget ||
+                    e.Button.transform.childCount!=0 ||
+                    e.Button.GetComponents<Graphic>().Length!=1)
                     throw new InvalidOperationException("Unresolved or already drawn dock: "+keys[i]);
                 if(e.ApprovedWholeFace.name=="icon_supplies" ||
                     (e.ApprovedWholeFace.name=="icon_world" && e.Action!="EXPLORAR"))

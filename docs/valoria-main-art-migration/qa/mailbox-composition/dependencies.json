@@ -24,13 +24,56 @@
     "semanticLines": 20,
     "buttonAndScrollContract": 10,
     "bridgeContract": 6,
-    "oldThemeInstallation": false
+    "oldThemeInstallation": false,
+    "donorTabImporters": {
+      "action_arcane": {
+        "blob": "3de1784423d6a481d268876e66479c2cddad74d1",
+        "border": [
+          28,
+          28,
+          28,
+          28
+        ],
+        "spriteMode": 1
+      },
+      "world_rune": {
+        "blob": "322d2b818a92f47fb1517b33c706de31588d261f",
+        "border": [
+          20,
+          20,
+          20,
+          20
+        ],
+        "spriteMode": 1
+      },
+      "top_velvet_ribbon": {
+        "blob": "edc7edbfd0fff446c28c1d6db000400009b7d7b0",
+        "border": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "spriteMode": 1
+      }
+    },
+    "sharedArtTree": {
+      "exact": 58,
+      "total": 61,
+      "different": [
+        "HallPainterly.shader",
+        "training-courtyard-layer-v1.png",
+        "training-courtyard-layer-v1.png.meta"
+      ],
+      "note": "This is a group comparison, not renderer/load proof; investigate any dependency of these differing items before admission."
+    }
   },
   "pending": [
     "Owner scope and independent review before any Assets or refs change",
     "Verify sprite importer types and shared source-art lookups, matte/document/row composition against actual donor (same class name does not prove art identity)",
     "Verify all eight mailbox destination keys in existing index; bag mail paths remain separate functional tests",
     "Verify native actual renderer inventory and loaded resource provenance, four orientations; no legacy native pass claimed",
-    "Candidate-specific native predicates must preserve functional assertions and baseline Vigilia tests"
+    "Candidate-specific native predicates must preserve functional assertions and baseline Vigilia tests",
+    "Verify exact downstream callers of the legacy mailbox predicate: false is intentionally not an Experimental pass; implement an explicit candidate test with real states rather than alias the old flag."
   ]
 }

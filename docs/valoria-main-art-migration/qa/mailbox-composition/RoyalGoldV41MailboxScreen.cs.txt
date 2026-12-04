@@ -251,6 +251,15 @@ namespace Eldoria.UI.RoyalGold.V2
         {
             if(window!=null)return;
             if(hud==null)return;
+            // Validate donor imports before allocating even the canonical shortcut.
+            MailboxCoronaFont(true);MailboxCoronaFont(false);
+            MailboxCoronaSprite("top_velvet_ribbon");
+            MailboxCoronaSprite("action_arcane");MailboxCoronaSprite("world_rune");
+            foreach(var kind in new[]{"wood","stone","food"})
+                if(!Resources.Load<Sprite>("VigiliaArt/FreshArt/"+kind))
+                    throw new InvalidOperationException("Missing donor mailbox resource: "+kind);
+            if(!RoyalGoldV41SourceArt.Get("mail-card",20))
+                throw new InvalidOperationException("Missing donor mailbox row face");
             RoyalText buttonCaption;
             var btn=MakeButton("V41 / Buzón shortcut",hud.transform,"CORREO",Open,out buttonCaption);
             entry=(RectTransform)btn.transform;entryLabel=buttonCaption;
@@ -1079,7 +1088,7 @@ namespace Eldoria.UI.RoyalGold.V2
                 string key=t.transform.parent.name.Replace("Buzón ","");
                 t.color=key==category?Gold:Ivory;
                 var surface=t.transform.parent.GetComponentInChildren<Image>();
-                if(surface!=null){surface.sprite=MailboxCoronaSprite(key==category?"action_arcane":"world_rune");surface.type=Image.Type.Simple;surface.color=Color.white;}
+                if(surface!=null){surface.sprite=MailboxCoronaSprite(key==category?"action_arcane":"world_rune");surface.type=Image.Type.Sliced;surface.color=Color.white;}
                 int unread=mail?.Unread(key)??0,index=Array.IndexOf(categories,key);
                 tabBadges[index].transform.parent.gameObject.SetActive(unread>0);
                 tabBadges[index].Put(unread.ToString());
