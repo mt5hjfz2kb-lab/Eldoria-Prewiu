@@ -17,13 +17,16 @@ namespace Eldoria.PlayerClarity
         private InputField editor;
         private Text title, question, error, confirmLabel, placeholder;
         private Button confirm;
+        private RawImage ceremonyBackdrop;
         private Func<string, bool> persist;
         private bool english;
         private bool ready;
 
         public bool IsOpen => gameObject.activeInHierarchy && ready;
 
-        public static RoyalPlayerNamePrompt Create(RectTransform canvasRoot)
+        public static RoyalPlayerNamePrompt Create(RectTransform canvasRoot) => Create(canvasRoot, false);
+
+        public static RoyalPlayerNamePrompt Create(RectTransform canvasRoot, bool deferConstruction)
         {
             if (!canvasRoot) throw new ArgumentNullException(nameof(canvasRoot));
             var obj = new GameObject("Eldoria / first entry name parchment",
@@ -34,7 +37,7 @@ namespace Eldoria.PlayerClarity
             rect.anchorMax = Vector2.one;
             rect.offsetMin = rect.offsetMax = Vector2.zero;
             var view = obj.AddComponent<RoyalPlayerNamePrompt>();
-            view.Construct();
+            if (!deferConstruction) view.Construct();
             obj.SetActive(false);
             return view;
         }
@@ -95,16 +98,13 @@ namespace Eldoria.PlayerClarity
             darkness.color = new Color(.015f, .022f, .025f, .83f);
             darkness.raycastTarget = true;
 
-            var scene = Art<Texture2D>("DailyTreasureCeremonies/bastion_stage");
             var backdrop = new GameObject("Valoria at the naming ceremony",
                 typeof(RectTransform), typeof(RawImage), typeof(AspectRatioFitter));
             backdrop.transform.SetParent(transform, false);
-            var painting = backdrop.GetComponent<RawImage>();
-            painting.texture = scene;
-            painting.color = new Color(.62f, .66f, .66f);
-            painting.raycastTarget = false;
+            ceremonyBackdrop = backdrop.GetComponent<RawImage>();
+            ceremonyBackdrop.color = new Color(.62f, .66f, .66f);
+            ceremonyBackdrop.raycastTarget = false;
             var fit = backdrop.GetComponent<AspectRatioFitter>();
-            fit.aspectRatio = scene.width / (float)scene.height;
             fit.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
 
             panel = (RectTransform)new GameObject("Aged parchment", typeof(RectTransform)).transform;
@@ -183,6 +183,9 @@ namespace Eldoria.PlayerClarity
             if (!ready) Construct();
             if (persistToPlayerState == null)
                 throw new ArgumentNullException(nameof(persistToPlayerState));
+            var scene = Art<Texture2D>("DailyTreasureCeremonies/bastion_stage");
+            ceremonyBackdrop.texture = scene;
+            ceremonyBackdrop.GetComponent<AspectRatioFitter>().aspectRatio = scene.width / (float)scene.height;
             persist = persistToPlayerState;
             english = inEnglish;
             title.text = english ? "WHO ARE YOU?" : "¿QUIÉN ERES?";
@@ -196,6 +199,11 @@ namespace Eldoria.PlayerClarity
             transform.SetAsLastSibling();
             gameObject.SetActive(true);
             editor.ActivateInputField();
+        }
+
+        private void OnDisable()
+        {
+            if (ceremonyBackdrop) ceremonyBackdrop.texture = null;
         }
 
         public void Confirm()
