@@ -53,7 +53,7 @@ namespace Eldoria.UI.RoyalGold.V2
         readonly RoyalText[] trainingTierLabels=new RoyalText[2];
         readonly Image[] trainingTierPortraits=new Image[2];
         RectTransform root, layoutRoot, header, left, right, footer, quantityRow;
-        RectTransform trainingCostCard, trainingStatusCard, trainingIdentityCard, trainingQuantityCard, trainingOrderBoard;
+        RectTransform trainingIdentityCard, trainingOrderBoard;
         RoyalText trainingOrderChapter;
         readonly Image[] trainingTierMaterials=new Image[2];
         bool compactLandscape;
@@ -408,10 +408,7 @@ namespace Eldoria.UI.RoyalGold.V2
             progressInk.color=Gold; progressInk.raycastTarget=false;
             summary=Text("Training or expedition breakdown",right,20,Ivory);
             status=Text("Available and pending troops",right,16,Muted);
-            trainingCostCard=TrainingPaper(right,"Training / genuine costs",.91f);
-            trainingStatusCard=TrainingPaper(right,"Training / actual timer",.88f);
             trainingIdentityCard=TrainingPaper(left,"Training / unit manuscript",.77f);
-            trainingQuantityCard=TrainingPaper(right,"Training / live quantity instruments",.73f);
             trainingOrderBoard=TrainingPaper(right,"Training / one continuous military order",.95f);
             trainingOrderChapter=Text("Training / ordered command heading",right,19,Gold,true);
             trainingOrderChapter.Put("ORDEN DE ENTRENAMIENTO");
@@ -509,7 +506,14 @@ namespace Eldoria.UI.RoyalGold.V2
             {
                 heroPortraitViewports[i]=Rect("Hero portrait viewport",heroSlotButtons[i].transform);
                 heroPortraitViewports[i].gameObject.AddComponent<RectMask2D>();
-                approvedHeroes[i]=RoyalGoldV41SourceArt.Surface(heroPortraitViewports[i],"aldric-face");
+                // The live Refresh binds the actual hero or locked slot. Do not load an obsolete Aldric placeholder for every slot.
+                var picture=Rect("Actual hero portrait",heroPortraitViewports[i]);
+                picture.anchorMin=Vector2.zero;picture.anchorMax=Vector2.one;
+                picture.offsetMin=picture.offsetMax=Vector2.zero;
+                picture.SetAsFirstSibling();
+                picture.gameObject.AddComponent<CanvasRenderer>();
+                approvedHeroes[i]=picture.gameObject.AddComponent<Image>();
+                approvedHeroes[i].raycastTarget=false;
                 approvedHeroes[i].preserveAspect=true;
                 RoyalGoldV41MarchArt.DressHeroCard(
                     (RectTransform)heroSlotButtons[i].transform,
@@ -1063,9 +1067,6 @@ namespace Eldoria.UI.RoyalGold.V2
             }
             // Structural finish: one integrated order rather than three
             // independently floating cards, all data remains live.
-            trainingCostCard.gameObject.SetActive(false);
-            trainingStatusCard.gameObject.SetActive(false);
-            trainingQuantityCard.gameObject.SetActive(false);
             trainingOrderBoard.gameObject.SetActive(training);
             trainingOrderChapter.gameObject.SetActive(training);
             trainingIdentityCard.gameObject.SetActive(training);

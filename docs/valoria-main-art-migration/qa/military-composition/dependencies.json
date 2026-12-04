@@ -46,7 +46,9 @@
     "RoyalGoldV3ManagementBackdropGraphic x3",
     "RoyalGoldV3LayeredFinish (root + 4 panes)",
     "procedural frame on 4 noninteractive panes",
-    "extra action frame"
+    "extra action frame",
+    "3 permanently inactive training cards",
+    "obsolete initial Aldric placeholder load for all hero slots"
   ],
   "assetsAlreadyExact": {
     "patio_de_instruccion": "3d17d3723cfcf70c6e23e51ee2b769c988b29808",
@@ -63,7 +65,8 @@
     "BreachWatchMarchComposition and shared destination theme may still paint after this source; do not install both",
     "remaining procedural frames/hero and troop artwork must be checked role by role, shared donor hall exact source retained pending runtime draw evidence",
     "portrait masks, target hit geometry and feedback require native clicks",
-    "C# compile and asset residency/draw trace not performed"
+    "C# compile and asset residency/draw trace not performed",
+    "BreachWatchDestinationBridge installs theme and both visual adapters in TryAdoptAlreadyOpen and reasserts them every SynchronizeVisual. Owner Vigilia rev147 holds bridge and training adapter. Route exclusively to candidate origin, keep native input and secondary information callbacks, leave legacy tests/route intact."
   ],
   "states": [
     {
@@ -325,5 +328,13 @@
       "candidateEvidence": null,
       "status": "PENDING_NATIVE_FULL_COMPOSITION"
     }
-  ]
+  ],
+  "marchInfo": {
+    "sourceBlob": "c9290f8e85ac25d765a00453591294f53a945029",
+    "sourcePath": "Unity/Assets/Eldoria/BreachWatch/Runtime/BreachWatchMarchComposition.cs",
+    "proposal": "BreachWatchMarchComposition.cs.txt",
+    "preservedClickAndLiveDetailAnchors": 6,
+    "status": "unlinked candidate-only method; bridge authorization and visual exception review pending",
+    "exception": "Existing Main army details button and modal must remain functional; no direct same-state donor certified. Reuse existing donor military panel/face/action only after exception review, no new action."
+  }
 }
