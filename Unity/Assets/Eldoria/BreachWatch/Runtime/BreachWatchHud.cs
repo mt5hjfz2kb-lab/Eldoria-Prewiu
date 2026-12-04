@@ -59,12 +59,11 @@ namespace Eldoria.BreachWatch
         BreachWatchPlate actionPlate;
         Image exactOwnerGoldBorder;
         ValoriaCoronaHudComposition coronaHeader;
-        BreachWatchNavFiligree navFiligree;
         readonly Button[] navButtons = new Button[5];
         Button mailUtilityButton;
-        readonly BreachWatchPlate[] navPlates = new BreachWatchPlate[5];
-        static readonly string[] ReferenceNavArt = {
-            "castle", "provisions", "swords", "raven", "helm"
+        readonly Image[] navFaces = new Image[5];
+        static readonly string[] NavigationArtwork = {
+            "icon_city", "icon_resources", "icon_army", "icon_world", "icon_heroes"
         };
         string selected="";
         int selectedTab;
@@ -179,38 +178,10 @@ namespace Eldoria.BreachWatch
             identity.GetComponent<BreachWatchPlate>() &&
             identity.GetComponent<BreachWatchPlate>().sprite ==
                 Resources.Load<Sprite>("VigiliaArt/CleanRoom/profile");
-        public bool UsesOriginalPaintedMedallions =>
-            navPlates[0] && navPlates[0].sprite &&
-            navPlates[0].sprite.name=="nav_castle";
-        public bool UsesPremiumSculptedMedallions
-        {
-            get
-            {
-                for(int i=0;i<navPlates.Length;i++)
-                {
-                    var requested=Resources.Load<Sprite>("VigiliaArt/CleanRoom/nav_"+ReferenceNavArt[i]);
-                    if(!requested || !navPlates[i] || navPlates[i].sprite!=requested)
-                        return false;
-                }
-                // Navigation uses five sculpted medallions, while profile
-                // identity is the separately approved golden-lion crest.
-                // The newly authored player name plate already includes
-                // its own lion crest and golden ring, as ONE image.
-                return UsesCompactRealmCrest;
-            }
-        }
-        public bool UsesApprovedReferenceMedallions
-        {
-            get
-            {
-                for(int i=0;i<navPlates.Length;i++)
-                    if(!navPlates[i] || !navPlates[i].UsesOwnerReference ||
-                       !navPlates[i].sprite ||
-                       navPlates[i].sprite.name!="nav_"+ReferenceNavArt[i])
-                        return false;
-                return true;
-            }
-        }
+        // The historical checks certify the former Vigilia art only.
+        public bool UsesOriginalPaintedMedallions => false;
+        public bool UsesPremiumSculptedMedallions => false;
+        public bool UsesApprovedReferenceMedallions => false;
         // One new painted card, no older decorative layers underneath it.
         public bool UsesPremiumForgedPortraitFrame =>
             portraitFrame && !portraitFrame.GetComponent<Graphic>() &&
@@ -667,47 +638,46 @@ namespace Eldoria.BreachWatch
             actionLabel=Label(actionButton.transform,"Real action title",17,
                 TextAnchor.MiddleCenter,TextIvory,true);
             Fill(actionLabel.rectTransform,6);
-            buttonRow=Rect("Five standalone stone navigation emblems",uiRoot);
-            var navLine=Rect("Subtle sculpted copper linkwork / no bottom HUD bar",buttonRow);
-            Fill(navLine);
-            navFiligree=navLine.gameObject.AddComponent<BreachWatchNavFiligree>();
-            navFiligree.raycastTarget=false;
-            // Five single-image native controls. Every symbol is drawn
-            // exactly once, with an invisible full-size touch surface; the
-            // icon's 6-unit transparent inset replaces stacked rings and
-            // vector placeholders. The only linkwork is behind the row.
-            for(int i=0;i<5;i++)
+            buttonRow=Rect("Corona navigation",uiRoot);
+            var dockFont=Resources.Load<Font>("VigiliaArt/Fonts/SourceSans3-Semibold");
+            if(!dockFont)throw new InvalidOperationException("Missing Corona navigation font");
+            for(int i=0;i<navButtons.Length;i++)
             {
                 int index=i;
-                string symbol=ReferenceNavArt[i];
-                var painted=Resources.Load<Sprite>(
-                    "VigiliaArt/CleanRoom/nav_"+symbol);
-                if(!painted)
-                    throw new InvalidOperationException(
-                        "Vigilia requires the approved navigation sprite: "+symbol);
                 var root=Rect(navLabels[i],buttonRow);
                 var touch=root.gameObject.AddComponent<Image>();
-                touch.color=new Color(0f,0f,0f,0f);
+                touch.color=Color.clear;
                 touch.raycastTarget=true;
                 var button=Button(root,()=>Navigate(index));
-                button.targetGraphic=touch;
-                button.transition=Selectable.Transition.None;
-                var art=Rect("Single owner-approved "+symbol+" relief",root);
-                Fill(art,6f);
-                var surface=Plate(art,BreachWatchPlate.PlateType.Navigation);
-                surface.ApplyIndependentArt(painted);
-                surface.color=Color.white;
-                // True Unity 900x1600 GPU A/B cf73b49: source at .70
-                // painted only ~45px while the approved 900px owner reference
-                // is ~62-68px per medallion. Raise the ACTUAL independent
-                // sculpted artwork (not click/hit bounds and not unused
-                // future systems) inside the same 52u nav anchors. The
-                // 6u edge inset and .86 fill yield ~60px painted diameter.
-                surface.VisualScale=.86f;
-                surface.raycastTarget=false;
-                UseSourceArtInteraction(button,surface);
+                var art=Rect("Medallion",root);
+                Stretch(art);
+                art.anchorMin=new Vector2(0f,.16f);
+                var face=art.gameObject.AddComponent<Image>();
+                face.sprite=Resources.Load<Sprite>("ValoriaModular25D/UI/CoronaBrecha/"+NavigationArtwork[i]);
+                if(!face.sprite)throw new InvalidOperationException("Missing Corona navigation art: "+NavigationArtwork[i]);
+                face.preserveAspect=true;
+                face.raycastTarget=false;
+                UseSourceArtInteraction(button,face);
+
+                var captionRect=Rect("Caption",root);
+                Stretch(captionRect);
+                captionRect.anchorMax=new Vector2(1f,.24f);
+                var caption=captionRect.gameObject.AddComponent<Text>();
+                caption.text=navLabels[i];
+                caption.font=dockFont;
+                caption.fontSize=14;
+                caption.resizeTextForBestFit=true;
+                caption.resizeTextMinSize=10;
+                caption.resizeTextMaxSize=14;
+                caption.alignment=TextAnchor.MiddleCenter;
+                caption.color=new Color32(248,238,220,255);
+                caption.raycastTarget=false;
+                var outline=captionRect.gameObject.AddComponent<Outline>();
+                outline.effectColor=new Color(.075f,.045f,.12f,.92f);
+                outline.effectDistance=new Vector2(.65f,-.65f);
+                ValoriaControllerArtwork.Mark(root);
                 navButtons[i]=button;
-                navPlates[i]=surface;
+                navFaces[i]=face;
             }
             feedbackPlate=Rect("Temporary real action requirement tablet",uiRoot);
             var feedbackStone=Plate(feedbackPlate,BreachWatchPlate.PlateType.Resource);
@@ -1130,7 +1100,6 @@ namespace Eldoria.BreachWatch
                 float navTop=h-(smallPhone?130f:111f);
                 At(buttonRow,(w-navWidth)*.5f,navTop,navWidth,
                     84f);
-                navFiligree.Configure(navSize+navGap,navSize,visibleNav);
                 int navColumn=0;
                 for(int i=0;i<5;i++)
                 {
@@ -1138,8 +1107,6 @@ namespace Eldoria.BreachWatch
                     navButtons[i].gameObject.SetActive(visible);
                     if(visible)
                     {
-                        Fill(navPlates[i].rectTransform,smallPhone?4f:5f);
-                        navPlates[i].VisualScale=smallPhone?.92f:.90f;
                         At((RectTransform)navButtons[i].transform,
                             navColumn++*(navSize+navGap),3,navSize,navSize);
                     }
@@ -1292,7 +1259,6 @@ namespace Eldoria.BreachWatch
                 float navTop=h-(compactLandscape?88f:78f);
                 At(buttonRow,(w-navWidth)*.5f,navTop,navWidth,
                     compactLandscape?85f:69f);
-                navFiligree.Configure(navSize+navGap,navSize,visibleNav);
                 int navColumn=0;
                 for(int i=0;i<5;i++)
                 {
@@ -1300,8 +1266,6 @@ namespace Eldoria.BreachWatch
                     navButtons[i].gameObject.SetActive(visible);
                     if(visible)
                     {
-                        Fill(navPlates[i].rectTransform,compactLandscape?4f:6f);
-                        navPlates[i].VisualScale=compactLandscape?.92f:.86f;
                         At((RectTransform)navButtons[i].transform,
                             navColumn++*(navSize+navGap),3,navSize,navSize);
                     }
@@ -1623,29 +1587,12 @@ namespace Eldoria.BreachWatch
                     }
                     actionLabel.color=can?TextIvory:new Color(.91f,.85f,.72f,1f);
                 }
-                // Accurate labels, artwork and routes: realm/castle, resource/sack,
-                // army/swords, world/raven and heroes/helm. Only the genuine
-                // first-screen routes are enabled; we never dispatch old panels.
-                int activeTab=Mathf.Clamp(host.InWorld?3:selectedTab,0,navButtons.Length-1);
-                for(int i=0;i<5;i++)
+                int activeTab=host.InWorld?3:selectedTab;
+                int visibleTabs=NavigationMask();
+                for(int i=0;i<navButtons.Length;i++)
                 {
-                    navPlates[i].Type=i==(host.InWorld?3:selectedTab)
-                        ?BreachWatchPlate.PlateType.Selected
-                        :BreachWatchPlate.PlateType.Navigation;
-                    bool allowed=(NavigationMask() & (1<<i))!=0;
-                    navButtons[i].interactable=allowed;
-                    // The single painted medallion is already the whole icon.
-                    // An unavailable destination is absent, not a tappable or
-                    // faded promise of a screen that does not yet exist.
-                    var p=navPlates[i];
-                    // Keep the authored relief visible after every data refresh.
-                    // Reflow previously used .86-.92, then RenderNow silently
-                    // shrank the same artwork to .70-.76 in the next frame.
-                    if(p)p.VisualScale=i==activeTab?.92f:.88f;
-                    if(p)p.color=allowed
-                        ? i==(host.InWorld?3:selectedTab)
-                            ?new Color(1f,.97f,.87f,1f):Color.white
-                        :new Color(.70f,.68f,.65f,.88f);
+                    navButtons[i].interactable=(visibleTabs & (1<<i))!=0;
+                    navFaces[i].color=i==activeTab?new Color(1f,.97f,.87f):Color.white;
                 }
                 UpdateMailSeal();
                 if(resourceBagBridge)resourceBagBridge.Synchronize();
