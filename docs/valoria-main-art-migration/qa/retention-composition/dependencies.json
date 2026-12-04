@@ -1,0 +1,441 @@
+{
+  "status": "SOURCE_PROPOSAL_NOT_COMPILED_OR_ADOPTED",
+  "base": "7bb5336056fc8dfc7d39ad2ef15737841e9e52a9",
+  "donor": "6057c2604de84ae27f47ede44eafa294c96bcd24",
+  "parent": "c798ea1577baff51cafb37b324023062e0dc486d",
+  "referenceIndex": "436caca6ad7e697d33accde3b3e09b8e79bd9479",
+  "directRouteBlob": "986621684db82fd335ca262391ae78c605647514",
+  "source": {
+    "screenBase": "06a9841169dedb607969aa589d9dc5955aaeede0",
+    "screenDonor": "c7d03724332b447b83150890f2b4e17409daa7dd",
+    "artBase": "618dbd43616b24ed00c2b107c6f053da6de36689",
+    "artDonor": "2a4d1a383b58c862a6d4b6bf34f2b21ce65bc18c"
+  },
+  "checks": {
+    "protectedSourceAnchors": 80,
+    "sourceEdits": 22,
+    "artEdits": 2,
+    "globalCoronaReferences": 0
+  },
+  "states": [
+    {
+      "key": "real-unity-scouts-1600x900",
+      "main": {
+        "run": 46189973255,
+        "file": "destinations/real-unity-scouts-1600x900.png",
+        "sha256": "5e9d15fa6399cc5b245c6812755987f9703495fe8567b5e1ac728777b488b3aa",
+        "size": [
+          1600,
+          900
+        ]
+      },
+      "reference": null,
+      "contextual": {
+        "run": 46200165138,
+        "file": "screens/screens/sistema-scouts-horizontal.png",
+        "sha256": "e754545f993585124d157f1d25242d53addbfba71c1ab6f36cce519c57fabfe5",
+        "size": [
+          844,
+          390
+        ]
+      },
+      "candidateEvidence": null,
+      "status": "PENDING"
+    },
+    {
+      "key": "real-unity-scouts-390x844",
+      "main": {
+        "run": 46189973255,
+        "file": "destinations/real-unity-scouts-390x844.png",
+        "sha256": "b7e1e186eb7b46c49c998ff5f569250143acaf9394884104d2239c9878b7b546",
+        "size": [
+          390,
+          844
+        ]
+      },
+      "reference": {
+        "run": 46200165138,
+        "file": "screens/screens/sistema-scouts.png",
+        "sha256": "440d1f6587b321117b7dbf28ddda3a114f30bf51de240a49230f5e9c591a4652",
+        "size": [
+          390,
+          844
+        ]
+      },
+      "contextual": null,
+      "candidateEvidence": null,
+      "status": "PENDING"
+    },
+    {
+      "key": "real-unity-scouts-844x390",
+      "main": {
+        "run": 46189973255,
+        "file": "destinations/real-unity-scouts-844x390.png",
+        "sha256": "953d193496881715c5aba4d3fc9bd46dfc894aed74e6b020806054682d98f2d6",
+        "size": [
+          844,
+          390
+        ]
+      },
+      "reference": {
+        "run": 46200165138,
+        "file": "screens/screens/sistema-scouts-horizontal.png",
+        "sha256": "e754545f993585124d157f1d25242d53addbfba71c1ab6f36cce519c57fabfe5",
+        "size": [
+          844,
+          390
+        ]
+      },
+      "contextual": null,
+      "candidateEvidence": null,
+      "status": "PENDING"
+    },
+    {
+      "key": "real-unity-scouts-900x1600",
+      "main": {
+        "run": 46189973255,
+        "file": "destinations/real-unity-scouts-900x1600.png",
+        "sha256": "6719b5d240404ae3b82d8905a55673c943929472a88b5fc18c7d09d78e800112",
+        "size": [
+          900,
+          1600
+        ]
+      },
+      "reference": null,
+      "contextual": {
+        "run": 46200165138,
+        "file": "screens/screens/sistema-scouts.png",
+        "sha256": "440d1f6587b321117b7dbf28ddda3a114f30bf51de240a49230f5e9c591a4652",
+        "size": [
+          390,
+          844
+        ]
+      },
+      "candidateEvidence": null,
+      "status": "PENDING"
+    },
+    {
+      "key": "real-unity-vigilants-1600x900",
+      "main": {
+        "run": 46189973255,
+        "file": "destinations/real-unity-vigilants-1600x900.png",
+        "sha256": "34f502a00fc83a91b5a32eb101c399ef13d11ab843934d422c1b489adfd3db2c",
+        "size": [
+          1600,
+          900
+        ]
+      },
+      "reference": null,
+      "contextual": {
+        "run": 46200165138,
+        "file": "screens/screens/sistema-vigilants-horizontal.png",
+        "sha256": "a76830188e0e044edb55101cce8e68a7b5f19d22352fc9e415913004876ccc25",
+        "size": [
+          844,
+          390
+        ]
+      },
+      "candidateEvidence": null,
+      "status": "PENDING"
+    },
+    {
+      "key": "real-unity-vigilants-390x844",
+      "main": {
+        "run": 46189973255,
+        "file": "destinations/real-unity-vigilants-390x844.png",
+        "sha256": "14bffb10a6a7e59dac62f88aa1197b8d7dc678f84cc275a6998f11cb62d77148",
+        "size": [
+          390,
+          844
+        ]
+      },
+      "reference": {
+        "run": 46200165138,
+        "file": "screens/screens/sistema-vigilants.png",
+        "sha256": "44a925a37243364e2340349f6953c65bbdd26ba84a04288e744380ad7d5fb477",
+        "size": [
+          390,
+          844
+        ]
+      },
+      "contextual": null,
+      "candidateEvidence": null,
+      "status": "PENDING"
+    },
+    {
+      "key": "real-unity-vigilants-844x390",
+      "main": {
+        "run": 46189973255,
+        "file": "destinations/real-unity-vigilants-844x390.png",
+        "sha256": "c2548c014e02383588c1c60363475ffedc9decc22505c816fbb9bf89d3c0f778",
+        "size": [
+          844,
+          390
+        ]
+      },
+      "reference": {
+        "run": 46200165138,
+        "file": "screens/screens/sistema-vigilants-horizontal.png",
+        "sha256": "a76830188e0e044edb55101cce8e68a7b5f19d22352fc9e415913004876ccc25",
+        "size": [
+          844,
+          390
+        ]
+      },
+      "contextual": null,
+      "candidateEvidence": null,
+      "status": "PENDING"
+    },
+    {
+      "key": "real-unity-vigilants-900x1600",
+      "main": {
+        "run": 46189973255,
+        "file": "destinations/real-unity-vigilants-900x1600.png",
+        "sha256": "3c24e0fe9779c211fa3fdd0556e6d3d2d253901bec022b316213d42d5f7f0d51",
+        "size": [
+          900,
+          1600
+        ]
+      },
+      "reference": null,
+      "contextual": {
+        "run": 46200165138,
+        "file": "screens/screens/sistema-vigilants.png",
+        "sha256": "44a925a37243364e2340349f6953c65bbdd26ba84a04288e744380ad7d5fb477",
+        "size": [
+          390,
+          844
+        ]
+      },
+      "candidateEvidence": null,
+      "status": "PENDING"
+    },
+    {
+      "key": "scouts-real-ready",
+      "main": {
+        "run": 46189973255,
+        "file": "retention/scouts-real-ready.png",
+        "sha256": "3bcefe1c0f4e866b39b236668e05993a371da7b462975b73ef166832f759c2f7",
+        "size": [
+          390,
+          844
+        ]
+      },
+      "reference": null,
+      "contextual": {
+        "run": 46200165138,
+        "file": "screens/screens/sistema-scouts.png",
+        "size": [
+          390,
+          844
+        ],
+        "sha256": "440d1f6587b321117b7dbf28ddda3a114f30bf51de240a49230f5e9c591a4652"
+      },
+      "candidateEvidence": null,
+      "status": "PENDING"
+    },
+    {
+      "key": "scouts-real-underway",
+      "main": {
+        "run": 46189973255,
+        "file": "retention/scouts-real-underway.png",
+        "sha256": "b927343efd37159e86ace7fb59261305cf6ffca5955ffab6261b97b064446c57",
+        "size": [
+          390,
+          844
+        ]
+      },
+      "reference": null,
+      "contextual": {
+        "run": 46200165138,
+        "file": "screens/screens/sistema-scouts.png",
+        "size": [
+          390,
+          844
+        ],
+        "sha256": "440d1f6587b321117b7dbf28ddda3a114f30bf51de240a49230f5e9c591a4652"
+      },
+      "candidateEvidence": null,
+      "status": "PENDING"
+    },
+    {
+      "key": "scouts-six-real-reports-four-families",
+      "main": {
+        "run": 46189973255,
+        "file": "retention/scouts-six-real-reports-four-families.png",
+        "sha256": "121e592eeeacf69334492c4a3544c5c3335dbf9eacd04063f0aa8f3f78becef9",
+        "size": [
+          390,
+          844
+        ]
+      },
+      "reference": null,
+      "contextual": {
+        "run": 46200165138,
+        "file": "screens/screens/sistema-scouts.png",
+        "size": [
+          390,
+          844
+        ],
+        "sha256": "440d1f6587b321117b7dbf28ddda3a114f30bf51de240a49230f5e9c591a4652"
+      },
+      "candidateEvidence": null,
+      "status": "PENDING"
+    },
+    {
+      "key": "scouts-three-real-discoveries",
+      "main": {
+        "run": 46189973255,
+        "file": "retention/scouts-three-real-discoveries.png",
+        "sha256": "f8edad2c16556472d1607018634f0beec9eeed172215044da7106cef21382e09",
+        "size": [
+          390,
+          844
+        ]
+      },
+      "reference": null,
+      "contextual": {
+        "run": 46200165138,
+        "file": "screens/screens/sistema-scouts.png",
+        "size": [
+          390,
+          844
+        ],
+        "sha256": "440d1f6587b321117b7dbf28ddda3a114f30bf51de240a49230f5e9c591a4652"
+      },
+      "candidateEvidence": null,
+      "status": "PENDING"
+    },
+    {
+      "key": "vigilants-before-real-battle",
+      "main": {
+        "run": 46189973255,
+        "file": "retention/vigilants-before-real-battle.png",
+        "sha256": "ee2bb7057002f8604b9b3de4833a870aa2ffe04944070657123ff42b8534e6e8",
+        "size": [
+          390,
+          844
+        ]
+      },
+      "reference": null,
+      "contextual": {
+        "run": 46200165138,
+        "file": "screens/screens/sistema-vigilants.png",
+        "size": [
+          390,
+          844
+        ],
+        "sha256": "44a925a37243364e2340349f6953c65bbdd26ba84a04288e744380ad7d5fb477"
+      },
+      "candidateEvidence": null,
+      "status": "PENDING"
+    },
+    {
+      "key": "vigilants-guardian-15",
+      "main": {
+        "run": 46189973255,
+        "file": "retention/vigilants-guardian-15.png",
+        "sha256": "0c24df83e8e73d9d6cbef8005a8aeac9e5a101cde9962f11f4493e96bffd9b85",
+        "size": [
+          390,
+          844
+        ]
+      },
+      "reference": null,
+      "contextual": {
+        "run": 46200165138,
+        "file": "screens/screens/sistema-vigilants.png",
+        "size": [
+          390,
+          844
+        ],
+        "sha256": "44a925a37243364e2340349f6953c65bbdd26ba84a04288e744380ad7d5fb477"
+      },
+      "candidateEvidence": null,
+      "status": "PENDING"
+    },
+    {
+      "key": "vigilants-guardian-5",
+      "main": {
+        "run": 46189973255,
+        "file": "retention/vigilants-guardian-5.png",
+        "sha256": "8bd0be0066d000e532ba62787febd42b32fbeb1674289bbbf8ffeeff4bfe2c32",
+        "size": [
+          390,
+          844
+        ]
+      },
+      "reference": null,
+      "contextual": {
+        "run": 46200165138,
+        "file": "screens/screens/sistema-vigilants.png",
+        "size": [
+          390,
+          844
+        ],
+        "sha256": "44a925a37243364e2340349f6953c65bbdd26ba84a04288e744380ad7d5fb477"
+      },
+      "candidateEvidence": null,
+      "status": "PENDING"
+    },
+    {
+      "key": "vigilants-real-defeat",
+      "main": {
+        "run": 46189973255,
+        "file": "retention/vigilants-real-defeat.png",
+        "sha256": "0d07743e821b111509fe1629b18ec61854555942563e7df6f79d8a9698aa768a",
+        "size": [
+          390,
+          844
+        ]
+      },
+      "reference": null,
+      "contextual": {
+        "run": 46200165138,
+        "file": "screens/screens/sistema-vigilants.png",
+        "size": [
+          390,
+          844
+        ],
+        "sha256": "44a925a37243364e2340349f6953c65bbdd26ba84a04288e744380ad7d5fb477"
+      },
+      "candidateEvidence": null,
+      "status": "PENDING"
+    },
+    {
+      "key": "vigilants-real-victory",
+      "main": {
+        "run": 46189973255,
+        "file": "retention/vigilants-real-victory.png",
+        "sha256": "fdec111d8aca35824811b8eaf1ee2686a2a7ad3870e05f4fcb613cb948e28694",
+        "size": [
+          390,
+          844
+        ]
+      },
+      "reference": null,
+      "contextual": {
+        "run": 46200165138,
+        "file": "screens/screens/sistema-vigilants.png",
+        "size": [
+          390,
+          844
+        ],
+        "sha256": "44a925a37243364e2340349f6953c65bbdd26ba84a04288e744380ad7d5fb477"
+      },
+      "candidateEvidence": null,
+      "status": "PENDING"
+    }
+  ],
+  "limitations": [
+    "Only candidate-specific source proposal. Direct donor capture provenance verified, not exact state or screenshot parity. Do not copy donor global flag/navigation.",
+    "Retain historical PaintedMask/SetPaintedAtlas public API; candidate bridge must not install old theme or set atlas; draw/residency must be tested. No claim that retained fallback renderers are absent.",
+    "Fallback for missing parchment or sprite is not accepted visual parity; resolve asset pins/import and demonstrate actual draw. Guardian relief behavior needs actual paint test, especially boss figures/Engendro and ordinary patrols.",
+    "RetentionBridge a54575b7748cf71500005026bad6824a3f3026dd currently installs and reapplies theme. Existing owner must review candidate-specific route; preserve actual open, close, reparent, safe area and live gateway, historical assertions separate.",
+    "No Daily Treasure change; separate direct controller. No Unity, no compile, no device, no integration, no promotion. Fifi preflight 79031eb3 retained in parent chain."
+  ],
+  "testsRequired": [
+    "same-state scouts ready/underway/claim, three real discoveries and six reports/four families; real battle win/loss, guardian 5/15 plus 10/20/25 and ordinary patrols; verify title/discovery semantics, dispatch/claim IDs/rewards/persistence, no duplicate action, one panel/Canvas, old art not loaded/drawn, real rotation/close/reopen, device tests",
+    "No donor evidence for nine substates; acquire matched captures, no screenshot scaling or inferred PASS."
+  ]
+}
