@@ -1,0 +1,259 @@
+#if UNITY_EDITOR
+// Detached candidate-only proof helper. Do not substitute this for the
+// existing Vigilia native suite. Invoke in the candidate's actual native
+// capture, using a reviewed expected binding manifest pinned independently
+// to the donor, not a manifest produced from the observed candidate.
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Security.Cryptography;
+using System.Text;
+using Eldoria.ReferenceClean;
+using Eldoria.UI.RoyalGold;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Eldoria.BreachWatch.Editor
+{
+    internal static class ValoriaCoronaNativeAssertions
+    {
+        // Every role is required in the composition contract. An inactive
+        // or absent role needs an explicit state/exclusion receipt; missing
+        // donor capture alone is not evidence of absence.
+        static readonly string[] HudRoles={
+            "profile","wallet.wood","wallet.stone","wallet.food","fissure",
+            "objective","utility.notices","utility.settings","utility.fissure",
+            "nav.REINO","nav.RECURSOS","nav.EJÉRCITO","nav.EXPLORAR","nav.HÉROES",
+            "building.cartouche","building.portrait","building.close",
+            "building.upgrade","feedback"
+        };
+        [Serializable] internal sealed class Role
+        {
+            public string name, reviewReceipt;
+            public bool absent;
+            public string absentReason;
+        }
+        [Serializable] internal sealed class GraphicBinding
+        {
+            // Path is a sequence of child sibling indices from the exact
+            // supplied HUD presentation root, not Transform.Find names.
+            public int[] siblingPath;
+            public int graphicIndex;
+            public string role, componentType, kind, reviewReceipt;
+            // Assets/… project path and Git blob SHA of the real source.
+            public string assetPath, gitBlob;
+            public bool enabled, activeInHierarchy, raycastTarget;
+            public bool preserveAspect, useSpriteRect;
+            public int imageType;
+            public Rect spriteRect;
+            public string expectedTextRole;
+        }
+        [Serializable] internal sealed class State
+        {
+            public string stateKey, candidateSha, donorSha, expectedReviewReceipt;
+            public int width,height;
+            public Role[] roles;
+            public GraphicBinding[] bindings;
+            // Exact source paths of replaced graphics, not a prefix ban:
+            // a donor-byte-identical resource may legitimately have a
+            // VigiliaArt path in the candidate.
+            public string[] forbiddenSourcePaths;
+        }
+
+        static void Need(bool ok,string message)
+        {
+            if(!ok)throw new InvalidOperationException("Experimental HUD: "+message);
+        }
+        static string Key(int[] path,int index)
+            => string.Join("/",path.Select(x=>x.ToString()))+"#"+index;
+        static string GitBlob(string path)
+        {
+            // Import validation without Resources.Load of old textures.
+            var bytes=File.ReadAllBytes(Path.Combine(Application.dataPath,"..",path));
+            var header=Encoding.ASCII.GetBytes("blob "+bytes.Length+"\0");
+            using(var sha=SHA1.Create())
+            {
+                sha.TransformBlock(header,0,header.Length,header,0);
+                sha.TransformFinalBlock(bytes,0,bytes.Length);
+                return BitConverter.ToString(sha.Hash).Replace("-","").ToLowerInvariant();
+            }
+        }
+        static string AssetPath(UnityEngine.Object asset)
+            => asset?AssetDatabase.GetAssetPath(asset):"";
+        static Transform Resolve(Transform root,int[] path)
+        {
+            var current=root;
+            foreach(var index in path)
+            {
+                Need(index>=0 && index<current.childCount,"missing declared object");
+                current=current.GetChild(index);
+            }
+            return current;
+        }
+        static int[] PathOf(Transform root,Transform child)
+        {
+            var indices=new List<int>();
+            while(child!=root)
+            {
+                Need(child && child.parent,"graphic outside candidate root");
+                indices.Add(child.GetSiblingIndex());child=child.parent;
+            }
+            indices.Reverse();return indices.ToArray();
+        }
+        static string SpriteSource(Sprite sprite)
+        {
+            if(!sprite)return "";
+            var path=AssetPath(sprite);
+            return string.IsNullOrEmpty(path)?AssetPath(sprite.texture):path;
+        }
+
+        // Initial chapter only, mirroring the exact baseline lock conditions.
+        // At later chapters the existing canonical journey asserts its own
+        // masks; never re-use these initial restrictions to change gameplay.
+        public static void AssertInitialFunctionalContract(BreachWatchHud ui,
+            ValoriaIntegratedWorld host)
+        {
+            Need(ui && host && ui.IndependentCanvas && ui.LegacyPresentationHidden &&
+                ui.HasRealSession,"canonical session or canvas not preserved");
+            Need(ui.VisibleResourceCount==(ui.CurrentSnapshot.ShowFood?3:2),
+                "food visibility no longer follows canonical snapshot");
+            var buttons=ui.NavButtons;
+            var expected=new[]{"REINO","RECURSOS","EJÉRCITO","EXPLORAR","HÉROES"};
+            Need(buttons.Count==5 && buttons.All(x=>x) &&
+                buttons.Select(x=>x.name).SequenceEqual(expected),"canonical five destinations");
+            Need(!buttons[2].gameObject.activeInHierarchy && !buttons[2].interactable &&
+                !buttons[4].gameObject.activeInHierarchy && !buttons[4].interactable,
+                "Army/Heroes became available prematurely");
+            Need(buttons[3].gameObject.activeInHierarchy==host.CanOpen(RoyalSection.World),
+                "World visibility does not follow canonical unlock");
+            Need(!ui.GetComponentsInChildren<Button>(true).Any(b=>
+                (b.name=="Notices"||b.name=="Settings"||b.name=="Fissure") &&
+                b.gameObject.activeInHierarchy),"unimplemented utility became visible");
+            Need(!ui.transform.IsChildOf(host.Hud.transform),"nested legacy canvas");
+            // Do not replace the real modal cycle, clicks, save snapshot
+            // equality, input bounds, scene focus or ordinary journey in
+            // BreachWatchNativeEvidence. Those tests must still execute.
+        }
+
+        public static void AssertExactComposition(BreachWatchHud ui,Transform root,
+            State expected,string stateKey,string candidateSha,string donorSha,
+            int width,int height)
+        {
+            Need(ui && root && (root==ui.transform||root.IsChildOf(ui.transform)),
+                "wrong HUD presentation root");
+            Need(expected!=null && !string.IsNullOrWhiteSpace(expected.expectedReviewReceipt) &&
+                expected.stateKey==stateKey && expected.candidateSha==candidateSha &&
+                expected.donorSha==donorSha && expected.width==width &&
+                expected.height==height,"state, orientation, build or review not pinned");
+            Need(expected.roles!=null && expected.bindings!=null &&
+                expected.forbiddenSourcePaths!=null && expected.forbiddenSourcePaths.Length>0,
+                "missing complete binding/retirement contract");
+            Need(expected.roles.All(x=>x!=null && !string.IsNullOrWhiteSpace(x.name) &&
+                !string.IsNullOrWhiteSpace(x.reviewReceipt)),"unreviewed role");
+            var roles=expected.roles.ToDictionary(x=>x.name,StringComparer.Ordinal);
+            Need(HudRoles.All(roles.ContainsKey),"required whole-HUD role absent from contract");
+            var forbidden=new HashSet<string>(expected.forbiddenSourcePaths,StringComparer.Ordinal);
+            var expectedByKey=new Dictionary<string,GraphicBinding>(StringComparer.Ordinal);
+            foreach(var binding in expected.bindings)
+            {
+                Need(binding!=null && binding.siblingPath!=null && binding.graphicIndex>=0 &&
+                    !string.IsNullOrWhiteSpace(binding.reviewReceipt) &&
+                    roles.ContainsKey(binding.role) && !roles[binding.role].absent,
+                    "invalid or unreviewed graphic binding");
+                expectedByKey.Add(Key(binding.siblingPath,binding.graphicIndex),binding);
+            }
+            foreach(var role in roles.Values)
+            {
+                var count=expected.bindings.Count(b=>b.role==role.name);
+                Need(role.absent ? count==0 && !string.IsNullOrWhiteSpace(role.absentReason)
+                    : count>0,"unresolved role "+role.name);
+            }
+
+            var actual=root.GetComponentsInChildren<Graphic>(true);
+            Need(actual.Length==expectedByKey.Count,
+                "graphic count differs: an unlisted/disabled layer still exists or art is missing");
+            var checkedPaths=new Dictionary<string,string>(StringComparer.Ordinal);
+            foreach(var g in actual)
+            {
+                var key=Key(PathOf(root,g.transform),Array.IndexOf(g.GetComponents<Graphic>(),g));
+                Need(expectedByKey.TryGetValue(key,out var b),"unlisted graphic "+key);
+                Need(Resolve(root,b.siblingPath)==g.transform &&
+                    g.GetType().FullName==b.componentType && g.enabled==b.enabled &&
+                    g.gameObject.activeInHierarchy==b.activeInHierarchy &&
+                    g.raycastTarget==b.raycastTarget,"component/state/raycast differs "+b.role);
+                string path="";
+                switch(b.kind)
+                {
+                    case "sprite":
+                    {
+                        Need(g is Image,"expected an Image "+b.role);
+                        var image=(Image)g;
+                        var sprite=image.overrideSprite?image.overrideSprite:image.sprite;
+                        Need(sprite && image.sprite==sprite && b.useSpriteRect &&
+                            sprite.rect==b.spriteRect && (int)image.type==b.imageType &&
+                            image.preserveAspect==b.preserveAspect,"sprite geometry differs "+b.role);
+                        path=SpriteSource(sprite);
+                        break;
+                    }
+                    case "font":
+                    {
+                        Need(g is Text,"expected live Text "+b.role);
+                        var text=(Text)g;
+                        Need(text.font && !string.IsNullOrWhiteSpace(b.expectedTextRole) &&
+                            text.name==b.expectedTextRole,"live text role differs "+b.role);
+                        path=AssetPath(text.font);break;
+                    }
+                    case "texture":
+                    {
+                        Need(g is RawImage && ((RawImage)g).texture,"missing donor texture "+b.role);
+                        path=AssetPath(((RawImage)g).texture);break;
+                    }
+                    case "hit-only":
+                    {
+                        Need(g.GetType()==typeof(Image),"hit surface is not plain Image "+b.role);
+                        var hit=(Image)g;
+                        Need(!hit.sprite && !hit.overrideSprite && hit.color.a==0f &&
+                            hit.raycastTarget,"hit image still paints "+b.role);
+                        break;
+                    }
+                    case "live-building-portrait":
+                    {
+                        Need(b.role=="building.portrait" && g is RawImage &&
+                            ((RawImage)g).texture is RenderTexture && ui.HasLiveBuildingPortrait &&
+                            ui.BuildingPortraitExclusive && !g.raycastTarget,
+                            "unproven live portrait source");break;
+                    }
+                    default:
+                        throw new InvalidOperationException("Unimplemented graphic proof kind "+b.kind);
+                }
+                if(b.kind=="sprite"||b.kind=="font"||b.kind=="texture")
+                {
+                    Need(!string.IsNullOrEmpty(path) && path==b.assetPath &&
+                        !forbidden.Contains(path) && !string.IsNullOrWhiteSpace(b.gitBlob),
+                        "wrong/legacy asset path "+b.role);
+                    if(!checkedPaths.TryGetValue(path,out var digest))
+                    {digest=GitBlob(path);checkedPaths.Add(path,digest);}
+                    Need(digest==b.gitBlob,"asset source changed "+b.role);
+                }
+                else Need(string.IsNullOrEmpty(b.assetPath) && string.IsNullOrEmpty(b.gitBlob),
+                    "non-asset binding has false source claim "+b.role);
+                expectedByKey.Remove(key);
+            }
+            Need(expectedByKey.Count==0,"declared graphic missing");
+            Need(!root.GetComponentInChildren<BreachWatchAtmosphere>(true),
+                "old atmospheric overlay remains");
+            Need(!root.GetComponentsInChildren<Transform>(true).Any(t=>
+                t.name=="Independent forged copper surface trim" ||
+                t.name=="Selected medallion / warm engraved relief" ||
+                t.name=="Independent circular realm crest"),
+                "known stacked legacy object remains");
+            // This establishes exact scene graphic bindings only. It does
+            // NOT establish packed-asset exclusion, actual player resource
+            // load/residency, draw calls, pixel parity, or a physical device.
+            // Those separate evidence gates remain mandatory.
+        }
+    }
+}
+#endif
