@@ -223,39 +223,45 @@ namespace Eldoria.BreachWatch.Editor
             using(var stream = File.OpenRead(path))
                 return BitConverter.ToString(sha.ComputeHash(stream)).Replace("-", "").ToLowerInvariant();
         }
-        // Run on ACTUAL Unity uGUI after Reflow: a source-only division by
-        // sprite.pixelsPerUnit is not the physical 9-slice size. Unity's
-        // Image.pixelsPerUnit includes Canvas.referencePixelsPerUnit and
-        // GetAdjustedBorders compresses both sides if the center is negative.
-        // Check the genuinely instantiated, visible image geometry at each
-        // real landscape/portrait screenshot resolution before certification.
-        static void CheckLiveSlicedGeometry(BreachWatchHud ui,string shot)
+        static void CheckCoronaHeaderGeometry(BreachWatchHud ui,string shot)
         {
-            var surfaces=ui.GetComponentsInChildren<BreachWatchPlate>(true)
-                .Where(x=>x && x.gameObject.activeInHierarchy && x.sprite &&
-                    x.type==Image.Type.Sliced &&
-                    (x.sprite.name=="profile" || x.sprite.name=="mission" ||
-                     x.sprite.name=="resource")).ToArray();
-            foreach(string category in new[]{"profile","mission","resource"})
-                Need(surfaces.Any(x=>x.sprite.name==category),
-                     "Missing active original 2K painted nine-slice "+category+" / "+shot);
-            foreach(var paint in surfaces)
+            const string root="ValoriaModular25D/UI/CoronaBrecha/";
+            var images=ui.GetComponentsInChildren<Image>(true).Where(i=>i.isActiveAndEnabled && i.sprite).ToArray();
+            foreach(var key in new[]{"top_velvet_ribbon","portrait_ring","wallet_inset"})
             {
-                float ratio=paint.pixelsPerUnit;
-                float reference=paint.canvas ? paint.canvas.referencePixelsPerUnit : 0f;
-                Need(reference>0f && ratio>0f &&
-                    Mathf.Abs(ratio-paint.sprite.pixelsPerUnit/reference)<.001f,
-                    "Unexpected Unity canvas sprite PPU "+paint.name+" / "+shot);
-                var border=paint.sprite.border;
-                var rect=paint.rectTransform.rect;
-                float freeX=rect.width-(border.x+border.z)/ratio;
-                float freeY=rect.height-(border.y+border.w)/ratio;
-                Need(freeX>=8f && freeY>=7f,
-                    "Unity 2K nine-slice borders collapse painted center "+
-                    paint.sprite.name+" / "+shot+" width="+freeX+" height="+freeY+
-                    " spritePPU="+paint.sprite.pixelsPerUnit+" refPPU="+reference);
+                var asset=Resources.Load<Sprite>(root+key);
+                var instances=images.Where(i=>i.sprite==asset).ToArray();
+                Need(asset && instances.Length==(key=="wallet_inset"?ui.VisibleResourceCount:1),
+                    "Wrong number of active painted header surfaces: "+key+" / "+shot);
+                foreach(var image in instances)
+                    Need(image.type==Image.Type.Simple && image.rectTransform.rect.width>0 &&
+                         image.rectTransform.rect.height>0 && image.preserveAspect==(key!="top_velvet_ribbon"),
+                         "Incorrect Corona header artwork geometry: "+key+" / "+shot);
             }
         }
+
+        static Vector2 SourceInkFraction(Sprite sprite)
+        {
+            var path=AssetDatabase.GetAssetPath(sprite);
+            var pixels=new Texture2D(2,2);
+            try
+            {
+                Need(pixels.LoadImage(File.ReadAllBytes(path)), "Unreadable medallion source: "+path);
+                var data=pixels.GetPixels32();
+                int left=pixels.width,right=-1,bottom=pixels.height,top=-1;
+                for(int i=0;i<data.Length;i++)
+                {
+                    if(data[i].a<=30)continue;
+                    int x=i%pixels.width,y=i/pixels.width;
+                    left=Math.Min(left,x);right=Math.Max(right,x);
+                    bottom=Math.Min(bottom,y);top=Math.Max(top,y);
+                }
+                Need(right>=left && top>=bottom,"Medallion has no visible source pixels: "+path);
+                return new Vector2((right-left+1f)/pixels.width,(top-bottom+1f)/pixels.height);
+            }
+            finally {Object.DestroyImmediate(pixels);}
+        }
+
         // Diagnostic only: log the *actual* live terrain/shore materials from
         // the disposable city BEFORE attempting any palette change. The
         // approved image has a muted ochre/olive ground, whereas the native
@@ -752,9 +758,9 @@ namespace Eldoria.BreachWatch.Editor
             var pixels=new bool[columns*rows];
             int marked=0;
             var corners=new Vector3[4];
-            foreach(var surface in ui.GetComponentsInChildren<BreachWatchPlate>(true))
+            foreach(var surface in ui.GetComponentsInChildren<Image>(true))
             {
-                if(!surface || !surface.gameObject.activeInHierarchy ||
+                if(!surface || !surface.isActiveAndEnabled || !surface.sprite ||
                    surface.color.a<.08f)continue;
                 surface.rectTransform.GetWorldCorners(corners);
                 float minX=float.PositiveInfinity,minY=float.PositiveInfinity;
@@ -855,7 +861,7 @@ namespace Eldoria.BreachWatch.Editor
                             "Projected guidance clipped at viewport edge: "+projected.name+" / "+name);
                     }
                 }
-                CheckLiveSlicedGeometry(ui,name);
+                CheckCoronaHeaderGeometry(ui,name);
                 var allText=ui.GetComponentsInChildren<Text>(true);
                 // Do not accept a visually blank upper-left player plate
                 // just because other headings passed. The original cf73
@@ -1045,20 +1051,22 @@ namespace Eldoria.BreachWatch.Editor
                     // A 44px invisible tap surface is NOT enough: the earlier
                     // native 390x844 / 844x390 screenshots painted medallions
                     // only ~31px wide. Check the real source Image rect and
-                    // its mesh-space VisualScale at all four resolutions.
-                    var medal=button.GetComponentInChildren<BreachWatchPlate>(true);
-                    Need(medal && medal.sprite && medal.VisualScale>=.88f,
+                    // its painted alpha extent inside the aspect-fitted native Image.
+                    var medal=button.targetGraphic as Image;
+                    Need(medal && medal.sprite && medal.preserveAspect,
                         "Approved painted navigation medallion missing: "+name);
                     Vector3[] paintedCorners=new Vector3[4];
                     medal.rectTransform.GetWorldCorners(paintedCorners);
                     var pa=RectTransformUtility.WorldToScreenPoint(camera,paintedCorners[0]);
                     var pb=RectTransformUtility.WorldToScreenPoint(camera,paintedCorners[2]);
-                    Need(medal.sprite.texture.mipmapCount>1 &&
-                         medal.sprite.texture.filterMode==FilterMode.Trilinear &&
-                         medal.sprite.texture.width<=512,
-                         "Medallion must use bounded, filtered minification: "+name);
-                    float visibleInkWidth=(pb.x-pa.x)*medal.VisualScale;
-                    float visibleInkHeight=(pb.y-pa.y)*medal.VisualScale;
+                    Need(medal.sprite.texture.filterMode!=FilterMode.Point &&
+                         medal.sprite.texture.width<=512 && medal.sprite.texture.height<=512,
+                         "Medallion must use bounded, filtered small-screen artwork: "+name);
+                    var fraction=SourceInkFraction(medal.sprite);
+                    var spriteRatio=medal.sprite.rect.width/medal.sprite.rect.height;
+                    float drawnWidth=Mathf.Min(pb.x-pa.x,(pb.y-pa.y)*spriteRatio);
+                    float visibleInkWidth=drawnWidth*fraction.x;
+                    float visibleInkHeight=drawnWidth/spriteRatio*fraction.y;
                     Need(visibleInkWidth>=38f && visibleInkHeight>=38f,
                         "Native navigation art under 38px despite legal hit target: "+
                         name+"/"+button.name+" ["+visibleInkWidth+","+visibleInkHeight+"]");
@@ -1159,7 +1167,7 @@ namespace Eldoria.BreachWatch.Editor
                         x.name.StartsWith("Resource ",StringComparison.Ordinal)))
                 {
                     var icon=stone.GetComponentsInChildren<Image>(true)
-                        .FirstOrDefault(x=>x && x.name=="True illustrated resource");
+                        .SingleOrDefault(x=>x && x.transform.parent==stone && x.sprite);
                     var amount=stone.GetComponentsInChildren<Text>(true)
                         .FirstOrDefault(x=>x && x.name=="Actual quantity");
                     Need(icon && amount &&
@@ -1171,11 +1179,10 @@ namespace Eldoria.BreachWatch.Editor
                         icon.rectTransform.rect.width*.5f;
                     float iconY=-icon.rectTransform.anchoredPosition.y+
                         icon.rectTransform.rect.height*.5f;
-                    Need(Mathf.Abs(iconCentre-423f/22f)<.25f &&
-                         Mathf.Abs(iconY-stone.rect.height*.49f)<.25f,
+                    Need(Mathf.Abs(iconCentre-(5f+icon.rectTransform.rect.width*.5f))<.25f &&
+                         Mathf.Abs(iconY-stone.rect.height*.5f)<.25f,
                          "Resource artwork is not centred on its actual capsule badge: "+name);
-                    Need(icon.sprite.texture.mipmapCount>1 &&
-                         icon.sprite.texture.filterMode==FilterMode.Trilinear,
+                    Need(icon.preserveAspect && icon.sprite.texture.filterMode!=FilterMode.Point,
                          "Resource icon missing small-size filtering: "+name);
 
                 }

@@ -67,6 +67,22 @@ test('lazy-world game host restores exactly to unchanged 19-overlay UX baseline'
 `
   ];
   for (const binding of gatherBindings) back = back.replace(exactlyOne(back, binding), '');
+  // These bindings attach the approved districts to the same city root and
+  // follow the existing camera and state transitions. Preserve the original
+  // calls and verify every other byte of the gameplay host against Main.
+  const districts = [
+    ['  ValoriaCityDistrictPresentation cityDistricts;\n', ''],
+    [`   if(city.GetComponent<ValoriaCityModelPaint>()){
+    var districts=new GameObject("Valoria painted urban districts");districts.transform.SetParent(transform,false);
+    cityDistricts=districts.AddComponent<ValoriaCityDistrictPresentation>();
+    cityDistricts.Initialize(this);
+   }
+`, ''],
+    ['   if(cityDistricts)cityDistricts.gameObject.SetActive(!open);\n', ''],
+    ['  public void Apply(PlayerState state){city.Apply(state);if(cityDistricts)cityDistricts.Apply(state);}',
+     '  public void Apply(PlayerState state)=>city.Apply(state);']
+  ];
+  for (const [binding, original] of districts) back=back.replace(exactlyOne(back,binding),original);
   assert.equal(back,frozen,'Unrelated UX, telemetry, progress, mailbox or save behavior changed');
 });
 
