@@ -1,0 +1,36 @@
+{
+  "status": "DETACHED_PROPOSAL_NOT_COMPILED_NOT_APPROVED",
+  "base": "7bb5336056fc8dfc7d39ad2ef15737841e9e52a9",
+  "donor": "6057c2604de84ae27f47ede44eafa294c96bcd24",
+  "source": {
+    "candidate": "97615952037b02abb07a721f8329af1d313abe8b",
+    "donor": "512b9610ef97ff2825979bb9e18b5211a7476285",
+    "bridge": "0a84703bd3fdd5e51e0af2454fc214ccbe6c17ad",
+    "donorPresentation": "bd11edf583d728535f7961c9c3ca81b038820b14",
+    "sharedFrame": "b8fc0a62be21bacaeb57f34e19f74a680d37be12"
+  },
+  "referenceIndex": "436caca6ad7e697d33accde3b3e09b8e79bd9479",
+  "existingExactDonorPixels": {
+    "VigiliaArt/FreshArt/wood": "d5405bcc23fb1f97b8e490a345ee032f64cc5c8d",
+    "VigiliaArt/FreshArt/stone": "e19f42b19f6e6c17586e8baa7686e7a2b4500744",
+    "VigiliaArt/FreshArt/food": "339bea11186edfc5caf8dc647fdbfd38471fa37a",
+    "VigiliaArt/Fonts/CormorantGaramond-SemiBold": "c30cb04d87c0abdb7bb86db19272d6790ed46758",
+    "VigiliaArt/Fonts/SourceSans3-Semibold": "4aff9a3aea9b5f1e746f03ed40e1b293740dc8a2",
+    "ValoriaModular25D/UI/CoronaBrecha/top_velvet_ribbon": "bcdd6f0ba44b26334f6f6eb1dedb3db915a6d21e",
+    "ValoriaModular25D/UI/CoronaBrecha/action_arcane": "51932925ee29793a67518f34521f349cafca63ad",
+    "ValoriaModular25D/UI/CoronaBrecha/world_rune": "bd50c3b768e47faa9ff29b137b775973d0bbfa63"
+  },
+  "checks": {
+    "semanticLines": 20,
+    "buttonAndScrollContract": 10,
+    "bridgeContract": 6,
+    "oldThemeInstallation": false
+  },
+  "pending": [
+    "Owner scope and independent review before any Assets or refs change",
+    "Verify sprite importer types and shared source-art lookups, matte/document/row composition against actual donor (same class name does not prove art identity)",
+    "Verify all eight mailbox destination keys in existing index; bag mail paths remain separate functional tests",
+    "Verify native actual renderer inventory and loaded resource provenance, four orientations; no legacy native pass claimed",
+    "Candidate-specific native predicates must preserve functional assertions and baseline Vigilia tests"
+  ]
+}
