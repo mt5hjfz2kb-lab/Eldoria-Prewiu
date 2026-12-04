@@ -225,10 +225,7 @@ namespace Eldoria.World4XCanon
    else instance.BuildContactSurface(host.WorldHome);
    TraceStartupMemory("contact-ready");
    yield return null;
-   // These five meshes are hidden by the illustrated presentation. Their
-   // fitted vertices and normals never supply terrain queries or navigation.
-   if(!RegionOneModularArt.Enabled)
-    instance.FitImportedPigment(host.WorldHome);
+   instance.FitImportedPigment(host.WorldHome);
    // Only CoincidentGroundNormal reads these copied normals, exclusively during
    // FitImportedPigment above. Keep contact vertices/triangles/cells for gameplay.
    // Do not discard shared Mesh CPU data: a later scene load still reads it.

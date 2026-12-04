@@ -213,12 +213,9 @@ namespace Eldoria.World4XCanon
   Bounds regionBounds;
   void ConfigureRegionCoverage()
   {
-   // The query tape is the certified geographic source and already carries
-   // the exact 1820 x 3600 domain plus its measured height range. Copying and
-   // transforming every mesh vertex here retained another enormous array and
-   // blocked WebGL immediately after creature placement. Camera coverage can
-   // consume the same exact bounds without touching geometry or discovery.
-   regionBounds=RegionOneBlenderLandscape.GeographicBounds(origin);
+   var vertices=geography.WorldVertices;
+   regionBounds=new Bounds(vertices[0],Vector3.zero);
+   foreach(var p in vertices)regionBounds.Encapsulate(p);
    navigation.AllowWholeRegionOverview=true;
    navigation.minimum=new Vector2(regionBounds.min.x,regionBounds.min.z);
    navigation.maximum=new Vector2(regionBounds.max.x,regionBounds.max.z);
