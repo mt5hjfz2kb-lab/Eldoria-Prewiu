@@ -74,6 +74,9 @@ namespace Eldoria.ReferenceClean
             props = new SpriteRenderer[planProps.Length];
             roads = gameObject.AddComponent<Modular25DLandscape>();
             roads.Build(plan, Ground);
+            var axial = GameObject.Find("Axial_Paving");
+            if (axial && axial.TryGetComponent<MeshRenderer>(out var bridgeApproach))
+                roads.JoinBridgeApproach(bridgeApproach);
             workers = gameObject.AddComponent<ValoriaCityWorkers>();
             workers.Initialize(plan, Ground, cityCamera, metres);
             Apply(host.City.Gateway.Snapshot());
@@ -109,17 +112,6 @@ namespace Eldoria.ReferenceClean
             SetYard("_MilitaryYard",plan.Barracks,1.72f);
             SetYard("_MarketYard",plan.Granary,1.16f);
             SetYard("_StoneFace",plan.Quarry,1.35f);
-            // The authored axial flags extend from the bridge into the city.
-            // Retain the bridge approach south of the lower doors. Inside the
-            // settlement the new continuous district surface owns these pixels.
-            var axial = GameObject.Find("Axial_Paving");
-            if (axial && axial.TryGetComponent<MeshRenderer>(out var paving))
-            {
-                var block = new MaterialPropertyBlock();
-                paving.GetPropertyBlock(block);
-                block.SetFloat("_DistrictEdgeZ",Mathf.Min(destination[3].z,destination[4].z));
-                paving.SetPropertyBlock(block);
-            }
             terrain.materialTemplate=districtMaterial;
         }
 

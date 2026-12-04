@@ -15,7 +15,9 @@ namespace Eldoria.Experimentos.ValoriaModular25D
     {
         readonly Dictionary<string,GameObject> approaches=new Dictionary<string,GameObject>();
         readonly List<GameObject> boroughStreets=new List<GameObject>();
+        const int Across = 9;
         MeshRenderer gateApproach;
+        MeshFilter millApproach;
         Material gateEarth,gatePaving;
         public void SetDistricts(bool military,bool market,bool quarry,int level)
         {
@@ -46,6 +48,7 @@ namespace Eldoria.Experimentos.ValoriaModular25D
                 bool paved = plot == plan.Keep || plot == plan.Barracks;
                 var road=AddRoad(plot.Id+" | acceso",plan.Approach(plot),paved?1.32f:.92f,
                     paved?imperialMat:earthMat,paved);
+                if(plot==plan.Mill) millApproach=road.GetComponent<MeshFilter>();
                 if(plot==plan.Keep)
                 {
                     gateApproach=road.GetComponent<MeshRenderer>();
@@ -73,6 +76,38 @@ namespace Eldoria.Experimentos.ValoriaModular25D
             }
         }
 
+        // Main's axial flags lead north from the bridge. End them inside
+        // the permanent sawmill street, at the actual crossing of its painted
+        // centreline; lower parcel unlocks must never sever the town entrance.
+        public void JoinBridgeApproach(MeshRenderer axial)
+        {
+            var surface = millApproach.sharedMesh.vertices;
+            var bounds = axial.bounds;
+            var previous = millApproach.transform.TransformPoint(surface[Across/2]);
+            for (int i = Across + Across/2; i < surface.Length; i += Across)
+            {
+                var next = millApproach.transform.TransformPoint(surface[i]);
+                float x = bounds.center.x;
+                if (Mathf.Min(previous.x,next.x) <= x && x <= Mathf.Max(previous.x,next.x)
+                    && Mathf.Abs(next.x-previous.x) > .0001f)
+                {
+                    float z = Mathf.Lerp(previous.z,next.z,(x-previous.x)/(next.x-previous.x));
+                    if (z >= bounds.min.z && z <= bounds.max.z)
+                    {
+                        var block = new MaterialPropertyBlock();
+                        axial.GetPropertyBlock(block);
+                        block.SetFloat("_DistrictEdgeZ",z);
+                        axial.SetPropertyBlock(block);
+                        return;
+                    }
+                }
+                previous=next;
+            }
+            // Keep the entire physical approach visible if an author moves the
+            // bridge. Retain the diagnostic so the next capture catches it.
+            Debug.LogError("No crossing between Main's bridge and the painted sawmill street");
+        }
+
         static float Sm(float a,float b,float x)
         {
             x=Mathf.Clamp01((x-a)/(b-a));
@@ -98,7 +133,7 @@ namespace Eldoria.Experimentos.ValoriaModular25D
 
         public GameObject AddRoad(string name,Vector2[] control,float width,Material material,bool cobbled)
         {
-            const int Steps=8,Across=9;
+            const int Steps=8;
             int samples=(control.Length-1)*Steps+1;
             var spine=new Vector2[samples];
             for(int i=0;i<samples;i++)
