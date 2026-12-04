@@ -62,10 +62,30 @@
         "path": "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/Illustrated/Wolf.png",
         "blob": "d34357a3a61691062d85a444efec5e823d7620e3",
         "bytes": 65973,
-        "metaBlob": "c6f7127cbdbc3873065eaf2ebfdc118eaf008fb1"
+        "metaBlob": "c6f7127cbdbc3873065eaf2ebfdc118eaf008fb1",
+        "guid": "673bba468e235e6ca0fecad601818454",
+        "pngHeader": {
+          "width": 460,
+          "height": 441,
+          "colorType": 3,
+          "signatureValid": true,
+          "ihdr": true,
+          "gitBlobSha1Recomputed": true
+        },
+        "importer": {
+          "type": "TextureImporter",
+          "spriteMode": 1,
+          "textureType": 8,
+          "pixelsPerUnit": 288,
+          "pivot": [
+            0.5,
+            0.104387
+          ]
+        }
       },
       "candidateMatches": [],
-      "status": "not_located_in_world_subtree"
+      "status": "exact_donor_bytes_verified_absent_by_blob_in_assets_and_packages_scope_and_guid_preflight_pending",
+      "proposedDestination": "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/Illustrated/Wolf.png"
     },
     {
       "role": "Boar",
@@ -120,10 +140,30 @@
         "path": "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/Illustrated/AshStalker.png",
         "blob": "5233c47bfab4200b654be2db6b56909bd0d170c2",
         "bytes": 58363,
-        "metaBlob": "9e413676559974d2e533a095e06bf4bda223caa0"
+        "metaBlob": "9e413676559974d2e533a095e06bf4bda223caa0",
+        "guid": "5896da935bc65dd39c20f1f8e3088c9e",
+        "pngHeader": {
+          "width": 460,
+          "height": 396,
+          "colorType": 3,
+          "signatureValid": true,
+          "ihdr": true,
+          "gitBlobSha1Recomputed": true
+        },
+        "importer": {
+          "type": "TextureImporter",
+          "spriteMode": 1,
+          "textureType": 8,
+          "pixelsPerUnit": 288,
+          "pivot": [
+            0.5,
+            0.104387
+          ]
+        }
       },
       "candidateMatches": [],
-      "status": "not_located_in_world_subtree"
+      "status": "exact_donor_bytes_verified_absent_by_blob_in_assets_and_packages_scope_and_guid_preflight_pending",
+      "proposedDestination": "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/Illustrated/AshStalker.png"
     },
     {
       "role": "Fault",
@@ -156,10 +196,30 @@
         "path": "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/Illustrated/Camp.png",
         "blob": "4b3e9ef357830769dd14780504dbea9080eb7773",
         "bytes": 54739,
-        "metaBlob": "d4b624adaba4e8eb66a90e6a52cb8846972c713b"
+        "metaBlob": "d4b624adaba4e8eb66a90e6a52cb8846972c713b",
+        "guid": "4c9034a5e3b85b98afc49fc8a95e5dc8",
+        "pngHeader": {
+          "width": 460,
+          "height": 328,
+          "colorType": 3,
+          "signatureValid": true,
+          "ihdr": true,
+          "gitBlobSha1Recomputed": true
+        },
+        "importer": {
+          "type": "TextureImporter",
+          "spriteMode": 1,
+          "textureType": 8,
+          "pixelsPerUnit": 288,
+          "pivot": [
+            0.5,
+            0.104387
+          ]
+        }
       },
       "candidateMatches": [],
-      "status": "not_located_in_world_subtree"
+      "status": "exact_donor_bytes_verified_absent_by_blob_in_assets_and_packages_scope_and_guid_preflight_pending",
+      "proposedDestination": "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/Illustrated/Camp.png"
     },
     {
       "role": "Spawn",
@@ -192,18 +252,69 @@
         "path": "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/Illustrated/Ruin.png",
         "blob": "0cc052085cfd180e85f3f597b243e2e8d5542575",
         "bytes": 68879,
-        "metaBlob": "5ee0b813eba1edac059c8bd367708f3cf1d47a63"
+        "metaBlob": "5ee0b813eba1edac059c8bd367708f3cf1d47a63",
+        "guid": "98886722007c5bbda6df9f49b838ad93",
+        "pngHeader": {
+          "width": 381,
+          "height": 406,
+          "colorType": 3,
+          "signatureValid": true,
+          "ihdr": true,
+          "gitBlobSha1Recomputed": true
+        },
+        "importer": {
+          "type": "TextureImporter",
+          "spriteMode": 1,
+          "textureType": 8,
+          "pixelsPerUnit": 288,
+          "pivot": [
+            0.5,
+            0.104387
+          ]
+        }
       },
       "candidateMatches": [],
-      "status": "not_located_in_world_subtree"
+      "status": "exact_donor_bytes_verified_absent_by_blob_in_assets_and_packages_scope_and_guid_preflight_pending",
+      "proposedDestination": "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/Illustrated/Ruin.png"
     }
   ],
   "requirements": [
     "Do not copy the six matching png/meta pairs.",
     "Four matching assets are outside Resources: bind existing serialized references or verified live material; do not infer Resources.Load success.",
-    "Four unresolved donor identities require legitimate search/authorization and import GUID verification before adoption; not an exception.",
+    "Four missing exact donor PNG/meta pairs plus original folder meta: request scoped adoption, validate global GUID uniqueness and importer on exact checkout, preserve donor bytes. No other imports or duplication.",
     "World creature fallback uses gateway creature state as in donor, never inferred from ID alone.",
     "Actual BreachWatchHud must use approved illustration route only after scoped handoff; optional RoyalGold preview alone does not demonstrate draw.",
     "No Unity, visual parity, Android or iOS acceptance in this receipt."
-  ]
+  ],
+  "reconciliation": {
+    "checkpoint": "777ca1d04a22e25cb26aafcacfc1b58b65b0c77f",
+    "workParent": "414c9cc3e0a95304cf587c1d693eee81a8ba553d",
+    "previousDirector": "201140132435481114f667cfabc2040ea57083eb",
+    "common": "01347502f7feecd2ec4cc028d4702ba0ed0321c2",
+    "sharedMailboxExact": "a709b05977fb16e0ff5aadd4a8a14fea82b3d9c2",
+    "marchWorkPreserved": "726a3d0052eb8e188e98e62a8222afd612a4be0c",
+    "assetTree": "33ed27e58dbab8226ee3d121d3040d57c393f5b9",
+    "assetEntries": 13101,
+    "assetTreeTruncated": false,
+    "packagesTree": "89940b64e6c2ee224ba927d1096864ca17712e86",
+    "packageEntries": 2,
+    "packageTreeTruncated": false,
+    "missingPngMetaBlobMatches": 0,
+    "missingFolderDestinationPresent": false,
+    "registry": "e6214e0ab83670ac87bee6e53dd992e6b21c500f",
+    "destinationClaims": 0,
+    "authorization": "pending scoped adoption; not granted by zero claims",
+    "guidGlobalCheck": "pending for new manifest and exact clean checkout; existing Fifi receipt does not cover new GUIDs",
+    "actualDraw": "pending; Work HUD still calls BreachWatchBuildingPortrait.Show and CropPortraitToTrueGeometry; optional preview is not proof",
+    "functionalGather": "separate before final art delta; do not merge this detached object as-is"
+  },
+  "proposedFolder": {
+    "source": "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/Illustrated.meta",
+    "destination": "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/Illustrated.meta",
+    "blob": "7aaad2a11d634259b4ccce3317885aa189870bca",
+    "guid": "c51210d8dcc557a8893980df0520e59d",
+    "folderAsset": true,
+    "importer": "DefaultImporter",
+    "status": "original donor meta read; absence by exact blob and destination verified; global GUID and authorization pending"
+  }
 }
