@@ -38,11 +38,11 @@ jobs:
           test "$(git hash-object 'Unity/Assets/Eldoria/Scripts/Domain/SliceContentProfiles.cs')" = '8767bd75b373c474c034508dc6695734f86d15e5'
           test "$(git hash-object 'Unity/Assets/Eldoria/Scripts/Domain/UnityContextTutorial.cs')" = 'bd2fa6fc3826c3f8bf88abc98452c22e3618ef59'
           test "$(git hash-object 'Unity/Assets/Eldoria/UI/ValoriaRoyalHUDV1/Bindings/BastionTiming.cs')" = '2d4998f2aec728737d714582128ea060e037c94d'
-          test "$(git hash-object 'Unity/Assets/Eldoria/UI/ValoriaRoyalHUDV1/Bindings/ExistingSliceBinding.cs')" = 'e255c5cb76be760616c9b59981ec87cd17abddc2'
+          test "$(git hash-object 'Unity/Assets/Eldoria/UI/ValoriaRoyalHUDV1/Bindings/ExistingSliceBinding.cs')" = '16cb0252ca19e64feac39e417136bf2e7cfac6b2'
           test "$(git hash-object 'Unity/Assets/Eldoria/UI/ValoriaRoyalHUDV1/Core/RoyalContracts.cs')" = '4a190b5423e3a5408a890d1d3918a4ab293a0339'
-          echo 'PR201_EXACT_DOMAIN_SOURCE_BLOBS=24'
+          echo 'PR201_DOMAIN_SOURCE_BLOBS=23_ORIGINAL_PLUS_1_PATCHED_BINDING'
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '8.0.x'
-      - name: Reproduce actual binding rejection and authoritative gather
+      - name: Verify corrected original-offer revalidation and negative controls
         run: dotnet run --project qa/pr201-gather-domain/Probe.csproj --configuration Release
