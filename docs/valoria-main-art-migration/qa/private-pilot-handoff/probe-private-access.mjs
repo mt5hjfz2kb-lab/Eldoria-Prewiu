@@ -3,7 +3,6 @@
 // Pages URL or real tester link. No upload, invitations, storage changes or writes.
 // Provide the exact release and SHA from the reviewed private manifest.
 import {createHash} from 'node:crypto';
-import {readFile} from 'node:fs/promises';
 const env=process.env;
 const origin=env.ELDORIA_QA_ORIGIN;
 const release=env.ELDORIA_QA_RELEASE;
@@ -53,9 +52,8 @@ async function run(){
  requireCondition(set.startsWith(cookieName+'=')&&/;\s*HttpOnly/i.test(set)&&
   /;\s*Secure/i.test(set)&&/;\s*SameSite=Lax/i.test(set)&&/;\s*Path=\//i.test(set),
   'secure_cookie');
- const next=new URL(entry.headers.get('Location'),origin);
- requireCondition(next.origin===origin&&!next.pathname.includes('/entrar/')&&
-   !next.href.includes(approved),'clean_redirect');
+ const location=entry.headers.get('Location');
+ requireCondition(location==='/'||location==='/?eldoriaBetaTelemetry=1','clean_relative_redirect');
  const c=set.split(';')[0];
  const session=await expect('/beta/session',200,'approved_session_200',c);
  const data=await session.json();

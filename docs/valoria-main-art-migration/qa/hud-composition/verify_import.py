@@ -9,10 +9,12 @@ def main():
     data=json.loads((HERE/"composition-dependencies.json").read_text())
     actual=subprocess.check_output(["git","-C",str(root),"rev-parse","HEAD"],text=True).strip()
     if actual!=data["base"]: raise SystemExit("wrong base: "+actual)
+    if subprocess.check_output(["git","-C",str(root),"status","--porcelain","-z","--untracked-files=all"]):
+        raise SystemExit("checkout not clean; do not adopt assets")
     tracked=subprocess.check_output(["git","-C",str(root),"ls-files","-z"],text=True).split("\0")
     guids={}
     for rel in tracked:
-        if not rel.startswith("Unity/Assets/") or not rel.endswith(".meta"): continue
+        if not rel.startswith(("Unity/Assets/","Unity/Packages/")) or not rel.endswith(".meta"): continue
         p=root/rel
         match=re.search(r"^guid:\s*([0-9a-f]{32})\s*$",p.read_text(encoding="utf-8-sig"),re.M)
         if not match: raise SystemExit("invalid metadata: "+rel)

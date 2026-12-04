@@ -129,6 +129,7 @@ namespace Eldoria.BreachWatch
             public string Action;  // exact Main action key; not inferred from art filename
             public Button Button;  // pre-existing canonical control, listeners untouched
             public Sprite ApprovedWholeFace;
+            public string ApprovedEvidence; // exact reviewed donor-to-action mapping
             public string Caption;
         }
         // Main owns all five canonical buttons, masks and hit areas. The
@@ -142,12 +143,16 @@ namespace Eldoria.BreachWatch
             {
                 var e=entries[i];
                 if(e==null || e.Action!=keys[i] || !e.Button ||
-                    !e.ApprovedWholeFace || !e.Button.targetGraphic ||
+                    !e.ApprovedWholeFace || string.IsNullOrWhiteSpace(e.ApprovedEvidence) ||
+                    !e.Button.targetGraphic ||
                     e.Button.transform.childCount!=0)
                     throw new InvalidOperationException("Unresolved or already drawn dock: "+keys[i]);
+                if(e.ApprovedWholeFace.name=="icon_supplies" ||
+                    (e.ApprovedWholeFace.name=="icon_world" && e.Action!="EXPLORAR"))
+                    throw new InvalidOperationException("Donor icon action mismatch: "+keys[i]);
                 for(int j=0;j<i;j++)
-                    if(entries[j].Button==e.Button)
-                        throw new InvalidOperationException("Duplicate control");
+                    if(entries[j].Button==e.Button || entries[j].ApprovedWholeFace==e.ApprovedWholeFace)
+                        throw new InvalidOperationException("Duplicate control or donor face");
             }
             var result=new Image[keys.Length];
             for(int i=0;i<keys.Length;i++)
