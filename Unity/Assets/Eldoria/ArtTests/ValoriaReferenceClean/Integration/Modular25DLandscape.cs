@@ -13,9 +13,6 @@ namespace Eldoria.Experimentos.ValoriaModular25D
     [DisallowMultipleComponent]
     public sealed class Modular25DLandscape : MonoBehaviour
     {
-        public static Vector2 BarracksFoot => ValoriaUrbanPlan.City.Barracks.Foot;
-        public static Vector2 GranaryFoot => ValoriaUrbanPlan.City.Granary.Foot;
-        public static Vector2 StoneworksFoot => ValoriaUrbanPlan.City.Quarry.Foot;
         readonly Dictionary<string,GameObject> approaches=new Dictionary<string,GameObject>();
         readonly List<GameObject> boroughStreets=new List<GameObject>();
         MeshRenderer gateApproach;
@@ -36,7 +33,7 @@ namespace Eldoria.Experimentos.ValoriaModular25D
         public int RoadCount { get; private set; }
 
         Func<Vector2,Vector3> project;
-        public void Build(Func<Vector2,Vector3> projectToCity)
+        public void Build(ValoriaUrbanPlan plan, Func<Vector2,Vector3> projectToCity)
         {
             if(built)return;
             built=true;
@@ -44,7 +41,6 @@ namespace Eldoria.Experimentos.ValoriaModular25D
             var earthMat=Resources.Load<Material>("ValoriaCityDistricts/EarthRoad");
             var imperialMat=Resources.Load<Material>("ValoriaCityDistricts/StoneRoad");
             if (!earthMat || !imperialMat) throw new InvalidOperationException("Missing painted city street materials");
-            var plan = ValoriaUrbanPlan.City;
             foreach (var plot in new[]{plan.Keep,plan.Mill,plan.Barracks,plan.Granary,plan.Quarry})
             {
                 bool paved = plot == plan.Keep || plot == plan.Barracks;

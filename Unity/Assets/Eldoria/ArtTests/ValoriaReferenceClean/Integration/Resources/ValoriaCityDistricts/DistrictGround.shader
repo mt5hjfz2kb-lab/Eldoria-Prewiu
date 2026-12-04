@@ -15,22 +15,15 @@ float _Boroughs,_Issue200QuarryIntegration;
 float4 _WestSills,_EastSills;
 float4 _Built, _MilitaryYard, _MarketYard, _StoneFace;
 struct Vertex { float4 vertex:POSITION; float2 uv:TEXCOORD0; };
-struct Varying { float4 position:SV_POSITION; float2 uv:TEXCOORD0; };
-float4 _DistrictInverse,_DistrictOrigin,_DistrictRadius,_DistrictStripA,_DistrictStripB,_DistrictShifts;
-float2 unshift(float2 p,float4 strip,float2 shift) {
- float w = saturate(1-abs(dot(p,strip.xy)-strip.z)*strip.w);
- return p-shift*w*w*(3-2*w);
-}
+struct Varying { float4 position:SV_POSITION; float2 uv:TEXCOORD0; float2 meadow:TEXCOORD1; };
+float4 _DistrictInverse,_DistrictOrigin,_MeadowAxes;
 Varying vert(Vertex v) {
  Varying o;
  o.position=UnityObjectToClipPos(v.vertex);
- float2 p=mul(unity_ObjectToWorld,v.vertex).xz;
- p=unshift(p,_DistrictStripB,_DistrictShifts.zw);
- p=unshift(p,_DistrictStripA,_DistrictShifts.xy)-_DistrictOrigin.xy;
- p=float2(dot(_DistrictInverse.xy,p),dot(_DistrictInverse.zw,p))-_DistrictOrigin.zw;
- float angle=-3.14159265*(1-smoothstep(_DistrictRadius.x,_DistrictRadius.y,length(p)));
- float sn,cs;sincos(angle,sn,cs);
- o.uv=(_DistrictOrigin.zw+float2(cs*p.x-sn*p.y,sn*p.x+cs*p.y))/6.5;
+ float2 world=mul(unity_ObjectToWorld,v.vertex).xz;
+ float2 p=world-_DistrictOrigin.xy;
+ o.uv=float2(dot(_DistrictInverse.xy,p),dot(_DistrictInverse.zw,p))/6.5;
+ o.meadow=float2(dot(_MeadowAxes.xy,p),dot(_MeadowAxes.zw,p))/6.5;
  return o;
 }
 half yard(float2 p, float4 plot, half erosion) {
@@ -47,7 +40,7 @@ float distanceToLane(float2 p,float2 a,float2 b) {
 }
 half4 frag(Varying i):SV_Target {
  float2 p=i.uv*6.5;
- half3 ground=tex2D(_CityMeadow,i.uv).rgb;
+ half3 ground=tex2D(_CityMeadow,i.meadow).rgb;
  half3 seam=tex2D(_Paving,float2(.47*p.x+.17*p.y,.59*p.y-.08*p.x)).rgb;
  half3 dirt=tex2D(_Soil,float2(.24+.44*frac(.29*p.x+.09*p.y),frac(.31*p.y))).rgb;
  half erosion=dot(ground,half3(.24,.56,.20))+seam.r-.6;

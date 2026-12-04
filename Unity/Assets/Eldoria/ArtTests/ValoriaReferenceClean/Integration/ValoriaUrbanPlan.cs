@@ -142,17 +142,21 @@ namespace Eldoria.Experimentos.ValoriaModular25D
         public readonly Parcel Keep, Mill, Barracks, Granary, Quarry;
         public readonly Vector2 Junction, Freight;
         public readonly Rect[] Growth;
-        public ValoriaUrbanPlan(bool terraces)
+        public ValoriaUrbanPlan(bool terraces, Vector2? granaryDoor = null, Vector2? quarryDoor = null)
         {
             Keep = new Parcel("bastion", new Vector2(0,3), new Vector2(0,-.25f),new Vector2(5,2.4f));
             Mill = new Parcel("sawmill", terraces ? new Vector2(-4.65f,.05f) : new Vector2(5,-1),
                 new Vector2(-.45f,-.2f),new Vector2(3.8f,1.7f));
             Barracks = new Parcel("barracks", terraces ? new Vector2(5.85f,1.28f) : new Vector2(-6,0),
                 new Vector2(-.35f,-.2f),new Vector2(3.8f,1.9f));
-            Granary = new Parcel("granary", terraces ? new Vector2(3.95f,-5.65f) : new Vector2(-3,-6),
-                new Vector2(.35f,-.2f),new Vector2(3.8f,2));
-            Quarry = new Parcel("stoneworks", terraces ? new Vector2(-7.35f,-7.75f) : new Vector2(8,-6),
-                new Vector2(.55f,-.2f),new Vector2(4,2.1f));
+            var grainThreshold = new Vector2(.35f,-.2f);
+            var grainFoot = granaryDoor.HasValue ? granaryDoor.Value-grainThreshold :
+                terraces ? new Vector2(3.95f,-5.65f) : new Vector2(-3,-6);
+            Granary = new Parcel("granary",grainFoot,grainThreshold,new Vector2(3.8f,2));
+            var quarryThreshold = new Vector2(.55f,-.2f);
+            var quarryFoot = quarryDoor.HasValue ? quarryDoor.Value-quarryThreshold :
+                terraces ? new Vector2(-7.35f,-7.75f) : new Vector2(8,-6);
+            Quarry = new Parcel("stoneworks",quarryFoot,quarryThreshold,new Vector2(4,2.1f));
             Junction = terraces ? new Vector2(.64f,-1.72f) : new Vector2(-.8f,-1.15f);
             Freight = terraces ? new Vector2(-.65f,-5.9f) : new Vector2(.3f,-6.9f);
             Growth = terraces ? new[]{new Rect(-14,-5.55f,5,3),new Rect(8,3,5,3)}

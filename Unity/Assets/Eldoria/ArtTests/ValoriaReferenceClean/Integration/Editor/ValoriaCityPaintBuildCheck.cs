@@ -20,6 +20,17 @@ namespace Eldoria.ReferenceClean.Editor {
             var city=scene.GetRootGameObjects().SelectMany(root=>root.GetComponentsInChildren<ValoriaReferenceCleanGameplay>(true)).Single();
             if(!city.GetComponent<ValoriaCityModelPaint>())
                 throw new BuildFailedException("Missing baked production scene at "+ScenePath);
+            // The urban plan owns city vegetation and frontage. The only remaining
+            // environment cards from the first migration are at the river banks.
+            string environment=Folder+"ValoriaCityPaint/env-";
+            foreach (var mesh in scene.GetRootGameObjects().SelectMany(r=>r.GetComponentsInChildren<MeshFilter>(true)))
+            {
+                if (!mesh.sharedMesh) continue;
+                string path=AssetDatabase.GetAssetPath(mesh.sharedMesh);
+                if (path.StartsWith(environment,StringComparison.Ordinal) &&
+                    path!=environment+"667129575.asset" && path!=environment+"1682162075.asset")
+                    throw new BuildFailedException("Superseded city decoration in player: "+path);
+            }
             foreach(var root in new[]{city.BastionOne,city.BastionTwo,city.Parcels.LeftBuilt,city.Parcels.LeftConstruction,city.Parcels.RightBuilt})
                 RequirePaint(root,root.name);
             foreach(var key in Dynamic) {

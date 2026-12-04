@@ -9,7 +9,7 @@ namespace Eldoria.ReferenceClean
     // ownership stay on the original five parcels.
     internal sealed class ValoriaCityDistrictPresentation : MonoBehaviour
     {
-        readonly ValoriaUrbanPlan plan = ValoriaUrbanPlan.City;
+        ValoriaUrbanPlan plan = ValoriaUrbanPlan.City;
         readonly Vector3[] destination = new Vector3[5];
         ValoriaUrbanPlan.Parcel[] plots;
         ValoriaUrbanPlan.Prop[] planProps;
@@ -60,6 +60,12 @@ namespace Eldoria.ReferenceClean
             var sourceDoors = Array.ConvertAll(plots, parcel => parcel.Door);
             var mainDoors = Array.ConvertAll(destination, p => new Vector2(p.x, p.z));
             projection = new ValoriaCityProjection(sourceDoors, mainDoors);
+            // Main's granary and quarry occupy the opposite sides of the lower
+            // town. Move their entrances in the plan itself so each yard, street
+            // and pedestrian route follows its real lot without warping the meadow.
+            plan = new ValoriaUrbanPlan(true,projection.Unmap(mainDoors[3]),projection.Unmap(mainDoors[4]));
+            sourceDoors[3] = plan.Granary.Door;
+            sourceDoors[4] = plan.Quarry.Door;
             for (int i = 0; i < plots.Length; i++)
                 if (Vector2.Distance(projection.Map(sourceDoors[i]), mainDoors[i]) > .002f)
                     throw new InvalidOperationException("Painted street misses Main parcel " + plots[i].Id);
@@ -67,7 +73,7 @@ namespace Eldoria.ReferenceClean
             planProps = plan.Environment;
             props = new SpriteRenderer[planProps.Length];
             roads = gameObject.AddComponent<Modular25DLandscape>();
-            roads.Build(Ground);
+            roads.Build(plan, Ground);
             workers = gameObject.AddComponent<ValoriaCityWorkers>();
             workers.Initialize(plan, Ground, cityCamera, metres);
             Apply(host.City.Gateway.Snapshot());
@@ -84,7 +90,7 @@ namespace Eldoria.ReferenceClean
             if (!terrain || terrain.drawInstanced) throw new InvalidOperationException("City paint requires Main's authored non-instanced terrain");
             previousTerrain=terrain.materialTemplate;
             districtMaterial=new Material(Resources.Load<Material>("ValoriaCityDistricts/DistrictSurface"));
-            projection.BindInverse(districtMaterial);
+            projection.BindInverse(districtMaterial, cityCamera.transform.right, cityCamera.transform.up);
             districtMaterial.SetVector("_Forecourt",new Vector4(plan.CourtCenter.x,plan.CourtCenter.y,
                 plan.CourtRadii.x,plan.CourtRadii.y));
             districtMaterial.SetVector("_CivicAxis",new Vector4(plan.Keep.Door.x,plan.Keep.Door.y,plan.Junction.x,plan.Junction.y));
