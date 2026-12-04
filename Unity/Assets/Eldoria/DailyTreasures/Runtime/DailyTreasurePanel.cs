@@ -110,7 +110,7 @@ namespace Eldoria.DailyTreasures
         Image milestoneVignette;
         Image milestoneInsignia;
         // Separately painted alpha layers, behind official scene/hero identity.
-        Image milestoneStageArt,milestoneOrnament,bastionPerimeter;
+        Image milestoneStageArt,milestoneOrnament,bastionPerimeter,calendarChest;
         // The original EldoriaRetention atlas already represents four REAL
         // scout mission families. An earned discovery may paint the matching
         // actual persisted Kind on the existing blank parchment. Never use a
@@ -318,27 +318,34 @@ namespace Eldoria.DailyTreasures
             // Preserve the underlying action Button or modal's raycast target.
             return true;
         }
+        static Font DonorFont(bool heading)
+        {
+            // Same original bytes as Experimental; canonical retained resource path.
+            var font=Resources.Load<Font>("VigiliaArt/Fonts/"+(heading?"CormorantGaramond-SemiBold":"SourceSans3-Semibold"));
+            if(!font)throw new InvalidOperationException("Missing donor font");
+            return font;
+        }
+        static void DonorFeedback(Selectable control)
+        {
+            control.transition=Selectable.Transition.ColorTint;
+            var state=control.colors;
+            state.normalColor=Color.white;
+            state.highlightedColor=new Color32(250,239,213,255);
+            state.selectedColor=new Color(.90f,.96f,.93f);
+            state.pressedColor=new Color(.74f,.82f,.77f,1f);
+            state.disabledColor=new Color(.55f,.57f,.56f,.7f);
+            state.fadeDuration=.09f;
+            control.colors=state;
+        }
         static Text Label(Transform parent,string name,string value,
             int fontSize,Color tint,TextAnchor align)
         {
             var r=NewRect(name,parent);
             var t=r.gameObject.AddComponent<Text>();
-            t.font=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            // PR173 owns these licensed OFL typefaces. Reuse them only when
-            // Vigilia is present; do not copy font binaries into PR181 or
-            // introduce a second font package with conflicting licenses.
             bool display=name=="Reward heading" || name=="Day heading" ||
                 name=="Claim label" || name=="Confirmed received items" ||
                 name=="Real milestone category";
-            var referenceFont=Resources.Load<Font>(display
-                ? "VigiliaArt/Fonts/CormorantGaramond-SemiBold"
-                : "VigiliaArt/Fonts/LibreBaskerville-Regular");
-            if(referenceFont)t.font=referenceFont;
-            else if(display)
-            {
-                var fallback=Resources.Load<Font>("EldoriaRetention/reference-serif");
-                if(fallback)t.font=fallback;
-            }
+            t.font=DonorFont(display);
             t.fontSize=fontSize;t.color=tint;t.alignment=align;
             t.horizontalOverflow=HorizontalWrapMode.Wrap;
             t.verticalOverflow=VerticalWrapMode.Truncate;
@@ -356,6 +363,7 @@ namespace Eldoria.DailyTreasures
             colors.pressedColor=new Color(.68f,.60f,.54f,1f);
             colors.disabledColor=new Color(.47f,.43f,.40f,.55f);
             button.colors=colors;
+            DonorFeedback(button);
             button.onClick.AddListener(()=>action());
             return button;
         }
@@ -464,19 +472,17 @@ namespace Eldoria.DailyTreasures
             var closeLabel=Label(closeButton.transform,"Accessible close","X",24,Ivory,TextAnchor.MiddleCenter);
             Stretch(closeLabel.rectTransform);
             calendar=NewRect("Seven genuine rewards",cardSurface);
+            calendarChest=Plate(NewRect("Daily coffer",calendar),Color.white,false);
+            calendarChest.sprite=entryArtwork.sprite;
+            calendarChest.preserveAspect=true;
             for(int i=0;i<7;i++)
             {
                 var day=NewRect("Day "+(i+1)+" / non-clickable informational card",calendar);
                 dayBack[i]=Plate(day,i==6?new Color(.27f,.20f,.11f,1f):Oak,false);
-                if(!ApplyAuthoredFrame(day,"valoria_frame_card_256"))
+                // The weekly chest has a forged surround. Ordinary days share
+                // the continuous surface and use light to mark today's reward.
+                if(i==6 && !ApplyAuthoredFrame(day,"valoria_frame_card_256"))
                     Relief(day);
-                var emblem=NewRect("Recognizable actual reward icon",day);
-                dayGlyph[i]=emblem.gameObject.AddComponent<DailyTreasureRewardGlyph>();
-                dayGlyph[i].Kind=i==0||i==3?DailyTreasureGlyphKind.Wood:
-                    i==1?DailyTreasureGlyphKind.Stone:
-                    i==5?DailyTreasureGlyphKind.Food:
-                    i==6?DailyTreasureGlyphKind.Chest:DailyTreasureGlyphKind.Time;
-                dayGlyph[i].raycastTarget=false;
                 var iconSprite=LoadUnifiedResourceEmblem(DayIllustrations[i]);
                 if(iconSprite)
                 {
@@ -486,7 +492,16 @@ namespace Eldoria.DailyTreasures
                     icon.preserveAspect=true;
                     icon.raycastTarget=false;
                     dayArtwork[i]=icon;
-                    dayGlyph[i].gameObject.SetActive(false);
+                }
+                else
+                {
+                    var emblem=NewRect("Recognizable actual reward icon",day);
+                    dayGlyph[i]=emblem.gameObject.AddComponent<DailyTreasureRewardGlyph>();
+                    dayGlyph[i].Kind=i==0||i==3?DailyTreasureGlyphKind.Wood:
+                        i==1?DailyTreasureGlyphKind.Stone:
+                        i==5?DailyTreasureGlyphKind.Food:
+                        i==6?DailyTreasureGlyphKind.Chest:DailyTreasureGlyphKind.Time;
+                    dayGlyph[i].raycastTarget=false;
                 }
                 dayHead[i]=Label(day,"Day heading","DÍA "+(i+1),17,Gold,TextAnchor.MiddleCenter);
                 dayBody[i]=Label(day,"Actual reward contents","",15,Ivory,TextAnchor.MiddleCenter);
@@ -944,15 +959,16 @@ namespace Eldoria.DailyTreasures
                 bool newCycle=daily.CycleDay==7 && upcoming==1 && reward.IsValid;
                 bool collected=!newCycle && daily.CycleDay>0 && i+1<=daily.CycleDay;
                 dayHead[i].text="DÍA "+(i+1)+(collected?"  OK":next?"  HOY":"");
-                dayHead[i].color=next?Ivory:Gold;
+                dayHead[i].color=next?Ivory:collected?Muted:Gold;
                 if(dayBack[i].sprite)
                     dayBack[i].color=next?Color.white:
                         collected?new Color(.62f,.62f,.59f,1f):
-                        new Color(.83f,.80f,.75f,1f);
+                        new Color(.60f,.65f,.68f,1f);
                 else
                     dayBack[i].color=next?new Color(.42f,.29f,.16f,1f):
-                        collected?new Color(.15f,.18f,.15f,1f):
-                        i==6?new Color(.28f,.20f,.11f,1f):Oak;
+                        collected?new Color(.13f,.16f,.14f,.83f):
+                        i==6?new Color(.28f,.20f,.11f,1f):
+                        new Color(.105f,.11f,.12f,.72f);
                 dayBody[i].text=ShortReward(item);
                 dayBody[i].color=collected?Muted:Ivory;
                 if(dayArtwork[i])
@@ -2160,12 +2176,22 @@ namespace Eldoria.DailyTreasures
             Place((RectTransform)closeButton.transform,1f,1f,1f,1f,-8f,-8f,48f,48f);
             int cols=portrait?2:4,rows=portrait?4:2;
             float left=15f,gap=7f;
-            float gridTop=82f,gridBottom=83f;
+            // Enlarge the genuine coffer in the spare vertical space of tall calendars.
+            // Keep the compact layout for short screens and reserve all four reward rows.
+            float cofferH=portrait && panelH>=570f
+                ?Mathf.Min(178f,panelH*.19f+Mathf.Max(0f,panelH-590f)*.20f):0f;
+            float gridTop=82f+cofferH,gridBottom=83f;
             float gridHeight=panelH-gridTop-gridBottom;
             float cellW=(panelW-2f*left-gap*(cols-1))/cols;
             float cellH=(gridHeight-gap*(rows-1))/rows;
             Place(calendar,.5f,.5f,.5f,.5f,0f,
                 (-gridTop+gridBottom)*.5f,panelW,gridHeight);
+            calendarChest.gameObject.SetActive(cofferH>0f);
+            // Enlarge only non-interactive art in tall Corona panels. Keep its
+            // bottom fixed at the grid edge so the reward rows remain intact.
+            float cofferArtH=cofferH*(portrait &&
+                panelH>=620f?1.10f:1f);
+            Place(calendarChest.rectTransform,.5f,1f,.5f,0f,0f,0f,cofferArtH*1.6f,cofferArtH);
             for(int i=0;i<7;i++)
             {
                 int column=i%cols,row=i/cols;
@@ -2181,7 +2207,7 @@ namespace Eldoria.DailyTreasures
                 dayHead[i].fontSize=roomy?18:17;
                 if(i==6)
                 {
-                    Place(dayGlyph[i].rectTransform,.5f,.5f,.5f,.5f,
+                    if(dayGlyph[i])Place(dayGlyph[i].rectTransform,.5f,.5f,.5f,.5f,
                         -width*.5f+48f,-11f,
                         roomy?80f:73f,roomy?72f:57f);
                     if(dayArtwork[i])Place(dayArtwork[i].rectTransform,
@@ -2203,6 +2229,24 @@ namespace Eldoria.DailyTreasures
                     // Short 667x375 landscapes still need separate text/icon
                     // space; make small, bounded adjustments rather than shrink
                     // the entire Canvas or blur all text by scaling transforms.
+                    if (portrait && cofferH > 0f)
+                    {
+                        // Each tribute has a readable icon beside its actual payout.
+                        // Keep the entire lower band for the two-resource days.
+                        float iconSide = Mathf.Min(cellW*.30f,cellH*.56f);
+                        float itemY = -cellH*.09f;
+                        float iconX = -cellW*.5f + iconSide*.5f + 10f;
+                        if(dayGlyph[i])Place(dayGlyph[i].rectTransform,.5f,.5f,.5f,.5f,iconX,itemY,iconSide,iconSide);
+                        if (dayArtwork[i]) Place(dayArtwork[i].rectTransform,.5f,.5f,.5f,.5f,
+                            iconX,itemY,iconSide,iconSide);
+                        float textWidth = cellW-iconSide-26f;
+                        Place(dayBody[i].rectTransform,.5f,.5f,.5f,.5f,
+                            (iconSide+10f)*.5f,itemY,textWidth,cellH*.64f);
+                        dayBody[i].alignment=TextAnchor.MiddleLeft;
+                        dayBody[i].fontSize=roomy?17:15;
+                        continue;
+                    }
+                    dayBody[i].alignment=TextAnchor.MiddleCenter;
                     bool tiny=cellH<96f;
                     // Real Unity 1600x900 screenshots showed Day 4 and Day 6
                     // two-line labels painted onto the bottom bronze border.
@@ -2219,7 +2263,7 @@ namespace Eldoria.DailyTreasures
                         0f,-5f,cellW-6f,24f);
                     float iconY=roomy?10f:
                         compactDouble?3f:twoResources?4f:tiny?2f:3f;
-                    Place(dayGlyph[i].rectTransform,.5f,.5f,.5f,.5f,
+                    if(dayGlyph[i])Place(dayGlyph[i].rectTransform,.5f,.5f,.5f,.5f,
                         0f,iconY,roomy?56f:48f,
                         roomy?38f:compactDouble?23f:tiny?24f:28f);
                     if(dayArtwork[i])Place(dayArtwork[i].rectTransform,
@@ -2453,6 +2497,10 @@ namespace Eldoria.DailyTreasures
             if(eventStage && stage.SideBySide)
                 Place((RectTransform)skipButton.transform,
                     .5f,1f,.5f,1f,stage.SceneX,-66f,100f,45f);
+            else if(portrait && chestReward && !eventStage)
+                // The close action occupies the upper right throughout the reveal.
+                Place((RectTransform)skipButton.transform,
+                    0f,1f,0f,1f,12f,-12f,100f,45f);
             else
                 Place((RectTransform)skipButton.transform,
                     1f,1f,1f,1f,-10f,-60f,100f,45f);
@@ -2838,7 +2886,7 @@ namespace Eldoria.DailyTreasures
                 var skipRect=(RectTransform)skipButton.transform;
                 skipRect.anchoredPosition=new Vector2(
                     skipRect.anchoredPosition.x,
-                    -60f+(openingH-sceneH)*.5f);
+                    (portrait?-12f:-60f)+(openingH-sceneH)*.5f);
             }
             bool compactLandscape=!portrait && paidH<365f;
             float y=Mathf.Lerp(portrait?64f:42f,
