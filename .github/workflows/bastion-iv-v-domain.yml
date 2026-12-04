@@ -1,0 +1,48 @@
+name: '[ELDORIA] Bastion IV V domain parity - isolated world offer diagnosis'
+on:
+  push:
+    branches: [qa/pr201-gather-offer-domain-20261204]
+    paths: ['qa/pr201-gather-domain/**', '.github/workflows/bastion-iv-v-domain.yml']
+permissions:
+  contents: read
+jobs:
+  parity:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify the exact public domain source blobs
+        run: |
+          set -euo pipefail
+          test "$(git hash-object 'Unity/Assets/Eldoria/ArtTests/World4XZone1/ZoneOneGatewayHost.cs')" = '66c8e0b0adc8e32f7c57ec9f48cb19d003e2cc80'
+          test "$(git hash-object 'Unity/Assets/Eldoria/Scripts/Application/LocalGateway.cs')" = '4a18a8121bc67d8e1734df2776e3fb1eee6e0baf'
+          test "$(git hash-object 'Unity/Assets/Eldoria/Scripts/Domain/ChapterThreeHuntDifficultyPolicy.cs')" = '98d35683af4b515192764ac7914ca0035b4dd1cd'
+          test "$(git hash-object 'Unity/Assets/Eldoria/Scripts/Domain/DailyTreasureRules.cs')" = '819450644a09778ca411828bb145dd39987709bc'
+          test "$(git hash-object 'Unity/Assets/Eldoria/Scripts/Domain/EarlyRetentionFirstUseTutorial.cs')" = '12d6156079bdf81f921c55c9e7f791b9fbf4d765'
+          test "$(git hash-object 'Unity/Assets/Eldoria/Scripts/Domain/EarlyRetentionRules.cs')" = '33ce3bbbff8730064ec73c02ba38800265aa9fb9'
+          test "$(git hash-object 'Unity/Assets/Eldoria/Scripts/Domain/EconomyProductionV2.cs')" = 'f51366ff88dfaadc866072cd9ab745ac76550c78'
+          test "$(git hash-object 'Unity/Assets/Eldoria/Scripts/Domain/EldoriaV41Combat.cs')" = 'f5ea32a5590b04bf91dd0a96dbdcf60871b0bb33'
+          test "$(git hash-object 'Unity/Assets/Eldoria/Scripts/Domain/EldoriaV41CombatEvolution.cs')" = '1e4feb342668e62b535ca0826ef8461f93755c99'
+          test "$(git hash-object 'Unity/Assets/Eldoria/Scripts/Domain/EldoriaV41Contracts.cs')" = 'fa45e758cf5ec07335ae8823b20bcdf0e17de7f2'
+          test "$(git hash-object 'Unity/Assets/Eldoria/Scripts/Domain/EldoriaV41GatewayResolver.cs')" = '6b198c504c6f5808178349d6caa61820e0ad5985'
+          test "$(git hash-object 'Unity/Assets/Eldoria/Scripts/Domain/EldoriaV41Medical.cs')" = '2f8b7f959656e5f56331c64b4d7edd85a823ab3d'
+          test "$(git hash-object 'Unity/Assets/Eldoria/Scripts/Domain/GameState.cs')" = '74343562201669138ff751c7b4aac03dcfe9f825'
+          test "$(git hash-object 'Unity/Assets/Eldoria/Scripts/Domain/NarrativeCoherenceRules.cs')" = '5f2b841f82c5c5bbda09bb6fa2182b3b61b3ba30'
+          test "$(git hash-object 'Unity/Assets/Eldoria/Scripts/Domain/ParcelBuildingState.cs')" = '4fe63c6d56103ccf86fdb530f610c42de42560b5'
+          test "$(git hash-object 'Unity/Assets/Eldoria/Scripts/Domain/PlayerIdentityPolicy.cs')" = 'd1b305aba68f59b2a604483ab3fa9c2f373c1c5f'
+          test "$(git hash-object 'Unity/Assets/Eldoria/Scripts/Domain/RenewablePopulationPolicy.cs')" = '1225a4c5ed398ef7e856b2462156e097b03f7bd2'
+          test "$(git hash-object 'Unity/Assets/Eldoria/Scripts/Domain/ResourceNodeTierPolicy.cs')" = '01cba3ef9e44b1456d2b52b7276733857dfa8c32'
+          test "$(git hash-object 'Unity/Assets/Eldoria/Scripts/Domain/RewardExperienceRules.cs')" = '4634eff9be47a98e2d25e96695003b3527b30254'
+          test "$(git hash-object 'Unity/Assets/Eldoria/Scripts/Domain/SliceContentProfiles.cs')" = '8767bd75b373c474c034508dc6695734f86d15e5'
+          test "$(git hash-object 'Unity/Assets/Eldoria/Scripts/Domain/UnityContextTutorial.cs')" = 'bd2fa6fc3826c3f8bf88abc98452c22e3618ef59'
+          test "$(git hash-object 'Unity/Assets/Eldoria/UI/ValoriaRoyalHUDV1/Bindings/BastionTiming.cs')" = '2d4998f2aec728737d714582128ea060e037c94d'
+          test "$(git hash-object 'Unity/Assets/Eldoria/UI/ValoriaRoyalHUDV1/Bindings/ExistingSliceBinding.cs')" = 'e255c5cb76be760616c9b59981ec87cd17abddc2'
+          test "$(git hash-object 'Unity/Assets/Eldoria/UI/ValoriaRoyalHUDV1/Core/RoyalContracts.cs')" = '4a190b5423e3a5408a890d1d3918a4ab293a0339'
+          echo 'PR201_EXACT_DOMAIN_SOURCE_BLOBS=24'
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Reproduce actual binding rejection and authoritative gather
+        run: dotnet run --project qa/pr201-gather-domain/Probe.csproj --configuration Release
