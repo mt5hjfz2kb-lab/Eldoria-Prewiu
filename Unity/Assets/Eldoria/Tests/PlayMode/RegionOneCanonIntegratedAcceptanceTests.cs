@@ -1125,6 +1125,23 @@ namespace Eldoria.Tests
             }
         }
 
+        static Material FaultGroundMaterial(GameObject world,Vector3 centre)
+        {
+            var surface=world.transform.Find("Region 1 canonical continuous geography/Illustrated Region 1");
+            Assert.That(surface,Is.Not.Null);
+            var tiles=surface.GetComponentsInChildren<MeshRenderer>(true)
+                .Where(r=>r.name=="Painted regional relief" && r.enabled && !r.forceRenderingOff).ToArray();
+            Assert.That(tiles.Any(r=>r.bounds.min.x<=centre.x && centre.x<=r.bounds.max.x &&
+                r.bounds.min.z<=centre.z && centre.z<=r.bounds.max.z),Is.True,
+                "The production relief must cover the geological Breach coordinate.");
+            var material=tiles.Select(r=>r.sharedMaterial).Distinct().Single();
+            Assert.That(material.shader.name,Is.EqualTo("Eldoria/Region1/Illustrated ground"));
+            var original=Resources.Load<Texture2D>("World4X/CoronaFaultPigment");
+            Assert.That(original,Is.Not.Null);
+            Assert.That(material.GetTexture("_FaultPigment"),Is.SameAs(original));
+            return material;
+        }
+
         [UnityTest]
         public IEnumerator BreachIsGeologicalGroundGeometryNotTargetOrVerticalPortal()
         {
@@ -1174,13 +1191,22 @@ namespace Eldoria.Tests
             Assert.That(normalMatches,Is.GreaterThan(1000),"Normal continuity must be checked against actual imported terrain vertices");
             Assert.That(worstNormalDot,Is.GreaterThan(.999f),"Breach coating must not expose its independent smoothing boundary through lighting");
             var mineralLights=geo.GetComponentsInChildren<Light>(true).Where(l=>l.name=="Breach interior mineral light").ToArray();
-            Assert.That(mineralLights.Length,Is.EqualTo(3),"The geological wound requires its three authored interior sources");
-            foreach(var light in mineralLights){
-                var point=light.transform.position-home;
-                float ground=(float)h.Invoke(null,new object[]{point.x,point.z});
-                Assert.That(point.y-ground,Is.EqualTo(1.4f).Within(.01f),"Violet illumination must originate above the actual canyon floor");
-                Assert.That(light.type,Is.EqualTo(LightType.Point));Assert.That(light.enabled,Is.False,"Interior lights must not leak into city rendering");
-                Assert.That(light.cullingMask,Is.EqualTo(1<<29));
+            if(ExpectsIllustratedWorld)
+            {
+                Assert.That(mineralLights,Is.Empty,"No legacy lamps behind the illustrated Breach.");
+                Assert.That(scar.forceRenderingOff,Is.True);
+                FaultGroundMaterial(world,home+new Vector3(-260f,0f,150f));
+            }
+            else
+            {
+                Assert.That(mineralLights.Length,Is.EqualTo(3),"The geological wound requires its three authored interior sources");
+                foreach(var light in mineralLights){
+                    var point=light.transform.position-home;
+                    float ground=(float)h.Invoke(null,new object[]{point.x,point.z});
+                    Assert.That(point.y-ground,Is.EqualTo(1.4f).Within(.01f),"Violet illumination must originate above the actual canyon floor");
+                    Assert.That(light.type,Is.EqualTo(LightType.Point));Assert.That(light.enabled,Is.False,"Interior lights must not leak into city rendering");
+                    Assert.That(light.cullingMask,Is.EqualTo(1<<29));
+                }
             }
             var adapter=Object.FindObjectsByType<MonoBehaviour>(FindObjectsSortMode.None).First(x=>x&&x.GetType().Name=="RegionOneCanonicalLandscape");
             var fixedVertices=filter.sharedMesh.vertices;var fixedPosition=filter.transform.position;
@@ -1650,24 +1676,47 @@ namespace Eldoria.Tests
                     }
                 }
                 Assert.That(Directory.GetFiles(breachDirectory,"*.png").Length,Is.EqualTo(4));
-                string interiorDirectory=Path.Combine(sectorDirectory,"interior-light-study");Directory.CreateDirectory(interiorDirectory);
+                string interiorDirectory=Path.Combine(sectorDirectory,ExpectsIllustratedWorld?"fault-pigment-study":"interior-light-study");
+                Directory.CreateDirectory(interiorDirectory);
                 var interiorLook=world.GetComponentsInChildren<MonoBehaviour>(true).Single(x=>x&&x.GetType().Name=="RegionOneLookDevelopment");
                 camera.aspect=16f/9;Call(navigation,"RestoreView",breachFocus,36f);Call(adapter,"RefreshForCapture");yield return null;
+                var faultGround=ExpectsIllustratedWorld ? FaultGroundMaterial(world,breachFocus) : null;
+                var originalFault=faultGround ? faultGround.GetTexture("_FaultPigment") : null;
+                Texture2D unpainted=null;
+                string controlPath=Path.Combine(interiorDirectory,ExpectsIllustratedWorld?"fault-pigment-control":"breach-interior-control");
+                string renderedPath=Path.Combine(interiorDirectory,ExpectsIllustratedWorld?"fault-pigment-authored":"breach-interior-lit");
                 try{
-                    Call(interiorLook,"SetInteriorLighting",false);
-                    SaveRetainedSectorFrame(camera,Path.Combine(interiorDirectory,"breach-interior-control"),1280,720,null,breachFocus);
-                    Call(interiorLook,"SetInteriorLighting",true);
-                    SaveRetainedSectorFrame(camera,Path.Combine(interiorDirectory,"breach-interior-lit"),1280,720,null,breachFocus);
-                    var control=new Texture2D(2,2);var lit=new Texture2D(2,2);
+                    if(faultGround)
+                    {
+                        // Transparent black removes the authored texture's contribution to
+                        // both vertex relief and fragment pigment; all physical geometry stays put.
+                        unpainted=new Texture2D(1,1,TextureFormat.RGBA32,false,true);
+                        unpainted.SetPixel(0,0,Color.clear);unpainted.Apply();
+                        faultGround.SetTexture("_FaultPigment",unpainted);
+                    }
+                    else Call(interiorLook,"SetInteriorLighting",false);
+                    SaveRetainedSectorFrame(camera,controlPath,1280,720,null,breachFocus);
+                    if(faultGround)faultGround.SetTexture("_FaultPigment",originalFault);
+                    else Call(interiorLook,"SetInteriorLighting",true);
+                    SaveRetainedSectorFrame(camera,renderedPath,1280,720,null,breachFocus);
+                    var control=new Texture2D(2,2);var rendered=new Texture2D(2,2);
                     try{
-                        control.LoadImage(File.ReadAllBytes(Path.Combine(interiorDirectory,"breach-interior-control.png")));
-                        lit.LoadImage(File.ReadAllBytes(Path.Combine(interiorDirectory,"breach-interior-lit.png")));
-                        var a=control.GetPixels32();var b=lit.GetPixels32();int illuminated=0;
-                        for(int i=0;i<a.Length;i++)if((int)b[i].r+b[i].b-2*b[i].g>((int)a[i].r+a[i].b-2*a[i].g)+4)illuminated++;
-                        Assert.That(illuminated,Is.GreaterThan(200),"Interior sources must actually light visible geological surfaces, not merely exist as disabled components");
-                        Debug.Log("REGION1_INTERIOR_GEOLOGY_LIT_PIXELS "+illuminated);
-                    }finally{Object.Destroy(control);Object.Destroy(lit);}
-                }finally{Call(interiorLook,"SetInteriorLighting",true);}
+                        control.LoadImage(File.ReadAllBytes(controlPath+".png"));
+                        rendered.LoadImage(File.ReadAllBytes(renderedPath+".png"));
+                        var a=control.GetPixels32();var b=rendered.GetPixels32();int illuminated=0;
+                        for(int i=0;i<a.Length;i++)
+                        {
+                            if(faultGround && (b[i].r<=b[i].g || b[i].b<=b[i].g))continue;
+                            if((int)b[i].r+b[i].b-2*b[i].g>((int)a[i].r+a[i].b-2*a[i].g)+4)illuminated++;
+                        }
+                        Assert.That(illuminated,Is.GreaterThan(200),"The visible geological wound must gain violet on the unchanged player camera.");
+                        Debug.Log((faultGround?"REGION1_AUTHORED_FAULT_VIOLET_PIXELS ":"REGION1_INTERIOR_GEOLOGY_LIT_PIXELS ")+illuminated);
+                    }finally{Object.Destroy(control);Object.Destroy(rendered);}
+                }finally{
+                    if(faultGround)faultGround.SetTexture("_FaultPigment",originalFault);
+                    else Call(interiorLook,"SetInteriorLighting",true);
+                    if(unpainted)Object.Destroy(unpainted);
+                }
                 string shadowStudy=Path.Combine(sectorDirectory,"shadow-study");Directory.CreateDirectory(shadowStudy);
                 foreach(bool portrait in new[]{false,true})foreach(bool breach in new[]{false,true})foreach(bool panoramic in new[]{false,true})
                 {
@@ -1685,10 +1734,21 @@ namespace Eldoria.Tests
                         distanceProperty.SetValue(studyPipeline,300f);countProperty.SetValue(studyPipeline,baselineCascades);
                         if(studySun){studySun.shadowBias=oldBias;studySun.shadowNormalBias=oldNormal;}
                     };
-                    UnityEngine.Rendering.RenderPipelineManager.beginCameraRendering+=baseline;
-                    try{SaveRetainedSectorFrame(camera,Path.Combine(shadowStudy,label+"-fixed300"),portrait?720:1280,portrait?1280:720,null,(Vector3)Member(navigation,"target"));}
-                    finally{UnityEngine.Rendering.RenderPipelineManager.beginCameraRendering-=baseline;}
-                    SaveRetainedSectorFrame(camera,Path.Combine(shadowStudy,label+"-ground-coverage"),portrait?720:1280,portrait?1280:720,null,(Vector3)Member(navigation,"target"));
+                    var originalDistance=distanceProperty.GetValue(studyPipeline);
+                    try
+                    {
+                        // The modular look leaves pipeline shadows untouched. Install the
+                        // test-only control before snapshotting production render invariants.
+                        if(ExpectsIllustratedWorld)distanceProperty.SetValue(studyPipeline,300f);
+                        else UnityEngine.Rendering.RenderPipelineManager.beginCameraRendering+=baseline;
+                        SaveRetainedSectorFrame(camera,Path.Combine(shadowStudy,label+"-fixed300"),portrait?720:1280,portrait?1280:720,null,(Vector3)Member(navigation,"target"));
+                    }
+                    finally
+                    {
+                        if(ExpectsIllustratedWorld)distanceProperty.SetValue(studyPipeline,originalDistance);
+                        else UnityEngine.Rendering.RenderPipelineManager.beginCameraRendering-=baseline;
+                    }
+                    SaveRetainedSectorFrame(camera,Path.Combine(shadowStudy,label+(ExpectsIllustratedWorld?"-production-shadows":"-ground-coverage")),portrait?720:1280,portrait?1280:720,null,(Vector3)Member(navigation,"target"));
                 }
                 Assert.That(Directory.GetFiles(shadowStudy,"*.png").Length,Is.EqualTo(12),"Actual same-camera fixed/adaptive shadow comparisons required");
                 // Actual same-camera controls for the coherent meadow finish:

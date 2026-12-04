@@ -1113,9 +1113,11 @@ namespace Eldoria.Tests
             else
                 Assert.That(crowns.Count(r=>!r.forceRenderingOff),Is.GreaterThan(1500));
             Assert.That(crowns.All(r=>r.gameObject.activeSelf&&r.GetComponent<Collider>()==null),Is.True);
+            var farCrowns=renderers.Where(r=>r.name.StartsWith("BLD_ForestFar_",StringComparison.Ordinal))
+                .ToDictionary(r=>r.name,StringComparer.Ordinal);
             foreach(var near in crowns)
             {
-                var far=renderers.Single(r=>r.name==near.name.Replace("BLD_ForestMass_","BLD_ForestFar_"));
+                var far=farCrowns[near.name.Replace("BLD_ForestMass_","BLD_ForestFar_")];
                 Assert.That(far.forceRenderingOff,Is.EqualTo(near.forceRenderingOff),near.name+" must stay coherent across zoom.");
                 if(near.forceRenderingOff && !illustrated)
                 {
