@@ -39,10 +39,13 @@ namespace Eldoria.PlayerClarity
             return view;
         }
 
-        private static Font Serif()
+        private const string CoronaArt = "ValoriaModular25D/UI/CoronaBrecha/";
+
+        private static T Art<T>(string path) where T : UnityEngine.Object
         {
-            var font = Resources.Load<Font>("EldoriaRetention/reference-serif");
-            return font ? font : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            var asset = Resources.Load<T>(path);
+            if (!asset) throw new InvalidOperationException("Missing naming ceremony art: " + path);
+            return asset;
         }
 
         private static Text Label(Transform parent, string name,
@@ -54,7 +57,8 @@ namespace Eldoria.PlayerClarity
             r.anchorMin = min; r.anchorMax = max;
             r.offsetMin = r.offsetMax = Vector2.zero;
             var label = go.GetComponent<Text>();
-            label.font = Serif();
+            label.font = Art<Font>("VigiliaArt/Fonts/" + (name == "Opening question"
+                ? "CormorantGaramond-SemiBold" : "SourceSans3-Semibold"));
             label.fontSize = size;
             label.alignment = TextAnchor.MiddleCenter;
             label.resizeTextForBestFit = true;
@@ -91,29 +95,43 @@ namespace Eldoria.PlayerClarity
             darkness.color = new Color(.015f, .022f, .025f, .83f);
             darkness.raycastTarget = true;
 
-            var frame = Plate(transform, "Aged parchment",
-                new Vector2(.08f, .20f), new Vector2(.92f, .80f),
-                new Color(.80f, .70f, .51f, 1f),
-                new Color(.97f, .80f, .50f, 1f));
-            panel = (RectTransform)frame.transform;
-            Plate(panel, "Inner vellum", new Vector2(.017f, .023f),
-                new Vector2(.983f, .977f),
-                new Color(.91f, .82f, .65f, 1f),
-                new Color(.41f, .27f, .15f, .68f));
+            var scene = Art<Texture2D>("DailyTreasureCeremonies/bastion_stage");
+            var backdrop = new GameObject("Valoria at the naming ceremony",
+                typeof(RectTransform), typeof(RawImage), typeof(AspectRatioFitter));
+            backdrop.transform.SetParent(transform, false);
+            var painting = backdrop.GetComponent<RawImage>();
+            painting.texture = scene;
+            painting.color = new Color(.62f, .66f, .66f);
+            painting.raycastTarget = false;
+            var fit = backdrop.GetComponent<AspectRatioFitter>();
+            fit.aspectRatio = scene.width / (float)scene.height;
+            fit.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
+
+            panel = (RectTransform)new GameObject("Aged parchment", typeof(RectTransform)).transform;
+            panel.SetParent(transform, false);
+            panel.anchorMin = new Vector2(.07f, .13f);
+            panel.anchorMax = new Vector2(.93f, .74f);
+            panel.offsetMin = panel.offsetMax = Vector2.zero;
+            var inner = Plate(panel, "Inner vellum", new Vector2(.017f, .023f),
+                new Vector2(.983f, .977f), Color.white, new Color(.41f, .27f, .15f, .68f));
+            inner.sprite = Art<Sprite>(CoronaArt + "activity_panel_wide");
+            inner.type = Image.Type.Sliced;
             Plate(panel, "Thin golden divider", new Vector2(.14f, .78f),
                 new Vector2(.86f, .783f),
                 new Color(.56f, .35f, .17f, .67f), Color.clear);
 
             title = Label(panel, "Opening question", new Vector2(.08f, .79f),
-                new Vector2(.92f, .95f), 34, new Color(.27f, .16f, .09f));
+                new Vector2(.92f, .95f), 34, new Color32(245, 213, 156, 255));
             question = Label(panel, "Valoria's challenge",
                 new Vector2(.11f, .48f), new Vector2(.89f, .77f), 24,
-                new Color(.29f, .21f, .14f));
+                new Color32(248, 238, 220, 255));
 
             var inputBack = Plate(panel, "Player's chosen name",
                 new Vector2(.16f, .29f), new Vector2(.84f, .44f),
-                new Color(.24f, .19f, .14f, 1f),
-                new Color(.64f, .43f, .19f, 1f));
+                new Color(.80f, .79f, .86f, .92f),
+                new Color(.59f, .51f, .35f, .86f));
+            inputBack.sprite = Art<Sprite>(CoronaArt + "wallet_inset");
+            inputBack.type = inputBack.sprite.border.sqrMagnitude > 0 ? Image.Type.Sliced : Image.Type.Simple;
             inputBack.raycastTarget = true;
             editor = inputBack.gameObject.AddComponent<InputField>();
             editor.characterLimit = PlayerNameRules.MaximumLength;
@@ -121,13 +139,13 @@ namespace Eldoria.PlayerClarity
             editor.contentType = InputField.ContentType.Standard;
             editor.textComponent = Label(inputBack.transform, "Live input",
                 new Vector2(.04f, 0), new Vector2(.96f, 1), 25,
-                new Color(.98f, .93f, .82f));
-            editor.textComponent.alignment = TextAnchor.MiddleLeft;
+                new Color32(248, 238, 220, 255));
+            editor.textComponent.alignment = TextAnchor.MiddleCenter;
             editor.textComponent.resizeTextForBestFit = false;
             placeholder = Label(inputBack.transform, "Placeholder",
                 new Vector2(.04f, 0), new Vector2(.96f, 1), 22,
-                new Color(.76f, .68f, .53f, .85f));
-            placeholder.alignment = TextAnchor.MiddleLeft;
+                new Color(.81f, .78f, .69f));
+            placeholder.alignment = TextAnchor.MiddleCenter;
             editor.placeholder = placeholder;
             // A keyboard Done / loss of focus must not finalize an
             // irreversible one-time nickname. Only the explicit confirmation
@@ -135,19 +153,28 @@ namespace Eldoria.PlayerClarity
 
             error = Label(panel, "Validation",
                 new Vector2(.08f, .175f), new Vector2(.92f, .29f), 15,
-                new Color(.47f, .16f, .12f));
+                new Color32(248, 238, 220, 255));
 
             var actionImage = Plate(panel, "Confirm your name",
-                new Vector2(.30f, .055f), new Vector2(.70f, .19f),
-                new Color(.49f, .32f, .17f, 1f),
+                new Vector2(.22f, .055f), new Vector2(.78f, .19f),
+                Color.white,
                 new Color(.91f, .72f, .40f, 1f));
+            actionImage.sprite = Art<Sprite>(CoronaArt + "action_arcane");
             actionImage.raycastTarget = true;
             confirm = actionImage.gameObject.AddComponent<Button>();
             confirm.targetGraphic = actionImage;
+            var colors = confirm.colors;
+            colors.normalColor = Color.white;
+            colors.highlightedColor = new Color32(250, 239, 213, 255);
+            colors.selectedColor = new Color(.90f, .96f, .93f);
+            colors.pressedColor = new Color(.74f, .82f, .77f, 1f);
+            colors.disabledColor = new Color(.55f, .57f, .56f, .7f);
+            colors.fadeDuration = .09f;
+            confirm.colors = colors;
             confirm.onClick.AddListener(Confirm);
             confirmLabel = Label(actionImage.transform, "Continue",
                 new Vector2(.02f, .02f), new Vector2(.98f, .98f), 21,
-                new Color(.99f, .88f, .67f));
+                new Color32(248, 238, 220, 255));
             ready = true;
         }
 

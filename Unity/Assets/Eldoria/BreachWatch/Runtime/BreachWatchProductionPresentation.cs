@@ -54,24 +54,9 @@ namespace Eldoria.BreachWatch
             {
                 var root=(RectTransform)identity.transform;
                 root.SetParent(transform,false);root.SetAsLastSibling();
+                ValoriaControllerArtwork.Mark(root);
                 root.anchorMin=Vector2.zero;root.anchorMax=Vector2.one;
                 root.offsetMin=root.offsetMax=Vector2.zero;
-                foreach(var border in root.GetComponentsInChildren<Outline>(true))border.enabled=false;
-                foreach(var plate in root.GetComponentsInChildren<Image>(true))
-                {
-                    if(plate.transform==root){plate.color=new Color(.025f,.022f,.025f,.90f);continue;}
-                    if(plate.name=="Inner vellum" || plate.name=="Thin golden divider")
-                    {plate.enabled=false;continue;}
-                    plate.sprite=plate.GetComponent<Button>()?action:stone;
-                    plate.type=Image.Type.Sliced;plate.color=Color.white;
-                    var control=plate.GetComponent<Selectable>();
-                    if(control){control.targetGraphic=plate;control.transition=Selectable.Transition.None;}
-                }
-                foreach(var label in root.GetComponentsInChildren<Text>(true))
-                    label.color=label.name=="Validation"?new Color(1f,.58f,.42f):new Color(.96f,.91f,.80f);
-                var presentation=root.GetComponent<BreachWatchIdentityPresentation>();
-                if(!presentation)presentation=root.gameObject.AddComponent<BreachWatchIdentityPresentation>();
-                if(!presentation.Install(root))throw new InvalidOperationException("Vigilia identity artwork missing");
             }
             Canvas.willRenderCanvases+=Enforce;
             Enforce();
@@ -145,6 +130,8 @@ namespace Eldoria.BreachWatch
                 {
                     // The old parchment used dark ink. Its replacement is
                     // stone, so retain live text but restore readable contrast.
+                    if(!graphic || !graphic.gameObject.activeInHierarchy)continue;
+                    if(ValoriaControllerArtwork.Owns(graphic))continue;
                     if(graphic is Text contract)
                     {
                         var recovered=contract.GetComponentInParent<BreachWatchRecoveredRetentionArt>();
@@ -154,8 +141,7 @@ namespace Eldoria.BreachWatch
                         else if(contract.name=="Real scout order reward and status")
                             contract.color=new Color(.96f,.91f,.80f,1f);
                     }
-                    if(!graphic || !graphic.gameObject.activeInHierarchy ||
-                       !IsRetiredPainter(graphic))continue;
+                    if(!IsRetiredPainter(graphic))continue;
                     // Parallax children contain independent original PNGs;
                     // disabling their parent Graphic does not hide them.
                     // Never replace clipped cut-outs with clipped stone tiles.

@@ -107,6 +107,7 @@ namespace Eldoria.BreachWatch
         public bool AllDestinations { get; set; }
         bool InScope(Text text)
         {
+            if(ValoriaControllerArtwork.Owns(text))return false;
             if(AllDestinations)return true;
             for(Transform parent=text.transform;parent;parent=parent.parent)
             {

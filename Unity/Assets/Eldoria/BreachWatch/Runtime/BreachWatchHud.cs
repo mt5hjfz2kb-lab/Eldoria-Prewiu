@@ -42,13 +42,13 @@ namespace Eldoria.BreachWatch
         float originalAlpha;
         Font font, boldFont, bodyFont, bodyBoldFont;
         RectTransform uiRoot;
-        RectTransform identity, identityCrest, resourceRow, objective, panel, portraitFrame, descriptionDivider, buttonRow, utilityRail, centerMark, feedbackPlate;
+        RectTransform identity, objective, panel, portraitFrame, descriptionDivider, buttonRow, utilityRail, centerMark, feedbackPlate;
         RectTransform closePainted;
         RectTransform[] resourceChips = new RectTransform[3];
         Text identityName, identityPower, chapterName, chapterObjective, chapterProgress;
         int buildingNameMaxFont=18,buildingNameMinFont=16;
         Text[] resourceAmounts = new Text[3];
-        readonly Image[] resourceIllustrations = new Image[3];
+        Image[] resourceIllustrations = new Image[3];
         Text buildingName, buildingLevel, buildingFunction, buildingCosts, buildingState, actionLabel, feedback, costHeader;
         readonly Image[] costIcons = new Image[2];
         readonly Text[] costQuantities = new Text[2];
@@ -58,7 +58,7 @@ namespace Eldoria.BreachWatch
         BreachWatchCityComposition cityComposition;
         BreachWatchPlate actionPlate;
         Image exactOwnerGoldBorder;
-        Material singleCrestPaletteMaterial;
+        ValoriaCoronaHudComposition coronaHeader;
         BreachWatchNavFiligree navFiligree;
         readonly BreachWatchPlate[] approvedUtilitySeals = new BreachWatchPlate[3];
         readonly Button[] navButtons = new Button[5];
@@ -189,7 +189,7 @@ namespace Eldoria.BreachWatch
             resourceIllustrations[2] && resourceIllustrations[2].sprite &&
             resourceIllustrations[2].sprite.name=="food";
         public bool UsesCompactRealmCrest =>
-            identity && !identityCrest &&
+            identity &&
             identity.GetComponent<BreachWatchPlate>() &&
             identity.GetComponent<BreachWatchPlate>().sprite ==
                 Resources.Load<Sprite>("VigiliaArt/CleanRoom/profile");
@@ -488,74 +488,19 @@ namespace Eldoria.BreachWatch
         }
         void BuildIndependentComponents()
         {
-            // Rebuild starts on a clear Canvas, without an atmospheric overlay.
-            // Asymmetrical stone architecture instead of a header/footer re-skin.
-            identity=Rect("Identity / basalt crest",uiRoot);
-            // REPLACEMENT, not a bevel pasted over another panel: one
-            // authoritative forged-metal plate from the approved art kit.
-            var identitySurface=Plate(identity,BreachWatchPlate.PlateType.Basalt);
-            var finalProfile=Resources.Load<Sprite>("VigiliaArt/CleanRoom/profile");
-            if(!finalProfile)throw new InvalidOperationException(
-                "Missing Vigilia's approved player profile art");
-            identitySurface.ApplyIndependentArt(finalProfile,true);
-            // A whole-image Image.color tint failed real native QA in
-            // run 42954979987. Keep the original source sprite and white
-            // UI vertex colors; only the painted violet pixels of its single
-            // 2K image may be selectively shifted toward antique bronze.
-            // One source Image, no added border/crest/control behind it.
-            var crestShader=Resources.Load<Shader>(
-                "VigiliaArt/CleanRoom/VigiliaAntiqueCrest");
-            if(!crestShader || !crestShader.isSupported)
-                throw new InvalidOperationException(
-                    "Missing or unsupported original-image bronze crest shader");
-            singleCrestPaletteMaterial=new Material(crestShader);
-            singleCrestPaletteMaterial.name="Vigilia / one painted crest, local palette";
-            singleCrestPaletteMaterial.hideFlags=HideFlags.DontSave;
-            identitySurface.material=singleCrestPaletteMaterial;
-            identitySurface.color=Color.white;
-            // The entire visible account plate must prevent accidental
-            // click-through to the city, without pretending to navigate.
-            identitySurface.raycastTarget=true;
-            // No additional uGUI Shadow: the genuine profile painting already
-            // owns its falloff. Doubling it made the entire header float.
-            // The forged lion medallion is baked into the independently
-            // illustrated profile sprite; no second decorative child exists.
-            identityCrest=null;
-            identityName=Label(identity,"Player name",22,TextAnchor.MiddleLeft,TextIvory,true);
-            identityPower=Label(identity,"Realm power",16,TextAnchor.MiddleLeft,Copper);
-            // Keep actual gameplay identity ink fully inside a single
-            // painted plate at 390 and 900px. The previous middle-aligned
-            // second line hung BELOW its source rim. Overflow here prevents
-            // false zero-glyph truncation but native pixel QA still applies.
-            identityName.verticalOverflow=VerticalWrapMode.Overflow;
-            identityPower.verticalOverflow=VerticalWrapMode.Overflow;
-            resourceRow=Rect("Separate resource stones",uiRoot);
-            var originalResourceStone=Resources.Load<Sprite>(
-                "VigiliaArt/CleanRoom/resource");
-            if(!originalResourceStone)throw new InvalidOperationException(
-                "Missing Vigilia's approved resource capsule art");
-            for(int i=0;i<3;i++)
-            {
-                resourceChips[i]=Rect("Resource "+i,resourceRow);
-                var resourceSurface=Plate(resourceChips[i],BreachWatchPlate.PlateType.Resource);
-                // Single premium brass-edged 9-slice capsule. The earlier
-                // procedural tile PLUS a second border produced an ugly
-                // cross/X behind the actual resource amount in Unity.
-                resourceSurface.ApplyIndependentArt(originalResourceStone,true);
-                resourceSurface.color=Color.white;
-
-                resourceSurface.raycastTarget=true;
-                var picture=Rect("True illustrated resource",resourceChips[i]);
-                resourceIllustrations[i]=picture.gameObject.AddComponent<Image>();
-                resourceIllustrations[i].sprite=Resources.Load<Sprite>(
-                    "VigiliaArt/FreshArt/"+(i==0?"wood":i==1?"stone":"food"));
-                resourceIllustrations[i].type=Image.Type.Simple;
-                resourceIllustrations[i].preserveAspect=true;
-                resourceIllustrations[i].raycastTarget=false;
-                At(picture,7,5,36,35);
-                resourceAmounts[i]=Label(resourceChips[i],"Actual quantity",17,TextAnchor.MiddleLeft,TextIvory,true);
-                At(resourceAmounts[i].rectTransform,47,5,90,35);
-            }
+            coronaHeader=new ValoriaCoronaHudComposition(uiRoot,
+                Resources.Load<Font>("VigiliaArt/Fonts/SourceSans3-Semibold"),
+                Resources.Load<Sprite>("VigiliaArt/FreshArt/wood"),
+                Resources.Load<Sprite>("VigiliaArt/FreshArt/stone"),
+                Resources.Load<Sprite>("VigiliaArt/FreshArt/food"));
+            identity=coronaHeader.Identity;
+            ValoriaControllerArtwork.Mark(identity);
+            ValoriaControllerArtwork.Mark(coronaHeader.ResourceRow);
+            resourceChips=coronaHeader.ResourceChips;
+            resourceIllustrations=coronaHeader.ResourceIllustrations;
+            resourceAmounts=coronaHeader.ResourceAmounts;
+            identityName=coronaHeader.IdentityName;
+            identityPower=coronaHeader.IdentityPower;
             // One authentic transparent gold/orange break and chiseled
             // horizontal filigree from the owner's accepted screenshot.
             // This replaces, never overlays, the former generic X-shaped
@@ -1120,30 +1065,6 @@ namespace Eldoria.BreachWatch
                 // preserve comfortable actual phone lettering at 390px.
                 bool smallPhone=pixelWidth<600;
                 float identityHeight=smallPhone?58f:48f;
-                At(identity,margin,smallPhone?11f:14f,182,identityHeight);
-                float crestSize=smallPhone?45f:37f;
-                // Engraved lion lives INSIDE the one painted player plaque:
-                // no separate disc hanging over a second visible surface.
-                // The single profile illustration already contains its lion.
-                // Source-faithful physical gap after the FULL lion ring,
-                // now preserved by a 35% non-stretching 9-slice border.
-                float lionTextInset=crestSize+(smallPhone?8f:16f);
-                // The real cf73 Unity screenshot had a completely blank
-                // profile even though the live session supplies name and
-                // power: Unity's legacy Text silently paints zero glyphs
-                // when Truncate box is shorter than font line metrics.
-                // Keep both live labels above the observed lower painted rim:
-                // genuine 900x1600 Unity d88903ba showed the PODER descenders
-                // touching it. Raise both rows by 4 authored units while
-                // preserving their original heights, spacing and one Canvas.
-                At(identityName.rectTransform,lionTextInset,smallPhone?6f:5f,
-                    (smallPhone?174f:166f)-crestSize,smallPhone?21f:17f);
-                At(identityPower.rectTransform,lionTextInset,
-                    smallPhone?27f:23f,(smallPhone?174f:166f)-crestSize,
-                    smallPhone?18f:17f);
-                identityName.fontSize=smallPhone?14:12;
-                identityPower.fontSize=smallPhone?13:11;
-
                 float rightSpace=w-(margin+182+9+margin);
                 // Three approved stone counters occupy predictable slots.
                 // Right-align only on the narrow phone. Hiding unbuilt food
@@ -1164,16 +1085,11 @@ namespace Eldoria.BreachWatch
                 float resourceLeft=smallPhone
                     ?w-margin-resourcesWidth
                     :Mathf.Min(w-margin-resourcesWidth,w*.52f);
-                At(resourceRow,resourceLeft,smallPhone?18f:17f,
-                    resourcesWidth,chipHeight);
-                for(int i=0;i<3;i++)
-                {
-                    resourceChips[i].gameObject.SetActive(i<visibleResources);
-                    if(i>=visibleResources)continue;
-                    At(resourceChips[i],i*(chip+chipGap),0,chip,chipHeight);
-                    LayoutResourceContents(i,chip,chipHeight,symbolSize);
-                    resourceAmounts[i].fontSize=smallPhone?14:12;
-                }
+                coronaHeader.Layout(
+                    new UnityEngine.Rect(margin,smallPhone?11f:14f,182f,identityHeight),
+                    new UnityEngine.Rect(resourceLeft,smallPhone?18f:17f,resourcesWidth,chipHeight),
+                    chip,chipHeight,chipGap,visibleResources,smallPhone?14:12,
+                    smallPhone?13:11,smallPhone?14:12,symbolSize);
 
                 At(centerMark,w*.50f-56,69,112,30);
                 // Single carved plate taken from the owner's approved 864x1536
@@ -1367,30 +1283,13 @@ namespace Eldoria.BreachWatch
             }
             else
             {
-                At(identity,margin,11,234,66);
-                // The single profile illustration already contains its lion.
-                // Native 1600x900 proves the name draws in the first row.
-                // The power must remain >= 11.75 physical pixels even in
-                // 844x390 (.86 scale), therefore 14pt is mandatory; reserve
-                // its full Legacy Text line height without another panel.
-                At(identityName.rectTransform,59,12,166,25);
-                At(identityPower.rectTransform,59,39,165,21);
-                identityName.fontSize=17;
-                identityPower.fontSize=14;
-
                 float chip=visibleResources==2
                     ?Mathf.Min(124f,Mathf.Max(94f,(w*.28f-7f)/2f))
                     :Mathf.Min(100f,Mathf.Max(82f,(w*.28f-12f)/3f));
                 float resourcesWidth=visibleResources*chip+7f*(visibleResources-1);
-                At(resourceRow,w-margin-resourcesWidth,16,resourcesWidth,43);
-                for(int i=0;i<3;i++)
-                {
-                    resourceChips[i].gameObject.SetActive(i<visibleResources);
-                    if(i>=visibleResources)continue;
-                    At(resourceChips[i],i*(chip+7),0,chip,41);
-                    LayoutResourceContents(i,chip,41f,23f);
-                    resourceAmounts[i].fontSize=16;
-                }
+                coronaHeader.Layout(new UnityEngine.Rect(margin,11f,234f,66f),
+                    new UnityEngine.Rect(w-margin-resourcesWidth,16f,resourcesWidth,43f),
+                    chip,41f,7f,visibleResources,17,14,16,23f);
                 At(centerMark,w*.49f-60,18,120,28);
                 // On the real 844x390 Unity capture, the previous 61+19
                 // progress position left only 2.6 physical pixels above
@@ -1640,21 +1539,6 @@ namespace Eldoria.BreachWatch
             portraitView.uvRect=new Rect(x,y,cropWidth,cropHeight);
         }
 
-        void LayoutResourceContents(int index,float chipWidth,float chipHeight,float iconSize)
-        {
-            // The authored capsule badge is centred at x=423/2593, not at
-            // the centre of an arbitrary icon slot. Its centre lies inside
-            // the unscaled left nine-slice border: 423px / (2200/100).
-            const float badgeCenterX=423f/22f;
-            float badgeCenterY=chipHeight*.49f;
-            At(resourceIllustrations[index].rectTransform,
-                badgeCenterX-iconSize*.5f,badgeCenterY-iconSize*.5f,
-                iconSize,iconSize);
-            float amountLeft=badgeCenterX+iconSize*.5f+4f;
-            At(resourceAmounts[index].rectTransform,amountLeft,3f,
-                chipWidth-amountLeft-3f,chipHeight-6f);
-        }
-
         public void RenderNow()
         {
             if(!created||!host)return;
@@ -1901,7 +1785,6 @@ namespace Eldoria.BreachWatch
         void OnDestroy()
         {
             if(resourceBagBridge)resourceBagBridge.Restore();
-            if(singleCrestPaletteMaterial)Destroy(singleCrestPaletteMaterial);
             if(host && host.Hud)host.Hud.SelectionChanged-=OnCanonicalSelection;
             foreach(var entry in originalCameraMasks)
                 if(entry.Key && (entry.Value & (1<<5))==0)
@@ -1911,6 +1794,158 @@ namespace Eldoria.BreachWatch
             if(legacyCanvas)legacyCanvas.enabled=!productionPresentation && originalCanvas;
             if(legacyRaycaster)legacyRaycaster.enabled=!productionPresentation && originalRaycaster;
             if(legacyGroup){legacyGroup.alpha=productionPresentation?0:originalAlpha;legacyGroup.blocksRaycasts=!productionPresentation && originalBlocks;legacyGroup.interactable=!productionPresentation && originalInteractable;}
+        }
+    }
+    internal sealed class ValoriaCoronaHudComposition
+    {
+        const string Prefix = "ValoriaModular25D/UI/";
+        static readonly Color32 WarmWhite = new Color32(248,238,220,255);
+        static readonly Color32 PaleGold = new Color32(245,213,156,255);
+        readonly RectTransform ribbon, identity, ring, face, resourceRow;
+        readonly RectTransform[] chips = new RectTransform[3];
+        readonly Image[] resourceIcons = new Image[3];
+        readonly Text[] values = new Text[3];
+        readonly Text title, power;
+        readonly Sprite wallet;
+        public RectTransform Identity => identity;
+        public RectTransform ResourceRow => resourceRow;
+        public RectTransform[] ResourceChips => chips;
+        public Image[] ResourceIllustrations => resourceIcons;
+        public Text IdentityName => title;
+        public Text IdentityPower => power;
+        public Text[] ResourceAmounts => values;
+
+        // Create INSTEAD OF the old profile, crest material and resource stones.
+        // Existing HUD controls continue to own their original positions.
+        // Inputs are checked before any scene object is created.
+        public ValoriaCoronaHudComposition(RectTransform parent, Font font,
+            Sprite wood, Sprite stone, Sprite food)
+        {
+            if (!parent || !font || !wood || !stone || !food)
+                throw new ArgumentException("Missing pinned HUD dependency");
+            // Unity Transform.Find interprets '/' as a path separator, not
+            // as part of a literal Main GameObject name. Compare children.
+            foreach (Transform child in parent)
+                if (child.name=="Shared player and resource ribbon" ||
+                    child.name=="Identity / basalt crest" ||
+                    child.name=="Separate resource stones" ||
+                    child.name=="Valoria identity" || child.name=="Independent resources")
+                    throw new InvalidOperationException("HUD already built; replace at origin");
+            var velvet = Need(Prefix+"CoronaBrecha/top_velvet_ribbon");
+            wallet = Need(Prefix+"CoronaBrecha/wallet_inset");
+            var bezel = Need(Prefix+"CoronaBrecha/portrait_ring");
+            var avatar = Need(Prefix+"UmbralII/aldric_avatar");
+            ribbon = Art("Shared player and resource ribbon",parent,velvet,false);
+            identity = Art("Valoria identity",parent,null,true);
+            ring = Art("Sir Aldric portrait bezel",identity,bezel,true);
+            face = Art("Authentic Sir Aldric character portrait",ring,avatar,true);
+            title = Ink("Player name",identity,font,WarmWhite,TextAnchor.MiddleLeft);
+            power = Ink("Realm power",identity,font,PaleGold,TextAnchor.MiddleLeft);
+            resourceRow = RectNode("Independent resources",parent);
+            Sprite[] symbols={wood,stone,food};
+            string[] names={"MADERA","PIEDRA","COMIDA"};
+            for (int i=0;i<3;i++)
+            {
+                chips[i]=Art("Resource "+names[i],resourceRow,wallet,true);
+                var plate=chips[i].GetComponent<Image>();
+                plate.color=new Color(.83f,.83f,.87f,.52f);
+                plate.raycastTarget=true; // same shield extent as the old Main chip
+                var symbol=Art(names[i]+" original resource art",chips[i],symbols[i],true);
+                resourceIcons[i]=symbol.GetComponent<Image>();
+                values[i]=Ink("Actual quantity",chips[i],font,WarmWhite,TextAnchor.MiddleRight);
+                var shadow=values[i].gameObject.AddComponent<Shadow>();
+                shadow.effectColor=new Color(.07f,.03f,.13f,.9f);
+                shadow.effectDistance=new Vector2(1f,-1f);
+            }
+            identity.GetComponent<Image>().raycastTarget=true; // Main shield, not an action
+        }
+
+        // All rectangles use Main's existing top-left local coordinates.
+        // Layout is presentation-only; the existing Reflow still determines
+        // the identity and chip hit bounds and the visible-resource count.
+        public void Layout(Rect identityBounds, Rect rowBounds, float chipWidth, float chipHeight, float chipGap, int count,
+            int nameSize, int powerSize, int amountSize, float symbolSize)
+        {
+            if ((count!=2 && count!=3))
+                throw new ArgumentException("Exact Main wallet contract required");
+            if(identityBounds.width<=0 || identityBounds.height<=0 ||
+                rowBounds.width<=0 || rowBounds.height<=0)
+                throw new ArgumentException("Invalid Main bounds");
+            float left=Mathf.Min(identityBounds.xMin,rowBounds.xMin);
+            float top=Mathf.Min(identityBounds.yMin,rowBounds.yMin);
+            float right=Mathf.Max(identityBounds.xMax,rowBounds.xMax);
+            float bottom=Mathf.Max(identityBounds.yMax,rowBounds.yMax);
+            Put(ribbon,new Rect(left,top,right-left,bottom-top));
+            Put(identity,identityBounds);
+            Put(resourceRow,rowBounds);
+            float diameter=Mathf.Min(35f,identityBounds.height-4f);
+            float cy=(identityBounds.height-diameter)*.5f;
+            Put(ring,new Rect(2f,cy,diameter,diameter));
+            float avatarSize=diameter*.8f;
+            float offset=(diameter-avatarSize)*.5f;
+            Put(face,new Rect(offset,offset,avatarSize,avatarSize));
+            float textX=diameter+6f;
+            float textWidth=Mathf.Max(1f,identityBounds.width-textX-4f);
+            float line=identityBounds.height*.5f;
+            Put(title.rectTransform,new Rect(textX,0f,textWidth,line));
+            Put(power.rectTransform,new Rect(textX,line,textWidth,line));
+            Fit(title,nameSize,10); Fit(power,powerSize,10);
+            for(int i=0;i<3;i++)
+            {
+                chips[i].gameObject.SetActive(i<count);
+                if(i>=count)continue;
+                Put(chips[i],new Rect(i*(chipWidth+chipGap),0f,chipWidth,chipHeight));
+                float w=chipWidth,h=chipHeight;
+                float d=Mathf.Min(symbolSize,Mathf.Min(w*.30f,h-4f));
+                Put(resourceIcons[i].rectTransform,new Rect(5f,(h-d)*.5f,d,d));
+                float amountX=5f+d+4f;
+                Put(values[i].rectTransform,new Rect(amountX,0f,
+                    Mathf.Max(1f,w-amountX-5f),h));
+                Fit(values[i],amountSize,10);
+            }
+        }
+
+        static Sprite Need(string key)
+        {
+            var s=Resources.Load<Sprite>(key);
+            if(!s)throw new InvalidOperationException("Missing original donor: "+key);
+            return s;
+        }
+        static RectTransform RectNode(string name,Transform parent)
+        {
+            var g=new GameObject(name,typeof(RectTransform));
+            g.transform.SetParent(parent,false);
+            return (RectTransform)g.transform;
+        }
+        static RectTransform Art(string name,Transform parent,Sprite skin,bool aspect)
+        {
+            var r=RectNode(name,parent);
+            var image=r.gameObject.AddComponent<Image>();
+            image.sprite=skin; image.type=Image.Type.Simple;
+            image.color=skin?Color.white:Color.clear;
+            image.preserveAspect=aspect; image.raycastTarget=false;
+            return r;
+        }
+        static Text Ink(string name,Transform parent,Font font,Color color,TextAnchor align)
+        {
+            var r=RectNode(name,parent);
+            var label=r.gameObject.AddComponent<Text>();
+            label.font=font; label.color=color; label.alignment=align;
+            label.horizontalOverflow=HorizontalWrapMode.Wrap;
+            label.verticalOverflow=VerticalWrapMode.Overflow;
+            label.raycastTarget=false;
+            return label;
+        }
+        static void Fit(Text t,int max,int min)
+        {
+            t.fontSize=max; t.resizeTextForBestFit=true;
+            t.resizeTextMinSize=Mathf.Min(min,max); t.resizeTextMaxSize=max;
+        }
+        static void Put(RectTransform r,Rect bounds)
+        {
+            r.anchorMin=r.anchorMax=r.pivot=new Vector2(0f,1f);
+            r.anchoredPosition=new Vector2(bounds.x,-bounds.y);
+            r.sizeDelta=new Vector2(bounds.width,bounds.height);
         }
     }
 }

@@ -66,6 +66,7 @@ namespace Eldoria.BreachWatch
             }
             window=real;
             window.SetParent(vigilia.transform,false);
+            ValoriaControllerArtwork.Mark(window);
             window.anchorMin=Vector2.zero;
             window.anchorMax=Vector2.one;
             window.offsetMin=Vector2.zero;
