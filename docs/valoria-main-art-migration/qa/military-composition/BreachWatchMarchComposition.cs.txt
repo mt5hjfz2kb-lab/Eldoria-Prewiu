@@ -100,6 +100,11 @@ namespace Eldoria.BreachWatch
 
         public bool RefreshScorecard()
         {
+            return RefreshScorecardCore(false);
+        }
+
+        bool RefreshScorecardCore(bool donorOnly)
+        {
             if(!manager || !manager.IsOpen ||
                manager.CurrentDestination!=RoyalGoldV3ManagementScreens.Destination.March)
             {
@@ -131,7 +136,7 @@ namespace Eldoria.BreachWatch
             if(root.rect.width>root.rect.height)
             {
                 RefreshActualHeroCards(root);
-                RefreshSecondaryInformation(root);
+                RefreshSecondaryInformation(root,donorOnly);
                 UsesFullWidthMetrics=false;
                 return false;
             }
@@ -141,7 +146,7 @@ namespace Eldoria.BreachWatch
             // A locked third space remains visible without granting formation permission.
             bool goodHeroComposition=RefreshActualHeroCards(root);
             if(!goodHeroComposition)return false;
-            RefreshSecondaryInformation(root);
+            RefreshSecondaryInformation(root,donorOnly);
             if(UsesFullWidthMetrics && Mathf.Abs(lastW-w)<.5f &&
                Mathf.Abs(lastH-h)<.5f &&
                !preview.gameObject.activeSelf &&
@@ -195,7 +200,7 @@ namespace Eldoria.BreachWatch
             var statusText=status.GetComponent<Text>();
             if(statusText){statusText.fontSize=19;statusText.color=
                 new Color(.90f,.86f,.78f,1f);}
-            RefreshSecondaryInformation(root);
+            RefreshSecondaryInformation(root,donorOnly);
             lastW=w;lastH=h;UsesFullWidthMetrics=true;
             return true;
         }
@@ -508,8 +513,9 @@ namespace Eldoria.BreachWatch
             text.horizontalOverflow=HorizontalWrapMode.Wrap;
             return text;
         }
-        // Candidate-only entry point: retain the existing information/return actions, but never run the Vigilia layout or theme over donor composition.
-        public bool RefreshDonorInformationOnly()
+        // Candidate readiness is not the historical portrait predicate.
+        // Retain the actual donor scorecard, hero layout and information action.
+        public bool RefreshDonorComposition()
         {
             if(!manager || !manager.IsOpen)return false;
             if(manager.CurrentDestination!=RoyalGoldV3ManagementScreens.Destination.March)
@@ -523,30 +529,35 @@ namespace Eldoria.BreachWatch
                 }
                 return true;
             }
+            if(information && !donorInformationOwner)return false;
             var root=manager.VisibleRoot;
             if(!root)return false;
-            if(information && !donorInformationOwner)return false; // do not mix routes
-            if(!right || !right.IsChildOf(root))
-            {
-                right=Find(root,"V3 / Authoritative status and cost");
-                status=Find(right,"Available and pending troops");
-                statusCard=Find(right,"March / status parchment cartouche");
-            }
-            if(!right || !status || !statusCard)return false;
-            return RefreshSecondaryInformation(root,true) && information && detailReturn && donorInformationOwner;
+            bool portrait=root.rect.width<=root.rect.height;
+            UsesThreeHeroSpaces=false;
+            bool scorecard=RefreshScorecardCore(true);
+            // Historic landscape deliberately returns false. Use actual
+            // composition and control readiness, never coerce its predicate.
+            if(portrait && !scorecard)return false;
+            return UsesThreeHeroSpaces && information && detailReturn && donorInformationOwner &&
+                information.gameObject.activeInHierarchy && detailSheet && status && statusCard;
         }
         bool RefreshSecondaryInformation(RectTransform root,bool donorOnly=false)
         {
             if(!status || !statusCard)return false;
             if(information && donorOnly!=donorInformationOwner)return false;
-            // No direct donor state has been certified for this existing Main-only action. Use the same approved military art pending explicit exception review.
+            // Actual donor: reuse the existing first hero target's shared
+            // sliced stone for information and card, not a second theme.
             Sprite donorPanel=null,donorButton=null,donorReturn=null;
             if(donorOnly)
             {
-                donorPanel=Resources.Load<Sprite>("ValoriaModular25D/UI/CoronaBrecha/panel_obsidian");
-                donorButton=Resources.Load<Sprite>("ValoriaModular25D/UI/CoronaBrecha/wallet_inset");
-                donorReturn=Resources.Load<Sprite>("ValoriaModular25D/UI/CoronaBrecha/action_arcane");
-                if(!donorPanel||!donorButton||!donorReturn)return false;
+                var heroFace=heroSlots[0]?heroSlots[0].GetComponent<Button>()?.targetGraphic as Image:null;
+                donorPanel=heroFace?heroFace.sprite:null;
+                donorButton=donorPanel;
+                var source=Resources.Load<Sprite>("VigiliaArt/PremiumSurfaces/panel_fill");
+                donorReturn=Resources.Load<Sprite>("VigiliaArt/PremiumSurfaces/burgundy_action");
+                if(!source||!donorPanel||!donorReturn||
+                    donorPanel.texture!=source.texture||donorPanel.rect!=source.rect)
+                    return false;
             }
             if(!statusCaptured)
             {

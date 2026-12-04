@@ -48,6 +48,9 @@ namespace Eldoria.UI.RoyalGold.V2
         public Func<bool> CanOpenHeroes { get; set; }
         RoyalButton heroesButton;
         Sprite trainingCardPortrait, veteranCardPortrait, recruitArcher, veteranArcher;
+        Sprite donorStoneSource, donorSlicedStone, donorActionSource;
+        const string DonorStonePath="VigiliaArt/PremiumSurfaces/panel_fill";
+        const string DonorActionPath="VigiliaArt/PremiumSurfaces/burgundy_action";
         RectTransform trainingContact, trainingSceneryWindow;
         readonly RoyalButton[] trainingTierChoices=new RoyalButton[2];
         readonly RoyalText[] trainingTierLabels=new RoyalText[2];
@@ -167,6 +170,7 @@ namespace Eldoria.UI.RoyalGold.V2
         {
             if(trainingCardPortrait)Destroy(trainingCardPortrait);
             if(veteranCardPortrait)Destroy(veteranCardPortrait);
+            if(donorSlicedStone)Destroy(donorSlicedStone);
             if(Hud != null)
             {
                 Hud.SelectionChanged -= OnSelection;
@@ -290,10 +294,11 @@ namespace Eldoria.UI.RoyalGold.V2
         {
             if (root != null) return;
             // Fail before allocating the destination if a required donor source is missing.
-            foreach(var key in new[]{"patio_de_instruccion","wallet_inset","top_velvet_ribbon","panel_obsidian","action_arcane","arquera","arquera_veterana"})
+            foreach(var key in new[]{"patio_de_instruccion","wallet_inset","arquera","arquera_veterana"})
                 if(!RoyalGoldV41SourceArt.Get("ValoriaModular25D/UI/CoronaBrecha/"+key))
                     throw new InvalidOperationException("Missing exact military donor: "+key);
             MilitaryFont(true);MilitaryFont(false);
+            DonorSharedSprite(false);DonorSharedSprite(true);
             var go = new GameObject("V3 / Management destination", typeof(RectTransform),
                 typeof(CanvasRenderer), typeof(Image));
             root = (RectTransform)go.transform;
@@ -302,16 +307,10 @@ namespace Eldoria.UI.RoyalGold.V2
             root.offsetMin = root.offsetMax = Vector2.zero;
             // Opaque, raycast-blocking royal midnight: the city is NOT visible through it.
             var bg = go.GetComponent<Image>();
-            bg.color = new Color(.026f,.045f,.075f,1f);
+            // Exact donor SharedTheme background: its ReplaceLegacyPainting
+            // hid the old hall. Do not construct that hidden graphic.
+            bg.color = new Color(.080f,.071f,.064f,1f);
             bg.raycastTarget = true;
-            var artwork=Rect("V3 / Royal military hall artwork",root);
-            artwork.anchorMin=Vector2.zero;
-            artwork.anchorMax=Vector2.one;
-            artwork.offsetMin=artwork.offsetMax=Vector2.zero;
-            artwork.gameObject.AddComponent<CanvasRenderer>();
-            var backdrop=artwork.gameObject.AddComponent<RoyalGoldV3ManagementBackdrop>();
-            backdrop.color=Color.white;
-            backdrop.raycastTarget=false;
             trainingEnvironment=MilitarySurface(root,"patio_de_instruccion");
             trainingEnvironment.color=Color.white;
             trainingSceneryWindow=Rect("Bounds of the training yard",root);
@@ -354,7 +353,6 @@ namespace Eldoria.UI.RoyalGold.V2
                 trainingTierPortraits[i]=MilitarySurface((RectTransform)trainingTierChoices[i].transform,"arquera");
                 trainingTierPortraits[i].sprite=trainingCardPortrait;
                 trainingTierPortraits[i].preserveAspect=true;
-                trainingTierChoices[i].GetComponent<RoyalGoldV2FrameGraphic>().color=new Color(1f,1f,1f,.07f);
                 trainingTierMaterials[i]=TrainingPaper(
                     (RectTransform)trainingTierChoices[i].transform,
                     "Training / framed transparent bust T"+tier,.88f).GetComponent<Image>();
@@ -428,35 +426,31 @@ namespace Eldoria.UI.RoyalGold.V2
                 false,out percentModeLabel);
             foreach(var pane in new[]{header,left,right,footer})
             {
-                // One donor paint on a structural pane, no procedural frame.
-                var paper=MilitarySurface(pane,pane==header?"top_velvet_ribbon":"panel_obsidian");
-                paper.color=new Color(1f,1f,1f,.86f);
-                paneSurfaces[pane]=paper;
+                // SharedTheme in the actual donor hid the blue-panel role
+                // and painted all four structural panes with its stone.
+                paneSurfaces[pane]=DonorSharedSurface(pane,false,"Valoria donor / shared stone panel",false);
             }
             marchHeadingSurface=Rect("March / hero section cartouche",left);
-            MilitarySurface(marchHeadingSurface,"wallet_inset");
+            DonorSharedSurface(marchHeadingSurface,false,"Valoria donor / march hero cartouche",false);
             marchHeadingSurface.SetAsFirstSibling();
             marchTroopSurface=Rect("March / live troop order cartouche",left);
-            MilitarySurface(marchTroopSurface,"wallet_inset");
+            DonorSharedSurface(marchTroopSurface,false,"Valoria donor / troop cartouche",false);
             marchTroopSurface.SetAsFirstSibling();
             RoyalGoldV41MarchArt.DressTroopSurface(marchTroopSurface);
             marchTroopChapter=Text("March / reference troop chapter",left,22,Gold,true);
             marchTroopChapter.Put("TROPAS");
             // Small opaque cartouches, not a second full-height blue pane:
             // live military text must remain legible against the stone courtyard.
-            marchSummaryBacking=Frame("March / statistics title cartouche",right,false);
-            var summaryPaper=MilitarySurface(marchSummaryBacking,"wallet_inset");
-            summaryPaper.color=new Color(.95f,.94f,.88f,.87f);
+            marchSummaryBacking=Rect("March / statistics title cartouche",right);
+            var summaryPaper=DonorSharedSurface(marchSummaryBacking,false,"Valoria donor / summary cartouche",false);
             summaryPaper.raycastTarget=false;
             summaryPaper.rectTransform.SetAsFirstSibling();
             marchSummaryBacking.SetAsFirstSibling();
             RoyalGoldV41MarchArt.DressSummary(marchSummaryBacking);
             // This is environment illustration, not a simulated composition,
             // victory prediction, or newly actionable army preview.
-            marchReferenceSummaryPaper=MilitarySurface(right,"wallet_inset");
-            marchReferenceSummaryPaper.color=new Color(.85f,.90f,.92f,.88f);
-            marchReferenceSummaryPaper.raycastTarget=false;
-            marchReferenceSummaryPaper.gameObject.SetActive(false);
+            // Donor SharedTheme hides that source blue-panel and skips an
+            // extra inset on the already-painted right pane. No allocation.
             marchReferencePreview=Frame("March / reference scene inset",right,false);
             marchReferenceScene=MilitarySurface(marchReferencePreview,"wallet_inset");
             marchReferenceScene.preserveAspect=true;
@@ -466,9 +460,8 @@ namespace Eldoria.UI.RoyalGold.V2
             marchReferenceCaption.Put("VISTA DEL ENTORNO");
             marchReferenceCaption.alignment=TextAnchor.MiddleCenter;
             marchReferencePreview.gameObject.SetActive(false);
-            marchStatusBacking=Frame("March / status parchment cartouche",right,false);
-            var statusPaper=MilitarySurface(marchStatusBacking,"wallet_inset");
-            statusPaper.color=new Color(.95f,.94f,.88f,.86f);
+            marchStatusBacking=Rect("March / status parchment cartouche",right);
+            var statusPaper=DonorSharedSurface(marchStatusBacking,false,"Valoria donor / status cartouche",false);
             statusPaper.raycastTarget=false;
             statusPaper.rectTransform.SetAsFirstSibling();
             marchStatusBacking.SetAsFirstSibling();
@@ -476,14 +469,8 @@ namespace Eldoria.UI.RoyalGold.V2
             // ornamental cards, not one oversized text-filled blue rectangle.
             for(int i=0;i<marchMetricCards.Length;i++)
             {
-                var tile=Frame("March / real metric card "+i,right,false);
-                var tileFrame=tile.GetComponent<RoyalGoldV2FrameGraphic>();
-                tileFrame.DecorativeCorners=true;
-                tileFrame.Primary=false;
-                tileFrame.color=new Color(.94f,.79f,.47f,.88f);
-                var surface=MilitarySurface(tile,"wallet_inset");
-                // Small independent metric badges, rather than opaque slabs.
-                surface.color=new Color(.94f,.91f,.82f,.57f);
+                var tile=Rect("March / real metric card "+i,right);
+                var surface=DonorSharedSurface(tile,false,"Valoria donor / metric card",false);
                 surface.raycastTarget=false;
                 surface.rectTransform.anchorMin=Vector2.zero;
                 surface.rectTransform.anchorMax=Vector2.one;
@@ -626,10 +613,8 @@ namespace Eldoria.UI.RoyalGold.V2
                     (i==0?Color.white:new Color(.63f,.76f,.83f,.92f));
                 trainingTierLabels[i].color=unlocked?
                     (selectedTier==i+1?Gold:Ivory):Muted;
-                if(trainingTierMaterials[i])
-                    trainingTierMaterials[i].color=selectedTier==i+1&&unlocked?
-                        new Color(.09f,.135f,.15f,.95f):
-                        new Color(.038f,.06f,.078f,.82f);
+                // Donor replaced the hidden legacy paper tint. Live
+                // selection remains in portrait, label and interactable state.
             }
             if(!tier2Unlocked && selectedTier==2)selectedTier=1;
             if(trainingActive)selectedTier=s.PendingRecruitTier==2?2:1;
@@ -1042,6 +1027,10 @@ namespace Eldoria.UI.RoyalGold.V2
                     r.localScale/=roomScale;
                 }
             }
+            // Same ordering enforced by the donor's SharedTheme on reflow:
+            // content, portraits, and controls above their own one stone face.
+            foreach(var surface in paneSurfaces.Values)
+                if(surface)surface.transform.SetAsFirstSibling();
 
         }
         // Reference-led composition: the character occupies the courtyard, while
@@ -1061,23 +1050,13 @@ namespace Eldoria.UI.RoyalGold.V2
             // The approved March header has no Training toggle. Retain that
             // existing destination in its canonical Training/UNIDADES route.
             switchDestination.gameObject.SetActive(training);
-            foreach(var pane in new[]{header,left,right,footer})
-            {
-                paneSurfaces[pane].enabled=pane==header||pane==right;
-            }
             // Structural finish: one integrated order rather than three
             // independently floating cards, all data remains live.
             trainingOrderBoard.gameObject.SetActive(training);
             trainingOrderChapter.gameObject.SetActive(training);
             trainingIdentityCard.gameObject.SetActive(training);
-            var identityPaper=trainingIdentityCard.GetComponent<Image>();
             bool fieldCaption = training && true;
-            if(identityPaper)identityPaper.color=fieldCaption
-                ? new Color(.22f,.26f,.26f,.91f) : new Color(.91f,.84f,.70f,.86f);
-            if(training)
-            {
-                paneSurfaces[right].enabled=false;
-            }
+            // Donor SharedTheme paints the manuscript in stone color.
             summary.color=Ivory;
             status.color=Muted;
             unitTitle.color=training && !fieldCaption?new Color(.12f,.10f,.075f):Ivory;
@@ -1122,7 +1101,6 @@ namespace Eldoria.UI.RoyalGold.V2
                 Place(status.rectTransform,metricPad,statusY,rw-2*metricPad,
                     Mathf.Max(24,rh-statusY-10));
                 status.fontSize=wide?16:18;
-                paneSurfaces[right].enabled=false; // no huge opaque blue backdrop
                 return;
             }
             tierButton.transform.SetParent(right,false);
@@ -1677,27 +1655,50 @@ namespace Eldoria.UI.RoyalGold.V2
             selectedText.fontSize=wide?20:32;
         }
 
-        static RectTransform TrainingPaper(RectTransform parent,string name,float opacity)
+        RectTransform TrainingPaper(RectTransform parent,string name,float opacity)
         {
             var r=Rect(name,parent);
-            r.gameObject.AddComponent<CanvasRenderer>();
             var paper=r.gameObject.AddComponent<Image>();
-            paper.color=new Color(.048f,.075f,.099f,opacity);
-            paper.raycastTarget=false;
-            var rim=RoyalGoldV41SourceArt.Surface(r,"HeroCardNineSliceGold",48);
-            if(rim.sprite)
-            {
-                rim.type=Image.Type.Sliced;
-                rim.fillCenter=false;
-                rim.pixelsPerUnitMultiplier=3.4f;
-                rim.color=new Color(.82f,.65f,.34f,.62f);
-                rim.rectTransform.offsetMin=new Vector2(2f,2f);
-                rim.rectTransform.offsetMax=new Vector2(-2f,-2f);
-            }
-            else rim.enabled=false;
-            rim.raycastTarget=false;
+            paper.sprite=DonorSharedSprite(false);
+            paper.type=Image.Type.Sliced;
+            paper.preserveAspect=false;paper.color=Color.white;paper.raycastTarget=false;
             r.SetAsFirstSibling();
             return r;
+        }
+
+        Sprite DonorSharedSprite(bool actionFace)
+        {
+            if(actionFace)
+            {
+                if(!donorActionSource)donorActionSource=Resources.Load<Sprite>(DonorActionPath);
+                if(!donorActionSource)throw new InvalidOperationException("Missing donor shared action");
+                return donorActionSource;
+            }
+            if(!donorStoneSource)donorStoneSource=Resources.Load<Sprite>(DonorStonePath);
+            if(!donorStoneSource)throw new InvalidOperationException("Missing donor shared stone");
+            if(donorStoneSource.border.sqrMagnitude>=.1f)return donorStoneSource;
+            if(!donorSlicedStone)
+            {
+                var rect=donorStoneSource.rect;
+                float edge=Mathf.Min(44f,Mathf.Min(rect.width,rect.height)*.12f);
+                donorSlicedStone=Sprite.Create(donorStoneSource.texture,rect,
+                    new Vector2(.5f,.5f),donorStoneSource.pixelsPerUnit,0,
+                    SpriteMeshType.FullRect,new Vector4(edge,edge,edge,edge));
+                donorSlicedStone.name="Valoria donor / runtime nine-slice stone";
+            }
+            return donorSlicedStone;
+        }
+        Image DonorSharedSurface(RectTransform parent,bool actionFace,string name,bool hit)
+        {
+            var r=Rect(name,parent);
+            r.gameObject.layer=parent.gameObject.layer;
+            r.anchorMin=Vector2.zero;r.anchorMax=Vector2.one;
+            r.offsetMin=r.offsetMax=Vector2.zero;
+            r.SetAsFirstSibling();
+            var image=r.gameObject.AddComponent<Image>();
+            image.sprite=DonorSharedSprite(actionFace);image.type=Image.Type.Sliced;
+            image.preserveAspect=false;image.color=Color.white;image.raycastTarget=hit;
+            return image;
         }
 
         static RectTransform Rect(string name,Transform parent)
@@ -1730,19 +1731,6 @@ namespace Eldoria.UI.RoyalGold.V2
             if(!font)throw new InvalidOperationException("Missing military donor font");
             return font;
         }
-        static void ApplyDonorFeedback(Selectable control)
-        {
-            // Exact donor CoronaPresentation.ButtonFeedback; no global Corona switch.
-            control.transition=Selectable.Transition.ColorTint;
-            var state=control.colors;
-            state.normalColor=Color.white;
-            state.highlightedColor=new Color32(250,239,213,255);
-            state.selectedColor=new Color(.90f,.96f,.93f);
-            state.pressedColor=new Color(.74f,.82f,.77f,1f);
-            state.disabledColor=new Color(.55f,.57f,.56f,.7f);
-            state.fadeDuration=.09f;
-            control.colors=state;
-        }
         static RoyalText Text(string name,RectTransform parent,int size,Color color,bool bold=false)
         {
             var r=Rect(name,parent);
@@ -1756,15 +1744,18 @@ namespace Eldoria.UI.RoyalGold.V2
             t.verticalOverflow=VerticalWrapMode.Overflow;
             return t;
         }
-        static RoyalButton Button(string name,RectTransform parent,string caption,
+        RoyalButton Button(string name,RectTransform parent,string caption,
             Action click,bool primary,out RoyalText text,bool paintedAction=false)
         {
-            var r=paintedAction?Rect(name,parent):Frame(name,parent,primary);
-            Graphic graphic=paintedAction?(Graphic)MilitarySurface(r,"action_arcane"):r.GetComponent<RoyalGoldV2FrameGraphic>();
-            graphic.raycastTarget=true;
+            var r=Rect(name,parent);
+            bool heroChoice=name.StartsWith("Hero slot ");
+            Graphic graphic=DonorSharedSurface(r,!heroChoice,
+                heroChoice?"Valoria donor / hero selection stone":"Valoria donor / burgundy action",true);
             var button=r.gameObject.AddComponent<RoyalButton>();
             button.targetGraphic=graphic;
-            ApplyDonorFeedback(button);
+            // Actual donor policy: no tint of the approved action face.
+            // Existing state and listeners still belong to the controller.
+            button.transition=Selectable.Transition.None;
             text=Text("Button label",r,17,Ivory,true);
             text.Put(caption);text.alignment=TextAnchor.MiddleCenter;
             text.rectTransform.anchorMin=Vector2.zero;text.rectTransform.anchorMax=Vector2.one;

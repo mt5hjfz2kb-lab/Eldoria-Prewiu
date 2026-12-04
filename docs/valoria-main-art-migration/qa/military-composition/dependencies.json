@@ -66,7 +66,8 @@
     "remaining procedural frames/hero and troop artwork must be checked role by role, shared donor hall exact source retained pending runtime draw evidence",
     "portrait masks, target hit geometry and feedback require native clicks",
     "C# compile and asset residency/draw trace not performed",
-    "BreachWatchDestinationBridge installs theme and both visual adapters in TryAdoptAlreadyOpen and reasserts them every SynchronizeVisual. Owner Vigilia rev147 holds bridge and training adapter. Route exclusively to candidate origin, keep native input and secondary information callbacks, leave legacy tests/route intact."
+    "BreachWatchDestinationBridge installs theme and both visual adapters in TryAdoptAlreadyOpen and reasserts them every SynchronizeVisual. Owner Vigilia rev147 holds bridge and training adapter. Route exclusively to candidate origin, keep native input and secondary information callbacks, leave legacy tests/route intact.",
+    "Donor SharedTheme real source 7e01be66 restored at origin; compare complete actual donor layout and not just face identity. Training adapter geometry unresolved."
   ],
   "states": [
     {
@@ -334,8 +335,8 @@
     "sourcePath": "Unity/Assets/Eldoria/BreachWatch/Runtime/BreachWatchMarchComposition.cs",
     "proposal": "BreachWatchMarchComposition.cs.txt",
     "preservedClickAndLiveDetailAnchors": 6,
-    "status": "unlinked candidate-only method; bridge authorization and visual exception review pending",
-    "exception": "Existing Main army details button and modal must remain functional; no direct same-state donor certified. Reuse existing donor military panel/face/action only after exception review, no new action.",
+    "status": "unlinked complete donor layout and details candidate method; no direct state screenshot or bridge consent; pending Unity",
+    "exception": "Donor source and shared theme contain the actual information control and return. Candidate uses exact donor assets; same-state screenshot still missing.",
     "failClosed": "explicit bool return on missing donor assets or wrong route; original action listeners unchanged; candidate details hidden synchronously before destruction; Unity not compiled",
     "bridge": "BreachWatchDestinationBridge.cs blob fwd check in original source; hold rev147; no edit to held file"
   },
@@ -353,5 +354,59 @@
       "donorMeta": "b6eb4eb08079078234149aed112bbf053698250b"
     }
   ],
-  "importerNote": "Patio JPG and archers textureType=0 in both trees: use existing exact-source sprite creation, not Load<Sprite> only. Panels/buttons textureType=8; no metadata regeneration."
+  "importerNote": "Patio JPG and archers textureType=0 in both trees: use existing exact-source sprite creation, not Load<Sprite> only. Panels/buttons textureType=8; no metadata regeneration.",
+  "sharedDonorComposition": {
+    "donorSharedThemeBlob": "7e01be667eaa59a90925ca704896e4ab093f0862",
+    "donorMarchBlob": "f6fe9479c9ece30d88b19f328d435fe3fe31254a",
+    "baseMarchBlob": "c9290f8e85ac25d765a00453591294f53a945029",
+    "donorTrainingBlob": "836a67acd90d6815a43cec452d0eb160adb047dd",
+    "stone": {
+      "path": "VigiliaArt/PremiumSurfaces/panel_fill",
+      "png": "c5452d1399dc24a8d3a9614d150cf2408300d952",
+      "meta": "ddba9411fa7c0c146d8a41791ec51a68c60e5ab2"
+    },
+    "action": {
+      "path": "VigiliaArt/PremiumSurfaces/burgundy_action",
+      "png": "6b6928a2c93053c16b94fbc6b22b03aa3ddce3c9",
+      "meta": "49f7e04d24e3899589eadc7e4874c13bf96d89a0"
+    },
+    "candidateRoute": "RefreshDonorComposition",
+    "historicalRoute": "RefreshScorecard",
+    "status": "SOURCE_PROPOSAL_UNCOMPILED",
+    "staticChecks": [
+      "exact shared donor sources",
+      "runtime slice lifetime",
+      "do not preload replaced face paths",
+      "fail before view construction",
+      "root background replaces hidden hall",
+      "remove legacy tier face",
+      "four structural donor faces",
+      "don't disable real shared donor paint",
+      "training structural donor paint",
+      "march structural donor paint",
+      "hero cartouche",
+      "troop cartouche",
+      "summary face",
+      "no duplicate right panel",
+      "status face",
+      "six metric faces",
+      "remove hidden paper tint",
+      "remove hidden manuscript tint",
+      "exact donor runtime nine-slice and origin subcards",
+      "one original button/one donor hit face",
+      "remove unused alternate color policy",
+      "source sibling ordering after reflow",
+      "historical entry retains same core",
+      "all three layout detail branches retained",
+      "separate candidate complete-layout readiness",
+      "exact actual donor information and return faces",
+      "45 management and 7 march protected line occurrences unchanged"
+    ],
+    "limitations": [
+      "No C# compile, native rendering or click evidence.",
+      "TrainingComposition is byte-identical; determine whether its historical Find names actually matched in the approved donor state. Preserve its geometry where observed using real controller refs; no renaming or blind deletion. Not yet ported.",
+      "Bridge held by rev147, existing request 7412058495 only. Preserve all navigation and modal restore; don't install historical SharedTheme over these origin roles.",
+      "Verify actual donor orientation/source color/feedback/raycast and remaining decorative rims, preview and character layout; no state marked PASS."
+    ]
+  }
 }
