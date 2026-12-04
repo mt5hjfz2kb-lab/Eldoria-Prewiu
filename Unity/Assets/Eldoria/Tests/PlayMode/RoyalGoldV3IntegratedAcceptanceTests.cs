@@ -124,9 +124,20 @@ namespace Eldoria.Tests
         [UnityTest]
         public IEnumerator CityObjectiveOffersTheThreeCouncilPrioritiesOnTheActiveCanvas()
         {
-            if(Environment.GetEnvironmentVariable("VALORIA_GAMEPLAY_PROBE")!="1" ||
-               Environment.GetEnvironmentVariable("ELDORIA_NEW_UI_ONLY")!="1")
-                Assert.Ignore("Requires the disposable gameplay-probe save and the Vigilia player presentation");
+            if(Environment.GetEnvironmentVariable("VALORIA_GAMEPLAY_PROBE")!="1")
+                Assert.Ignore("The council test requires the disposable gameplay save");
+            const string presentation="ELDORIA_NEW_UI_ONLY";
+            var previous=Environment.GetEnvironmentVariable(presentation);
+            try
+            {
+                Environment.SetEnvironmentVariable(presentation,"1");
+                yield return ExerciseCouncilPriorities();
+            }
+            finally { Environment.SetEnvironmentVariable(presentation,previous); }
+        }
+
+        static IEnumerator ExerciseCouncilPriorities()
+        {
             Component host=null,hud=null;
             yield return Boot((h,v)=>{host=h;hud=v;});
             var city=Member(host,"City") as Component;
