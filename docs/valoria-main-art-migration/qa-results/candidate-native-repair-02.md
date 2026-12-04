@@ -1,7 +1,0 @@
-# Certification corrections after run 46322905082
-
-Candidate 42040ed11c387e8cdd9c383e7e2e13e85661aa14: 218 EditMode passed; 55/78 PlayMode passed. The 23 failures correspond to legacy fixtures; the runner incorrectly disables SliceBoot with VALORIA_CONTENT_PROBE=1. Restore its normal test environment without altering assertions. Correct the advanced fixture to follow the already merged Council repair, taking the actual civil choice. WebGL smoke now projects the live sawmill hotspot rather than replaying an old pixel. Ordinary journey recognizes the existing Bastion milestone ceremony only when both text masks match and the actual event is recorded in the mailbox.
-
-HUD extent diagnostic: on the original candidate, world AABB gives 0.551, while direct projection of all four vertices from bastion_i_hd.asset with recorded renderer matrix from real-unity-contract-1-overview-390x844.city-focus.json and the 900x1600 HUD camera gives 0.449962, center (0.490905, 0.649449). Original maximum 0.49 and center limits remain unchanged. Instrument only the disposable measurement fixture for the migrated painting, logging the old conservative extent as well; retain the original gate for other meshes. No camera or geometry changes. Final native validation and visual comparison remain required.
-
-Android phase built an APK but no emulator was present; runtime remains untested. Full rerun of the corrected SHA required, followed by baseline/candidate comparison and physical iPhone acceptance. Do not merge or publish while incomplete.

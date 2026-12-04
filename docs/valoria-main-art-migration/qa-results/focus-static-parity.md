@@ -1,3 +1,0 @@
-# Paridad exacta del host
-
-El único delta en ValoriaIntegratedWorld.cs respecto a Main es AddFocusRenderers: registra los ocho vértices de los renderizadores retirados por ValoriaPaintedBuilding y omite el nuevo renderizador pintado para no alterar los puntos de enfoque. La prueba de UX congelada del P0 continúa comparando todos los demás bytes. Se ejecutó la normalización exacta del método sobre el código de la candidata y la referencia congelada: iguales; una mutación simulada de ScanBetaMilestones no pasó. La comparación espacial en Unity sigue siendo obligatoria. El test de la rama P0 independiente conserva sus diagnósticos adicionales. No se sustituye ni se relaja la prueba para aceptar cambios arbitrarios.

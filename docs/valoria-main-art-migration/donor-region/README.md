@@ -1,3 +1,0 @@
-La captura del donante experimental 6057c2604de84ae27f47ede44eafa294c96bcd24 terminó en Unity y Chromium en la ejecución 46200165138. Los manifiestos de captura nativa y del navegador indican COMPLETE. El ZIP de 164.688.081 bytes tiene SHA-256 ae5fb99202b747442aa80fc9e2ac148e4b010bfbc4cb91af8ff629e8b4742605. El trabajo liberó su directorio temporal y la devolución del PC a Corona quedó registrada en 911a47a50a2479b239389d8c79562988a7c628b1. La candidata de integración aún requiere sus propias pruebas.
-
-[Captura original](https://github.com/mt5hjfz2kb-lab/Eldoria-Prewiu/actions/runs/46200165138/artifacts/15287220084) · [Ejecución](https://github.com/mt5hjfz2kb-lab/Eldoria-Prewiu/actions/runs/46200165138)
