@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "policy": "docs/ELDORIA_PARALLEL_WORKSTREAM_PROTOCOL.md",
-  "updated_at": "2026-12-04T20:58:17.920Z",
+  "updated_at": "2026-12-04T21:13:47.575Z",
   "owner_production_pause": {
     "active": true,
     "requested_on": "2026-10-18",
@@ -827,7 +827,43 @@
         "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/Illustrated/Ruin.png",
         "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/Illustrated/Ruin.png.meta",
         "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/Illustrated/Wolf.png",
-        "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/Illustrated/Wolf.png.meta"
+        "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/Illustrated/Wolf.png.meta",
+        "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/Illustrated/BankPositions.bytes",
+        "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/Illustrated/BankPositions.bytes.meta",
+        "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/Illustrated/Bridge.png",
+        "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/Illustrated/Bridge.png.meta",
+        "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/Illustrated/Crag.png",
+        "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/Illustrated/Crag.png.meta",
+        "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/Illustrated/Fir.png",
+        "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/Illustrated/Fir.png.meta",
+        "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/Illustrated/ForestPositions.bytes",
+        "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/Illustrated/ForestPositions.bytes.meta",
+        "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/Illustrated/MarginAtlas.png",
+        "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/Illustrated/MarginAtlas.png.meta",
+        "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/Illustrated/NearFeatures.png",
+        "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/Illustrated/NearFeatures.png.meta",
+        "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/Illustrated/RegionColour.jpg",
+        "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/Illustrated/RegionPaint.shader",
+        "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/Illustrated/RegionPaint.shader.meta",
+        "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/Illustrated/Ridge.png",
+        "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/Illustrated/Ridge.png.meta",
+        "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/Illustrated/SurfaceWeights.png",
+        "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/Illustrated/SurfaceWeights.png.meta",
+        "Unity/Assets/Eldoria/Resources/ValoriaModular25D/bastion_i.png",
+        "Unity/Assets/Eldoria/Resources/ValoriaModular25D/bastion_i.png.meta",
+        "Unity/Assets/Eldoria/Resources/ValoriaModular25D/OrganicMeadowTile.png",
+        "Unity/Assets/Eldoria/Resources/ValoriaModular25D/OrganicMeadowTile.png.meta",
+        "Unity/Assets/Eldoria/World4XCanon/RegionOneOriginalLandscape.cs.meta",
+        "Unity/Assets/Eldoria/World4XCanon/RegionOneModularArt.cs.meta",
+        "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/RegionOneLocalCanopy.shader",
+        "Unity/Assets/Eldoria/World4XCanon/RegionOneModularArt.cs",
+        "Unity/Assets/Eldoria/World4XCanon/RegionOneOriginalLandscape.cs",
+        "Unity/Assets/Eldoria/World4XCanon/RegionOneStoneBridge.cs",
+        "Unity/Assets/Eldoria/World4XCanon/RegionOnePaintLibrary.cs",
+        "Unity/Assets/Eldoria/World4XCanon/RegionOnePaintLibrary.cs.meta",
+        "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/Illustrated/RegionColour.jpg.meta",
+        "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/RegionOnePaintLibrary.asset",
+        "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/RegionOnePaintLibrary.asset.meta"
       ],
       "resources": [],
       "delivery_definition": {
@@ -1037,6 +1073,21 @@
         "main_blob": "7490d1d09540f64216979c2ddbd2dbe4d20a71e9",
         "authorization": "Owner previously authorized exact file handoffs for PR201, with all peer branches preserved. Restore Main framing from archived renderer bounds.",
         "prior_run": 46374582929
+      },
+      "world_presentation_candidate": {
+        "source": "04a3e8877b7ba04b03e2d7755303b8ef12117372",
+        "donor": "6057c2604de84ae27f47ede44eafa294c96bcd24",
+        "integration_only": true,
+        "parallel_pr": 194,
+        "parallel_head": "af7e81629f81ecff2f702bfe6671a4945f129a8d",
+        "parallel_paths": [
+          "Unity/Assets/Eldoria/World4XCanon/RegionOneBlenderLandscape.cs",
+          "Unity/Assets/Eldoria/World4XCanon/RegionOneCanonicalLandscape.cs",
+          "Unity/Assets/Eldoria/World4XCanon/RegionOneCreaturePopulation.cs",
+          "Unity/Assets/Eldoria/World4XCanon/RegionOneProductionLod.cs",
+          "Unity/Assets/Eldoria/World4XCanon/RegionOneResourceModels.cs"
+        ],
+        "reason": "Candidate comparison on PR 201 only. PR 194 retains its own source, isolated device investigation, existing claims and recorded acceptance requirements. Reconcile mobile parity before merge."
       }
     },
     {
