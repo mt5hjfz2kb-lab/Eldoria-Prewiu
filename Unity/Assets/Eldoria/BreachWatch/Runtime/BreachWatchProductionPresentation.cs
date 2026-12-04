@@ -125,7 +125,7 @@ namespace Eldoria.BreachWatch
                 if(oldGroup){oldGroup.alpha=0f;oldGroup.blocksRaycasts=false;oldGroup.interactable=false;}
                 var oldInput=retired.GetComponent<GraphicRaycaster>();
                 if(oldInput)oldInput.enabled=false;
-                GetComponentsInChildren<Graphic>(true,graphics);
+                GetComponentsInChildren<Graphic>(false,graphics);
                 foreach(var graphic in graphics)
                 {
                     // The old parchment used dark ink. Its replacement is
@@ -284,7 +284,7 @@ namespace Eldoria.BreachWatch
 
         public string FirstVisibleRetiredPainting()
         {
-            GetComponentsInChildren<Graphic>(true,graphics);
+            GetComponentsInChildren<Graphic>(false,graphics);
             foreach(var graphic in graphics)
                 if(graphic && graphic.isActiveAndEnabled && IsRetiredPainter(graphic))
                     return graphic.name+" / "+graphic.GetType().Name;

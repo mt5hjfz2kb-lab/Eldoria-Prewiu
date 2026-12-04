@@ -15,7 +15,8 @@ namespace Eldoria.BreachWatch
 
         public static bool Owns(Component graphic)
         {
-            return graphic.GetComponentInParent<ValoriaControllerArtwork>(true);
+            return graphic.GetComponentInParent<ValoriaControllerArtwork>(true) ||
+                graphic.GetComponentInParent<Eldoria.DailyTreasures.DailyTreasurePanel>(true);
         }
     }
 }

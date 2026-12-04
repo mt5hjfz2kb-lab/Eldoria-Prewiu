@@ -60,7 +60,6 @@ namespace Eldoria.BreachWatch
         Image exactOwnerGoldBorder;
         ValoriaCoronaHudComposition coronaHeader;
         BreachWatchNavFiligree navFiligree;
-        readonly BreachWatchPlate[] approvedUtilitySeals = new BreachWatchPlate[3];
         readonly Button[] navButtons = new Button[5];
         Button mailUtilityButton;
         readonly BreachWatchPlate[] navPlates = new BreachWatchPlate[5];
@@ -129,21 +128,8 @@ namespace Eldoria.BreachWatch
             boldFont==Resources.Load<Font>("VigiliaArt/Fonts/CormorantGaramond-SemiBold") &&
             bodyFont==Resources.Load<Font>("VigiliaArt/Fonts/LibreBaskerville-Regular") &&
             bodyBoldFont==Resources.Load<Font>("VigiliaArt/Fonts/LibreBaskerville-Bold");
-        public bool HasOwnerApprovedUtilityArtwork
-        {
-            get
-            {
-                string[] names={"bell","settings","breach"};
-                for(int i=0;i<names.Length;i++)
-                {
-                    var image=approvedUtilitySeals[i];
-                    if(!image || !image.sprite ||
-                       image.sprite!=Resources.Load<Sprite>(
-                           "VigiliaArt/OwnerUtilities/"+names[i]))return false;
-                }
-                return true;
-            }
-        }
+        // Historical three-seal Vigilia acceptance predicate.
+        public bool HasOwnerApprovedUtilityArtwork => false;
         public bool HasPremiumCarvedQuest
         {
             get
@@ -550,55 +536,26 @@ namespace Eldoria.BreachWatch
             var questHit=Button(objective,OpenChapterObjective);
             questHit.targetGraphic=questPlate;
             questHit.interactable=true;
-            utilityRail=Rect("Freestanding secondary seals",uiRoot);
-            // These are visual assets for future REAL destinations, not usable
-            // Chapter-I controls. Keep their subtree dormant until a live
-            // screen and route are implemented; disabled-looking fake buttons
-            // still imply functionality and clutter the playable world.
+            utilityRail=Rect("Mailbox controls",uiRoot);
             utilityRail.gameObject.SetActive(false);
-            // No fake buttons: these destinations are not part of the first
-            // proof. Keep their artistic seals, but make disabled state explicit.
-            foreach(var design in new [] {
-                (name:"Notices",icon:BreachWatchGlyph.Sigil.Bell,art:"bell"),
-                (name:"Settings",icon:BreachWatchGlyph.Sigil.Settings,art:"settings"),
-                (name:"Fissure",icon:BreachWatchGlyph.Sigil.Breach,art:"breach") })
-            {
-                var seal=BuildButton(utilityRail,design.name,design.icon,()=>{
-                    if(design.art=="bell")OpenActualMailbox();
-                });
-                var disabled=seal.GetComponent<Button>();
-                disabled.interactable=false; // until this REAL source unlocks
-                disabled.transition=Selectable.Transition.None;
-                if(design.art=="bell")
-                {
-                    mailUtilityButton=disabled;
-                    seal.name="CORREO / real introduced mailbox";
-                }
-                var utilityPlate=seal.GetComponent<BreachWatchPlate>();
-                var genuineArt=Resources.Load<Sprite>(
-                    "VigiliaArt/OwnerUtilities/"+design.art);
-                if(utilityPlate)
-                {
-                    utilityPlate.Type=BreachWatchPlate.PlateType.Navigation;
-                    if(genuineArt)utilityPlate.ApplyIndependentArt(genuineArt);
-                    utilityPlate.VisualScale=.94f;
-                }
-                approvedUtilitySeals[design.art=="bell"?0:
-                    design.art=="settings"?1:2]=utilityPlate;
-                var glyph=seal.GetComponentInChildren<BreachWatchGlyph>();
-                if(glyph)
-                {
-                    // The uploaded approved artwork already includes the
-                    // fully engraved icon. Do not draw a cheap secondary
-                    // vector Bell/Gear/Breach on top of it.
-                    glyph.enabled=!genuineArt;
-                    if(!genuineArt)
-                    {
-                        glyph.Ink=new Color(.72f,.52f,.32f,1f);
-                        glyph.SetVerticesDirty();
-                    }
-                }
-            }
+            var mail=Rect("CORREO / real introduced mailbox",utilityRail);
+            var mailFace=mail.gameObject.AddComponent<Image>();
+            mailFace.sprite=Resources.Load<Sprite>("ValoriaModular25D/UI/CoronaBrecha/icon_supplies");
+            if(!mailFace.sprite)throw new InvalidOperationException("Missing Corona mailbox medallion");
+            mailFace.preserveAspect=true;
+            mailFace.raycastTarget=true;
+            mailUtilityButton=Button(mail,OpenActualMailbox);
+            mailUtilityButton.targetGraphic=mailFace;
+            mailUtilityButton.interactable=false;
+            var mailCaption=Label(mail,"Caption",14,TextAnchor.MiddleCenter,TextIvory);
+            mailCaption.text="CORREO";
+            mailCaption.font=Resources.Load<Font>("VigiliaArt/Fonts/SourceSans3-Semibold");
+            mailCaption.rectTransform.anchorMin=Vector2.zero;
+            mailCaption.rectTransform.anchorMax=new Vector2(1f,0f);
+            mailCaption.rectTransform.pivot=new Vector2(.5f,0f);
+            mailCaption.rectTransform.sizeDelta=new Vector2(0f,14f);
+            mailCaption.rectTransform.anchoredPosition=Vector2.zero;
+            ValoriaControllerArtwork.Mark(mail);
             panel=Rect("Independent selected-building cartouche",uiRoot);
             // ONE actual authored dark-stone surface owns this root canvas.
             // Delete the obsolete intermediate nine-slice panel and its
@@ -872,14 +829,9 @@ namespace Eldoria.BreachWatch
         {
             if(!utilityRail || !mailUtilityButton)return;
             bool show=CanShowCanonicalMailbox();
-            // This pre-existing original bell medallion is now the one real
-            // introduced-mail route. Gear and breach designs remain hidden,
-            // not inert fake promises or overlapping lower nav controls.
             utilityRail.gameObject.SetActive(show);
             mailUtilityButton.gameObject.SetActive(show);
             mailUtilityButton.interactable=show;
-            for(int i=1;i<utilityRail.childCount;i++)
-                utilityRail.GetChild(i).gameObject.SetActive(false);
         }
 
         void OpenChapterObjective()
@@ -1914,6 +1866,7 @@ namespace Eldoria.BreachWatch
         static RectTransform RectNode(string name,Transform parent)
         {
             var g=new GameObject(name,typeof(RectTransform));
+            g.layer=parent.gameObject.layer;
             g.transform.SetParent(parent,false);
             return (RectTransform)g.transform;
         }
