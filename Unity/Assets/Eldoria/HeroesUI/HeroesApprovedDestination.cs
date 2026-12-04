@@ -44,6 +44,7 @@ namespace Eldoria.HeroesUI
         RectTransform root, content;
         HeroesModelSnapshot preview;
         Font font,compactFont;
+        bool coronaTypography;
         float observedWidth, observedHeight;
         readonly Color gold = new Color(.78f,.63f,.37f), ivory = new Color(.96f,.91f,.80f),
             midnight = new Color(.035f,.049f,.069f), panel = new Color(.065f,.079f,.099f);
@@ -52,8 +53,13 @@ namespace Eldoria.HeroesUI
         {
             if (!safeArea || readHeroes == null) throw new ArgumentNullException();
             ExistingHudSafeArea=safeArea;ReadHeroes=readHeroes;
-            compactFont=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            font=Resources.Load<Font>("EldoriaRetention/reference-serif") ?? compactFont;
+            // Local presentation binding only; no global Corona scene or mode.
+            compactFont=Resources.Load<Font>("VigiliaArt/Fonts/SourceSans3-Semibold");
+            font=Resources.Load<Font>("VigiliaArt/Fonts/CormorantGaramond-SemiBold");
+            if(!font||!compactFont)throw new InvalidOperationException("Missing pinned donor fonts");
+            foreach(var key in new[]{"wallet_inset","action_arcane","world_rune","top_velvet_ribbon"})
+                if(!Resources.Load<Sprite>("ValoriaModular25D/UI/CoronaBrecha/"+key))throw new InvalidOperationException("Missing donor hero surface: "+key);
+            coronaTypography=true;
             if(root)return;
             root=Rect("Heroes / canonical destination",safeArea);
             root.anchorMin=Vector2.zero;root.anchorMax=Vector2.one;
@@ -109,28 +115,65 @@ namespace Eldoria.HeroesUI
         RectTransform Frame(string name,Transform parent,float x,float y,float w,float h)
         {
             var r=Surface(name,parent,x,y,w,h,Color.clear);
-            var image=r.GetComponent<Image>();
-            image.sprite=Resources.Load<Sprite>("ValoriaModular25D/UI/CoronaBrecha/wallet_inset");
-            image.type=Image.Type.Sliced;
-            image.color=Color.white;
+            if(coronaTypography)
+            {
+                var image=r.GetComponent<Image>();
+                image.sprite=Resources.Load<Sprite>("ValoriaModular25D/UI/CoronaBrecha/wallet_inset");
+                image.type=Image.Type.Sliced;
+                image.color=Color.white;
+                return r;
+            }
+            // Native 41198120660 proves the custom panel mesh was invisible
+            // while ordinary Images rendered correctly on the same Canvas.
+            // Use the proven uGUI path for actual readable cards and controls.
+            var ink=Surface("Royal Gold / translucent ink",r,2,2,w-4,h-4,
+                new Color(.018f,.030f,.048f,.79f));
+            ink.GetComponent<Image>().raycastTarget=false;
+            float edge=1.5f;
+            Surface("Royal Gold / top rim",r,0,0,w,edge,gold).GetComponent<Image>().raycastTarget=false;
+            Surface("Royal Gold / bottom rim",r,0,h-edge,w,edge,gold).GetComponent<Image>().raycastTarget=false;
+            Surface("Royal Gold / left rim",r,0,0,edge,h,gold).GetComponent<Image>().raycastTarget=false;
+            Surface("Royal Gold / right rim",r,w-edge,0,edge,h,gold).GetComponent<Image>().raycastTarget=false;
             return r;
         }
         void TintFrame(RectTransform frame,Color tint)
         {
-            frame.GetComponent<Image>().color=tint;
+            if(coronaTypography) { frame.GetComponent<Image>().color=tint; return; }
+            foreach(Transform child in frame)
+                if(child.name.StartsWith("Royal Gold /")&&child.name.EndsWith("rim"))
+                    child.GetComponent<Image>().color=tint;
         }
         Text Label(string name,Transform parent,string value,float x,float y,float w,float h,int size,TextAnchor align=TextAnchor.MiddleLeft)
         {
             var r=Rect(name,parent);Place(r,x,y,w,h);var t=r.gameObject.AddComponent<Text>();
-            t.font=(CurrentPage!=Page.Salon && content && content.rect.width>content.rect.height && content.rect.height<500f) ? compactFont : font;t.text=value??"";t.fontSize=size;t.color=ivory;t.alignment=align;t.raycastTarget=false;
+            t.font=(coronaTypography && size<=22 || CurrentPage!=Page.Salon && content && content.rect.width>content.rect.height && content.rect.height<500f) ? compactFont : font;t.text=value??"";t.fontSize=size;t.color=ivory;t.alignment=align;t.raycastTarget=false;
             t.horizontalOverflow=HorizontalWrapMode.Wrap;t.verticalOverflow=VerticalWrapMode.Truncate;
             t.resizeTextForBestFit=true;t.resizeTextMinSize=Mathf.Min(12,size);t.resizeTextMaxSize=size;return t;
         }
         Button Button(string name,string caption,float x,float y,float w,float h,Action action,bool enabled=true)
         {
             var r=Frame(name,content,x,y,w,h);var b=r.gameObject.AddComponent<Button>();b.interactable=enabled;
+            if(coronaTypography)
+            {
+                // Preserve the authored plate and callback; animate its actual Image,
+                // not the transparent hit area above hero portraits.
+                b.targetGraphic=r.GetComponent<Image>();
+                ApplyDonorButtonFeedback(b);
+            }
             b.onClick.AddListener(()=>action());var t=Label(name+" label",r,caption,5,3,w-10,h-6,20,TextAnchor.MiddleCenter);
             t.color=enabled?ivory:new Color(.48f,.48f,.48f);return b;
+        }
+        static void ApplyDonorButtonFeedback(Selectable control)
+        {
+            control.transition=Selectable.Transition.ColorTint;
+            var state=control.colors;
+            state.normalColor=Color.white;
+            state.highlightedColor=new Color32(250,239,213,255);
+            state.selectedColor=new Color(.90f,.96f,.93f);
+            state.pressedColor=new Color(.74f,.82f,.77f,1f);
+            state.disabledColor=new Color(.55f,.57f,.56f,.7f);
+            state.fadeDuration=.09f;
+            control.colors=state;
         }
         // UI-built heraldry keeps the reference's icon positions and does
         // not depend on Unity's previously invisible custom mesh graphics.
@@ -420,17 +463,13 @@ namespace Eldoria.HeroesUI
         // screenshot into a live control.
         void HallControlArt(Transform parent,string asset,float w,float h,bool button=false)
         {
-            var plate=parent.GetComponent<Image>();
-            // Compact filters and footer navigation use the quiet donor
-            // bevel: the long action rune's crest crosses their live captions.
-            // Keep the existing Image, targetGraphic and control geometry.
-            var pocket=RoyalGoldV41SourceArt.CoronaPocket();
-            bool selected=asset=="gold-button" || asset=="tab-active";
-            plate.sprite=pocket?pocket:Resources.Load<Sprite>("ValoriaModular25D/UI/CoronaBrecha/"+
-                (selected ? "action_arcane":"world_rune"));
-            plate.color=pocket?(selected?new Color(1f,.88f,.68f):new Color(.72f,.72f,.78f)):Color.white;
-            plate.type=Image.Type.Sliced;
-            if(pocket)plate.pixelsPerUnitMultiplier=2f;
+            // The observed donor room uses the existing Image, not another layer.
+            if(!parent.TryGetComponent<Image>(out var baseImage))
+                throw new InvalidOperationException("Missing original hero control face");
+            baseImage.sprite=Resources.Load<Sprite>("ValoriaModular25D/UI/CoronaBrecha/"+
+                (asset=="gold-button" || asset=="tab-active" ? "action_arcane" : "world_rune"));
+            if(!baseImage.sprite)throw new InvalidOperationException("Missing donor hero control sprite");
+            baseImage.type=Image.Type.Sliced;
         }
         void HallNavIcon(Button button,int iconId,float cell,float height,bool selected)
         {
@@ -685,19 +724,11 @@ namespace Eldoria.HeroesUI
                         .GetComponent<Image>().raycastTarget=false;
                 }
             }
-            var headerRibbon=Surface("Hall / elevated header veil",content,0,0,w,headerH-8f,Color.white).GetComponent<Image>();
-            // The broad title region is not a small resource ribbon.
-            // Use the compact nine-slice bevel without stretching a crest.
-            var headerPocket=RoyalGoldV41SourceArt.CoronaPocket();
-            headerRibbon.sprite=headerPocket?headerPocket:
-                Resources.Load<Sprite>("ValoriaModular25D/UI/CoronaBrecha/top_velvet_ribbon");
-            if(headerPocket)
-            {
-                headerRibbon.type=Image.Type.Sliced;
-                headerRibbon.pixelsPerUnitMultiplier=1.5f;
-                headerRibbon.color=new Color(.83f,.80f,.76f,1f);
-            }
-            headerRibbon.raycastTarget=false;
+            Surface("Hall / elevated header veil",content,0,0,w,headerH-8f,
+                new Color(.014f,.022f,.037f,widePhone ? .53f : .43f))
+                .GetComponent<Image>().raycastTarget=false;
+            Surface("Hall / header gilding",content,12f,5f,w-24f,2f,
+                new Color(.81f,.60f,.29f,.75f)).GetComponent<Image>().raycastTarget=false;
         }
 
         // Block03: independent layered scenery for hero profiles, installed
@@ -1133,8 +1164,8 @@ namespace Eldoria.HeroesUI
                 // approved illustrated bust must be FIT inside the aperture.
                 // Applying cover to both enlarged Aldric's face to a cropped
                 // forehead at 1600x900; the two sources are not interchangeable.
-                bool paintedGuardian=slot==0 && sprite.texture.name=="aldric_guardian";
-                bool cover=fullBody||paintedGuardian;
+                bool paintedGuardian = slot==0 && sprite.texture.name=="aldric_guardian";
+                bool cover = fullBody || paintedGuardian;
                 float imageW=cover?Mathf.Max(w,h*ratio):
                     Mathf.Max(Mathf.Min(w,h*ratio),w*.64f);
                 float imageH=imageW/ratio;
@@ -1171,6 +1202,7 @@ namespace Eldoria.HeroesUI
                                 hideFlags=HideFlags.DontSave};
                             hallAldricMatteMaterial.SetFloat("_PortraitFeather",.22f);
                             hallAldricMatteMaterial.SetFloat("_Strength",.21f);
+                            hallAldricMatteMaterial.SetFloat("_FillLight",coronaTypography?.72f:0f);
                         }
                         image.material=hallAldricMatteMaterial;
                     }else image.material=hallPortraitPaintMaterial;
@@ -1256,16 +1288,26 @@ namespace Eldoria.HeroesUI
             float referenceStageLeft=(w-referenceStageWidth)*.5f;
             float titleX=phoneLandscape?18f:illustratedDesktop?
                 referenceStageLeft+referenceStageWidth*.105f:42f;
-            Label("Hall / Eldoria heraldry",content,"✦  ELDORIA",titleX,
+            if(coronaTypography && portraitLayout)
+            {
+                var banner=Surface("Corona / cabecera del salón",content,8f,6f,w-16f,91f,Color.white);
+                var close=content.Find("Close heroes");
+                if(close)banner.SetSiblingIndex(close.GetSiblingIndex());
+                var ribbon=banner.GetComponent<Image>();
+                ribbon.sprite=Resources.Load<Sprite>("ValoriaModular25D/UI/CoronaBrecha/top_velvet_ribbon");
+                ribbon.raycastTarget=false;
+            }
+            if(!coronaTypography || !portraitLayout)
+                Label("Hall / Eldoria heraldry",content,"✦  ELDORIA",titleX,
                 phoneLandscape?7f:illustratedDesktop?18f:13f,
                 phoneLandscape?170f:245f,phoneLandscape?25f:illustratedDesktop?38f:33f,
                 phoneLandscape?17:illustratedDesktop?27:24).color=gold;
             Label("Heroes hall title",content,"SALÓN DE HÉROES",titleX,
-                phoneLandscape?30f:illustratedDesktop?62f:46f,
+                phoneLandscape?30f:illustratedDesktop?62f:coronaTypography && portraitLayout?25f:46f,
                 phoneLandscape?w*.48f:illustratedDesktop?
                     referenceStageWidth*.88f:w*.66f,
                 phoneLandscape?31f:illustratedDesktop?65f:47f,
-                phoneLandscape?24:illustratedDesktop?46:34).color=ivory;
+                phoneLandscape?24:illustratedDesktop?46:coronaTypography && portraitLayout?38:34).color=ivory;
             if(!phoneLandscape)
                 Label("Heroes hall introduction",content,
                     portraitLayout?"Reclútalos y forja su leyenda.":
@@ -1335,13 +1377,14 @@ namespace Eldoria.HeroesUI
             float cardGridH=Mathf.Max(rows*78f,availableH-gap*(rows-1));
             bool tieredRows=(rows==2&&!phoneLandscape)||narrowPortrait||compactLandscape;
             float primaryH=compactLandscape?cardGridH*.60f:
-                narrowPortrait?cardGridH*.46f:
+                narrowPortrait?cardGridH*(coronaTypography&&displayCount==6?.62f:.46f):
                 tieredRows?cardGridH*.625f:cardGridH/rows;
             float secondaryH=compactLandscape?cardGridH-primaryH:
                 narrowPortrait?(cardGridH-primaryH)/Mathf.Max(1,rows-1):
                 tieredRows?cardGridH-primaryH:cardGridH/rows;
-            if(tieredRows&&!compactLandscape&&secondaryH<110f){
-                secondaryH=110f;
+            float reserveMin=narrowPortrait && coronaTypography ? 90f : 110f;
+            if(tieredRows&&!compactLandscape&&secondaryH<reserveMin){
+                secondaryH=reserveMin;
                 primaryH=cardGridH-secondaryH*(rows-1);
             }
             // Approved master: 134px-wide featured cards in a 512px-wide
@@ -1442,6 +1485,8 @@ namespace Eldoria.HeroesUI
                         lateral?22:cardW<150?17:23,
                         TextAnchor.MiddleCenter);
                     namePlate.color=gold;
+                    if(coronaTypography)
+                        namePlate.font=font;
                     if(lateral)namePlate.resizeTextForBestFit=false;
                     bool largeCard=!lateral&&cardH>=260f&&identityH>=72f&&cardW>=200f;
                     if(largeCard)
@@ -1457,7 +1502,12 @@ namespace Eldoria.HeroesUI
                         ix+3f,iy+(lateral?ih*.49f:largeCard?46f:compactCard?26f:30f),iw-6f,
                         lateral?Mathf.Max(40f,ih*.48f):largeCard?38f:
                             compactCard?Mathf.Max(36f,identityH-46f):Mathf.Max(20f,identityH-39f),
-                        lateral?19:compactCard?13:largeCard?14:17,TextAnchor.MiddleCenter);
+                        lateral?19:compactCard?(coronaTypography?15:13):largeCard?14:17,TextAnchor.MiddleCenter);
+                    if(coronaTypography)
+                    {
+                        statePlate.font=compactFont;
+                        statePlate.color=unlocked?new Color32(250,239,213,255):new Color32(201,205,192,255);
+                    }
                     // At 512:575 reference proportions, real hero power must
                     // remain on ONE visible line instead of wrapping under the
                     // image and being truncated by its 20-unit stat row.
@@ -1554,13 +1604,10 @@ namespace Eldoria.HeroesUI
                 navLeft+navCell+navGap,navY,navCell,navHeight,()=>Select(Page.Salon));
             HallControlArt(selected.transform,"gold-button",navCell,navHeight,true);
             HallNavIcon(selected,4,navCell,navHeight,true);
-            // The quiet Corona pocket is dark, unlike the former gold plate.
-            // Leave the dark pictogram ink over its own luminous medallion,
-            // but make the real caption light on the dark surface.
-            var darkSelectedPlate=RoyalGoldV41SourceArt.CoronaPocket();
+            // The selected gold plate is luminous: use dark ink rather than
+            // pale yellow-on-gold, which was illegible on small devices.
             foreach(var t in selected.GetComponentsInChildren<Text>())
-                t.color=darkSelectedPlate&&t.name==selected.name+" label"
-                    ?ivory:new Color(.064f,.048f,.026f);
+                t.color=coronaTypography?ivory:new Color(.064f,.048f,.026f);
             var navMarches=Button("Hall / nav marches","MARCHAS",
                 navLeft+(navCell+navGap)*2f,navY,navCell,navHeight,()=>{
                     var management=GetComponent<RoyalGoldV3ManagementScreens>();

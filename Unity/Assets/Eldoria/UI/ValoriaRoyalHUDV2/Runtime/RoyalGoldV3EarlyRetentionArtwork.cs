@@ -283,7 +283,8 @@ namespace Eldoria.UI.RoyalGold.V2
             if(visibleRoad.Count<2)return rectTransform.rect.center;
             float length=0;
             for(int i=1;i<visibleRoad.Count;i++)length+=Vector2.Distance(visibleRoad[i-1],visibleRoad[i]);
-            float target=length*(Mathf.Clamp(stage,1,25)-1)/24f;
+            float progression=(Mathf.Clamp(stage,1,25)-1)/24f;
+            float target=length*progression*(1.28f-.28f*progression);
             for(int i=1;i<visibleRoad.Count;i++)
             {
                 float segment=Vector2.Distance(visibleRoad[i-1],visibleRoad[i]);
@@ -389,7 +390,7 @@ namespace Eldoria.UI.RoyalGold.V2
                     Disc(vh,nodes[i],r+9,new Color(1f,.50f,.05f,.20f));
                     Disc(vh,nodes[i],r+5,new Color(1f,.70f,.12f,.75f));
                 }
-                Disc(vh,nodes[i],r+2,boss?gold:new Color(.48f,.40f,.30f,1));
+                Disc(vh,nodes[i],r+2,boss||current?gold:new Color(.64f,.60f,.49f,1));
                 Disc(vh,nodes[i],r,dark);
                 if(cleared){
                     Line(vh,nodes[i]+new Vector2(-r*.5f,0),nodes[i]+new Vector2(-r*.1f,-r*.4f),3,new Color(.45f,.93f,.27f,1));
