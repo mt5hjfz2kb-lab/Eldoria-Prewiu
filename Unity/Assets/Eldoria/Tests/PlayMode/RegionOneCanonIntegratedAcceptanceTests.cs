@@ -355,8 +355,33 @@ namespace Eldoria.Tests
                         var bottom=image.transform.position+camera.transform.up*lo*scale;
                         var top=image.transform.position+camera.transform.up*hi*scale;
                         float footprint=camera.WorldToViewportPoint(top).y-camera.WorldToViewportPoint(bottom).y;
-                        Assert.That(footprint,Is.InRange(.06f,.09f),
-                            kind+" must retain a readable actual-model image in both regional orientations");
+                        if(ExpectsIllustratedWorld)
+                        {
+                            // Reference: Experimental 6057c260, RegionOneResourceModels.
+                            // The regional preset is above the near/regional transition.
+                            float zoom=camera.orthographicSize;
+                            Assert.That(zoom,Is.GreaterThanOrEqualTo(280f));
+                            float donorScale=.92f*Mathf.Max(1f,zoom/280f)
+                                *Mathf.Lerp(1f,.66f,Mathf.InverseLerp(280f,860f,zoom));
+                            float expectedHeight=(hi-lo)*donorScale/(2f*zoom);
+                            Assert.That(footprint,Is.EqualTo(expectedHeight).Within(.0001f),
+                                kind+" artwork must match Experimental at this camera size");
+                            // Both edges of the original 7.2% interaction footprint remain
+                            // selectable on the existing collider even with the smaller image.
+                            float inputScale=2f*zoom*.072f/(hi-lo);
+                            var collider=target.GetComponent<Collider>();
+                            Physics.SyncTransforms();
+                            foreach(float y in new[]{Mathf.Lerp(lo,hi,.01f),Mathf.Lerp(lo,hi,.99f)})
+                            {
+                                var point=image.transform.position+camera.transform.up*(y*inputScale);
+                                var edgeRay=camera.ViewportPointToRay(camera.WorldToViewportPoint(point));
+                                Assert.That(collider.Raycast(edgeRay,out _,100000f),Is.True,
+                                    kind+" original regional touch area lost");
+                            }
+                        }
+                        else
+                            Assert.That(footprint,Is.InRange(.06f,.09f),
+                                kind+" must retain a readable actual-model image in both regional orientations");
                         var centre=(bottom+top)*.5f;
                         Physics.SyncTransforms();
                         var ray=camera.ViewportPointToRay(camera.WorldToViewportPoint(centre));

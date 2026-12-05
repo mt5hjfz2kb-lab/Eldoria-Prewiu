@@ -318,6 +318,10 @@ namespace Eldoria.World4XCanon
             float nearBillboardScale=(RegionOneReferenceNodes.BastionOneVisualWidth*NearCityWidthRatio)/32f;
             float regionalBlend=Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(110f,280f,zoom));
             float screenScale=Mathf.Lerp(nearBillboardScale,1.4f,regionalBlend)*Mathf.Max(1f,zoom/280f);
+            // Use the approved regional artwork scale. Blend from the near model at
+            // the 110 transition to avoid a pop. The gameplay hit volume is independent.
+            float artScale=Mathf.Lerp(nearBillboardScale,.92f,regionalBlend)
+                *Mathf.Max(1f,zoom/280f)*Mathf.Lerp(1f,.66f,Mathf.InverseLerp(280f,860f,zoom));
             if(impostorMaterial&&Mathf.Abs(lastImpostorScale-screenScale)>.0001f){
                 impostorMaterial.SetFloat("_BillboardScale",screenScale);lastImpostorScale=screenScale;
             }
@@ -374,7 +378,7 @@ namespace Eldoria.World4XCanon
                     if(modularArt && regional){
                         pickScale=Mathf.Lerp(nearBillboardScale,2f*zoom*.072f/node.InkBounds.height,regionalBlend);
                         if(regionalPaint==null)regionalPaint=new MaterialPropertyBlock();
-                        regionalPaint.SetFloat("_BillboardScale",pickScale);
+                        regionalPaint.SetFloat("_BillboardScale",artScale);
                         node.Impostor.SetPropertyBlock(regionalPaint);
                     }
                     node.Impostor.enabled=alive&&regional;
