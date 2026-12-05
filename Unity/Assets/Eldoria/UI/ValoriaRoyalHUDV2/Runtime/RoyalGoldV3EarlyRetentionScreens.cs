@@ -446,6 +446,8 @@ namespace Eldoria.UI.RoyalGold.V2
             seals.gameObject.AddComponent<CanvasRenderer>();
             discoverySeals=seals.gameObject.AddComponent<RoyalGoldV3ScoutDiscoverySeals>();
             discoverySeals.raycastTarget=false;
+            // Preserve the approved donor's earned-family atlas on the canonical renderer.
+            discoverySeals.SetPaintedAtlas(Resources.Load<Texture2D>("EldoriaRetention/scout-medallions-v5"));
             Stretch(seals,2f);
             seals.gameObject.SetActive(false);
             scoutVignettes=Resources.Load<Texture2D>("EldoriaRetention/scout-mission-vignettes-v4");

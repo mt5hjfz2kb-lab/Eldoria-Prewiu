@@ -55,9 +55,9 @@ SUITES = {
         "method": "Eldoria.Issue186Art.Editor.Issue186BagCombinedNativeEvidence.Capture",
         "hooks": [('File.WriteAllBytes(Path.Combine(Output,file),bytes);',
                    'Path.Combine(Output,file),camera,width,height')],
-        "expected": ["real-vigilia-bag-" + state + "-*" for state in (
+        "expected": ["real-vigilia-bag-" + state + "-" + size for state in (
             "actual-integrated-city", "new", "mail-read-unclaimed", "mail-claimed-no-credit", "used-reloaded"
-        )],
+        ) for size in ("390x844", "900x1600", "844x390", "1600x900")],
     },
 }
 
@@ -157,6 +157,10 @@ def validate(folder, suite_name, source, unity_version):
         image = (folder / sample["screenshot"]).read_bytes()
         if png_size(image) != (sample["width"], sample["height"]) or sha256(image) != sample["screenshotSha256"]:
             raise ValueError("Screenshot size or content mismatch: " + state)
+        if suite_name == "bag" and state in SUITES["bag"]["expected"]:
+            required = tuple(map(int, state.rsplit("-", 1)[1].split("x")))
+            if (sample["width"], sample["height"]) != required:
+                raise ValueError("Bag evidence dimensions do not match state: " + state)
         inventory_bytes = (folder / sample["inventory"]).read_bytes()
         report = json.loads(inventory_bytes.decode("utf-8-sig"))
         if (report["sourceCommit"], report["state"], report["frame"], report["scene"]) != (source, state, sample["frame"], sample["scene"]):

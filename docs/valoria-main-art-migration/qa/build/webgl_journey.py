@@ -14,7 +14,7 @@ from pathlib import Path
 from threading import Thread
 from playwright.sync_api import sync_playwright
 from private_build import digest,measure,need,read
-from webgl_player import CHUNK,PlayerFiles,find_browser,WIDTH,HEIGHT
+from webgl_player import CHUNK,PlayerFiles,find_browser,WIDTH,HEIGHT,fresh_name_points
 from journey_route import Route,V_REWARDS
 
 def atomic(path,data):
@@ -114,12 +114,13 @@ class Player:
 
     def enter_name(self):
         self.record('name')
-        self.click(195,490);self.page.keyboard.press('Control+a');self.page.keyboard.type('Valoria QA',delay=100)
+        name_point,confirm_point=fresh_name_points()
+        self.click(*name_point);self.page.keyboard.press('Control+a');self.page.keyboard.type('Valoria QA',delay=100)
         inputs=self.page.locator('input:visible, textarea:visible')
         if inputs.count() and inputs.first.input_value()=='Valoria QA':
             ok=self.page.get_by_role('button',name=re.compile('^(OK|Done|Aceptar)$',re.I))
             if ok.count() and ok.first.is_visible():ok.first.click()
-        self.click(195,614)
+        self.click(*confirm_point)
         self.wait(lambda:self.save.get('PlayerName')=='Valoria QA' and self.frame['narrative'],'accepted name')
 
 def completion_snapshot(p):

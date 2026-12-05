@@ -368,14 +368,44 @@ namespace Eldoria.BreachWatch.Editor
             var prompt=ui.GetComponentInChildren<Eldoria.PlayerClarity.RoyalPlayerNamePrompt>(true);
             Need(prompt && prompt.IsOpen && coordinator.IsBlockingNarrative,
                 "Canonical nickname prompt stranded under retired Canvas");
-            var input=prompt.GetComponentInChildren<InputField>(true);
-            var confirm=prompt.GetComponentInChildren<Button>(true);
-            Need(input && confirm,"Production nickname input or confirmation missing");
-            var identityArt=prompt.GetComponent<BreachWatchIdentityPresentation>();
-            Need(identityArt && identityArt.Installed &&
-                prompt.GetComponentsInChildren<InputField>(true).Length==1 &&
-                prompt.GetComponentsInChildren<Button>(true).Length==1,
-                "Nickname must have the engraved Vigilia presentation and one real input/confirmation");
+            var inputs=prompt.GetComponentsInChildren<InputField>(true);
+            var confirms=prompt.GetComponentsInChildren<Button>(true);
+            Need(inputs.Length==1 && confirms.Length==1,
+                "Nickname must have exactly one authoritative input and confirmation");
+            var input=inputs[0];var confirm=confirms[0];
+            Need(input && input.isActiveAndEnabled && input.IsInteractable() &&
+                 confirm && confirm.isActiveAndEnabled && confirm.IsInteractable(),
+                "Production nickname input or confirmation not effective");
+            Need(ui.GetComponentsInChildren<Eldoria.PlayerClarity.RoyalPlayerNamePrompt>(true).Length==1 &&
+                 prompt.GetComponentInParent<Canvas>()==ui.NativeCanvas,
+                "Naming ceremony must have a single root on the active native Canvas");
+            Need(!prompt.GetComponentsInChildren<BreachWatchIdentityPresentation>(true)
+                        .Any(p=>p && p.Installed),
+                "Retired nickname overlay must not be installed on the canonical ceremony");
+            const string corona="ValoriaModular25D/UI/CoronaBrecha/";
+            Image Surface(string node,string key)
+            {
+                var asset=Resources.Load<Sprite>(corona+key);
+                Need(asset,"Missing authentic ceremony sprite "+key);
+                var images=prompt.GetComponentsInChildren<Image>(true);
+                var matches=images.Where(i=>i && i.sprite==asset).ToArray();
+                Need(matches.Length==1 && matches[0].name==node &&
+                     matches[0].isActiveAndEnabled && matches[0].color.a>0f &&
+                     matches[0].rectTransform.rect.width>0f && matches[0].rectTransform.rect.height>0f,
+                    "Missing, duplicate or inactive canonical ceremony surface "+key);
+                return matches[0];
+            }
+            var panelArt=Surface("Inner vellum","activity_panel_wide");
+            var inputArt=Surface("Player's chosen name","wallet_inset");
+            var confirmArt=Surface("Confirm your name","action_arcane");
+            Need(inputArt.gameObject==input.gameObject && confirmArt.gameObject==confirm.gameObject &&
+                 confirm.targetGraphic==confirmArt && inputArt.raycastTarget && confirmArt.raycastTarget &&
+                 !panelArt.raycastTarget,"Canonical ceremony control/paint binding changed");
+            var scene=Resources.Load<Texture2D>("DailyTreasureCeremonies/bastion_stage");
+            var backdrops=prompt.GetComponentsInChildren<RawImage>(true);
+            Need(scene && backdrops.Length==1 && backdrops[0].isActiveAndEnabled &&
+                 backdrops[0].texture==scene && !backdrops[0].raycastTarget,
+                "Canonical naming ceremony backdrop absent, duplicate or interactive");
             var camera=host.PlayerCamera;var previous=camera.targetTexture;
             float aspect=camera.aspect;int mask=camera.cullingMask;
             var active=RenderTexture.active;
@@ -389,6 +419,52 @@ namespace Eldoria.BreachWatch.Editor
                 ui.Reflow(390,844);ui.RenderNow();
                 ui.GetComponent<BreachWatchTypography>().SynchronizeNow();
                 Canvas.ForceUpdateCanvases();AuditExclusivePresentation();camera.Render();
+                Color32[] CaptureCeremony()
+                {
+                    Canvas.ForceUpdateCanvases();camera.Render();RenderTexture.active=target;
+                    pixels.ReadPixels(new Rect(0,0,390,844),0,0);pixels.Apply(false);
+                    return pixels.GetPixels32();
+                }
+                // Compare actual GPU contribution of each authentic surface, not
+                // merely a resource reference. A/B/A excludes unstable pixels.
+                // This is offscreen evidence, not a physical viewport rotation.
+                CaptureCeremony();
+                File.WriteAllBytes(Path.Combine(folder,"nickname-before-touch-390x844.png"),pixels.EncodeToPNG());
+                int Difference(Color32 a,Color32 b)=>
+                    Math.Abs(a.r-b.r)+Math.Abs(a.g-b.g)+Math.Abs(a.b-b.b);
+                void VerifyPaint(Graphic graphic)
+                {
+                    var corners=new Vector3[4];graphic.rectTransform.GetWorldCorners(corners);
+                    var projected=corners.Select(c=>RectTransformUtility.WorldToScreenPoint(camera,c)).ToArray();
+                    int left=Mathf.Clamp(Mathf.FloorToInt(projected.Min(p=>p.x)),0,389);
+                    int right=Mathf.Clamp(Mathf.CeilToInt(projected.Max(p=>p.x)),0,390);
+                    int bottom=Mathf.Clamp(Mathf.FloorToInt(projected.Min(p=>p.y)),0,843);
+                    int top=Mathf.Clamp(Mathf.CeilToInt(projected.Max(p=>p.y)),0,844);
+                    Need(right>left && top>bottom,"Ceremony surface outside capture: "+graphic.name);
+                    var beforePaint=CaptureCeremony();Color32[] hiddenPaint;
+                    try {graphic.enabled=false;hiddenPaint=CaptureCeremony();}
+                    finally {graphic.enabled=true;Canvas.ForceUpdateCanvases();}
+                    var restoredPaint=CaptureCeremony();int count=0;
+                    for(int y=bottom;y<top;y++)
+                        for(int x=left;x<right;x++)
+                        {
+                            int i=y*390+x;
+                            if(Difference(beforePaint[i],restoredPaint[i])<=3 &&
+                               Difference(beforePaint[i],hiddenPaint[i])>=18)count++;
+                        }
+                    Need(count>=32,"Canonical ceremony surface has no stable actual GPU contribution: "+
+                         graphic.name+" changed="+count);
+                    File.AppendAllText(Path.Combine(folder,"nickname-paint-evidence.txt"),
+                        graphic.name+" stableChangedPixels="+count+Environment.NewLine);
+                }
+                VerifyPaint(panelArt);VerifyPaint(inputArt);VerifyPaint(confirmArt);VerifyPaint(backdrops[0]);
+                AuditExclusivePresentation();camera.Render();
+                var inputRect=(RectTransform)input.transform;
+                var inputPoint=RectTransformUtility.WorldToScreenPoint(camera,inputRect.TransformPoint(inputRect.rect.center));
+                var inputPointer=new PointerEventData(EventSystem.current){position=inputPoint,pointerId=-1,button=PointerEventData.InputButton.Left};
+                var inputHits=new List<RaycastResult>();EventSystem.current.RaycastAll(inputPointer,inputHits);
+                Need(inputHits.Count>0 && inputHits[0].gameObject.GetComponentInParent<InputField>()==input,
+                    "Nickname input is not the actual first touch target");
                 void Click()
                 {
                     Canvas.ForceUpdateCanvases();camera.Render();
@@ -416,6 +492,8 @@ namespace Eldoria.BreachWatch.Editor
                     "New Canvas did not commit and reread canonical nickname");
                 Need(after.PlayerId==before.PlayerId && JsonUtility.ToJson(after.Resources)==JsonUtility.ToJson(before.Resources),
                     "First entry altered identity or resources");
+                Need(!prompt.IsOpen && !backdrops[0].texture,
+                    "Naming ceremony did not close and release its backdrop after canonical persistence");
                 File.WriteAllText(Path.Combine(folder,"source.txt"),Environment.GetEnvironmentVariable("GITHUB_SHA"));
                 File.WriteAllText(Path.Combine(folder,"complete.txt"),"PRODUCTION_FIRST_ENTRY_TWO_REAL_TOUCHES_PASS");
                 Debug.Log("PRODUCTION_FIRST_ENTRY_TWO_REAL_TOUCHES_PASS");

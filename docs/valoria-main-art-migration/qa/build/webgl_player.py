@@ -39,6 +39,13 @@ def find_browser(playwright):
     return next((Path(p) for p in paths if p and Path(p).is_file()),None)
 
 
+def fresh_name_points():
+    """Candidate anchors are only enabled by the integration package runner."""
+    if os.environ.get("VALORIA_QA_INTEGRATED_NAME_LAYOUT") == "1":
+        return (195,547),(195,671)
+    return (195,490),(195,614)
+
+
 def run_session(browser,profile,uri,output,receipt,second,software,mobile_template,engine="chromium"):
     phase = "reopened" if second else "fresh"
     session = {"measurements":{}, "checkpoints":[], "inputs":[], "stateTransitions":[], "pageErrors":[], "consoleErrors":[], "mainDocumentNavigations":0}
@@ -236,14 +243,15 @@ def run_session(browser,profile,uri,output,receipt,second,software,mobile_templa
             return
         need(not latest.get("PlayerName") and state["sawmill"]==0 and not state["inWorld"],"Profile not fresh")
         snap("name")
-        click(195,490);page.wait_for_timeout(800)
+        name_point,confirm_point=fresh_name_points()
+        click(*name_point);page.wait_for_timeout(800)
         page.keyboard.press("Control+a");page.keyboard.type("Valoria QA",delay=100);page.wait_for_timeout(650)
         # Unity opens its HTML input/OK overlay on some mobile-agent templates.
         inputs=page.locator("input:visible, textarea:visible")
         if mobile_template and inputs.count() and inputs.first.input_value()=="Valoria QA":
             ok=page.get_by_role("button",name=re.compile("^(OK|Done|Aceptar)$",re.I))
             if ok.count() and ok.first.is_visible():ok.first.click()
-        click(195,614)
+        click(*confirm_point)
         wait(lambda:latest.get("PlayerName")=="Valoria QA" and state["narrative"],"Accepted player name")
         advance_story()
         # Project the genuine live hotspot rather than replay a stale pixel.

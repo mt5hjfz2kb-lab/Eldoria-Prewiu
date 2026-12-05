@@ -291,7 +291,7 @@ jobs:
           Set-Content -LiteralPath (Join-Path $tree '.git/info/attributes') -Value '* -text -eol' -Encoding ascii
           $inputs=@('/Unity/')
           $request=Get-Content (Join-Path $env:VM_ROOT 'kit/native-request.json') -Raw | ConvertFrom-Json
-          if ($env:PHASE -in @('advanced','city-contract','council-check','council-player','city-bake','WebGL','Android','regression','gpu-only')) { $inputs+='/tools/bastion-iii/author-frontier.py' }
+          if (($env:PHASE -in @('advanced','city-contract','council-check','council-player','city-bake','WebGL','Android','regression','gpu-only')) -or ($env:TARGET -eq 'integration' -and $env:PHASE -eq 'inventory')) { $inputs+='/tools/bastion-iii/author-frontier.py' }
           if ($env:PHASE -eq 'world-bake') { $inputs+='/tools/valoria-main-art-migration/world/' }
           if ($env:PHASE -eq 'city-bake') { $inputs+='/tools/valoria-main-art-migration/city/' }
           if ($env:PHASE -eq 'Android') { $inputs+=@('/tools/valoria-reference-clean/request.json','/docs/evidence/valoria-reference-clean/android-existing-key-check.json') }
@@ -319,11 +319,11 @@ jobs:
             if ($attempt -lt 3) { Start-Sleep -Seconds (3*$attempt) }
           }
           if (-not $restored -or (git -C $tree rev-parse HEAD) -ne $env:SOURCE) { throw 'source checkout did not match' }
-          if ($env:PHASE -eq 'gpu-only') {
+          if (($env:PHASE -eq 'gpu-only') -or ($env:TARGET -eq 'integration' -and $env:PHASE -eq 'inventory')) {
             $recipe=Join-Path $tree 'tools/bastion-iii/author-frontier.py'
-            if (-not (Test-Path -LiteralPath $recipe -PathType Leaf)) { throw 'GPU diagnostic authoring recipe absent from sparse checkout' }
+            if (-not (Test-Path -LiteralPath $recipe -PathType Leaf)) { throw 'Chapter III authoring recipe absent from sparse checkout' }
             $actual=git -C $tree hash-object $recipe
-            if ($LASTEXITCODE -or $actual -ne (git -C $tree rev-parse 'HEAD:tools/bastion-iii/author-frontier.py')) { throw 'GPU diagnostic recipe differs from exact source' }
+            if ($LASTEXITCODE -or $actual -ne (git -C $tree rev-parse 'HEAD:tools/bastion-iii/author-frontier.py')) { throw 'Chapter III recipe differs from exact source' }
           }
           if (git -C $tree ls-files -t -- Unity | Select-String '^S ') { throw 'Some Unity inputs were omitted' }
           if ($LASTEXITCODE) { throw 'Unable to verify full Unity index' }
@@ -426,7 +426,7 @@ jobs:
             $driver=if ($env:PHASE -eq 'advanced') { "$kit/advanced/run.py" } else { "$kit/run.py" }
             if ($env:PHASE -eq 'city-contract') { $driver="$kit/city-contract/run.py" }
             $extra=@()
-            if ($env:PHASE -in @('advanced','city-contract')) {
+            if (($env:PHASE -in @('advanced','city-contract')) -or ($env:TARGET -eq 'integration' -and $env:PHASE -eq 'inventory')) {
               $blender=(Get-Command blender.exe -ErrorAction SilentlyContinue).Source
               if (!$blender) { $blender=Get-ChildItem 'C:\Program Files\Blender Foundation' -Recurse -Filter blender.exe | Sort-Object FullName -Descending | Select-Object -First 1 -ExpandProperty FullName }
               if (!$blender) { throw 'Blender missing for canonical chapter III source generation' }

@@ -146,8 +146,9 @@ def validate(folder,name,sha,version):
         grids={f"grid-{x}-{y}" for y in range(17) for x in range(13)}
         if not grids<=set(names) or len(names)!=len(set(names)):raise ValueError("Incomplete selection aperture")
         frame=json.loads((folder/(entry["state"]+".sample.json")).read_text(encoding="utf-8-sig"))
-        if (frame["editorWidth"],frame["editorHeight"])!=(frame["width"],frame["height"]):
-            raise ValueError("City frame does not use actual measured Game-view dimensions")
+        required=tuple(map(int,expected[entry["state"]][2].split("x")))
+        if (entry["width"],entry["height"])!=required or (frame["width"],frame["height"])!=required or (frame["editorWidth"],frame["editorHeight"])!=required:
+            raise ValueError("City frame does not use the contracted live viewport: "+entry["state"])
         if (hits["sourceCommit"],hits["frame"],hits["width"],hits["height"],hits["camera"])!=(sha,frame["frame"],frame["width"],frame["height"],frame["camera"]):raise ValueError("Pick sample camera or frame differs")
         entry["pickSha256"]=native.sha256(path.read_bytes())
     result["portraits"]={}

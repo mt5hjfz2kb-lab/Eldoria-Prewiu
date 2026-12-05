@@ -32,7 +32,9 @@ try {
     $integrationSave=$env:TARGET -eq 'integration' -and $env:PHASE -eq 'WebGL'
     $driverEnv=$null
     $previousViewport=$env:VALORIA_QA_REAL_VIEWPORT
+    $previousNameLayout=$env:VALORIA_QA_INTEGRATED_NAME_LAYOUT
     try {
+      $env:VALORIA_QA_INTEGRATED_NAME_LAYOUT=if ($integrationSave) { '1' } else { $null }
       $env:VALORIA_QA_REAL_VIEWPORT=if ($request.suite -in @('viewport-player','certify')) { '1' } else { $null }
       & $python -c "from importlib.metadata import version; assert all(version(k)==v for k,v in [('playwright','1.56.0'),('UnityPy','1.25.4'),('lz4','4.4.5'),('Brotli','1.2.1')])"
       if ($LASTEXITCODE) {
@@ -102,6 +104,7 @@ try {
       }
     } finally {
       $env:VALORIA_QA_REAL_VIEWPORT=$previousViewport
+      $env:VALORIA_QA_INTEGRATED_NAME_LAYOUT=$previousNameLayout
       if ($driverEnv -and (Test-Path -LiteralPath $driverEnv)) { Remove-Item -LiteralPath $driverEnv -Recurse -Force }
     }
   }

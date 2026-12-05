@@ -539,5 +539,15 @@
       "MarchVisualReflectsAuthoritativeMarchPhaseWithoutOwningReward": 1,
       "RebuildingRegionDoesNotLeakLooseWorldVisuals": 1
     }
+  },
+  "Unity/Assets/Eldoria/ArtTests/World4XZone1/ZoneOneWorldTests.cs": {
+    "fixture": "ZoneOneWorldTests",
+    "mode": "PlayMode",
+    "blob": "552b1125d7333ec579278b4adb0cd56a42ee0409",
+    "assembly": "Assembly-CSharp",
+    "casesByMethod": {
+      "StableIds": 1,
+      "ChunksHave256Cells": 1
+    }
   }
 }

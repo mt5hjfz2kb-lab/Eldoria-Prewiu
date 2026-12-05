@@ -86,7 +86,40 @@ def instrument(data, suite):
                         var point=new Vector2(pixel.x,pixel.y);
                         Need(pixel.z>camera.nearClipPlane && pixel.z<camera.farClipPlane &&
                              camera.pixelRect.Contains(point),"Meat reserve outside the regional capture aperture.");
-                        Need(host.Pick(point)==meat,"Canonical world pick did not return meat-valoria.");
+                        var picked=host.Pick(point);
+                        if(picked!=meat)
+                        {
+                            var pickCamera=host.PlayerCamera;
+                            Debug.Log("VALORIA_MEAT_PICK_FAIL frame="+Time.frameCount+
+                                " resolved="+(picked?picked.Id:"<null>")+" inWorld="+host.InWorld+
+                                " capture="+width+"x"+height+" screen="+Screen.width+"x"+Screen.height+
+                                " point="+point.ToString("F6")+" sameCamera="+(pickCamera==camera)+
+                                " targetLayer="+collider.gameObject.layer+" targetCenter="+collider.bounds.center.ToString("F6")+
+                                " targetSize="+collider.bounds.size.ToString("F6")+" triggers="+Physics.queriesHitTriggers);
+                            if(pickCamera)
+                            {
+                                var pickRay=pickCamera.ScreenPointToRay(point);
+                                var pickHits=Physics.RaycastAll(pickRay,pickCamera.farClipPlane,1<<8)
+                                    .OrderBy(x=>x.distance).ToArray();
+                                bool directHit=collider.Raycast(pickRay,out var targetHit,pickCamera.farClipPlane);
+                                Debug.Log("VALORIA_MEAT_PICK_RAY origin="+pickRay.origin.ToString("F6")+
+                                    " direction="+pickRay.direction.ToString("F6")+" far="+pickCamera.farClipPlane+
+                                    " cameraRect="+pickCamera.pixelRect+" hits="+pickHits.Length+
+                                    " targetDirectHit="+directHit+" targetDistance="+(directHit?targetHit.distance:-1f));
+                                for(int i=0;i<Math.Min(12,pickHits.Length);i++)
+                                {
+                                    var hit=pickHits[i];
+                                    var direct=hit.collider.GetComponent<global::Eldoria.Presentation.WorldHotspot>();
+                                    var parent=hit.collider.GetComponentInParent<global::Eldoria.Presentation.WorldHotspot>();
+                                    Debug.Log("VALORIA_MEAT_PICK_HIT index="+i+" distance="+hit.distance+
+                                        " collider="+hit.collider.name+" direct="+(direct?direct.Id:"<null>")+
+                                        " parent="+(parent?parent.Id:"<null>")+
+                                        " acceptedWorldChild="+(direct && direct.transform.IsChildOf(host.WorldRoot.transform))+
+                                        " trigger="+hit.collider.isTrigger);
+                                }
+                            }
+                        }
+                        Need(picked==meat,"Canonical world pick did not return meat-valoria.");
                         Debug.Log("VALORIA_MEAT_PICK_PASS "+width+"x"+height+" pixel="+point);
                     }
                     Debug.Log("VALORIA_MATCHED_CAMERA_AFTER "+name+" "+width+"x"+height+

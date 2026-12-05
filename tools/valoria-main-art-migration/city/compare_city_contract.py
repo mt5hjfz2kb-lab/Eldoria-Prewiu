@@ -26,6 +26,9 @@ def checked(directory,sha):
         for suffix,k in [(".city-focus.json","cityFocusSha256"),(".picks.json","pickSha256"),(".png","screenshotSha256"),(".inventory.json","inventorySha256")]:
             if digest(folder/(s+suffix))!=r[k]:raise ValueError("Evidence changed "+s+suffix)
         f=read(folder/(s+".city-focus.json"));sample=read(folder/(s+".sample.json"))
+        required=tuple(map(int,s.rsplit("-",1)[1].split("x")))
+        if any(pair!=required for pair in ((r["width"],r["height"]),(sample["width"],sample["height"]),(sample["editorWidth"],sample["editorHeight"]),(f["targetWidth"],f["targetHeight"]),(f["editorWidth"],f["editorHeight"]))):
+            raise ValueError("City evidence dimensions do not match state "+s)
         with Image.open(folder/(s+".png")) as image:
             if image.size!=(r["width"],r["height"]) or image.size!=(sample["width"],sample["height"]):raise ValueError("Full screenshot size mismatch "+s)
             image.verify()
