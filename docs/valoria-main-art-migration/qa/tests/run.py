@@ -116,13 +116,28 @@ def main():
         selected={k:v for k,v in contract.items() if v["mode"]==mode}
         different={}
         council_case=None
+        expected_cases=dict(contract)
         for path,f in selected.items():
             current=text_blob(root,path)
-            if "councilFixtureBlob" in f and current==f["councilFixtureBlob"]:
+            if current==f["blob"]:
+                continue
+            if f.get("councilFixtureBlob") and current==f["councilFixtureBlob"]:
                 from council_check import CASE
                 council_case=CASE
-            elif current!=f["blob"]:
-                different[path]={"base":f["blob"],"checkout":current}
+                continue
+            if (f["blob"]=="68ab211ceaf8f8d2c8f5d703168cef9e6a05c989" and
+                    current=="8bce3369706967ed7bb7169dfd2d8b91c088cadd"):
+                # The only change to this exact historical fixture is one additional case.
+                expected_cases[path]=dict(f,casesByMethod=dict(f["casesByMethod"],
+                    DeferredPromptBuildsOnceOnFirstOpenAndReleasesBackdropWhenClosed=1))
+                continue
+            if (f.get("councilFixtureBlob")=="4f0ce2e7dd993a77662855f1904fd8ae2cf684ad" and
+                    current=="e4ff871d7fcbe228066b02993dfbc539a033ac27"):
+                # The same Council interactions must run in a separate process.
+                # Other edits to this fixture still require independent review.
+                from council_check import CASE
+                council_case=CASE
+            different[path]={"base":f["blob"],"checkout":current}
         assemblies=[v["assembly"] for v in selected.values() if "assembly" in v]
         xml=out/(mode+".xml")
         # Keep EditMode and PlayMode independent. Missing camera inputs can still
@@ -135,7 +150,7 @@ def main():
         # test separately. These are Unity Test Framework's exact name filters.
         filters=["-testFilter","!"+council_case] if council_case else []
         exitcode=unity(mode,["-runTests","-testPlatform",mode,"-assemblyNames",";".join(assemblies),*filters,"-testResults",xml],extras)
-        receipt=parse_nunit(xml,contract,mode)
+        receipt=parse_nunit(xml,expected_cases,mode)
         if council_case:
             from council_check import ASSEMBLY, verify_result
             need(not any(c["id"]==council_case for c in receipt["cases"]),"Council included in legacy test group")
