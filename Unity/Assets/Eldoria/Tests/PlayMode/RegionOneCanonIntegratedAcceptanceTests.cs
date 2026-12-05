@@ -27,6 +27,8 @@ namespace Eldoria.Tests
             var surface=world.transform.Find("Region 1 canonical continuous geography/Illustrated Region 1");
             Assert.That(surface,Is.Not.Null);
             var batches=surface.GetComponentsInChildren<MeshRenderer>(true);
+            var retained=new System.Collections.Generic.List<Vector2>();
+            var surrounding=new System.Collections.Generic.List<Vector2>();
             foreach(string family in new[]{"CityOak","CityGrove","PaintedFir","PaintedForestGrove"})
             {
                 var stands=batches.Where(r=>r.name=="Illustrated "+family).ToArray();
@@ -47,11 +49,33 @@ namespace Eldoria.Tests
                     {
                         positiveArea &= offsets[i+2].x>offsets[i].x && offsets[i+2].y>offsets[i].y;
                         positions.Add(feet[i]);
+                        // Mesh vertices are relative to WorldHome. Compare the retained
+                        // AF/AG sector with its immediate continental surroundings using
+                        // the actual camera-facing painted quad dimensions.
+                        var at=surface.InverseTransformPoint(stand.transform.TransformPoint(feet[i]));
+                        float dx=Mathf.Max(0f,Mathf.Abs(at.x)-96f);
+                        float dz=Mathf.Max(0f,Mathf.Max(-78f-at.z,at.z-270f));
+                        var extent=offsets[i+2]-offsets[i];
+                        if(dx==0f && dz==0f)retained.Add(extent);
+                        else if(dx*dx+dz*dz<=180f*180f)surrounding.Add(extent);
                     }
                     Assert.That(positiveArea,Is.True);
                 }
                 Assert.That(positions.Count,Is.GreaterThan(10));
             }
+            Assert.That(retained.Count,Is.GreaterThan(10),"Missing painted crowns inside AF/AG");
+            Assert.That(surrounding.Count,Is.GreaterThan(10),"Missing painted crowns outside AF/AG");
+            float Median(System.Collections.Generic.List<Vector2> values,bool width)
+            {
+                var sorted=values.Select(p=>width?p.x:p.y).OrderBy(n=>n).ToArray();
+                return sorted[sorted.Length/2];
+            }
+            float widthRatio=Median(retained,true)/Median(surrounding,true);
+            float heightRatio=Median(retained,false)/Median(surrounding,false);
+            Assert.That(widthRatio,Is.InRange(.65f,1.45f),"Painted crown width across AF/AG");
+            Assert.That(heightRatio,Is.InRange(.65f,1.45f),"Painted crown height across AF/AG");
+            TestContext.WriteLine("ILLUSTRATED_FOREST_SEAM retained="+retained.Count+
+                " surrounding="+surrounding.Count+" widthRatio="+widthRatio+" heightRatio="+heightRatio);
         }
 
         sealed class PopulationClock : Eldoria.Application.IClock { public long UtcTicks {get;set;} = TimeSpan.FromDays(2).Ticks; }

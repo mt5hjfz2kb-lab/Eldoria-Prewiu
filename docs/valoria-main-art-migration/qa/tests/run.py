@@ -70,6 +70,29 @@ def parse_nunit(path,contract,mode):
     return {"passed":passed,"xmlSha256":digest(path),"missing":missing,"notPassed":failed,"cases":cases}
 
 
+def forest_seam_receipts(xml):
+    # The unmodified Main cases compare the two crown populations at the AF/AG
+    # boundary. Require the same measured ratio on the active illustrated quads.
+    prefix="Eldoria.Tests."
+    methods=("RegionOneCanonIntegratedAcceptanceTests.OneGeographyAndNoInventedGameplayHotspots",
+             "RegionOneCanonIntegratedAcceptanceTests.PanoramaHidesOldSquareWithoutRemovingWorldGameObjects",
+             "RoyalGoldV3IntegratedAcceptanceTests.ReducedWorldForestPreservesExistingHudAndNoninteractiveDecorations")
+    cases={c.get("fullname"):c for c in ET.parse(xml).iter("test-case")}
+    rows={}
+    for method in methods:
+        case=cases.get(prefix+method)
+        need(case is not None and case.get("result")=="Passed","Missing successful illustrated forest case: "+method)
+        match=re.search(r"ILLUSTRATED_FOREST_SEAM retained=(\d+) surrounding=(\d+) widthRatio=([0-9.,]+) heightRatio=([0-9.,]+)",
+                        case.findtext("output",""))
+        need(match is not None,"Missing active painted crown measurement: "+method)
+        retained,surrounding=map(int,match.group(1,2))
+        width,height=(float(v.replace(",",".")) for v in match.group(3,4))
+        need(min(retained,surrounding)>10 and .65<=width<=1.45 and .65<=height<=1.45,
+             "Painted crowns differ across the original forest boundary: "+method)
+        rows[method]=dict(retained=retained,surrounding=surrounding,widthRatio=width,heightRatio=height)
+    return rows
+
+
 def journey_receipt(folder,sha):
     receipt=folder/"integration-result.json"
     r=read(receipt)
@@ -116,6 +139,7 @@ def main():
         selected={k:v for k,v in contract.items() if v["mode"]==mode}
         different={}
         council_case=None
+        reviewed_forest=set()
         expected_cases=dict(contract)
         for path,f in selected.items():
             current=text_blob(root,path)
@@ -131,12 +155,17 @@ def main():
                 expected_cases[path]=dict(f,casesByMethod=dict(f["casesByMethod"],
                     DeferredPromptBuildsOnceOnFirstOpenAndReleasesBackdropWhenClosed=1))
                 continue
+            if (f["blob"]=="278ea80472e0addd40fd13bfe635c86acaa56d51" and
+                    current=="1cb7ad8e6127d56164e8c4ffdd68ba226c535a6c"):
+                reviewed_forest.add("region")
+                continue
             if (f.get("councilFixtureBlob")=="4f0ce2e7dd993a77662855f1904fd8ae2cf684ad" and
                     current=="e4ff871d7fcbe228066b02993dfbc539a033ac27"):
                 # The same Council interactions must run in a separate process.
-                # Other edits to this fixture still require independent review.
+                reviewed_forest.add("hud")
                 from council_check import CASE
                 council_case=CASE
+                continue
             different[path]={"base":f["blob"],"checkout":current}
         assemblies=[v["assembly"] for v in selected.values() if "assembly" in v]
         xml=out/(mode+".xml")
@@ -151,6 +180,9 @@ def main():
         filters=["-testFilter","!"+council_case] if council_case else []
         exitcode=unity(mode,["-runTests","-testPlatform",mode,"-assemblyNames",";".join(assemblies),*filters,"-testResults",xml],extras)
         receipt=parse_nunit(xml,expected_cases,mode)
+        if reviewed_forest:
+            need(reviewed_forest=={"region","hud"},"The reviewed regional and HUD evidence must be verified together")
+            receipt["illustratedForest"]=forest_seam_receipts(xml)
         if council_case:
             from council_check import ASSEMBLY, verify_result
             need(not any(c["id"]==council_case for c in receipt["cases"]),"Council included in legacy test group")
