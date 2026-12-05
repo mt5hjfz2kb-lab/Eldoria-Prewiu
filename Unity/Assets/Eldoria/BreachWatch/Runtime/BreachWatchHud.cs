@@ -1795,9 +1795,14 @@ namespace Eldoria.BreachWatch
             Put(face,new Rect(offset,offset,avatarSize,avatarSize));
             float textX=diameter+6f;
             float textWidth=Mathf.Max(1f,identityBounds.width-textX-4f);
-            float line=identityBounds.height*.5f;
-            Put(title.rectTransform,new Rect(textX,0f,textWidth,line));
-            Put(power.rectTransform,new Rect(textX,line,textWidth,line));
+            // Keep both lines together inside the donor ribbon's gilded trim.
+            // These are text boxes only; the original identity hit area retains its bounds.
+            float nameHeight=Mathf.Ceil(nameSize*1.25f);
+            float powerHeight=Mathf.Ceil(powerSize*1.25f);
+            const float lineGap=1f;
+            float textTop=(identityBounds.height-nameHeight-lineGap-powerHeight)*.5f;
+            Put(title.rectTransform,new Rect(textX,textTop,textWidth,nameHeight));
+            Put(power.rectTransform,new Rect(textX,textTop+nameHeight+lineGap,textWidth,powerHeight));
             Fit(title,nameSize,10); Fit(power,powerSize,10);
             for(int i=0;i<3;i++)
             {

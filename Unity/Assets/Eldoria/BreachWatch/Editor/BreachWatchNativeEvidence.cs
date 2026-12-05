@@ -876,7 +876,7 @@ namespace Eldoria.BreachWatch.Editor
         // Old "bright pixel" tests could pass on sunlit grass or golden trim
         // even if the actual Spanish caption was invisible.
         static int RealTextContribution(Color32[] withGlyph,Color32[] withoutGlyph,
-            int width,int height,Camera camera,Text label)
+            int width,int height,Camera camera,Text label,RectTransform ribbon=null)
         {
             if(label==null || withGlyph==null || withoutGlyph==null)return 0;
             var corners=new Vector3[4];
@@ -887,6 +887,16 @@ namespace Eldoria.BreachWatch.Editor
             int x1=Mathf.Clamp(Mathf.CeilToInt(top.x),0,width);
             int y0=Mathf.Clamp(Mathf.FloorToInt(bottom.y),0,height);
             int y1=Mathf.Clamp(Mathf.CeilToInt(top.y),0,height);
+            float clearBottom=0f,clearTop=height;
+            if(ribbon) {
+                ribbon.GetWorldCorners(corners);
+                float low=RectTransformUtility.WorldToScreenPoint(camera,corners[0]).y;
+                float high=RectTransformUtility.WorldToScreenPoint(camera,corners[2]).y;
+                clearBottom=Mathf.Lerp(low,high,.16f);
+                clearTop=Mathf.Lerp(low,high,.84f);
+                y0=Mathf.Clamp(Mathf.FloorToInt(low),0,height);
+                y1=Mathf.Clamp(Mathf.CeilToInt(high),0,height);
+            }
             int meaningful=0;
             for(int y=y0;y<y1;y++)
             for(int x=x0;x<x1;x++)
@@ -895,7 +905,10 @@ namespace Eldoria.BreachWatch.Editor
                 var a=withGlyph[i];var b=withoutGlyph[i];
                 int delta=Mathf.Abs(a.r-b.r)+Mathf.Abs(a.g-b.g)+
                     Mathf.Abs(a.b-b.b);
-                if(delta>45)meaningful++;
+                if(delta<=45)continue;
+                if(ribbon && (y+.5f<clearBottom || y+.5f>clearTop))
+                    throw new InvalidOperationException("Live "+label.name+" ink touches the gold trim at "+width+"x"+height);
+                meaningful++;
             }
             return meaningful;
         }
@@ -966,6 +979,8 @@ namespace Eldoria.BreachWatch.Editor
                 var checkedLabels=new List<Text>();
                 try
                 {
+                    var ribbon=ui.GetComponentsInChildren<Image>(false)
+                        .Single(x=>x.name=="Shared player and resource ribbon").rectTransform;
                     foreach(var labelName in important)
                     {
                         var label=allText.FirstOrDefault(t=>t && t.name==labelName);
@@ -981,7 +996,8 @@ namespace Eldoria.BreachWatch.Editor
                         var without=scratch.GetPixels32();
                         label.enabled=true;
                         Canvas.ForceUpdateCanvases();
-                        int contribution=RealTextContribution(actualPixels,without,w,h,camera,label);
+                        bool identityLine=labelName=="Player name" || labelName=="Realm power";
+                        int contribution=RealTextContribution(actualPixels,without,w,h,camera,label,identityLine?ribbon:null);
                         Need(contribution>=6,
                             "The authentic Spanish caption contributes no readable "+
                             "pixels to the ACTUAL Unity GPU image: "+
