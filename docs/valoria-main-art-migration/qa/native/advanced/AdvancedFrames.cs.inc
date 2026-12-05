@@ -103,6 +103,15 @@
                         var choices = ui.NativeCanvas.GetComponentsInChildren<Button>()
                             .Where(x=>x.name=="Choose production" || x.name=="Choose defense" || x.name=="Choose civil").ToArray();
                         Need(choices.Length==3 && choices.All(x=>x.interactable),"Corrected Council choices unavailable.");
+                        const string councilArt="ValoriaModular25D/UI/CoronaBrecha/";
+                        var donorOrder=Resources.Load<Sprite>(councilArt+"world_rune");
+                        var donorSheet=Resources.Load<Sprite>(councilArt+"activity_panel_wide");
+                        var councilRoot=host.Hud.GetComponent<RoyalGoldV3BuildingScreens>().VisibleRoot;
+                        Need(donorSheet && councilRoot && councilRoot.GetComponent<Image>().sprite==donorSheet,
+                            "Bastion IV council lost the Experimental painted sheet.");
+                        Need(donorOrder && choices.All(x=>x.targetGraphic is Image face && face.enabled &&
+                            face.sprite==donorOrder && face.type==Image.Type.Simple),
+                            "Bastion IV decisions must use the Experimental order button.");
                         Frame("council-before-priority",()=>string.IsNullOrEmpty(host.City.Gateway.Snapshot().ChapterThree.DevelopmentPriority));
                         ui.Reflow(390,844);
                         yield return null;
