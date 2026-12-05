@@ -120,6 +120,41 @@ def instrument(data, suite):
                             }
                         }
                         Need(picked==meat,"Canonical world pick did not return meat-valoria.");
+                        // Main 46529020948, artifact 15432691560: same fixture, targets and camera.
+                        bool portrait=width<height;
+                        var boar=host.FindTarget("region1:boar:016");
+                        var city=host.FindTarget("valoria-map-city");
+                        Need(boar && city,"Missing original regional targets.");
+                        void CheckInputBounds(global::Eldoria.Presentation.WorldHotspot target,Vector3 centre,Vector3 size)
+                        {
+                            var bounds=target.GetComponent<BoxCollider>().bounds;
+                            Need(Vector3.Distance(bounds.center,centre)<.15f && Vector3.Distance(bounds.size,size)<.15f,
+                                "Original regional bounds differ: "+target.Id+" centre="+bounds.center+" size="+bounds.size);
+                        }
+                        CheckInputBounds(meat,new Vector3(946,5.08394f,30),new Vector3(7,4,5));
+                        CheckInputBounds(boar,new Vector3(940,portrait?25.23922f:9.99237f,-62),
+                            portrait?new Vector3(25.31445f,45.07298f,78.98714f):new Vector3(12,14.57930f,25.54916f));
+                        CheckInputBounds(city,new Vector3(1022.67664f,16.13398f,36.58326f),
+                            new Vector3(53.50049f,26.28265f,53.86524f));
+                        void CheckTouch(Vector3 ground,string expected)
+                        {
+                            var projected=camera.WorldToScreenPoint(ground);
+                            Vector2 pixelPoint=new Vector2(projected.x,projected.y);
+                            Need(camera.pixelRect.Contains(pixelPoint),"Reference touch outside regional aperture.");
+                            var actual=host.Pick(pixelPoint);
+                            Need(actual && actual.Id==expected,"Main touch parity: expected "+expected+
+                                " at "+ground+", got "+(actual?actual.Id:"none"));
+                        }
+                        CheckTouch(collider.bounds.center+camera.transform.up*.5f,"meat-valoria");
+                        var boarBounds=boar.GetComponent<BoxCollider>().bounds;
+                        CheckTouch(boarBounds.center,"region1:boar:016");
+                        CheckTouch(boarBounds.center-camera.transform.right*boarBounds.size.x*.125f,"region1:boar:016");
+                        // The original portrait fixture's quarry overlaps the city centre.
+                        // Verify the canonical first hit, plus the clear city taps in landscape.
+                        var cityBounds=city.GetComponent<BoxCollider>().bounds;
+                        CheckTouch(cityBounds.center,portrait?"quarry-valoria":"valoria-map-city");
+                        CheckTouch(cityBounds.center+camera.transform.right*cityBounds.size.x*.1f,
+                            portrait?"quarry-valoria":"valoria-map-city");
                         Debug.Log("VALORIA_MEAT_PICK_PASS "+width+"x"+height+" pixel="+point);
                     }
                     Debug.Log("VALORIA_MATCHED_CAMERA_AFTER "+name+" "+width+"x"+height+

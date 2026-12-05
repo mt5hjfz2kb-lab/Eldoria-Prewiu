@@ -166,6 +166,7 @@ namespace Eldoria.World4XCanon
    // The authentic square-tower silhouette is shorter than the former atlas city.
    // Preserve the close bridge connection, then recover strategic legibility smoothly.
    float canonicalCityScale=cityScale*Mathf.Lerp(1f,1.12f,Mathf.InverseLerp(near,110f,zoom));
+   float originalCityScale=canonicalCityScale;
    if(RegionOneModularArt.Enabled)canonicalCityScale*=Mathf.Lerp(1f,.82f,Mathf.InverseLerp(110f,700f,zoom));
    float cityInkScale=canonicalCityScale;
    if(RegionOneModularArt.Enabled){
@@ -223,6 +224,11 @@ namespace Eldoria.World4XCanon
      float renderedScale=canonicalCity?canonicalCityScale:cityScale;
      mesh.bounds=new Bounds(foot,Vector3.one*65f*renderedScale);
      if(current[i].enabled&&cityHit&&zoom>=110f){
+      if(RegionOneModularArt.Enabled && canonicalCity){
+       // At V the original world model already supplies its own fitted volume.
+       if(!meshCity)FitOriginalCityHit(gates[i]==host.WorldBastionTwo,originalCityScale);
+       continue;
+      }
       var offsets=mesh.uv2;var bounds=new Bounds(cityHit.transform.InverseTransformPoint(current[i].transform.TransformPoint(foot)),Vector3.zero);
       foreach(var offset in offsets)bounds.Encapsulate(cityHit.transform.InverseTransformPoint(
        current[i].transform.TransformPoint(foot)+(host.WorldCamera.transform.right*offset.x+host.WorldCamera.transform.up*offset.y)*renderedScale));
@@ -230,6 +236,23 @@ namespace Eldoria.World4XCanon
      }
     }
    }
+  }
+  // Main's strategic Bastion sprite registered its interaction quad at this
+  // ground contact. Keep its original dimensions and pivot as input data only.
+  void FitOriginalCityHit(bool second,float scale){
+   Vector2 pivot=second?new Vector2(.355158895f,.036254540f):new Vector2(.355756640f,.039620809f);
+   float height=BastionOneVisualWidth*(second?714f/772f:699f/816f);
+   Vector3 foot=host.WorldHome+new Vector3(3.3f,0f,-7.5f);
+   foot.y=host.WorldHome.y+RegionOneCanonicalLandscape.SampleHeight(3.3f,-7.5f)+.18f;
+   var bounds=new Bounds(cityHit.transform.InverseTransformPoint(foot),Vector3.zero);
+   for(int corner=0;corner<4;corner++){
+    float x=((corner&1)-pivot.x)*BastionOneVisualWidth;
+    float y=((corner>>1)-pivot.y)*height;
+    bounds.Encapsulate(cityHit.transform.InverseTransformPoint(foot+scale*
+     (host.WorldCamera.transform.right*x+host.WorldCamera.transform.up*y)));
+   }
+   cityHit.center=bounds.center;
+   cityHit.size=Vector3.Max(bounds.size+Vector3.one*.5f,cityHitSize);
   }
   void LateUpdate(){Refresh();}
   void OnDestroy(){for(int i=0;i<lods.Count;i++)if(lods[i])lods[i].enabled=lodStates[i];for(int i=0;i<old.Count;i++)if(old[i])old[i].enabled=states[i];foreach(var r in current)if(r)Destroy(r.gameObject);foreach(var m in meshes)if(m)Destroy(m);foreach(var material in cityMaterials)if(material)Destroy(material);if(nodes)Destroy(nodes);if(trees)Destroy(trees);}

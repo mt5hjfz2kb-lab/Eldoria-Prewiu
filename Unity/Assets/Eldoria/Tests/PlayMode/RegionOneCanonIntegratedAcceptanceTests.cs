@@ -306,7 +306,13 @@ namespace Eldoria.Tests
                             var low=foot+camera.transform.up*offsets.Min(v=>v.y)*factor;
                             var high=foot+camera.transform.up*offsets.Max(v=>v.y)*factor;
                             float fraction=camera.WorldToViewportPoint(high).y-camera.WorldToViewportPoint(low).y;
-                            Assert.That(fraction,Is.InRange(.05f,.09f),family+" regional footprint, aspect "+aspect);
+                            float z=camera.orthographicSize;
+                            float donor=Mathf.Lerp(1f,1.95f,Mathf.InverseLerp(110f,280f,z))
+                                *Mathf.Max(1f,z/280f)*Mathf.Lerp(1f,.70f,Mathf.InverseLerp(280f,860f,z))
+                                *Mathf.Lerp(1f,.65f,Mathf.InverseLerp(115f,760f,z));
+                            float heightOfInk=offsets.Max(v=>v.y)-offsets.Min(v=>v.y);
+                            Assert.That(fraction,Is.EqualTo(heightOfInk*donor/(2f*z)).Within(.0001f),
+                                family+" Experimental painted footprint, aspect "+aspect);
                             var tap=camera.ViewportPointToRay(camera.WorldToViewportPoint((low+high)*.5f));
                             Assert.That(target.GetComponent<Collider>().Raycast(tap,out _,100000f),Is.True);
                             Assert.That(target.transform.position,Is.EqualTo(new Vector3(site.X,site.Y,site.Z)));
