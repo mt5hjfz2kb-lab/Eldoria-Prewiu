@@ -80,10 +80,20 @@ namespace Eldoria.BreachWatch.Editor
             }
             var mail=buttons.Single(b=>b.name=="CORREO / real introduced mailbox");
             var mailFaces=mail.GetComponentsInChildren<Image>(true).Where(image=>image.sprite).ToArray();
-            Need(mailFaces.Length==1 && mailFaces[0].sprite==Resources.Load<Sprite>(prefix+"icon_supplies") &&
-                 mailFaces[0].enabled && mailFaces[0].preserveAspect && mailFaces[0].raycastTarget &&
-                 HasCoronaFeedback(mail,mailFaces[0]),
+            var medallion=mail.GetComponent<Image>();
+            var medallionSprite=Resources.Load<Sprite>(prefix+"icon_supplies");
+            Need(medallion && medallionSprite && medallion.sprite==medallionSprite &&
+                 medallion.enabled && medallion.preserveAspect && medallion.raycastTarget &&
+                 HasCoronaFeedback(mail,medallion),
                  "Mailbox must own the single illustrated supplies medallion and its native input state");
+            // The persisted-reward badge is decorative, not a second mailbox control.
+            // Include inactive children so an accidental duplicate cannot pass unchecked.
+            var badgeSprite=Resources.Load<Sprite>("Issue186ResourceArt/badge_claimable");
+            var extras=mailFaces.Where(image=>image!=medallion).ToArray();
+            Need(extras.Length<=1 && extras.All(image=>badgeSprite && image.sprite==badgeSprite &&
+                 image.gameObject.name=="Saved rewards claimable" &&
+                 image.transform.parent==mail.transform && !image.raycastTarget && image.preserveAspect),
+                 "Unexpected duplicate or interactive mailbox artwork");
             var panel=ui.NativeCanvas.GetComponentsInChildren<Image>(true)
                 .Single(image=>image.name=="Independent selected-building cartouche");
             Need(panel.sprite && panel.sprite==Resources.Load<Sprite>(prefix+"activity_panel_wide"),

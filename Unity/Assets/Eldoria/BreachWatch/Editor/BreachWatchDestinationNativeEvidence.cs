@@ -40,6 +40,98 @@ namespace Eldoria.BreachWatch.Editor
 
         // Candidate evidence checks actual controller-owned paint, not the
         // retired Vigilia overlay's diagnostics. Never reinstall that overlay.
+        static RectTransform CanonicalHeroesRoot(BreachWatchHud ui)
+        {
+            var controller=host.Hud.GetComponent<Eldoria.HeroesUI.HeroesApprovedDestination>();
+            if(!controller || !controller.IsOpen || !ui.RealHeroes ||
+                !ui.RealHeroes.IsShowing || !ui.LegacyPresentationHidden)return null;
+            var root=controller.VisibleRoot;
+            if(!root || !root.gameObject.activeInHierarchy ||
+                root.parent!=ui.NativeCanvas.transform ||
+                !root.GetComponent<ValoriaControllerArtwork>())return null;
+            var roots=Object.FindObjectsByType<RectTransform>(
+                FindObjectsInactive.Exclude,FindObjectsSortMode.None)
+                .Where(x=>x && x.gameObject.activeInHierarchy &&
+                    x.name=="Heroes / canonical destination").ToArray();
+            return roots.Length==1 && roots[0]==root?root:null;
+        }
+
+        static bool CanonicalHeroPlate(Image image,string key)
+        {
+            return image && image.isActiveAndEnabled && image.sprite &&
+                image.sprite==Resources.Load<Sprite>("ValoriaModular25D/UI/CoronaBrecha/"+key) &&
+                image.type==Image.Type.Sliced && image.color.a>.1f;
+        }
+
+        static bool CanonicalHeroButton(Button button,string key)
+        {
+            return button && button.isActiveAndEnabled && button.IsInteractable() &&
+                button.transition==Selectable.Transition.ColorTint &&
+                button.targetGraphic==button.GetComponent<Image>() &&
+                CanonicalHeroPlate(button.GetComponent<Image>(),key) &&
+                button.targetGraphic.raycastTarget;
+        }
+
+        static RectTransform CanonicalHeroesContent(RectTransform root)
+        {
+            if(!root)return null;
+            var bodies=root.GetComponentsInChildren<RectTransform>(false)
+                .Where(x=>x.parent==root && x.name=="Heroes / live controls").ToArray();
+            return bodies.Length==1?bodies[0]:null;
+        }
+
+        static bool CanonicalHeroSalon(BreachWatchHud ui,bool checkDesktopStack=false)
+        {
+            var content=CanonicalHeroesContent(CanonicalHeroesRoot(ui));
+            if(!content)return false;
+            var stage=content.Find("Hall / painterly architectural plate");
+            var backdrop=stage?stage.GetComponent<RawImage>():null;
+            var hall=Resources.Load<Texture2D>("EldoriaV41/heroes-hall-illustrated-v2");
+            if(!hall || !backdrop || !backdrop.isActiveAndEnabled ||
+                backdrop.texture!=hall || backdrop.raycastTarget)return false;
+            foreach(var pair in new[]{("return","world_rune"),("heroes","action_arcane"),
+                ("marches","world_rune")})
+            {
+                var control=content.Find("Hall / nav "+pair.Item1);
+                if(!control || !CanonicalHeroButton(control.GetComponent<Button>(),pair.Item2))
+                    return false;
+            }
+            var categories=new[]{"TODOS","COMBATE","APOYO","ESTRATEGIA"};
+            var plaques=new List<RectTransform>();
+            for(int i=0;i<categories.Length;i++)
+            {
+                var plaque=content.Find("Hall / category "+categories[i]) as RectTransform;
+                var image=plaque?plaque.GetComponent<Image>():null;
+                if(!CanonicalHeroPlate(image,i==0?"action_arcane":"world_rune") ||
+                    image.raycastTarget || plaque.GetComponent<Button>())return false;
+                plaques.Add(plaque);
+            }
+            if(!checkDesktopStack)return true;
+            var title=content.Find("Heroes hall title") as RectTransform;
+            var intro=content.Find("Heroes hall introduction") as RectTransform;
+            if(!title || !intro || !title.gameObject.activeInHierarchy ||
+                !intro.gameObject.activeInHierarchy)return false;
+            // RectTransforms share the content's top-left anchor and pivot.
+            float titleBottom=title.anchoredPosition.y-title.rect.height;
+            float introBottom=intro.anchoredPosition.y-intro.rect.height;
+            return titleBottom>intro.anchoredPosition.y &&
+                plaques.All(p=>introBottom>p.anchoredPosition.y);
+        }
+
+        static bool CanonicalHeroProfile(BreachWatchHud ui)
+        {
+            var content=CanonicalHeroesContent(CanonicalHeroesRoot(ui));
+            if(!content)return false;
+            foreach(var name in new[]{"Close heroes","Heroes hall","Hero tab Resumen",
+                "Hero tab Habilidades","Hero tab Talentos","Hero tab Equipamiento"})
+            {
+                var control=content.Find(name);
+                if(!control || !CanonicalHeroButton(control.GetComponent<Button>(),"wallet_inset"))
+                    return false;
+            }
+            return true;
+        }
+
         static RectTransform CanonicalMilitaryRoot(BreachWatchHud ui,
             RoyalGoldV3ManagementScreens.Destination destination)
         {
@@ -549,8 +641,7 @@ namespace Eldoria.BreachWatch.Editor
                      "Army navigation did not open the ONE real donor march screen: "+military.NativeThemeDiagnostic);
                 military.Close();
                 nav[4].onClick.Invoke();
-                Need(ui.RealHeroes && ui.RealHeroes.IsShowing &&
-                     ui.RealHeroes.ReplacedOldFrames,
+                Need(CanonicalHeroSalon(ui),
                      "Heroes navigation did not open the ONE real character screen");
                 ui.RealHeroes.Close();
                 if(military.IsShowing)military.Close();
@@ -605,10 +696,9 @@ namespace Eldoria.BreachWatch.Editor
 
                 var heroes=ui.RealHeroes;
                 Need(heroes!=null && heroes.TryOpen() &&
-                    heroes.IsShowing && heroes.ReplacedOldFrames,
-                    "Hero destination not adopted or still has old Royal frames");
-                CaptureMany(ui,folder,"heroes",shots,()=>heroes.IsShowing &&
-                    heroes.ReplacedOldFrames);
+                    CanonicalHeroSalon(ui),
+                    "Canonical hero destination or approved Salon art is incomplete");
+                CaptureMany(ui,folder,"heroes",shots,()=>CanonicalHeroSalon(ui));
 
                 // The Salon alone does NOT validate the rest of the game UI.
                 // Capture the four real interactive Aldric profile pages and
@@ -635,7 +725,7 @@ namespace Eldoria.BreachWatch.Editor
                     foreach(var size in new[]{(900,1600),(390,844)})
                         profileShots.Add(Capture(ui,folder,name,
                             size.Item1,size.Item2,
-                            ()=>heroes.IsShowing && heroes.ReplacedOldFrames &&
+                            ()=>CanonicalHeroProfile(ui) &&
                             canonicalHeroes.CurrentPage==page));
                 }
                 Need(canonicalHeroes.OpenHero("lyra"),
@@ -661,7 +751,7 @@ namespace Eldoria.BreachWatch.Editor
                 foreach(var size in new[]{(900,1600),(390,844)})
                     profileShots.Add(Capture(ui,folder,"hero-lyra-resumen",
                         size.Item1,size.Item2,
-                        ()=>heroes.IsShowing && heroes.ReplacedOldFrames &&
+                        ()=>CanonicalHeroProfile(ui) &&
                             canonicalHeroes.CurrentHeroId=="lyra"));
                 heroes.Close();
                 // Close heroes may return to a real management controller;
@@ -1154,12 +1244,8 @@ namespace Eldoria.BreachWatch.Editor
                          x && x.name=="Hall / nav reliquary"),
                          "Inert, unimplemented Relicario UI still exposed in Hero salon");
                 if(name=="heroes")
-                    Need(heroes && heroes.HallGradeActive,
-                        "Original blue Heroes Hall is not warmed by new scene material: "+
-                        (heroes?heroes.HallGradeDiagnostic:"heroes bridge null"));
-                if(name=="heroes" && width==1600 && height==900)
-                    Need(heroes && heroes.DesktopHallIntroductionUnobstructed,
-                        "Hall title/intro must stay above four real category tabs");
+                    Need(CanonicalHeroSalon(ui,width==1600 && height==900),
+                        "Canonical hall paint or desktop title/intro above four plaques is missing");
                 Need(verify(),"Real destination visual replacement regressed: "+name);
                 AuditExclusivePresentation();camera.Render();Canvas.ForceUpdateCanvases();AuditExclusivePresentation();camera.Render();
                 RenderTexture.active=rt;

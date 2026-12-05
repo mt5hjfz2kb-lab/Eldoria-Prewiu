@@ -70,13 +70,21 @@ BASTION_TEXT = (
     ((149,697,243,713), "eNrlk9sOgDAIQ9v//2lNXKAFMfPRyMsWLmejY8DXjaeV3bVwuS43PQDNzCVYQYxKRjlvKkvA7iE5xs+9pFPqbVmBRke7QYUrHRMdE51b9MUNvRqdXXf3bdBBFzzL7+gi3CR7oXOisylDacJmZtI9tax0OD2nVpuY8HKZiS6Dg3KOy65TrvNehxj+bJ6eTddX9R9K/zmP9EjnI/0P9rbhA7KMATA="),
 )
 
-def bastion_ceremony_scores(path):
+# Bastion II donor ceremony from authenticated WebGL artifact 15942699147.
+# Three independent text regions; do not broaden to Bastion V without real evidence.
+BASTION_II_DONOR_TEXT = (
+    ((64,156,185,173), "eNrtk0EKACAIBJv/f7prIGmmRlB7CQRbd7LWvp4Qao3xJHgxCQO5W5PxYDtRMkDEeO2NJxGlMQoN4lkpRI1W5/Rybf4sc08QPPGGkK3lJL5uVAfOagA0"),
+    ((80,577,309,597), "eNrtlksOwCAIRH33v3S3fgajVm20zKbVJsCDIWkILtc94sMw7CrwZkjkC8OZJkGyAXI84kGT/IVdx3McCkn8KDaXtmWi5Wt0yEKL48SdREBiQWJXR6VxFmTW1/mQSRlUIEMbpE5GS6dZZ1c9v3eQhD7IwlQLdhIDUgJRmC25UmYQq4oaIlP/Vlwul8vVqweuJACo"),
+    ((143,696,247,713), "eNrtkskOgDAIRHn//9MeXMIy1NabSUmqtFgewpht+59xPnl2WFwheJ2k27dDOXZ+zKViPpg5LHIiiPym4Zjk+FzkklQQXbcAyXZEX6Rg5qNBO1A+K+jKoWpEcqBH1wbQCbadoqqZEQfNcRKQskRdodPZAET7t7wNHpkaPU6IY9r2rQ8HytsAjg=="),
+)
+
+def bastion_ceremony_scores(path, patterns=BASTION_TEXT):
     from PIL import Image
     with Image.open(path) as image:
         if image.size!=(390,844): return []
         gray=image.convert("L")
         scores=[]
-        for (x0,y0,x1,y1),encoded in BASTION_TEXT:
+        for (x0,y0,x1,y1),encoded in patterns:
             expected=zlib.decompress(base64.b64decode(encoded))
             candidates=[]
             for dx in (-1,0,1):
@@ -222,7 +230,12 @@ class Route:
         observed=max(self.p.out.glob('*-bastion-ceremony-check.png'))
         scores=bastion_ceremony_scores(observed)
         matched=len(scores)==2 and min(scores)>=.80
-        self.p.log('bastion-ceremony-match',{'matched':matched,'textScores':scores})
+        donor_scores=[]
+        if not matched and level==2:
+            donor_scores=bastion_ceremony_scores(observed,BASTION_II_DONOR_TEXT)
+            matched=len(donor_scores)==3 and min(donor_scores)>=.80
+        self.p.log('bastion-ceremony-match',{'matched':matched,'textScores':scores,
+            'donorTextScores':donor_scores})
         if matched:
             self.p.click(195,705)
             self.fresh_frame()

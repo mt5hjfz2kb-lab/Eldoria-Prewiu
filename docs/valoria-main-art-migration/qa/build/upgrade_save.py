@@ -1,7 +1,7 @@
 """Read an existing IndexedDB copy with two authenticated players at the same origin."""
 from pathlib import Path
 from historical_archive import ZIP_SHA, member_map, validate
-import argparse,hashlib,json,shutil,sys,tempfile,threading,zipfile
+import argparse,hashlib,json,os,shutil,sys,tempfile,threading,zipfile
 from contextlib import contextmanager
 from http.server import ThreadingHTTPServer
 from functools import partial
@@ -39,6 +39,20 @@ def summary(p):
 def retained(previous,current):
     for key in ('playerIdHash','name','sawmill','bastion'):assert current[key]==previous[key],key
     assert current['wood']>=previous['wood'] and current['revision']>=previous['revision']
+@contextmanager
+def historical_name_layout():
+    # The caller selects the integrated name controls for the new package.
+    # Authenticate and create the old player with the historical coordinates.
+    key='VALORIA_QA_INTEGRATED_NAME_LAYOUT'
+    previous=os.environ.pop(key,None)
+    try:
+        yield
+    finally:
+        if previous is None:
+            os.environ.pop(key,None)
+        else:
+            os.environ[key]=previous
+
 def main(a):
     from webgl_journey import Player,Route,sync_playwright,WIDTH,HEIGHT,find_browser
     from webgl_player import PlayerFiles
@@ -98,7 +112,8 @@ def main(a):
             with session('historical-create',orig,seed,creating=True) as p:
                 if p.save.get('PlayerName') or p.frame['sawmill'] or p.frame['bastion']!=1:
                     raise ValueError('Historical game did not start fresh')
-                Route(p).tour('sawmill')
+                with historical_name_layout():
+                    Route(p).tour('sawmill')
                 p.wait(lambda:p.frame['sawmill']==1 and p.save['SawmillLevel']==1,'saved historical sawmill')
                 p.page.wait_for_timeout(2800)
         assert src.is_dir() and all(not p.is_symlink() for p in src.rglob('*'))

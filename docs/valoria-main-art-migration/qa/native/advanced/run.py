@@ -92,7 +92,7 @@ def instrument(data, suite):
                             var pickCamera=host.PlayerCamera;
                             Debug.Log("VALORIA_MEAT_PICK_FAIL frame="+Time.frameCount+
                                 " resolved="+(picked?picked.Id:"<null>")+" inWorld="+host.InWorld+
-                                " capture="+width+"x"+height+" screen="+Screen.width+"x"+Screen.height+
+                                " capture="+width+"x"+height+" screen="+UnityEngine.Screen.width+"x"+UnityEngine.Screen.height+
                                 " point="+point.ToString("F6")+" sameCamera="+(pickCamera==camera)+
                                 " targetLayer="+collider.gameObject.layer+" targetCenter="+collider.bounds.center.ToString("F6")+
                                 " targetSize="+collider.bounds.size.ToString("F6")+" triggers="+Physics.queriesHitTriggers);
