@@ -726,25 +726,10 @@ namespace Eldoria.ReferenceClean {
    // gathering, navigation and quests). The larger visual-only creature may
    // project beyond its pre-existing, deliberately untouched hotspot collider.
    var ray=PlayerCamera.ScreenPointToRay(point);
-   bool illustrated=RegionOneModularArt.Enabled;
-   WorldHotspot front=null, reserve=null;
-   float reserveOffset=float.PositiveInfinity, otherOffset=float.PositiveInfinity;
-   foreach(var hit in Physics.RaycastAll(ray,PlayerCamera.farClipPlane,1<<8).OrderBy(h=>h.distance)){
-    var target=hit.collider.GetComponent<WorldHotspot>();
-    if(!target||!target.transform.IsChildOf(WorldRoot.transform))continue;
-    if(!illustrated)return target;
-    if(!front)front=target;
-    // The small Chapter III reserve can sit entirely inside the projected
-    // pick volumes of both the city and a regional creature. Keep depth
-    // ordering unless this ray actually hits the reserve closer to its
-    // projected centre than to the centre of any other intersected target.
-    Vector2 center=PlayerCamera.WorldToScreenPoint(hit.collider.bounds.center);
-    float offset=(point-center).sqrMagnitude;
-    if(target.Id=="meat-valoria"){reserve=target;reserveOffset=Mathf.Min(reserveOffset,offset);}
-    else otherOffset=Mathf.Min(otherOffset,offset);
-   }
-   if(reserve&&reserveOffset<otherOffset)return reserve;
-   if(front)return front;
+   var hit=Physics.RaycastAll(ray,PlayerCamera.farClipPlane,1<<8).OrderBy(h=>h.distance)
+    .Select(h=>h.collider.GetComponent<WorldHotspot>())
+    .FirstOrDefault(h=>h!=null&&h.transform.IsChildOf(WorldRoot.transform));
+   if(hit)return hit;
    var actor=WorldRoot.GetComponentInChildren<SpawnlingEncounterVisual>(true);
    if(!actor||!actor.ModelRoot||!actor.ModelRoot.activeInHierarchy)return null;
    // Picking the 150m culling envelope would select this monster while
