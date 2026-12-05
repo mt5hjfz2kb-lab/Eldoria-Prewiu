@@ -396,18 +396,24 @@ namespace Eldoria.Tests
                             float expectedHeight=(hi-lo)*donorScale/(2f*zoom);
                             Assert.That(footprint,Is.EqualTo(expectedHeight).Within(.0001f),
                                 kind+" artwork must match Experimental at this camera size");
-                            // Both edges of the original 7.2% interaction footprint remain
-                            // selectable on the existing collider even with the smaller image.
-                            float inputScale=2f*zoom*.072f/(hi-lo);
-                            var collider=target.GetComponent<Collider>();
+                            // Main's 32 x 26 unit quad owns the selection footprint, with
+                            // the original projective fit and collider pad in both orientations.
+                            float inputScale=1.4f*Mathf.Max(1f,zoom/280f);
+                            var collider=target.GetComponent<BoxCollider>();
+                            var foot=image.transform.position;
+                            var fitted=new Bounds(target.transform.InverseTransformPoint(foot),Vector3.zero);
                             Physics.SyncTransforms();
-                            foreach(float y in new[]{Mathf.Lerp(lo,hi,.01f),Mathf.Lerp(lo,hi,.99f)})
+                            foreach(float x in new[]{-16f,16f})foreach(float y in new[]{-1f,25f})
                             {
-                                var point=image.transform.position+camera.transform.up*(y*inputScale);
+                                var corner=foot+inputScale*(camera.transform.right*x+camera.transform.up*y);
+                                fitted.Encapsulate(target.transform.InverseTransformPoint(corner));
+                                var point=Vector3.Lerp(foot+camera.transform.up*12f*inputScale,corner,.99f);
                                 var edgeRay=camera.ViewportPointToRay(camera.WorldToViewportPoint(point));
                                 Assert.That(collider.Raycast(edgeRay,out _,100000f),Is.True,
                                     kind+" original regional touch area lost");
                             }
+                            Assert.That(Vector3.Distance(collider.center,fitted.center),Is.LessThan(.002f));
+                            Assert.That(Vector3.Distance(collider.size,fitted.size+Vector3.one*.5f),Is.LessThan(.002f));
                         }
                         else
                             Assert.That(footprint,Is.InRange(.06f,.09f),

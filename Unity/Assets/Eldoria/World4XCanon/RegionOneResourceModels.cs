@@ -10,7 +10,7 @@ namespace Eldoria.World4XCanon
     [DefaultExecutionOrder(1400)]
     public sealed class RegionOneResourceModels : MonoBehaviour
     {
-        sealed class Node { public Rect InkBounds; public string Id; public Vector3 SiteFoot; public bool SiteGrounded; public GameObject WorkSite; public Transform Logical; public GameObject Visual; public Renderer[] Renderers; public Renderer Impostor; public MeshFilter[] Parts; public Vector3[] BasePositions; public Mesh[] SourceMeshes; public Vector3 LastPosition; public bool Grounded; public bool AnchorCached; public Vector3 VisualAnchorOffset; public Collider Hit; public bool PickCached; public Vector3 HitCenter,HitSize; public float HitRadius; public bool LastPickRegional; public float LastPickScale=-1; public Vector3 LastPickPosition; public Quaternion LastPickRotation; }
+        sealed class Node { public string Id; public Vector3 SiteFoot; public bool SiteGrounded; public GameObject WorkSite; public Transform Logical; public GameObject Visual; public Renderer[] Renderers; public Renderer Impostor; public MeshFilter[] Parts; public Vector3[] BasePositions; public Mesh[] SourceMeshes; public Vector3 LastPosition; public bool Grounded; public bool AnchorCached; public Vector3 VisualAnchorOffset; public Collider Hit; public bool PickCached; public Vector3 HitCenter,HitSize; public float HitRadius; public bool LastPickRegional; public float LastPickScale=-1; public Vector3 LastPickPosition; public Quaternion LastPickRotation; }
         readonly List<Node> nodes=new List<Node>();
         Renderer[] retiredResourceMarkers;
         float lastImpostorScale=-1;
@@ -198,10 +198,6 @@ namespace Eldoria.World4XCanon
             var bounds=new Bounds(node.Logical.InverseTransformPoint(position),Vector3.zero);
             for(int corner=0;corner<4;corner++){
                 float x=(corner&1)==0?-16f:16f,y=(corner&2)==0?-1f:25f;
-                if(modularArt){
-                    x=(corner&1)==0 ? node.InkBounds.xMin : node.InkBounds.xMax;
-                    y=(corner&2)==0 ? node.InkBounds.yMin : node.InkBounds.yMax;
-                }
                 bounds.Encapsulate(node.Logical.InverseTransformPoint(position+(right*x+up*y)*scale));
             }
             if(node.Hit is BoxCollider pickBox){pickBox.center=bounds.center;pickBox.size=bounds.size+Vector3.one*.5f;}
@@ -244,7 +240,6 @@ namespace Eldoria.World4XCanon
             workSite.SetActive(false);
             var impostor=MakeImpostor(id,parent);
             return new Node {
-                InkBounds=RegionOneModularArt.InkBounds(impostor),
                 Id=id,Logical=logical,Visual=visual,
                 WorkSite=workSite,
                 Renderers=workSite.GetComponentsInChildren<Renderer>(true),
@@ -374,16 +369,14 @@ namespace Eldoria.World4XCanon
                     // shares that SAME anchor at every zoom and camera aspect.
                     // No per-frame bounds calculation or logical site relocation.
                     node.Impostor.transform.position=p;
-                    float pickScale=screenScale;
                     if(modularArt && regional){
-                        pickScale=Mathf.Lerp(nearBillboardScale,2f*zoom*.072f/node.InkBounds.height,regionalBlend);
                         if(regionalPaint==null)regionalPaint=new MaterialPropertyBlock();
                         regionalPaint.SetFloat("_BillboardScale",artScale);
                         node.Impostor.SetPropertyBlock(regionalPaint);
                     }
                     node.Impostor.enabled=alive&&regional;
                     node.Impostor.localBounds=new Bounds(Vector3.up*12f*screenScale,Vector3.one*40f*screenScale);
-                    FitRegionalPicking(node,p,pickScale,regional);
+                    FitRegionalPicking(node,p,screenScale,regional);
                 }
             }
             foreach(var marker in retiredResourceMarkers)marker.enabled=false;
