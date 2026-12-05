@@ -338,7 +338,11 @@ namespace Eldoria.UI.RoyalGold.V2
                     cardsTop+line*(cellHeight+rowGap),cell,cellHeight);
                 At(item.Frame,2f,2f,cell-4f,cellHeight-4f);
                 At((RectTransform)item.Seen.transform,0f,0f,cell,cellHeight);
-                float icon=cell*(portraitCorona?.64f:.53f),iconY=cell*(portraitCorona?0f:.13f);
+                float portraitCaptionTop = cellHeight * .52f;
+                float icon = portraitCorona
+                    ? Mathf.Min(cell * .64f, portraitCaptionTop - 2f)
+                    : cell * .53f;
+                float iconY = portraitCorona ? 0f : cell * .13f;
                 At(item.Icon.rectTransform,(cell-icon)*.5f,iconY,icon,icon);
                 At(item.Quantity.rectTransform,(cell-icon)*.5f+icon*.15f,
                     iconY+icon*.73f,icon*.70f,icon*.18f);
@@ -353,7 +357,7 @@ namespace Eldoria.UI.RoyalGold.V2
                 {
                     // Reserve the quiet strip between the illustration and the action.
                     // Keep the number away from the filigree and the novelty seal.
-                    float captionY = cellHeight * .52f;
+                    float captionY = portraitCaptionTop;
                     float captionH = cellHeight * .18f;
                     At(item.Name.rectTransform, cell * .08f, captionY, cell * .44f, captionH);
                     At(item.Amount.rectTransform, cell * .56f, captionY, cell * .36f, captionH);
