@@ -1254,8 +1254,19 @@ namespace Eldoria.BreachWatch.Editor
                     .Where(x=>x && x.gameObject.activeInHierarchy &&
                         x.name.StartsWith("Resource ",StringComparison.Ordinal)))
                 {
-                    var icon=stone.GetComponentsInChildren<Image>(true)
-                        .SingleOrDefault(x=>x && x.transform.parent==stone && x.sprite);
+                    var resourceName=stone.name.Substring("Resource ".Length);
+                    string asset=resourceName=="MADERA"?"wood":
+                        resourceName=="PIEDRA"?"stone":resourceName=="COMIDA"?"food":null;
+                    Need(asset!=null,"Unexpected resource capsule: "+stone.name);
+                    var images=stone.GetComponentsInChildren<Image>(true)
+                        .Where(x=>x && x.transform.parent==stone && x.sprite).ToArray();
+                    var icon=images.SingleOrDefault(x=>x.name==resourceName+" original resource art");
+                    var badge=Resources.Load<Sprite>("Issue186ResourceArt/badge_new");
+                    var extras=images.Where(x=>x!=icon).ToArray();
+                    Need(icon && icon.sprite==Resources.Load<Sprite>("VigiliaArt/FreshArt/"+asset) &&
+                         extras.Length<=1 && extras.All(x=>badge && x.name=="Saved bag NEW" &&
+                             x.sprite==badge && !x.raycastTarget && x.preserveAspect),
+                         "Unexpected icon or novelty badge in "+stone.name);
                     var amount=stone.GetComponentsInChildren<Text>(true)
                         .FirstOrDefault(x=>x && x.name=="Actual quantity");
                     Need(icon && amount &&

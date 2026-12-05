@@ -80,11 +80,25 @@ namespace Eldoria.BreachWatch.Editor
             return bodies.Length==1?bodies[0]:null;
         }
 
+        // The approved controller uses literal slash characters in its direct child names.
+        static RectTransform HeroChild(RectTransform parent,string name)
+        {
+            RectTransform match=null;
+            for(int i=0;i<parent.childCount;i++)
+            {
+                var child=parent.GetChild(i) as RectTransform;
+                if(!child || child.name!=name || !child.gameObject.activeInHierarchy)continue;
+                Need(!match,"Duplicate active hero control: "+name);
+                match=child;
+            }
+            return match;
+        }
+
         static bool CanonicalHeroSalon(BreachWatchHud ui,bool checkDesktopStack=false)
         {
             var content=CanonicalHeroesContent(CanonicalHeroesRoot(ui));
             if(!content)return false;
-            var stage=content.Find("Hall / painterly architectural plate");
+            var stage=HeroChild(content,"Hall / painterly architectural plate");
             var backdrop=stage?stage.GetComponent<RawImage>():null;
             var hall=Resources.Load<Texture2D>("EldoriaV41/heroes-hall-illustrated-v2");
             if(!hall || !backdrop || !backdrop.isActiveAndEnabled ||
@@ -92,7 +106,7 @@ namespace Eldoria.BreachWatch.Editor
             foreach(var pair in new[]{("return","world_rune"),("heroes","action_arcane"),
                 ("marches","world_rune")})
             {
-                var control=content.Find("Hall / nav "+pair.Item1);
+                var control=HeroChild(content,"Hall / nav "+pair.Item1);
                 if(!control || !CanonicalHeroButton(control.GetComponent<Button>(),pair.Item2))
                     return false;
             }
@@ -100,7 +114,7 @@ namespace Eldoria.BreachWatch.Editor
             var plaques=new List<RectTransform>();
             for(int i=0;i<categories.Length;i++)
             {
-                var plaque=content.Find("Hall / category "+categories[i]) as RectTransform;
+                var plaque=HeroChild(content,"Hall / category "+categories[i]);
                 var image=plaque?plaque.GetComponent<Image>():null;
                 if(!CanonicalHeroPlate(image,i==0?"action_arcane":"world_rune") ||
                     image.raycastTarget || plaque.GetComponent<Button>())return false;
