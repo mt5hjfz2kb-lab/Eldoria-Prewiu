@@ -46,10 +46,23 @@
                 "Main production presentation is required.");
             var folder = Path.Combine(Environment.GetEnvironmentVariable("VALORIA_MIGRATION_OUTPUT"),"advanced-fixture");
             Directory.CreateDirectory(folder);
+            var failedCaptures=new System.Collections.Generic.List<Exception>();
+            void CaptureViewport(string label,int width,int height,Func<bool> verify)
+            {
+                try { Capture(ui,folder,label,width,height,verify); }
+                catch(InvalidOperationException error)
+                {
+                    // Capture restores the camera and render target in finally. Record
+                    // each unmet visual assertion without suppressing independent states.
+                    var failure=new InvalidOperationException(label+" "+width+"x"+height+": "+error.Message,error);
+                    failedCaptures.Add(failure);
+                    Debug.LogException(failure);
+                }
+            }
             void Frame(string label, Func<bool> verify)
             {
-                Capture(ui,folder,label,390,844,verify);
-                Capture(ui,folder,label,844,390,verify);
+                CaptureViewport(label,390,844,verify);
+                CaptureViewport(label,844,390,verify);
             }
             var seed = host.City.Gateway.Snapshot();
             var marchSeed = JsonUtility.FromJson<PlayerState>(JsonUtility.ToJson(seed));
@@ -188,4 +201,5 @@
             yield return new WaitForSecondsRealtime(.4f);
             Frame("three-active-marches",()=>host.InWorld &&
                 MarchCapacityRules.ActiveCount(gateway.Snapshot(),host.City.Clock.UtcTicks)==3);
+            if(failedCaptures.Count>0)throw new AggregateException("Advanced native capture failures",failedCaptures);
         }
