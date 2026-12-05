@@ -179,6 +179,10 @@ def validate(folder,name,sha,version):
         raise ValueError("Missing passive Bastion IV trace phases")
     result["focusTrace"]={"logSha256":native.sha256(raw),"lines":len(trace),"fixturePhases":sorted(fixture_phases)}
     result["transitionTrace"]=transition_trace(raw)
+    entries=[line.removeprefix(b"VALORIA_CITY_ENTRY_OK viewport=").decode("ascii")
+             for line in raw.splitlines() if line.startswith(b"VALORIA_CITY_ENTRY_OK viewport=")]
+    if sorted(entries)!=sorted(sizes):raise ValueError("Missing or repeated native city entry proof: "+str(entries))
+    result["cityEntryViewports"]=entries
     result["measurementInputs"]={p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in (HERE/"run.py",HERE/"CityFrames.cs.inc",HERE/"CityPortraitEvidence.cs",advanced)}
     return result
 native.stage=staged

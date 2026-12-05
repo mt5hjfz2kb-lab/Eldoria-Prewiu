@@ -83,6 +83,55 @@
 
             ObserveCityTransition(phase,width,level,camera);
         }
+        static System.Collections.IEnumerator VerifyWorldCityEntry(BreachWatchHud ui, Vector2Int size) {
+            UnityEditor.PlayModeWindow.SetCustomRenderingResolution((uint)size.x,(uint)size.y,"Eldoria PR201 QA");
+            float deadline=Time.realtimeSinceStartup+30f;
+            while((UnityEngine.Screen.width!=size.x || UnityEngine.Screen.height!=size.y) && Time.realtimeSinceStartup<deadline)
+                yield return null;
+            Need(UnityEngine.Screen.width==size.x && UnityEngine.Screen.height==size.y,"Wrong viewport for city entry");
+            var cityCamera=host.PlayerCamera;
+            ui.SelectBuilding("");
+            host.TrySetWorld(true);
+            deadline=Time.realtimeSinceStartup+60f;
+            while(!host.InWorld && Time.realtimeSinceStartup<deadline)yield return null;
+            Need(host.InWorld && host.WorldCamera.enabled,"World entry unavailable for city return");
+            host.WorldNavigation.SetZoomLevel(1,true);
+            yield return new WaitForSecondsRealtime(.5f);
+            Canvas.ForceUpdateCanvases();
+            var label=ui.NativeCanvas.GetComponentsInChildren<BuildingLabel>(false)
+                .Single(x=>x.name=="Guidance valoria-map-city");
+            var button=label.Select;
+            Need(label.Label && label.Label.isActiveAndEnabled &&
+                label.Label.text==(host.English?"Enter Valoria":"Entrar en Valoria") &&
+                button && button.isActiveAndEnabled && button.IsInteractable(),"City entry label unavailable");
+            var canvas=button.GetComponentInParent<Canvas>().rootCanvas;
+            var camera=canvas.renderMode==RenderMode.ScreenSpaceOverlay?null:canvas.worldCamera;
+            var rect=(RectTransform)button.transform;
+            var point=RectTransformUtility.WorldToScreenPoint(camera,rect.TransformPoint(rect.rect.center));
+            Need(point.x>=0 && point.x<size.x && point.y>=0 && point.y<size.y,"City entry outside viewport");
+            var system=EventSystem.current;
+            Need(system && system.isActiveAndEnabled,"No active city entry EventSystem");
+            var data=new PointerEventData(system){position=point,pressPosition=point,pointerId=-1,
+                button=PointerEventData.InputButton.Left,eligibleForClick=true};
+            var hits=new List<RaycastResult>();
+            system.RaycastAll(data,hits);
+            Need(hits.Count>0,"No pointer hit at the city label");
+            var first=hits[0].gameObject;
+            var owner=button.gameObject;
+            Need(ExecuteEvents.GetEventHandler<IPointerClickHandler>(first)==owner &&
+                ExecuteEvents.GetEventHandler<IPointerDownHandler>(first)==owner &&
+                ExecuteEvents.GetEventHandler<IPointerUpHandler>(first)==owner,
+                "City label intercepted at "+size+" by "+first.name);
+            data.pointerCurrentRaycast=data.pointerPressRaycast=hits[0];
+            data.pointerPress=owner;data.rawPointerPress=first;
+            Need(ExecuteEvents.Execute(owner,data,ExecuteEvents.pointerDownHandler) &&
+                ExecuteEvents.Execute(owner,data,ExecuteEvents.pointerUpHandler) &&
+                ExecuteEvents.Execute(owner,data,ExecuteEvents.pointerClickHandler),"City entry pointer sequence failed");
+            yield return null;
+            Need(!host.InWorld && !host.WorldRoot.activeSelf && !host.WorldCamera.enabled &&
+                host.PlayerCamera==cityCamera && cityCamera.enabled,"City entry did not restore the playable city");
+            Debug.Log("VALORIA_CITY_ENTRY_OK viewport="+size.x+"x"+size.y);
+        }
         static System.Collections.IEnumerator CityContractFrames() {
             var ui=BreachWatchHud.Install(host);
             Need(ui && ui.ProductionPresentation && ui.IndependentCanvas && ui.LegacyPresentationHidden,
@@ -200,6 +249,10 @@
                         }
                     }
                 }
+            }
+            foreach(var size in new[]{new Vector2Int(390,844),new Vector2Int(844,390)}) {
+                var visit=VerifyWorldCityEntry(ui,size);
+                while(visit.MoveNext())yield return visit.Current;
             }
             } finally {UnityEditor.PlayModeWindow.SetCustomRenderingResolution((uint)initialWidth,(uint)initialHeight,"Eldoria PR201 QA");}
         }
