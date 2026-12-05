@@ -279,7 +279,8 @@ def main():
                            VALORIA_MIGRATION_OUTPUT=str(output), VALORIA_MIGRATION_SUITE=key,
                            EARLY_RETENTION_EVIDENCE=str(output / "retention-fixture"))
                 log = output / (key + ".log")
-                cmd = [str(unity), "-batchmode", "-projectPath", str(project), "-executeMethod",
+                editor_flags = [] if key == "city-contract" else ["-batchmode"]
+                cmd = [str(unity), *editor_flags, "-projectPath", str(project), "-executeMethod",
                        suite["method"], "-logFile", str(log)]
                 launched = subprocess.run(cmd, env=env, cwd=root)
                 result = {"exit": launched.returncode, "method": suite["method"]}

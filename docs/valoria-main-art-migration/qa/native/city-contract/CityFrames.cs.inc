@@ -92,15 +92,14 @@
             var original=JsonUtility.ToJson(host.City.Gateway.Snapshot());
             // Use an actual Game-view resize, not a synthetic render target
             // competing with the 640x480 Screen inputs to production LateUpdate.
-            // Unity documents that SetResolution is deferred to frame end.
-            // Batch support is not assumed: reject a mismatched viewport.
+            // Select the editor Game View resolution and wait for the gameplay Screen to match.
             int initialWidth=UnityEngine.Screen.width,initialHeight=UnityEngine.Screen.height;
             try {
             foreach(var size in new[]{new Vector2Int(390,844),new Vector2Int(844,390)}) {
                 var camera=host.PlayerCamera;
                 {
                     ObserveCityTransition("before-resize",size.x,0,camera);
-                    UnityEngine.Screen.SetResolution(size.x,size.y,FullScreenMode.Windowed);
+                    UnityEditor.PlayModeWindow.SetCustomRenderingResolution((uint)size.x,(uint)size.y,"Eldoria PR201 QA");
                     float resizeDeadline=Time.realtimeSinceStartup+30f;
                     do {
                         yield return null;
@@ -202,5 +201,5 @@
                     }
                 }
             }
-            } finally {UnityEngine.Screen.SetResolution(initialWidth,initialHeight,FullScreenMode.Windowed);}
+            } finally {UnityEditor.PlayModeWindow.SetCustomRenderingResolution((uint)initialWidth,(uint)initialHeight,"Eldoria PR201 QA");}
         }
