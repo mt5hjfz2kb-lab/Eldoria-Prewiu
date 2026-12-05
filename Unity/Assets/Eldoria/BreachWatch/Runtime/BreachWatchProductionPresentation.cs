@@ -107,9 +107,10 @@ namespace Eldoria.BreachWatch
                 // The clarity adapter can bind after the HUD on a later frame.
                 // Reparent its one live projection layer, preserving its own
                 // camera/collision placement, tier values and visibility rules.
-                var clarity=retired.transform.Find("Player clarity / non-interactive projected labels") as RectTransform;
-                if(clarity)
+                for(int i=retired.transform.childCount-1;i>=0;i--)
                 {
+                    var clarity=retired.transform.GetChild(i) as RectTransform;
+                    if(!clarity || clarity.name!="Player clarity / non-interactive projected labels")continue;
                     clarity.SetParent(transform,false);clarity.SetAsFirstSibling();
                     clarity.anchorMin=Vector2.zero;clarity.anchorMax=Vector2.one;
                     clarity.offsetMin=clarity.offsetMax=Vector2.zero;
