@@ -1074,6 +1074,14 @@ namespace Eldoria.DailyTreasures.Editor
                     // the optional medallion overlapping an actual hero room.
                     var heroEntry=FindButton(panel,
                         "Daily reward / optional medallion");
+                    var hit=heroEntry.GetComponent<Image>();
+                    var face=heroEntry.targetGraphic as Image;
+                    var donorMedal=Resources.Load<Sprite>("ValoriaModular25D/UI/CoronaBrecha/nav_medallion");
+                    Need(hit && hit.raycastTarget && hit.color.a==0f && hit.sprite==null &&
+                         donorMedal && face && face.transform.parent==heroEntry.transform &&
+                         !face.raycastTarget && face.sprite==donorMedal && face.preserveAspect &&
+                         face.type==Image.Type.Simple,
+                         "Daily treasure entry lost its full Main hit area or its Corona medallion");
                     Need(!heroEntry.gameObject.activeInHierarchy,
                         "Treasury medallion still overlays canonical Lyra room");
                     panel.Open();

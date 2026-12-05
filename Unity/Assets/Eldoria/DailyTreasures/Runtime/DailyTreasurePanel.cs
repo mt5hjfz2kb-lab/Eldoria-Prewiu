@@ -39,7 +39,7 @@ namespace Eldoria.DailyTreasures
         bool onVigiliaCanvas;
         public bool UsesVigiliaCanvas => onVigiliaCanvas;
         Button entryButton,claimButton,closeButton,skipButton;
-        Image entryArtwork,entryGlow,entryNotice;
+        Image entryMedal,entryArtwork,entryGlow,entryNotice;
         Text entryNoticeNumber;
         bool entryIsAvailable;
         Text header,subhead,claimCaption,resultText,entryCaption;
@@ -382,9 +382,15 @@ namespace Eldoria.DailyTreasures
             originalSafeArea=root.parent as RectTransform;
             // No second EventSystem, Canvas, save or navigation router.
             entryRect=NewRect("Daily reward / optional medallion",root);
-            entryButton=ActionButton(entryRect,Oak,OpenEntryOrDeferredMilestone);
-            if(!ApplyAuthoredFrame(entryRect,"valoria_frame_button_512x128"))
-                Relief(entryRect,false,true);
+            entryButton=ActionButton(entryRect,Color.clear,OpenEntryOrDeferredMilestone);
+            // The Main rectangle receives taps, including along the caption.
+            // Experimental's complete circular ornament is drawn at its own aspect.
+            var medal=NewRect("Corona daily tribute medallion",entryRect);
+            entryMedal=Plate(medal,Color.white,false);
+            entryMedal.sprite=Resources.Load<Sprite>("ValoriaModular25D/UI/CoronaBrecha/nav_medallion");
+            if(!entryMedal.sprite)throw new InvalidOperationException("Missing Corona tribute medallion");
+            entryMedal.preserveAspect=true;
+            entryButton.targetGraphic=entryMedal;
             // The owner-approved presentation identifies treasures by the
             // genuine illustrated coffer, never a rectangular text-only CTA.
             var halo=NewRect("Amber claimable glow / non-interactive",entryRect);
@@ -401,7 +407,12 @@ namespace Eldoria.DailyTreasures
             Stretch(entryNoticeNumber.rectTransform);
             entryCaption=Label(entryRect,"Daily available label",
                 "TESORO",12,Gold,TextAnchor.MiddleCenter);
-            var entryShadow=entryRect.gameObject.AddComponent<Shadow>();
+            entryCaption.resizeTextForBestFit=true;
+            entryCaption.resizeTextMinSize=10;
+            var captionOutline=entryCaption.gameObject.AddComponent<Outline>();
+            captionOutline.effectColor=new Color(.075f,.045f,.12f,.92f);
+            captionOutline.effectDistance=new Vector2(.65f,-.65f);
+            var entryShadow=entryMedal.gameObject.AddComponent<Shadow>();
             entryShadow.effectColor=new Color(.02f,.012f,.012f,.8f);
             entryShadow.effectDistance=new Vector2(2f,-3f);
 
@@ -1784,17 +1795,19 @@ namespace Eldoria.DailyTreasures
             float entryY=onVigiliaCanvas?(portrait?103f:168f):
                 (portrait?100f:83f);
             Place(entryRect,0f,0f,0f,0f,entryX,entryY,80f,72f);
+            Place(entryMedal.rectTransform,.5f,.5f,.5f,.5f,
+                0f,9f,55f,55f);
             Place(entryGlow.rectTransform,.5f,.5f,.5f,.5f,
-                0f,10f,83f,73f);
+                0f,9f,55f,55f);
             Place(entryArtwork.rectTransform,.5f,.5f,.5f,.5f,
-                0f,10f,68f,58f);
+                0f,12f,39f,39f);
             Place(entryNotice.rectTransform,1f,1f,.5f,.5f,
                 -1f,-2f,24f,24f);
             // The new landscape Canvas scales this medallion to 0.86x.
             // Twelve source points became 10.32 pixels on an 844x390 view.
-            entryCaption.fontSize=onVigiliaCanvas?14:12;
+            entryCaption.resizeTextMaxSize=entryCaption.fontSize=onVigiliaCanvas?14:12;
             Place(entryCaption.rectTransform,.5f,0f,.5f,0f,
-                0f,3f,72f,18f);
+                0f,0f,74f,18f);
             // The approved authored chest looked small inside a 740x370
             // rectangle. Use a purposeful, responsive theatrical composition
             // while the chest opens, then a slightly wider compact receipt
