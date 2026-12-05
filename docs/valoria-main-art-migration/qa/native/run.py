@@ -231,19 +231,35 @@ def prepare_chapter_three(root, project, unity, blender, output):
     author = root / "tools/bastion-iii/author-frontier.py"
     if not blender.is_file() or not author.is_file():
         raise ValueError("Blender or the source-pinned chapter III recipe is missing")
-    with (output / "frontier.log").open("wb") as log:
-        subprocess.run([str(blender), "--background", "--python-exit-code", "1", "--python", str(author)],
-                       cwd=root, stdout=log, stderr=subprocess.STDOUT, check=True)
-    subprocess.run([str(unity), "-batchmode", "-force-d3d11", "-projectPath", str(project), "-executeMethod",
-                    "Eldoria.ReferenceClean.Editor.BastionIIIArtBake.Build", "-logFile", str(output / "chapter-iii.log")],
-                   cwd=root, check=True)
+    def run_phase(command, log, stream=None):
+        phase = log.stem
+        with subprocess.Popen(command, cwd=root, stdout=stream, stderr=subprocess.STDOUT if stream else None) as proc:
+            record_phase(output, phase, proc.pid)
+            code = wait_for_city_editor(proc, output, log, phase=phase)
+            if code:
+                raise RuntimeError(f"{phase} returned {code}; see {log.name}")
+        record_phase(output, phase + "-complete")
+
+    frontier = output / "frontier.log"
+    with frontier.open("wb") as stream:
+        run_phase([str(blender), "--background", "--python-exit-code", "1", "--python", str(author)], frontier, stream)
+    bake = output / "chapter-iii.log"
+    run_phase([str(unity), "-batchmode", "-force-d3d11", "-projectPath", str(project), "-executeMethod",
+               "Eldoria.ReferenceClean.Editor.BastionIIIArtBake.Build", "-logFile", str(bake)], bake)
     generated = project / "Assets/Eldoria/ArtTests/ValoriaReferenceClean/Integration/Resources/BastionIII"
     products = [generated / "PrivateFissure.glb"] + [generated / "Granary" / (name + ".prefab") for name in
                 ("Granary", "StoneWorkshop", "StockCrate", "StockSack", "StockBarrel")]
     return {path.relative_to(project).as_posix(): sha256(path.read_bytes()) for path in products}
 
 
-def wait_for_city_editor(process, output, log, *, poll=60, idle_limit=1800, overall_limit=7200):
+def record_phase(output, phase, pid=None):
+    line = f"{time.time():.0f} {phase}" + (f" pid={pid}" if pid is not None else "")
+    with (output / "native-phases.log").open("a", encoding="utf-8") as stream:
+        print(line, file=stream)
+    print(line, flush=True)
+
+
+def wait_for_city_editor(process, output, log, *, phase="city-editor", poll=60, idle_limit=1800, overall_limit=7200):
     """Preserve partial observations if the interactive Unity editor stops producing evidence."""
     started = last_progress = time.monotonic()
     previous = None
@@ -259,14 +275,14 @@ def wait_for_city_editor(process, output, log, *, poll=60, idle_limit=1800, over
         if observed != previous:
             last_progress = now
             previous = observed
-        print(f"City editor: {observed[1]} captures, {observed[0]} log bytes, "
+        print(f"{phase}: {observed[1]} captures, {observed[0]} log bytes, "
               f"{now - started:.0f}s elapsed, {now - last_progress:.0f}s since progress", flush=True)
         if now - last_progress >= idle_limit or now - started >= overall_limit:
             # Only the Unity process launched by this suite belongs to the attempt.
             process.kill()
             process.wait()
             reason = "no output" if now - last_progress >= idle_limit else "overall deadline"
-            (output / "city-editor-timeout.txt").write_text(
+            (output / (phase + "-timeout.txt")).write_text(
                 f"{reason}; {observed[1]} captures; {observed[0]} log bytes\n", encoding="utf-8")
             return 124
 
@@ -301,7 +317,9 @@ def main():
     try:
         if args.blender is not None:
             manifest["generatedChapterThree"] = prepare_chapter_three(root, project, unity, args.blender.resolve(), output)
+        record_phase(output, "stage-fixtures")
         with stage(project, probe, manifest["fixtures"]):
+            record_phase(output, "fixtures-ready")
             for key, suite in SUITES.items():
                 env = dict(os.environ, VALORIA_GAMEPLAY_PROBE="1", ELDORIA_NEW_UI_ONLY="1",
                            ELDORIA_QA_SOURCE_SHA=source, GITHUB_SHA=source, ISSUE186_VIGILIA_SOURCE=source,
@@ -312,7 +330,9 @@ def main():
                 cmd = [str(unity), *editor_flags, "-projectPath", str(project), "-executeMethod",
                        suite["method"], "-logFile", str(log)]
                 if key == "city-contract":
+                    record_phase(output, "launch-city-editor")
                     with subprocess.Popen(cmd, env=env, cwd=root) as editor:
+                        record_phase(output, "city-editor", editor.pid)
                         code = wait_for_city_editor(editor, output, log)
                 else:
                     code = subprocess.run(cmd, env=env, cwd=root).returncode
