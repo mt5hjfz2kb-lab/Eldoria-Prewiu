@@ -40,11 +40,13 @@ namespace Eldoria.UI.RoyalGold.V2
         int scoutStrategyMode;
         readonly RoyalButton[] scoutActions=new RoyalButton[3];
         readonly RoyalText[] scoutCards=new RoyalText[3];
+        readonly Image[] scoutSheets=new Image[3];
         readonly RoyalText[] scoutTitles=new RoyalText[3];
         // Four reference-derived mission paintings share one mobile texture.
         // The actual persisted mission kind selects the corresponding quadrant.
         readonly RawImage[] scoutThumbnails=new RawImage[3];
         RawImage engendroPortrait, guardianBanner, guardianPainted;
+        Texture2D patrolArt;
         readonly Texture2D[] guardianArt=new Texture2D[4];
         Texture2D scoutVignettes, guardianBannerTexture;
         Texture2D engendroTexture;
@@ -81,7 +83,6 @@ namespace Eldoria.UI.RoyalGold.V2
         RoyalGoldV3VigilantsTerrainOcclusion nearTerrain;
         RoyalGoldV3VigilantsWorldLight landscapeLight;
         RoyalGoldV3VigilantsRoadFoundation pathFoundation;
-        RoyalGoldV3EncounterGrounding enemyGroundBack, enemyGroundFront;
         RoyalGoldV3GuardianReliefGraphic guardianRelief;
         Texture2D paintedVigilants, paintedVigilantsClean, paintedScouts, scoutParchment;
         Sprite scoutParchmentSprite, encounterSkinSprite;
@@ -255,12 +256,35 @@ namespace Eldoria.UI.RoyalGold.V2
         }
         static void TL(RectTransform r,float x,float y,float w,float h)
             =>Pos(r,new Vector2(0,1),new Vector2(0,1),x,-y,w,h);
+        static readonly Color32 DonorIvory=new Color32(250,239,213,255);
+        static readonly Color32 DonorMuted=new Color32(201,205,192,255);
+        static readonly Color32 DonorStatusGold=new Color32(234,207,151,255);
+        static readonly Color32 DonorInProgress=new Color32(210,231,238,255);
+        static Font DonorFont(bool heading)
+        {
+            // Same original bytes as Experimental; canonical retained resource path.
+            var font=Resources.Load<Font>("VigiliaArt/Fonts/"+(heading?"CormorantGaramond-SemiBold":"SourceSans3-Semibold"));
+            if(!font)throw new InvalidOperationException("Missing donor font");
+            return font;
+        }
+        static void DonorFeedback(Selectable control)
+        {
+            control.transition=Selectable.Transition.ColorTint;
+            var state=control.colors;
+            state.normalColor=Color.white;
+            state.highlightedColor=new Color32(250,239,213,255);
+            state.selectedColor=new Color(.90f,.96f,.93f);
+            state.pressedColor=new Color(.74f,.82f,.77f,1f);
+            state.disabledColor=new Color(.55f,.57f,.56f,.7f);
+            state.fadeDuration=.09f;
+            control.colors=state;
+        }
         static RoyalText Text(Transform parent,string id,int size,Color tint,bool bold=false)
         {
             var r=Rect(id,parent);
             r.gameObject.AddComponent<CanvasRenderer>();
             var t=r.gameObject.AddComponent<RoyalText>();
-            t.font=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            t.font=DonorFont(bold);
             t.fontSize=size;t.fontStyle=bold?FontStyle.Bold:FontStyle.Normal;
             t.color=tint;t.raycastTarget=false;
             t.alignment=TextAnchor.MiddleLeft;
@@ -286,7 +310,16 @@ namespace Eldoria.UI.RoyalGold.V2
             var r=Rect(name,parent);
             r.gameObject.AddComponent<CanvasRenderer>();
             Graphic surface;
-            if(battleStyle.HasValue)
+            var corona=Resources.Load<Sprite>(
+                "ValoriaModular25D/UI/CoronaBrecha/"+(primary || battleStyle==true ? "action_arcane" : "activity_panel_wide"));
+            if(corona)
+            {
+                var image=r.gameObject.AddComponent<Image>();
+                image.sprite=corona;
+                image.type=corona.border==Vector4.zero ? Image.Type.Simple : Image.Type.Sliced;
+                surface=image;
+            }
+            else if(battleStyle.HasValue)
             {
                 var plate=r.gameObject.AddComponent<RoyalGoldV3RetentionActionGraphic>();
                 plate.Battle=battleStyle.Value;
@@ -302,6 +335,7 @@ namespace Eldoria.UI.RoyalGold.V2
             surface.raycastTarget=true;
             var b=r.gameObject.AddComponent<RoyalButton>();
             b.targetGraphic=surface;
+            DonorFeedback(b);
             caption=Text(r,"Original gilded label",17,Ivory,true);
             caption.alignment=TextAnchor.MiddleCenter;
             Stretch(caption.rectTransform,5);
@@ -412,6 +446,8 @@ namespace Eldoria.UI.RoyalGold.V2
             seals.gameObject.AddComponent<CanvasRenderer>();
             discoverySeals=seals.gameObject.AddComponent<RoyalGoldV3ScoutDiscoverySeals>();
             discoverySeals.raycastTarget=false;
+            // Preserve the approved donor's earned-family atlas on the canonical renderer.
+            discoverySeals.SetPaintedAtlas(Resources.Load<Texture2D>("EldoriaRetention/scout-medallions-v5"));
             Stretch(seals,2f);
             seals.gameObject.SetActive(false);
             scoutVignettes=Resources.Load<Texture2D>("EldoriaRetention/scout-mission-vignettes-v4");
@@ -491,12 +527,10 @@ namespace Eldoria.UI.RoyalGold.V2
             // The approved concept illustration already has genuine alpha:
             // use it directly, preserving pale bones and avoiding a second
             // CPU-readable/GPU copy of the same portrait on mobile.
-            var creature=Panel(heroScene,"Lore-approved Engendro portrait");
+            var creature=Rect("Lore-approved Engendro portrait",heroScene);
             // The original Breach creature is now a transparent silhouette:
             // do not surround it with a studio-like gray/gold square over the
             // living forest. It belongs IN the landscape, not on an ID card.
-            var creaturePlate=creature.GetComponent<RoyalGoldV2FrameGraphic>();
-            if(creaturePlate){creaturePlate.raycastTarget=false;creaturePlate.enabled=false;}
             var creatureArt=Rect("Engendro / authentic creature illustration",creature);
             creatureArt.gameObject.AddComponent<CanvasRenderer>();
             engendroPortrait=creatureArt.gameObject.AddComponent<RoyalGoldV3VigilantsPortraitGraphic>();
@@ -508,8 +542,6 @@ namespace Eldoria.UI.RoyalGold.V2
             // True two-sided vignette: bounced light + ground contact BEHIND
             // each real portrait; soft foreground occlusion ABOVE it.
             // Both share the existing picture frame and never catch raycasts.
-            enemyGroundBack=RoyalGoldV3EncounterGrounding.Install(creature,false);
-            enemyGroundFront=RoyalGoldV3EncounterGrounding.Install(creature,true);
             // Near-ground rock remains a separate scenic plane independent
             // of the encounter. The enemy itself will be seated in the royal
             // tactical manuscript instead of occupying the path.
@@ -565,6 +597,7 @@ namespace Eldoria.UI.RoyalGold.V2
             guardianRelief.gameObject.SetActive(false);
             // The boss is a unique transparent image, not a cropped second
             // landscape. The stone niche belongs to the existing card.
+            patrolArt=Resources.Load<Texture2D>("EldoriaRetention/vigilant-corrupt-patrol");
             guardianArt[0]=Resources.Load<Texture2D>("EldoriaRetention/vigilant-guardian-coraza-v5");
             guardianArt[1]=Resources.Load<Texture2D>("EldoriaRetention/vigilant-guardian-umbral-v5");
             guardianArt[2]=Resources.Load<Texture2D>("EldoriaRetention/vigilant-guardian-centinela-v5");
@@ -606,12 +639,10 @@ namespace Eldoria.UI.RoyalGold.V2
             for(int i=0;i<3;i++)
             {
                 int index=i;
-                var cell=Panel(infoCard,"Royal scout order "+(i+1));
+                var cell=Rect("Royal scout order "+(i+1),infoCard);
                 // An illustrated mission CARD, with separate colored cloth
                 // crest, aged parchment and a real wax seal. Backing is purely
                 // visual: the existing action remains the one touch target.
-                var backplate=cell.GetComponent<RoyalGoldV2FrameGraphic>();
-                if(backplate){backplate.enabled=false;backplate.raycastTarget=false;}
                 scoutContact[i]=RoyalGoldV3ScoutPaperDepth.Install(cell,
                     "Scout / physical parchment-to-desk shadow",
                     RoyalGoldV3ScoutPaperDepth.MaterialLayer.DeskContact,i);
@@ -631,19 +662,21 @@ namespace Eldoria.UI.RoyalGold.V2
                     paper.gameObject.AddComponent<CanvasRenderer>();
                     var paperImage=paper.gameObject.AddComponent<Image>();
                     paperImage.sprite=scoutParchmentSprite;
+                    scoutSheets[i]=paperImage;
+                    paperImage.color=new Color(.24f,.27f,.25f);
                     paperImage.type=Image.Type.Sliced;
                     paperImage.fillCenter=true;
                     // Source margins/curls are in pixels. Keep them compact
                     // rather than consuming most of a short portrait row.
-                    paperImage.pixelsPerUnitMultiplier=3f;
+                    paperImage.pixelsPerUnitMultiplier=5f;
                     paperImage.raycastTarget=false;
                     Stretch(paper);
                     paper.SetAsFirstSibling();
                 }
-                scoutBevel[i]=RoyalGoldV3ScoutPaperDepth.Install(cell,
+                if(!scoutParchment)scoutBevel[i]=RoyalGoldV3ScoutPaperDepth.Install(cell,
                     "Scout / raised paper grain, medallion seat and rolled edge",
                     RoyalGoldV3ScoutPaperDepth.MaterialLayer.PaperBevel,i);
-                scoutInsetUnder[i]=RoyalGoldV3ScoutPaperDepth.Install(cell,
+                if(!scoutParchment)scoutInsetUnder[i]=RoyalGoldV3ScoutPaperDepth.Install(cell,
                     "Scout / inset picture stone and leather underlay",
                     RoyalGoldV3ScoutPaperDepth.MaterialLayer.InsetUnderlay,i);
                 var vignette=Rect("Mission map detail (visual only)",cell);
@@ -653,7 +686,7 @@ namespace Eldoria.UI.RoyalGold.V2
                 scoutThumbnails[i].texture=scoutVignettes?scoutVignettes:paintedScouts;
                 scoutThumbnails[i].uvRect=new Rect(.04f+i*.27f,.14f,.22f,.56f);
                 scoutThumbnails[i].gameObject.SetActive(false);
-                scoutInsetLip[i]=RoyalGoldV3ScoutPaperDepth.Install(cell,
+                if(!scoutParchment)scoutInsetLip[i]=RoyalGoldV3ScoutPaperDepth.Install(cell,
                     "Scout / gilded inset edge and natural occlusion",
                     RoyalGoldV3ScoutPaperDepth.MaterialLayer.InsetLip,i);
                 scoutTitles[i]=Text(cell,"Readable contract heading",22,Ink,true);
@@ -670,11 +703,27 @@ namespace Eldoria.UI.RoyalGold.V2
                     var sheet=cell.Find("Reference parchment / visual only");
                     if(sheet)sheet.SetSiblingIndex(1);
                 }
-                scoutBevel[i].transform.SetSiblingIndex(2);
-                scoutInsetUnder[i].transform.SetSiblingIndex(3);
-                scoutThumbnails[i].transform.SetSiblingIndex(4);
-                scoutInsetLip[i].transform.SetSiblingIndex(5);
-                scoutArt[i].transform.SetSiblingIndex(6);
+                if(scoutParchment)
+                {
+                    scoutThumbnails[i].transform.SetSiblingIndex(2);
+                    scoutArt[i].transform.SetSiblingIndex(3);
+                }
+                else
+                {
+                    scoutBevel[i].transform.SetSiblingIndex(1);
+                    scoutInsetUnder[i].transform.SetSiblingIndex(2);
+                    scoutThumbnails[i].transform.SetSiblingIndex(3);
+                    scoutInsetLip[i].transform.SetSiblingIndex(4);
+                    scoutArt[i].transform.SetSiblingIndex(5);
+                }
+                if(scoutSheets[i])
+                {
+                    // One inked sheet and its real mission vignette. The large
+                    // raised paper border and double gilt thumbnail mounts
+                    // compete with the illustrated table at phone scale.
+                    scoutTitles[i].color=Ivory;
+                    scoutCards[i].color=DonorIvory;
+                }
                 cell.name="Scout / live contract "+(i+1);
             }
             footer=Text(panel,"No artificial notifications",15,Muted);
@@ -1035,7 +1084,7 @@ namespace Eldoria.UI.RoyalGold.V2
             // instead of leaving a long dark strip before the battle button.
             // Scouts retains three full-size readable contracts beneath its map.
             float scenicHeight=vigilantsPortrait?Mathf.Max(220f,ph-760f):
-                portrait?Mathf.Clamp(ph-988f,220f,880f):
+                portrait?Mathf.Clamp(ph-(810f),220f,1090f):
                 ph-155f;
             // The landscape remains dominant, but the enemy and all real
             // stats get sufficient room in a proper illustrated card.
@@ -1325,7 +1374,7 @@ namespace Eldoria.UI.RoyalGold.V2
             // The approved quest-board cards occupy the actual manuscript,
             // not three tiny 95-point rows floating at the top of a phone.
             // Scale all three naturally with their destination's usable height.
-            float head=portrait?44f:8f; // The destination title already identifies the board.
+            float head=8f; // The destination title already identifies the board.
             float spacing=Mathf.Clamp((ih-head-12f)/3f,65f,330f);
             for(int i=0;i<3;i++)
             {
@@ -1343,9 +1392,9 @@ namespace Eldoria.UI.RoyalGold.V2
                     float paintingHeight=Mathf.Max(54f,cardH*.28f);
                     TL((RectTransform)scoutThumbnails[i].transform,
                         inset,118f,cardW-40f,paintingHeight);
-                    TL(scoutInsetUnder[i].rectTransform,
+                    if(scoutInsetUnder[i])TL(scoutInsetUnder[i].rectTransform,
                         inset-7f,111f,cardW-26f,paintingHeight+14f);
-                    TL(scoutInsetLip[i].rectTransform,
+                    if(scoutInsetLip[i])TL(scoutInsetLip[i].rectTransform,
                         inset,118f,cardW-40f,paintingHeight);
                     float actionTop=cardH-(compactLandscape?83f:61f);
                     float descriptionTop=128f+cardH*.28f;
@@ -1363,15 +1412,15 @@ namespace Eldoria.UI.RoyalGold.V2
                 {
                     TL(cell,12f,head+i*spacing,iw-24f,spacing-5f);
                     float cellW=iw-24f;
-                    float titleTop=portrait?34f:13f;
+                    float titleTop=portrait?12f:13f;
                     TL(scoutTitles[i].rectTransform,32f,titleTop,cellW-64f,portrait?62f:36f);
-                    float detailTop=portrait?106f:54f;
+                    float detailTop=portrait?72f:54f;
                     float imageW=portrait?128f:70f;
                     float imageH=portrait?98f:50f;
                     TL(scoutThumbnails[i].rectTransform,32f,detailTop,imageW,imageH);
-                    TL(scoutInsetUnder[i].rectTransform,
+                    if(scoutInsetUnder[i])TL(scoutInsetUnder[i].rectTransform,
                         26f,detailTop-6f,imageW+12f,imageH+12f);
-                    TL(scoutInsetLip[i].rectTransform,
+                    if(scoutInsetLip[i])TL(scoutInsetLip[i].rectTransform,
                         32f,detailTop,imageW,imageH);
                     float captionX=32f+imageW+18f;
                     float buttonW=portrait?158f:120f;
@@ -1547,48 +1596,37 @@ namespace Eldoria.UI.RoyalGold.V2
                 var info=EarlyRetentionRules.Stage(Math.Min(stage,10000));
                 bool boss=info.Step%5==0;
                 bool showEngendro=info.Step==15 && engendroTexture!=null;
-                // No ordinary encounter can insert a second painted
-                // landscape. Both Engendro and four distinct guardians are
-                // integrated into the SAME tactile royal encounter bay.
-                bool showEncounterArt=showEngendro;
-                Texture2D paintedBoss=info.Step==5?guardianArt[0]:
+                Texture2D paintedFigure=info.Step==5?guardianArt[0]:
                     info.Step==10?guardianArt[1]:
                     info.Step==20?guardianArt[2]:
-                    info.Step==25?guardianArt[3]:null;
+                    info.Step==25?guardianArt[3]:
+                    !boss?patrolArt:null;
                 if(guardianRelief)
                 {
                     guardianRelief.SetStage(info.Step);
                     guardianRelief.SetBreach(showEngendro);
-                    guardianRelief.UsePaintedFigure(paintedBoss!=null||showEngendro);
-                    guardianRelief.gameObject.SetActive(true);
+                    guardianRelief.UsePaintedFigure(paintedFigure!=null || showEngendro);
+                    guardianRelief.gameObject.SetActive(!showEngendro && (boss || paintedFigure==null));
                 }
                 if(guardianPainted)
                 {
-                    guardianPainted.texture=paintedBoss;
-                    guardianPainted.gameObject.SetActive(!showEngendro && paintedBoss!=null);
+                    guardianPainted.texture=paintedFigure;
+                    guardianPainted.gameObject.SetActive(paintedFigure!=null);
                 }
-                if(showEncounterArt!=encounterPortraitVisible)
+                if(showEngendro!=encounterPortraitVisible)
                 {
-                    encounterPortraitVisible=showEncounterArt;
+                    encounterPortraitVisible=showEngendro;
                     Layout();
                 }
                 if(engendroPortrait)
                 {
-                    engendroPortrait.transform.parent.gameObject.SetActive(showEncounterArt);
-                    // Ordinary corrupt patrols retain an authored encounter
-                    // illustration too; never present an empty adversary card.
-                    engendroPortrait.texture=showEngendro?engendroTexture:scoutVignettes;
-                    engendroPortrait.uvRect=showEngendro?new Rect(0,0,1,1):new Rect(.01f,.51f,.48f,.48f);
-                    var painterlyPortrait=engendroPortrait as RoyalGoldV3VigilantsPortraitGraphic;
-                    if(painterlyPortrait)painterlyPortrait.Configure(showEngendro);
-                    // Ordinary authored patrol art dissolves into the same
-                    // environment; the authentic transparent Engendro keeps
-                    // its exact original colour and silhouette.
-                    engendroPortrait.color=showEngendro?Color.white:
-                        new Color(.90f,.96f,.89f,.63f);
+                    engendroPortrait.transform.parent.gameObject.SetActive(showEngendro);
+                    engendroPortrait.texture=engendroTexture;
+                    engendroPortrait.uvRect=new Rect(0,0,1,1);
+                    var portrait=engendroPortrait as RoyalGoldV3VigilantsPortraitGraphic;
+                    if(portrait)portrait.Configure(true);
+                    engendroPortrait.color=Color.white;
                 }
-                if(enemyGroundBack)enemyGroundBack.Configure(showEngendro,boss);
-                if(enemyGroundFront)enemyGroundFront.Configure(showEngendro,boss);
                 chapterTrail.rectTransform.anchorMin=Vector2.zero;
                 chapterTrail.rectTransform.anchorMax=Vector2.one;
                 chapterTrail.rectTransform.offsetMin=new Vector2(5,5);
@@ -1686,6 +1724,8 @@ namespace Eldoria.UI.RoyalGold.V2
                     "Disponibles: "+s.Available.Total+" · Ajusta la selección"));
                 reward.Put("Al vencer: "+(30+stage*2)+" madera · "+(10+stage)+
                     " piedra · "+(20+stage/5*3)+" XP");
+                formation.color=eligibleTroops?DonorIvory:DonorStatusGold;
+                reward.color=DonorStatusGold;
                 int xp=EarlyRetentionRules.UnclaimedIdleXp(p,now());
                 // Preserve true XP and cap while guaranteeing the original
                 // mobile font never shrinks below 12 physical pixels.
@@ -1741,6 +1781,8 @@ namespace Eldoria.UI.RoyalGold.V2
                         if(scoutThumbnails[i])scoutThumbnails[i].enabled=false;
                         scoutTitles[i].Put("SIN ENCARGOS NUEVOS");
                         t.Put("Vuelve a consultar la mesa más tarde.");
+                        if(scoutSheets[i])
+                            t.color=DonorMuted;
                         a.interactable=false;label.Put("ESPERAR");scoutIds[i]="";
                         continue;
                     }
@@ -1778,6 +1820,9 @@ namespace Eldoria.UI.RoyalGold.V2
                     {
                         bool completed=order.StartedUtcTicks>0&&order.EndsUtcTicks<=now();
                         bool underway=order.StartedUtcTicks>0&&!completed;
+                        if(scoutSheets[i])
+                            scoutSheets[i].color=completed?new Color(.38f,.34f,.23f):
+                                underway?new Color(.22f,.31f,.34f):new Color(.24f,.27f,.25f);
                         // All three layers inherit the genuine persisted
                         // order's kind and state. No fake or derived missions.
                         scoutContact[i]?.SetLiveState(order.Kind,underway,completed);
@@ -1806,6 +1851,9 @@ namespace Eldoria.UI.RoyalGold.V2
                         "Regreso en "+TimeSpan.FromTicks(order.EndsUtcTicks-now()).ToString(@"hh\:mm\:ss");
                     scoutTitles[i].Put(EarlyRetentionRules.ScoutTitle(order.Kind));
                     t.Put(EarlyRetentionRules.ScoutRewardText(order.Kind)+"\n"+state);
+                    if(scoutSheets[i])
+                        t.color=order.StartedUtcTicks==0?DonorIvory:
+                            order.EndsUtcTicks<=now()?DonorStatusGold:DonorInProgress;
                     bool hasParty=MarchCapacityRules.Fits(party,s.Available,capacity)&&
                         (route==0||party.Total>=required);
                     bool hasSlot=MarchCapacityRules.CanStart(s,now());

@@ -1,0 +1,178 @@
+"""Capture advanced fixture states with Main's production Vigilia canvas and PNG writer."""
+import importlib.util
+import json
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+spec = importlib.util.spec_from_file_location("valoria_native_runner", HERE.parent / "run.py")
+native = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(native)
+SUITE = "advanced"
+LABELS = ("city-level-4", "city-level-5", "bastion-before-priority", "council-before-priority", "objective-expanded",
+          "world-preset-2", "world-preset-1", "world-preset-0", "three-active-marches")
+SIZES = ("390x844", "844x390")
+fixture = dict(native.SUITES["destinations"])
+fixture["expected"] = [f"real-unity-{label}-{size}" for label in LABELS for size in SIZES]
+native.SUITES = {SUITE: fixture}
+native.CITY_STATES = {SUITE: {f"real-unity-city-level-{level}-{size}": level
+                              for level in (4, 5) for size in SIZES}}
+patch_writer = native.patched
+
+
+def once(data, old, new):
+    if data.count(old) != 1:
+        raise ValueError("The original Unity fixture has changed at " + old[:75].decode())
+    return data.replace(old, new)
+
+
+def patch_real_pointer(data):
+    """Complete the actual first-hit EventSystem sequence in the disposable fixture."""
+    anchor = b"                Need(ExecuteEvents.Execute<IPointerClickHandler>(handler,data,"
+    prefix = b"""
+                // Native input must exercise the same Down -> Up -> Click
+                // state machine as the player. RoyalButton deliberately
+                // rejects a standalone pointerClick (no ready press).
+                data.button=PointerEventData.InputButton.Left;
+                data.pointerId=-1;
+                data.pressPosition=data.position;
+                data.pointerCurrentRaycast=hits[0];
+                data.pointerPressRaycast=hits[0];
+                data.pointerPress=handler;
+                data.rawPointerPress=hits[0].gameObject;
+                data.eligibleForClick=true;
+                Need(ExecuteEvents.GetEventHandler<IPointerDownHandler>(hits[0].gameObject)==handler &&
+                     ExecuteEvents.GetEventHandler<IPointerUpHandler>(hits[0].gameObject)==handler,
+                     "First-hit target must own the full native pointer sequence: "+button.name);
+                Need(ExecuteEvents.Execute<IPointerDownHandler>(handler,data,ExecuteEvents.pointerDownHandler),
+                     "Actual first hit rejected pointer down: "+button.name);
+                Need(ExecuteEvents.Execute<IPointerUpHandler>(handler,data,ExecuteEvents.pointerUpHandler),
+                     "Actual first hit rejected pointer up: "+button.name);
+                Need(button && button.isActiveAndEnabled && button.IsInteractable(),
+                     "Actual pointer target disappeared before click: "+button.name);
+"""
+    newline = b"\r\n" if b"\r\n" in data else b"\n"
+    prefix = prefix.replace(b"\n", newline).lstrip(b"\r\n")
+    return once(data, anchor, prefix + anchor)
+
+
+def instrument(data, suite):
+    data = patch_real_pointer(patch_writer(data, suite))
+    # Compare each requested viewport using the canonical capture refresh,
+    # after applying its aspect. Preserve the observed natural camera angle
+    # in the log; production input/transition tests remain separate.
+    aspect = b"                camera.aspect=width/(float)height;"
+    settle = b"""
+                if (name.StartsWith("world-preset-",StringComparison.Ordinal) && host.InWorld)
+                {
+                    var region=UnityEngine.Object.FindFirstObjectByType<global::Eldoria.World4XCanon.RegionOneCanonicalLandscape>();
+                    Need(region && region.IsReady,"Canonical region missing before matched capture.");
+                    Debug.Log("VALORIA_MATCHED_CAMERA_BEFORE "+name+" "+width+"x"+height+
+                        " tilt="+host.WorldNavigation.tilt+" zoom="+camera.orthographicSize+
+                        " heading="+host.WorldNavigation.heading);
+                    region.RefreshForCapture();
+                    // At the regional preset, the real resource center is
+                    // inside both archived viewport apertures. Test the
+                    // production pick ray, not only component metadata.
+                    if(name=="world-preset-1")
+                    {
+                        var meat=host.WorldRoot.GetComponentsInChildren<global::Eldoria.Presentation.WorldHotspot>(true)
+                            .Single(x=>x.Id=="meat-valoria");
+                        var collider=meat.GetComponent<BoxCollider>();
+                        Need(collider && collider.enabled && meat.gameObject.activeInHierarchy,
+                            "Meat reserve unavailable in the regional fixture.");
+                        Physics.SyncTransforms();
+                        var pixel=camera.WorldToScreenPoint(collider.bounds.center);
+                        var point=new Vector2(pixel.x,pixel.y);
+                        Need(pixel.z>camera.nearClipPlane && pixel.z<camera.farClipPlane &&
+                             camera.pixelRect.Contains(point),"Meat reserve outside the regional capture aperture.");
+                        var picked=host.Pick(point);
+                        if(picked!=meat)
+                        {
+                            var pickCamera=host.PlayerCamera;
+                            Debug.Log("VALORIA_MEAT_PICK_FAIL frame="+Time.frameCount+
+                                " resolved="+(picked?picked.Id:"<null>")+" inWorld="+host.InWorld+
+                                " capture="+width+"x"+height+" screen="+UnityEngine.Screen.width+"x"+UnityEngine.Screen.height+
+                                " point="+point.ToString("F6")+" sameCamera="+(pickCamera==camera)+
+                                " targetLayer="+collider.gameObject.layer+" targetCenter="+collider.bounds.center.ToString("F6")+
+                                " targetSize="+collider.bounds.size.ToString("F6")+" triggers="+Physics.queriesHitTriggers);
+                            if(pickCamera)
+                            {
+                                var pickRay=pickCamera.ScreenPointToRay(point);
+                                var pickHits=Physics.RaycastAll(pickRay,pickCamera.farClipPlane,1<<8)
+                                    .OrderBy(x=>x.distance).ToArray();
+                                bool directHit=collider.Raycast(pickRay,out var targetHit,pickCamera.farClipPlane);
+                                Debug.Log("VALORIA_MEAT_PICK_RAY origin="+pickRay.origin.ToString("F6")+
+                                    " direction="+pickRay.direction.ToString("F6")+" far="+pickCamera.farClipPlane+
+                                    " cameraRect="+pickCamera.pixelRect+" hits="+pickHits.Length+
+                                    " targetDirectHit="+directHit+" targetDistance="+(directHit?targetHit.distance:-1f));
+                                for(int i=0;i<Math.Min(12,pickHits.Length);i++)
+                                {
+                                    var hit=pickHits[i];
+                                    var direct=hit.collider.GetComponent<global::Eldoria.Presentation.WorldHotspot>();
+                                    var parent=hit.collider.GetComponentInParent<global::Eldoria.Presentation.WorldHotspot>();
+                                    Debug.Log("VALORIA_MEAT_PICK_HIT index="+i+" distance="+hit.distance+
+                                        " collider="+hit.collider.name+" direct="+(direct?direct.Id:"<null>")+
+                                        " parent="+(parent?parent.Id:"<null>")+
+                                        " acceptedWorldChild="+(direct && direct.transform.IsChildOf(host.WorldRoot.transform))+
+                                        " trigger="+hit.collider.isTrigger);
+                                }
+                            }
+                        }
+                        Need(picked==meat,"Canonical world pick did not return meat-valoria.");
+                        Debug.Log("VALORIA_MEAT_PICK_PASS "+width+"x"+height+" pixel="+point);
+                    }
+                    Debug.Log("VALORIA_MATCHED_CAMERA_AFTER "+name+" "+width+"x"+height+
+                        " tilt="+host.WorldNavigation.tilt+" zoom="+camera.orthographicSize+
+                        " heading="+host.WorldNavigation.heading);
+                }
+"""
+    data = once(data, aspect, aspect + settle.replace(b"\n", b"\r\n" if b"\r\n" in data else b"\n"))
+    insertion = b"        static void CaptureRealDestinations()"
+    marker = b"                    CaptureRealDestinations();"
+    newline = b"\r\n" if b"\r\n" in data else b"\n"
+    extra = (HERE / "AdvancedFrames.cs.inc").read_bytes().replace(b"\r\n", b"\n").replace(b"\n", newline)
+    data = once(data, insertion, extra + newline + insertion)
+    start = data.index(marker)
+    end = data.index(b"EditorApplication.Exit(0);", start) + len(b"EditorApplication.Exit(0);")
+    data = once(data, data[start:end], b"                    host.StartCoroutine(AdvancedGuard());")
+    writer = (native.RECORD + "(full,camera,width,height);").encode()
+    city = b"""
+                if (name.StartsWith("city-level-",StringComparison.Ordinal))
+                    global::EldoriaCityBaselineSnapshot.Capture(Path.Combine(
+                        Environment.GetEnvironmentVariable("VALORIA_MIGRATION_OUTPUT"),"advanced"),
+                        Path.GetFileNameWithoutExtension(full));
+"""
+    return once(data, writer, writer + city)
+
+
+validate_frames = native.validate
+
+
+def validate(folder, suite_name, source, unity_version):
+    result = validate_frames(folder, suite_name, source, unity_version)
+    # Retired Royal controls can remain enabled beneath a disabled Canvas. Keep
+    # candidate controls and owning Canvas evidence for subsequent input review.
+    observations = []
+    for size in SIZES:
+        state = "real-unity-bastion-before-priority-" + size
+        path = folder / (state + ".inventory.json")
+        if not path.exists():
+            continue
+        report = json.loads(path.read_text(encoding="utf-8-sig"))
+        observations.append({"state": state, "councilNamedControls": [
+            row["path"] for row in report["controls"]
+            if "council" in row["path"].lower() or "consejo" in row["path"].lower()],
+            "enabledCanvases": [row["path"] for row in report["canvases"]
+                                if row["activeInHierarchy"] and row["enabled"]]})
+    result["councilObservations"] = observations
+    result["councilInputParity"] = "Fixture completed genuine first-hit Down-Up-Click and gateway priority commit; compare Main/integration control inventories separately"
+    result["provenance"] = "Disposable seeded Main states; canonical Vigilia UI; three real gateway commands plus two preparations."
+    return result
+
+
+native.validate = validate
+native.patched = instrument
+
+if __name__ == "__main__":
+    sys.exit(native.main())

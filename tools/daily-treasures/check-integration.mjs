@@ -82,7 +82,14 @@ assert.match(panel,/DayIllustrations=\{/);
 assert.match(panel,/LoadUnifiedResourceEmblem\(DayIllustrations\[i\]\)/);
 assert.match(panel,/Resources\.Load<Sprite>\("VigiliaArt\/ResourceIcons\/"\+owner\)/);
 assert.match(panel,/Resources\.Load<Sprite>\(\s*"DailyTreasureArt\/"\+fallback\)/);
-assert.match(panel,/dayGlyph\[i\]\.gameObject\.SetActive\(false\)/);
+// Each calendar cell creates either the approved sprite or its missing-art fallback.
+const rewardCell = panel.slice(panel.indexOf('if(iconSprite)'),panel.indexOf('dayHead[i]=Label(day'));
+const rewardBranches = rewardCell.split(/}\s*else\s*{/);
+assert.equal(rewardBranches.length,2);
+assert.match(rewardBranches[0],/icon\.sprite=iconSprite;/);
+assert.doesNotMatch(rewardBranches[0],/AddComponent<DailyTreasureRewardGlyph>/);
+assert.match(rewardBranches[1],/dayGlyph\[i\]=emblem\.gameObject\.AddComponent<DailyTreasureRewardGlyph>/);
+assert.doesNotMatch(rewardBranches[1],/AddComponent<Image>/);
 assert.match(panel,/icon\.raycastTarget=false/);
 const scoutPolicy=fs.readFileSync(
   'Unity/Assets/Eldoria/DailyTreasures/Runtime/DailyTreasureMilestoneRules.cs','utf8');

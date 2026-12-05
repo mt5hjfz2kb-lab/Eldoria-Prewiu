@@ -38,6 +38,315 @@ namespace Eldoria.BreachWatch.Editor
         static bool busy;
         static int mailboxFirstHitClicks;
 
+        // Candidate evidence checks actual controller-owned paint, not the
+        // retired Vigilia overlay's diagnostics. Never reinstall that overlay.
+        static RectTransform CanonicalHeroesRoot(BreachWatchHud ui)
+        {
+            var controller=host.Hud.GetComponent<Eldoria.HeroesUI.HeroesApprovedDestination>();
+            if(!controller || !controller.IsOpen || !ui.RealHeroes ||
+                !ui.RealHeroes.IsShowing || !ui.LegacyPresentationHidden)return null;
+            var root=controller.VisibleRoot;
+            if(!root || !root.gameObject.activeInHierarchy ||
+                root.parent!=ui.NativeCanvas.transform ||
+                !root.GetComponent<ValoriaControllerArtwork>())return null;
+            var roots=Object.FindObjectsByType<RectTransform>(
+                FindObjectsInactive.Exclude,FindObjectsSortMode.None)
+                .Where(x=>x && x.gameObject.activeInHierarchy &&
+                    x.name=="Heroes / canonical destination").ToArray();
+            return roots.Length==1 && roots[0]==root?root:null;
+        }
+
+        static bool CanonicalHeroPlate(Image image,string key)
+        {
+            return image && image.isActiveAndEnabled && image.sprite &&
+                image.sprite==Resources.Load<Sprite>("ValoriaModular25D/UI/CoronaBrecha/"+key) &&
+                image.type==Image.Type.Sliced && image.color.a>.1f;
+        }
+
+        static bool CanonicalHeroButton(Button button,string key)
+        {
+            return button && button.isActiveAndEnabled && button.IsInteractable() &&
+                button.transition==Selectable.Transition.ColorTint &&
+                button.targetGraphic==button.GetComponent<Image>() &&
+                CanonicalHeroPlate(button.GetComponent<Image>(),key) &&
+                button.targetGraphic.raycastTarget;
+        }
+
+        static RectTransform CanonicalHeroesContent(RectTransform root)
+        {
+            if(!root)return null;
+            var bodies=root.GetComponentsInChildren<RectTransform>(false)
+                .Where(x=>x.parent==root && x.name=="Heroes / live controls").ToArray();
+            return bodies.Length==1?bodies[0]:null;
+        }
+
+        static bool CanonicalHeroSalon(BreachWatchHud ui,bool checkDesktopStack=false)
+        {
+            var content=CanonicalHeroesContent(CanonicalHeroesRoot(ui));
+            if(!content)return false;
+            var stage=content.Find("Hall / painterly architectural plate");
+            var backdrop=stage?stage.GetComponent<RawImage>():null;
+            var hall=Resources.Load<Texture2D>("EldoriaV41/heroes-hall-illustrated-v2");
+            if(!hall || !backdrop || !backdrop.isActiveAndEnabled ||
+                backdrop.texture!=hall || backdrop.raycastTarget)return false;
+            foreach(var pair in new[]{("return","world_rune"),("heroes","action_arcane"),
+                ("marches","world_rune")})
+            {
+                var control=content.Find("Hall / nav "+pair.Item1);
+                if(!control || !CanonicalHeroButton(control.GetComponent<Button>(),pair.Item2))
+                    return false;
+            }
+            var categories=new[]{"TODOS","COMBATE","APOYO","ESTRATEGIA"};
+            var plaques=new List<RectTransform>();
+            for(int i=0;i<categories.Length;i++)
+            {
+                var plaque=content.Find("Hall / category "+categories[i]) as RectTransform;
+                var image=plaque?plaque.GetComponent<Image>():null;
+                if(!CanonicalHeroPlate(image,i==0?"action_arcane":"world_rune") ||
+                    image.raycastTarget || plaque.GetComponent<Button>())return false;
+                plaques.Add(plaque);
+            }
+            if(!checkDesktopStack)return true;
+            var title=content.Find("Heroes hall title") as RectTransform;
+            var intro=content.Find("Heroes hall introduction") as RectTransform;
+            if(!title || !intro || !title.gameObject.activeInHierarchy ||
+                !intro.gameObject.activeInHierarchy)return false;
+            // RectTransforms share the content's top-left anchor and pivot.
+            float titleBottom=title.anchoredPosition.y-title.rect.height;
+            float introBottom=intro.anchoredPosition.y-intro.rect.height;
+            return titleBottom>intro.anchoredPosition.y &&
+                plaques.All(p=>introBottom>p.anchoredPosition.y);
+        }
+
+        static bool CanonicalHeroProfile(BreachWatchHud ui)
+        {
+            var content=CanonicalHeroesContent(CanonicalHeroesRoot(ui));
+            if(!content)return false;
+            foreach(var name in new[]{"Close heroes","Heroes hall","Hero tab Resumen",
+                "Hero tab Habilidades","Hero tab Talentos","Hero tab Equipamiento"})
+            {
+                var control=content.Find(name);
+                if(!control || !CanonicalHeroButton(control.GetComponent<Button>(),"wallet_inset"))
+                    return false;
+            }
+            return true;
+        }
+
+        static RectTransform CanonicalMilitaryRoot(BreachWatchHud ui,
+            RoyalGoldV3ManagementScreens.Destination destination)
+        {
+            var manager=host.Hud.GetComponent<RoyalGoldV3ManagementScreens>();
+            if(!manager || !manager.IsOpen || manager.CurrentDestination!=destination ||
+                !ui.RealDestinations || !ui.RealDestinations.IsShowing ||
+                !ui.LegacyPresentationHidden)return null;
+            var root=manager.VisibleRoot;
+            if(!root || !root.gameObject.activeInHierarchy ||
+                root.parent!=ui.NativeCanvas.transform ||
+                !root.GetComponent<ValoriaControllerArtwork>() ||
+                root.GetComponentsInChildren<BreachWatchSharedTheme>(true).Length!=0 ||
+                root.GetComponentsInChildren<BreachWatchTrainingComposition>(true).Length!=0)
+                return null;
+            var roots=Object.FindObjectsByType<RectTransform>(
+                FindObjectsInactive.Exclude,FindObjectsSortMode.None)
+                .Where(x=>x && x.gameObject.activeInHierarchy &&
+                    x.name=="V3 / Management destination").ToArray();
+            if(roots.Length!=1 || roots[0]!=root)return null;
+            foreach(var button in new[]{manager.VisibleAction,manager.VisibleBack})
+                if(!button || !button.isActiveAndEnabled || !button.targetGraphic ||
+                    !button.targetGraphic.raycastTarget)return null;
+            return root;
+        }
+
+        static Image CanonicalMilitaryImage(RectTransform root,string key,
+            Func<Image,bool> owner)
+        {
+            if(!root)return null;
+            var sprite=RoyalGoldV41SourceArt.Get("ValoriaModular25D/UI/CoronaBrecha/"+key);
+            if(!sprite)return null;
+            var images=root.GetComponentsInChildren<Image>(true)
+                .Where(x=>x && x.isActiveAndEnabled && x.sprite==sprite &&
+                    !x.raycastTarget && x.color.a>0f &&
+                    x.rectTransform.rect.width>0f && x.rectTransform.rect.height>0f &&
+                    owner(x)).ToArray();
+            return images.Length==1?images[0]:null;
+        }
+
+        static Image CanonicalMilitaryBackdrop(RectTransform root,bool training)
+        {
+            return CanonicalMilitaryImage(root,training?"patio_de_instruccion":"wallet_inset",
+                x=>x.transform.parent==root || (training &&
+                    x.transform.parent.name=="Bounds of the training yard"));
+        }
+
+        static Image CanonicalTrainingArcher(RectTransform root,int tier)
+        {
+            return CanonicalMilitaryImage(root,tier==2?"arquera_veterana":"arquera",
+                x=>x.transform.parent.name=="V3 / Featured military unit" &&
+                    x.preserveAspect);
+        }
+
+        static bool HasCanonicalMilitaryTheme(BreachWatchHud ui,
+            RoyalGoldV3ManagementScreens.Destination destination)
+        {
+            var root=CanonicalMilitaryRoot(ui,destination);
+            bool training=destination==RoyalGoldV3ManagementScreens.Destination.Training;
+            if(!root || !CanonicalMilitaryBackdrop(root,training))return false;
+            var opposite=RoyalGoldV41SourceArt.Get("ValoriaModular25D/UI/CoronaBrecha/"+
+                (training?"wallet_inset":"patio_de_instruccion"));
+            if(!opposite || root.GetComponentsInChildren<Image>(true).Any(x=>
+                x && x.isActiveAndEnabled && x.sprite==opposite &&
+                (x.transform.parent==root || x.transform.parent.name=="Bounds of the training yard")))
+                return false;
+            if(!training)return true;
+            return CanonicalTrainingArcher(root,
+                host.Hud.GetComponent<RoyalGoldV3ManagementScreens>().SelectedTier)!=null;
+        }
+
+        static Rect MilitaryBounds(RectTransform root,RectTransform child)
+        {
+            var corners=new Vector3[4];child.GetWorldCorners(corners);
+            var p=corners.Select(c=>root.InverseTransformPoint(c)).ToArray();
+            return Rect.MinMaxRect(p.Min(x=>x.x),p.Min(x=>x.y),
+                p.Max(x=>x.x),p.Max(x=>x.y));
+        }
+
+        static bool MilitaryWithin(Rect outer,Rect inner)
+        {
+            return inner.width>0f && inner.height>0f &&
+                inner.xMin>=outer.xMin-1f && inner.xMax<=outer.xMax+1f &&
+                inner.yMin>=outer.yMin-1f && inner.yMax<=outer.yMax+1f;
+        }
+
+        static string[] ReadCanonicalHeroSlots(RoyalGoldV3ManagementScreens manager)
+        {
+            var field=typeof(RoyalGoldV3ManagementScreens).GetField("heroSlots",
+                BindingFlags.Instance|BindingFlags.NonPublic);
+            var slots=field?.GetValue(manager) as string[];
+            Need(slots!=null && slots.Length==3,"Missing real canonical hero selection");
+            return (string[])slots.Clone();
+        }
+
+        static Button[] VerifyCanonicalMarchRoster(RectTransform root,
+            RoyalGoldV3ManagementScreens manager)
+        {
+            Need(root,"Missing canonical March root");
+            var slots=root.GetComponentsInChildren<Button>(true)
+                .Where(b=>b && b.name.StartsWith("Hero slot ")).OrderBy(b=>b.name).ToArray();
+            Need(slots.Length==3,"Expected exactly three real hero controls");
+            var selected=ReadCanonicalHeroSlots(manager);
+            var bounds=new List<Rect>();
+            for(int i=0;i<3;i++)
+            {
+                var slot=slots[i];
+                Need(slot.name=="Hero slot "+i && slot.isActiveAndEnabled &&
+                    slot.targetGraphic && slot.targetGraphic.raycastTarget &&
+                    slot.IsInteractable()==(i<2),"Canonical roster gate or pointer target changed: "+i);
+                var actual=slot.GetComponentsInChildren<Image>(true)
+                    .Where(x=>x && x.name=="Actual hero portrait" && x.isActiveAndEnabled &&
+                        !x.raycastTarget).ToArray();
+                var expected=string.IsNullOrEmpty(selected[i])
+                    ? RoyalGoldV41SourceArt.Get(i==2?"hero-locked":"hero-support")
+                    : RoyalGoldV41SourceArt.HeroPortrait(selected[i]);
+                Need(expected && actual.Length==1 && actual[0].sprite &&
+                    actual[0].sprite.texture==expected.texture &&
+                    actual[0].sprite.rect==expected.rect,
+                    "Actual canonical hero portrait not bound to selected source: "+i);
+                var rect=MilitaryBounds(root,(RectTransform)slot.transform);
+                Need(MilitaryWithin(root.rect,rect),"Hero control outside viewport: "+i);
+                foreach(var prior in bounds)
+                    Need(!prior.Overlaps(rect),"Canonical hero controls overlap");
+                bounds.Add(rect);
+            }
+            Need(string.IsNullOrEmpty(selected[2]),"Locked third space cannot hold a hero");
+            return slots;
+        }
+
+        static void VerifyCanonicalMarchPortrait(RectTransform root)
+        {
+            var values=root.GetComponentsInChildren<Text>(true)
+                .Where(x=>x && x.isActiveAndEnabled && x.name.StartsWith("March / live metric "))
+                .OrderBy(x=>x.name).ToArray();
+            Need(values.Length==6,"Compact March lacks six actual metric values");
+            var bounds=new List<Rect>();
+            for(int i=0;i<6;i++)
+            {
+                var metric=values[i];
+                var rect=MilitaryBounds(root,metric.rectTransform);
+                Need(metric.name=="March / live metric "+i &&
+                    !string.IsNullOrEmpty(metric.text) &&
+                    MilitaryWithin(root.rect,rect) &&
+                    metric.preferredHeight<=metric.rectTransform.rect.height+1f,
+                    "Compact March metric missing/clipped: "+i);
+                foreach(var prior in bounds)
+                    Need(!prior.Overlaps(rect),"Compact March metric labels overlap");
+                bounds.Add(rect);
+            }
+        }
+
+        static void VerifyCanonicalSupportSelection(BreachWatchHud ui,
+            RoyalGoldV3ManagementScreens manager)
+        {
+            var before=ReadCanonicalHeroSlots(manager);
+            var saved=JsonUtility.ToJson(host.City.Gateway.Snapshot());
+            var slots=VerifyCanonicalMarchRoster(manager.VisibleRoot,manager);
+            ClickActualMailControl(ui,slots[1],false);
+            var changed=ReadCanonicalHeroSlots(manager);
+            Need(changed[0]==before[0] && changed[2]==before[2] &&
+                changed[1]!=before[1],"Real support first-hit did not cycle selection");
+            ClickActualMailControl(ui,slots[1],false);
+            Need(ReadCanonicalHeroSlots(manager).SequenceEqual(before) &&
+                JsonUtility.ToJson(host.City.Gateway.Snapshot())==saved,
+                "Support selection failed to restore or changed saved state");
+        }
+
+        static void VerifyMilitaryPaintDraw(Image art,Camera camera,RenderTexture rt,
+            Texture2D original,int width,int height,float minCoverage)
+        {
+            Need(art && art.isActiveAndEnabled && art.sprite,
+                "Missing actual military donor image before draw proof");
+            var originalPixels=original.GetPixels32();
+            var hidden=new Texture2D(width,height,TextureFormat.RGB24,false);
+            var enabled=art.enabled;
+            var previous=RenderTexture.active;
+            int changed=0;
+            try
+            {
+                art.enabled=false;Canvas.ForceUpdateCanvases();AuditExclusivePresentation();camera.Render();
+                RenderTexture.active=rt;hidden.ReadPixels(new Rect(0,0,width,height),0,0);hidden.Apply();
+                var pixels=hidden.GetPixels32();
+                // Re-enable and render again, so unrelated moving pixels do
+                // not count as evidence that the specified source was drawn.
+                art.enabled=enabled;Canvas.ForceUpdateCanvases();AuditExclusivePresentation();camera.Render();
+                RenderTexture.active=rt;hidden.ReadPixels(new Rect(0,0,width,height),0,0);hidden.Apply();
+                var restored=hidden.GetPixels32();
+                var corners=new Vector3[4];art.rectTransform.GetWorldCorners(corners);
+                var projected=corners.Select(c=>camera.WorldToViewportPoint(c)).ToArray();
+                int x0=Mathf.Clamp(Mathf.FloorToInt(projected.Min(p=>p.x)*width),0,width);
+                int x1=Mathf.Clamp(Mathf.CeilToInt(projected.Max(p=>p.x)*width),0,width);
+                int y0=Mathf.Clamp(Mathf.FloorToInt(projected.Min(p=>p.y)*height),0,height);
+                int y1=Mathf.Clamp(Mathf.CeilToInt(projected.Max(p=>p.y)*height),0,height);
+                for(int y=y0;y<y1;y++)for(int x=x0;x<x1;x++)
+                {
+                    int i=y*width+x;
+                    var a=originalPixels[i];var b=pixels[i];var c=restored[i];
+                    bool stable=Mathf.Abs(a.r-c.r)<=12 && Mathf.Abs(a.g-c.g)<=12 &&
+                        Mathf.Abs(a.b-c.b)<=12;
+                    if(stable && (Mathf.Abs(a.r-b.r)>12 || Mathf.Abs(a.g-b.g)>12 ||
+                        Mathf.Abs(a.b-b.b)>12))changed++;
+                }
+                Need(changed>width*height*minCoverage,
+                    "Military donor imported but not demonstrably drawn: "+art.name+
+                    " changed="+changed+" viewport="+width+"x"+height);
+                Debug.Log("VALORIA_MILITARY_GPU_DRAW "+art.name+" changed="+changed+
+                    " viewport="+width+"x"+height);
+            }
+            finally
+            {
+                art.enabled=enabled;Canvas.ForceUpdateCanvases();AuditExclusivePresentation();camera.Render();
+                RenderTexture.active=previous;Object.DestroyImmediate(hidden);
+            }
+        }
+
         static void VerifyMarchLayoutRestoration(RoyalGoldV3ManagementScreens manager,
             BreachWatchMarchComposition composition)
         {
@@ -55,9 +364,20 @@ namespace Eldoria.BreachWatch.Editor
                     .ToArray();
                 var before=controls.Select(x=>new[] {x.anchorMin,x.anchorMax,
                     x.pivot,x.anchoredPosition,x.sizeDelta}).ToArray();
-                composition.RefreshScorecard();
-                Need(composition.UsesThreeHeroSpaces,
-                    "March restore probe did not exercise actual hero layout");
+                if(root.GetComponent<ValoriaControllerArtwork>())
+                {
+                    Need(composition.RefreshDonorInformationOnly() &&
+                        composition.SecondaryDetailsBehindInformation &&
+                        !composition.SecondaryDetailsOpen,
+                        "March restore probe did not exercise actual donor information");
+                    VerifyCanonicalMarchRoster(root,manager);
+                }
+                else
+                {
+                    composition.RefreshScorecard();
+                    Need(composition.UsesThreeHeroSpaces,
+                        "March restore probe did not exercise actual hero layout");
+                }
                 composition.Restore();
                 for(int i=0;i<controls.Length;i++)
                 {
@@ -160,6 +480,16 @@ namespace Eldoria.BreachWatch.Editor
             EditorApplication.update-=Tick;
             EditorApplication.update+=Tick;
         }
+        static bool HasCanonicalMailboxPainting(BreachWatchHud ui)
+        {
+            var windows=ui.NativeCanvas.GetComponentsInChildren<RectTransform>(true)
+                .Where(rect=>rect.name=="V41 / Buzón destination" && rect.gameObject.activeInHierarchy).ToArray();
+            if(windows.Length!=1 || windows[0].GetComponent<BreachWatchMailboxTheme>())return false;
+            var ribbon=Resources.Load<Sprite>("ValoriaModular25D/UI/CoronaBrecha/top_velvet_ribbon");
+            return ribbon && windows[0].GetComponentsInChildren<Image>()
+                .Count(image=>image.isActiveAndEnabled && image.sprite==ribbon)==1;
+        }
+
         static void Need(bool ok,string why)
         {
             if(!ok)throw new InvalidOperationException(why);
@@ -306,12 +636,12 @@ namespace Eldoria.BreachWatch.Editor
                         ()=>nav[2].interactable && nav[4].interactable &&
                             ui.LegacyPresentationHidden));
                 nav[2].onClick.Invoke();
-                Need(military.IsShowing && military.HasApprovedTheme,
-                     "Army navigation did not open the ONE real repainted march screen: "+military.NativeThemeDiagnostic);
+                Need(military.IsShowing && HasCanonicalMilitaryTheme(ui,
+                     RoyalGoldV3ManagementScreens.Destination.March),
+                     "Army navigation did not open the ONE real donor march screen: "+military.NativeThemeDiagnostic);
                 military.Close();
                 nav[4].onClick.Invoke();
-                Need(ui.RealHeroes && ui.RealHeroes.IsShowing &&
-                     ui.RealHeroes.ReplacedOldFrames,
+                Need(CanonicalHeroSalon(ui),
                      "Heroes navigation did not open the ONE real character screen");
                 ui.RealHeroes.Close();
                 if(military.IsShowing)military.Close();
@@ -328,25 +658,26 @@ namespace Eldoria.BreachWatch.Editor
                 Debug.Log("VIGILIA_TRAINING_PREVIEW_STATE opened="+opened+
                     " canonical="+(manager!=null&&manager.IsOpen)+
                     " showing="+military.IsShowing+
-                    " approved="+military.HasApprovedTheme+
+                    " approved="+HasCanonicalMilitaryTheme(ui,RoyalGoldV3ManagementScreens.Destination.Training)+
                     " diagnostics="+military.NativeThemeDiagnostic);
                 Need(available && opened && military.IsShowing &&
-                     military.HasApprovedTheme,
+                     HasCanonicalMilitaryTheme(ui,RoyalGoldV3ManagementScreens.Destination.Training),
                     "Training staging failed: gate="+available+
                     " opened="+opened+" canonical="+
                     (manager!=null&&manager.IsOpen)+
                     " showing="+military.IsShowing+
-                    " theme="+military.HasApprovedTheme);
+                    " theme="+HasCanonicalMilitaryTheme(ui,RoyalGoldV3ManagementScreens.Destination.Training));
                 CaptureMany(ui,folder,"training",shots,()=>military.IsShowing &&
-                    military.HasApprovedTheme);
+                    HasCanonicalMilitaryTheme(ui,RoyalGoldV3ManagementScreens.Destination.Training));
                 military.Close();
                 Need(!military.IsShowing,"Training return failed");
                 Need(military.TryOpen(RoyalGoldV3ManagementScreens.Destination.March)
-                    && military.HasApprovedTheme,
+                    && HasCanonicalMilitaryTheme(ui,RoyalGoldV3ManagementScreens.Destination.March),
                     "March displayed original blue UI or failed to open");
                 CaptureMany(ui,folder,"march",shots,()=>military.IsShowing &&
-                    military.HasApprovedTheme);
+                    HasCanonicalMilitaryTheme(ui,RoyalGoldV3ManagementScreens.Destination.March));
                 var marchManager=host.Hud.GetComponent<RoyalGoldV3ManagementScreens>();
+                VerifyCanonicalSupportSelection(ui,marchManager);
                 var marchComposition=marchManager.VisibleRoot.GetComponent<BreachWatchMarchComposition>();
                 Need(marchComposition && !marchComposition.SecondaryDetailsOpen,
                     "March must open with secondary details closed");
@@ -365,10 +696,9 @@ namespace Eldoria.BreachWatch.Editor
 
                 var heroes=ui.RealHeroes;
                 Need(heroes!=null && heroes.TryOpen() &&
-                    heroes.IsShowing && heroes.ReplacedOldFrames,
-                    "Hero destination not adopted or still has old Royal frames");
-                CaptureMany(ui,folder,"heroes",shots,()=>heroes.IsShowing &&
-                    heroes.ReplacedOldFrames);
+                    CanonicalHeroSalon(ui),
+                    "Canonical hero destination or approved Salon art is incomplete");
+                CaptureMany(ui,folder,"heroes",shots,()=>CanonicalHeroSalon(ui));
 
                 // The Salon alone does NOT validate the rest of the game UI.
                 // Capture the four real interactive Aldric profile pages and
@@ -395,7 +725,7 @@ namespace Eldoria.BreachWatch.Editor
                     foreach(var size in new[]{(900,1600),(390,844)})
                         profileShots.Add(Capture(ui,folder,name,
                             size.Item1,size.Item2,
-                            ()=>heroes.IsShowing && heroes.ReplacedOldFrames &&
+                            ()=>CanonicalHeroProfile(ui) &&
                             canonicalHeroes.CurrentPage==page));
                 }
                 Need(canonicalHeroes.OpenHero("lyra"),
@@ -421,7 +751,7 @@ namespace Eldoria.BreachWatch.Editor
                 foreach(var size in new[]{(900,1600),(390,844)})
                     profileShots.Add(Capture(ui,folder,"hero-lyra-resumen",
                         size.Item1,size.Item2,
-                        ()=>heroes.IsShowing && heroes.ReplacedOldFrames &&
+                        ()=>CanonicalHeroProfile(ui) &&
                             canonicalHeroes.CurrentHeroId=="lyra"));
                 heroes.Close();
                 // Close heroes may return to a real management controller;
@@ -439,11 +769,11 @@ namespace Eldoria.BreachWatch.Editor
                      mailButton.interactable,
                      "Genuine mail entry medallion not shown after first delivery");
                 ClickActualMailControl(ui,mailButton);
-                Need(mail!=null && mail.IsShowing && mail.ReplacedOldPainting &&
+                Need(mail!=null && mail.IsShowing && HasCanonicalMailboxPainting(ui) &&
                      !mailButton.gameObject.activeInHierarchy,
                      "Mail medallion did not open canonical new UI or stayed over its panel");
                 CaptureMany(ui,folder,"mail",shots,()=>mail.IsShowing &&
-                    mail.ReplacedOldPainting);
+                    HasCanonicalMailboxPainting(ui));
 
                 // Art QA of the POPULATED mailbox is indispensable. The
                 // original 16 screenshots exercised only empty categories.
@@ -468,14 +798,14 @@ namespace Eldoria.BreachWatch.Editor
                 canonicalMailbox.Refresh();
                 mail.SynchronizeVisual();
                 Need(canonicalMailbox.VisibleMessageRows>0 &&
-                     mail.ReplacedOldPainting,
+                     HasCanonicalMailboxPainting(ui),
                     "A real category message still has obsolete art or no live row");
                 foreach(var size in new[]{(900,1600),(390,844)})
                     mailContentShots.Add(Capture(ui,folder,"mail-with-report-row",
                         size.Item1,size.Item2,
                         ()=>mail.IsShowing &&
                             canonicalMailbox.VisibleMessageRows>0 &&
-                            mail.ReplacedOldPainting));
+                            HasCanonicalMailboxPainting(ui)));
                 // The canonical controller is attached to the DISABLED old
                 // HUD but its actual window has been reparented to the
                 // independent Vigilia Canvas. Searching controller children
@@ -499,7 +829,7 @@ namespace Eldoria.BreachWatch.Editor
                         size.Item1,size.Item2,
                         ()=>mail.IsShowing &&
                             actualDocument.gameObject.activeInHierarchy &&
-                            mail.ReplacedOldPainting));
+                            HasCanonicalMailboxPainting(ui)));
                 mail.Close();
                 Need(!mail.IsShowing,"Mailbox exit failed");
                 // Previously unverified canonical Vigilantes/Exploradores
@@ -522,6 +852,12 @@ namespace Eldoria.BreachWatch.Editor
                     RoyalGoldV3EarlyRetentionScreens.Destination.Vigilants) &&
                     retention.ReplacedOldChrome,
                     "Real unlocked Vigilants still opens old HUD chrome");
+                var trails=retention.LiveScreenRect.GetComponentsInChildren<RoyalGoldV3StageTrailGraphic>(true);
+                var substitutes=retention.LiveScreenRect.GetComponentsInChildren<BreachWatchRetentionRoute>(true);
+                Need(trails.Length==1 && trails[0].isActiveAndEnabled && !trails[0].raycastTarget &&
+                    trails[0].Cleared==gateway.Snapshot().Retention.LastClearedStage &&
+                    substitutes.All(route=>!route.isActiveAndEnabled),
+                    "Exactly one visible trail must paint the canonical cleared, current and guardian stages");
                 CaptureMany(ui,folder,"vigilants",retentionShots,
                     ()=>retention.IsShowing && retention.ReplacedOldChrome && retention.RestoredPlaneCount==7);
                 retention.Close();
@@ -544,13 +880,11 @@ namespace Eldoria.BreachWatch.Editor
                 Need(ink.Length==6 && ink.All(label=>label.color.grayscale<.35f),
                     "Scout contract text must remain readable on recovered light paper");
                 var paper=retention.LiveScreenRect.GetComponentsInChildren<Image>(true)
-                    .Where(image=>image && image.name=="Vigilia / recovered blank cartographer paper").ToArray();
+                    .Where(image=>image && image.sprite && image.sprite.texture.name=="scout-parchment-v3").ToArray();
                 Need(paper.Length==3 && paper.All(image=>image.isActiveAndEnabled &&
-                    image.sprite && image.sprite.texture.name=="scout-parchment-v3" && !image.raycastTarget),
-                    "Scouts require three visible live paper contracts, without intercepting input");
-                var oldPaper=retention.LiveScreenRect.GetComponentsInChildren<Image>(true)
-                    .Where(image=>image && image.name=="Reference parchment / visual only").ToArray();
-                Need(oldPaper.All(image=>!image.enabled),"Retired Scout material renderer was reactivated");
+                    image.name=="Reference parchment / visual only" && !image.raycastTarget) &&
+                    paper.Select(image=>image.transform.parent).Distinct().Count()==3,
+                    "Each of the three real contracts must have exactly one active non-interactive paper renderer");
                 CaptureMany(ui,folder,"scouts",retentionShots,
                     ()=>retention.IsShowing && retention.ReplacedOldChrome &&
                         retention.HasSingleRestoredScoutsPainting);
@@ -771,16 +1105,11 @@ namespace Eldoria.BreachWatch.Editor
                 ui.GetComponent<BreachWatchTypography>()?.SynchronizeNow();
                 if(name=="march")
                 {
-                    Need(ui.RealDestinations &&
-                         ui.RealDestinations.RealMarchThreeSpaceRoster,
-                         "Actual march lacks three reserved hero spaces or "+
-                         "the original selectable source-bound choices at "+
-                         width+"x"+height);
-                    var marchRoot=management ? management.VisibleRoot:null;
+                    var marchRoot=CanonicalMilitaryRoot(ui,RoyalGoldV3ManagementScreens.Destination.March);
                     Need(marchRoot,"Real canonical March layout missing");
+                    VerifyCanonicalMarchRoster(marchRoot,management);
                     if(height>width && height>=700)
-                        Need(marchRoot.GetComponent<BreachWatchMarchComposition>().CompactPortraitApplied,
-                            "Owner-requested compact portrait military sheet not actually applied");
+                        VerifyCanonicalMarchPortrait(marchRoot);
 
                     var composition=marchRoot.GetComponent<BreachWatchMarchComposition>();
                     Need(composition && composition.SecondaryDetailsBehindInformation && !composition.SecondaryDetailsOpen,
@@ -813,11 +1142,9 @@ namespace Eldoria.BreachWatch.Editor
                             " preferred="+editText.preferredWidth+"x"+editText.preferredHeight:" missing"));
                 }
                 if(name=="training" && height>width)
-                    Need(ui.RealDestinations && 
-                         ui.RealDestinations.RealTrainingCinematic,
-                         "Full archer composition did not render in portrait "+
-                         width+"x"+height+"; reject decorative-only PASS. "+
-                         ui.RealDestinations.NativeTrainingLayoutDiagnostic);
+                    Need(HasCanonicalMilitaryTheme(ui,RoyalGoldV3ManagementScreens.Destination.Training),
+                         "Full archer/courtyard composition missing in portrait "+
+                         width+"x"+height+"; reject decorative-only PASS.");
                 if(name=="vigilants" || name=="scouts")
                 {
                     var retention=ui.RealRetention;
@@ -917,12 +1244,8 @@ namespace Eldoria.BreachWatch.Editor
                          x && x.name=="Hall / nav reliquary"),
                          "Inert, unimplemented Relicario UI still exposed in Hero salon");
                 if(name=="heroes")
-                    Need(heroes && heroes.HallGradeActive,
-                        "Original blue Heroes Hall is not warmed by new scene material: "+
-                        (heroes?heroes.HallGradeDiagnostic:"heroes bridge null"));
-                if(name=="heroes" && width==1600 && height==900)
-                    Need(heroes && heroes.DesktopHallIntroductionUnobstructed,
-                        "Hall title/intro must stay above four real category tabs");
+                    Need(CanonicalHeroSalon(ui,width==1600 && height==900),
+                        "Canonical hall paint or desktop title/intro above four plaques is missing");
                 Need(verify(),"Real destination visual replacement regressed: "+name);
                 AuditExclusivePresentation();camera.Render();Canvas.ForceUpdateCanvases();AuditExclusivePresentation();camera.Render();
                 RenderTexture.active=rt;
@@ -943,6 +1266,18 @@ namespace Eldoria.BreachWatch.Editor
                             "Retention caption clipped or invisible: "+caption.name+
                             " required="+caption.preferredHeight+" box="+caption.rectTransform.rect.size+
                             " screenshot="+file);
+                }
+                if(name=="training" || name=="march")
+                {
+                    bool training=name=="training";
+                    var militaryRoot=CanonicalMilitaryRoot(ui,training?
+                        RoyalGoldV3ManagementScreens.Destination.Training:
+                        RoyalGoldV3ManagementScreens.Destination.March);
+                    VerifyMilitaryPaintDraw(CanonicalMilitaryBackdrop(militaryRoot,training),
+                        camera,rt,texture,width,height,.01f);
+                    if(training)VerifyMilitaryPaintDraw(
+                        CanonicalTrainingArcher(militaryRoot,management.SelectedTier),
+                        camera,rt,texture,width,height,.001f);
                 }
                 if(name=="march")
                     VerifyMarchCaptionInk(management.VisibleRoot,camera,rt,texture,folder,width,height);

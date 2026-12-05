@@ -1,16 +1,17 @@
 Shader "Eldoria/RegionOneAuthoredSurface" {
- Properties { _HiddenCrossing("Replaced existing crossing",Vector)=(0,0,0,0) _BaseMap("Pigment",2D)="white"{} _BaseColor("Colour",Color)=(1,1,1,1) _Fade("Far weight",Range(0,1))=0 _Baked("Baked lighting",Float)=0 _BoundaryWeight("Peripheral atmosphere",Range(0,1))=0 _BoundaryColour("Peripheral linear colour",Vector)=(0,0,0,1) _RegionOrigin("Region origin",Vector)=(0,0,0,0) [PerRendererData] _InstanceTint("Instance tint",Color)=(1,1,1,1) _GroundDetail("AF derived grass grain",2D)="gray"{} _GroundDetailStrength("Grass grain weight",Float)=0 _MineralEmission("Central mineral emission",Float)=0 _MeadowFinish("Warm meadow pigment finish",Float)=0 _WaterSurface("Two sided water lighting",Float)=0 _GeologicalRock("Physical stratification",Float)=0 _QuarryFloor("Grounded extraction edge",Float)=0 _MeadowBrush("Painted grass and earth",2D)="gray"{} _MeadowBrushEnabled("Painted brush weight",Float)=0 _BasinPigment("Same authored basin pigment",2D)="white"{} _BasinPigmentEnabled("Continuous geological pigment",Float)=0 _MeadowSourceMean("Measured source pigment mean",Vector)=(.5,.5,.25,1) _MeadowBrushMean("Neutral pigment mean",Vector)=(.51184069,.47712201,.18659264,1) _ExistingPathDistance("Existing authored earth distance",2D)="white"{} _ExistingPathEnabled("Path distance readability",Float)=0 }
+ Properties { _FaultPigment("Existing geological fractures",2D)="black"{} _ModularWorld("Valoria 2.5D",Float)=0  _HiddenCrossing("Replaced existing crossing",Vector)=(0,0,0,0) _BaseMap("Pigment",2D)="white"{} _BaseColor("Colour",Color)=(1,1,1,1) _Fade("Far weight",Range(0,1))=0 _Baked("Baked lighting",Float)=0 _BoundaryWeight("Peripheral atmosphere",Range(0,1))=0 _BoundaryColour("Peripheral linear colour",Vector)=(0,0,0,1) _RegionOrigin("Region origin",Vector)=(0,0,0,0) [PerRendererData] _InstanceTint("Instance tint",Color)=(1,1,1,1) _GroundDetail("AF derived grass grain",2D)="gray"{} _GroundDetailStrength("Grass grain weight",Float)=0 _MineralEmission("Central mineral emission",Float)=0 _MeadowFinish("Warm meadow pigment finish",Float)=0 _WaterSurface("Two sided water lighting",Float)=0 _EasternShelf("Eastern non-interactive sea continuation",Float)=0 _GeologicalRock("Physical stratification",Float)=0 _QuarryFloor("Grounded extraction edge",Float)=0 _MeadowBrush("Painted grass and earth",2D)="gray"{} _MeadowBrushEnabled("Painted brush weight",Float)=0 _BasinPigment("Same authored basin pigment",2D)="white"{} _BasinPigmentEnabled("Continuous geological pigment",Float)=0 _MeadowSourceMean("Measured source pigment mean",Vector)=(.5,.5,.25,1) _MeadowBrushMean("Neutral pigment mean",Vector)=(.51184069,.47712201,.18659264,1) _ExistingPathDistance("Existing authored earth distance",2D)="white"{} _ExistingPathEnabled("Path distance readability",Float)=0 }
  SubShader {Tags {"RenderPipeline"="UniversalPipeline" "RenderType"="TransparentCutout" "Queue"="AlphaTest"}
  HLSLINCLUDE
  #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
  #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
  TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
  TEXTURE2D(_GroundDetail); SAMPLER(sampler_GroundDetail);
+ TEXTURE2D(_FaultPigment); SAMPLER(sampler_FaultPigment);
  TEXTURE2D(_MeadowBrush); SAMPLER(sampler_MeadowBrush);
  TEXTURE2D(_BasinPigment); SAMPLER(sampler_BasinPigment);
  TEXTURE2D(_ExistingPathDistance); SAMPLER(sampler_ExistingPathDistance);
  CBUFFER_START(UnityPerMaterial)
- float4 _HiddenCrossing;float4 _BaseColor;float4 _BaseMap_ST;float4 _RegionOrigin;float4 _BoundaryColour;float _Fade;float _Baked;float _BoundaryWeight;float _GroundDetailStrength;float _MineralEmission;float _MeadowFinish;float _WaterSurface;float _GeologicalRock;float _QuarryFloor;float _MeadowBrushEnabled;float4 _MeadowBrushMean;float4 _MeadowSourceMean;float _ExistingPathEnabled;float _BasinPigmentEnabled;
+ float _ModularWorld;float4 _HiddenCrossing;float4 _BaseColor;float4 _BaseMap_ST;float4 _RegionOrigin;float4 _BoundaryColour;float _Fade;float _Baked;float _BoundaryWeight;float _GroundDetailStrength;float _MineralEmission;float _MeadowFinish;float _WaterSurface;float _EasternShelf;float _GeologicalRock;float _QuarryFloor;float _MeadowBrushEnabled;float4 _MeadowBrushMean;float4 _MeadowSourceMean;float _ExistingPathEnabled;float _BasinPigmentEnabled;
  CBUFFER_END
  UNITY_INSTANCING_BUFFER_START(PerTree)
  UNITY_DEFINE_INSTANCED_PROP(float4, _InstanceTint)
@@ -58,6 +59,12 @@ Shader "Eldoria/RegionOneAuthoredSurface" {
  // Geological pigment is continuous across material slots, on the same
  // physical source surface. Unity imported UVs use Blender's original V.
  float2 groundPosition=i.world.xz-_RegionOrigin.xz;
+ if(_ModularWorld>.5 && _WaterSurface>.5){
+     float2 flow=groundPosition*.23;
+     float ripple=sin(flow.y+flow.x*.32+sin(flow.x*.72)*1.3);
+     c.rgb=c.rgb*half3(.70,.84,.68)+half3(.016,.038,.025);
+     c.rgb*=1+.065*ripple*(1-smoothstep(.22,1.1,fwidth(flow.y)));
+ }
  float basinRadius=distance(groundPosition,float2(-260,150));
  if(_BasinPigmentEnabled>.5&&_MeadowFinish>.5&&basinRadius<130){
      float2 basinUV=(groundPosition-float2(-430,15))/float2(320,275);
@@ -88,7 +95,7 @@ Shader "Eldoria/RegionOneAuthoredSurface" {
      // Normalise classification; display one common grass/detail field.
      half3 relative=sourcePigment/max(_MeadowSourceMean.rgb,half3(.01,.01,.01));
      half grass=1-smoothstep(1.04,1.20,relative.r/max(.001,relative.g));
-     half3 palette=half3(.60,.64,.28);
+     half3 palette=lerp(half3(.60,.64,.28),half3(.52,.56,.27),_ModularWorld);
      #ifndef UNITY_COLORSPACE_GAMMA
      palette=SRGBToLinear(palette);
      #endif
@@ -104,6 +111,12 @@ Shader "Eldoria/RegionOneAuthoredSurface" {
          // Source-specific grain/value may classify paths, never draw a sector.
          half value=clamp(dot(grain,half3(.2126,.7152,.0722)),.92,1.08);
          unified=brush*palette*value;
+         if(_ModularWorld>.5){
+             float2 landscapeUV=q/132;
+             half3 broad=SAMPLE_TEXTURE2D(_MeadowBrush,sampler_MeadowBrush,landscapeUV).rgb/max(_MeadowBrushMean.rgb,.01);
+             unified*=lerp(half3(1,1,1),clamp(broad,.69,1.32),.58);
+             unified*=lerp(half3(1,1,1),clamp(relative,.78,1.22),.42);
+         }
      }
      c.rgb=lerp(c.rgb,unified,groundWeight);
      // Use one soft meadow light response. Keep real cast shadows and the
@@ -132,6 +145,17 @@ Shader "Eldoria/RegionOneAuthoredSurface" {
      c.rgb*=lerp(1,lerp(.84,1.02,wall)*lerp(.91,1.08,fleck),wound);
 
 
+ }
+ if(_ModularWorld>.5 && (_MeadowFinish>.5 || _GeologicalRock>.5)){
+     float2 faultUV=(groundPosition-float2(-430,0))/float2(320,288);
+     half3 mark=SAMPLE_TEXTURE2D(_FaultPigment,sampler_FaultPigment,saturate(faultUV)).rgb;
+     half3 slate=half3(.27,.235,.255),seam=half3(.34,.18,.395);
+     #ifndef UNITY_COLORSPACE_GAMMA
+     slate=SRGBToLinear(slate);seam=SRGBToLinear(seam);
+     #endif
+     c.rgb=lerp(c.rgb,slate,mark.g*.33h);
+     c.rgb*=1-mark.r*.48h;
+     c.rgb+=mark.b*seam*.6h;
  }
  half3 originalPigment=c.rgb;
  if(_Baked<.5)c.rgb*=(half3(.40,.43,.46)+half3(.60,.57,.54)*diffuse*shadow);
@@ -171,6 +195,11 @@ Shader "Eldoria/RegionOneAuthoredSurface" {
  float atmosphere=smoothstep(.86,1.17,rim)*_BoundaryWeight;
  // Existing sea remains, but no ink-dark stripe at the edge of the continental view.
  float coastHaze=smoothstep(560,940,region.x+35*sin(region.y*.002+1));
+ // The exported eastern shelf begins at x=637 below the irregular playable
+ // relief. At that first visible metre it must already match the peripheral
+ // mist: the painted relief supplies the gradual in-map feather. Scope this
+ // to the exact non-interactive renderer; regional view has zero boundary weight.
+ if(_EasternShelf>.5)coastHaze=smoothstep(280,620,region.x+35*sin(region.y*.002+1));
  atmosphere=max(atmosphere,coastHaze*_BoundaryWeight);
  return half4(lerp(c.rgb,_BoundaryColour.rgb,atmosphere),1);
  }

@@ -1,0 +1,74 @@
+{
+  "platform": "Linux / Playwright WebKit desktop, CSS 390 × 844, DPR 1",
+  "physicalIphone": false,
+  "inputSha256": "42b0907ec4b38da226f185bec2abb9451efebd6609559648da761adac75b9b9d",
+  "source": "a2e956e11bc837a081c3eab1eb05c8ff094f4e05",
+  "states": [
+    {
+      "name": "name",
+      "data": {
+        "ready": true,
+        "narrative": false,
+        "inWorld": false,
+        "bastion": 1,
+        "revision": 2,
+        "objective": "b1.build-sawmill",
+        "selected": "",
+        "sawmill": 0,
+        "wood": 230
+      },
+      "pngSha256": "cb34b3031a17467d19a08c7314371ea806e44166f1f507f9bc9b027d8c23f69d"
+    },
+    {
+      "name": "narrative",
+      "data": {
+        "ready": true,
+        "narrative": true,
+        "inWorld": false,
+        "bastion": 1,
+        "revision": 3,
+        "objective": "b1.build-sawmill",
+        "selected": "",
+        "sawmill": 0,
+        "wood": 230
+      },
+      "pngSha256": "0075b7e76baa699f7b4fa915466b81007fe0c923778adbe8eb971218917f4fa2"
+    },
+    {
+      "name": "city",
+      "data": {
+        "ready": true,
+        "narrative": false,
+        "inWorld": false,
+        "bastion": 1,
+        "revision": 4,
+        "objective": "b1.build-sawmill",
+        "selected": "",
+        "sawmill": 0,
+        "wood": 230
+      },
+      "pngSha256": "957781bdacc760381b47198116b7db92fb208cb209ddb7dca283b8ebc3b9fe9b"
+    },
+    {
+      "name": "sawmill",
+      "data": {
+        "ready": true,
+        "narrative": false,
+        "inWorld": false,
+        "bastion": 1,
+        "revision": 4,
+        "objective": "b1.build-sawmill",
+        "selected": "sawmill",
+        "sawmill": 0,
+        "wood": 230
+      },
+      "pngSha256": "2dffc8e73993138df323f6859da69d15927262ac9e8468dc6146f89596d9e853"
+    }
+  ],
+  "errors": [
+    "NullReferenceException: Object reference not set to an instance of an object.\n  at UnityEngine.Bindings.ThrowHelper.ThrowNullReferenceException (System.Object obj) [0x00000] in <00000000000000000000000000000000>:0 \n\n"
+  ],
+  "webkit": "26.5",
+  "webglInstanceSeconds": 13.859075498000038,
+  "status": "Observed name, dialogue, city, individual sawmill selection"
+}

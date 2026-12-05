@@ -291,7 +291,7 @@ namespace Eldoria.Issue186Art.Editor
                     Photograph(camera,rt,"actual-integrated-city",width,height);
                     report.actualIntegratedCityFrames++;
                     var wallet=gateway.Snapshot().Resources;
-                    Click(ButtonNamed(ui,"Resource 0"),camera,rt);
+                    Click(ButtonNamed(ui,"Resource MADERA"),camera,rt);
                     Need(bag.IsOpen,"Actual resource capsule did not open saved bag; chronicle="+
                         (host.Hud.Navigation&&host.Hud.Navigation.ChronicleLayout)+
                         "; selected="+host.Hud.SelectedBuildingId+
@@ -410,7 +410,7 @@ namespace Eldoria.Issue186Art.Editor
                     Need(!host.Hud.GetComponent<RoyalGoldV41MailboxScreen>().IsOpen,
                         "Actual mailbox Back did not close the letter destination");
                     RenderUi(ui,width,height);
-                    Click(ButtonNamed(ui,"Resource 0"),camera,rt);
+                    Click(ButtonNamed(ui,"Resource MADERA"),camera,rt);
                     Need(bag.IsOpen,"Actual resource capsule could not reopen after mailbox claim");
                     report.fullMailboxUiFlowVerified=true;
                     host.City.ReloadForProbe();yield return null;

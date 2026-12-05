@@ -37,6 +37,19 @@ namespace Eldoria.BreachWatch.Editor
             checks.Add(message);Debug.Log("VIGILIA_RETENTION_CHECK: "+message);
             File.AppendAllText(Path.Combine(Output,"progress.txt"),message+"\n");
         }
+        static void RequireCanonicalDiscovery(RectTransform root,int earnedMask)
+        {
+            Need(root && root.GetComponent<ValoriaControllerArtwork>() &&
+                !root.GetComponentInChildren<BreachWatchRecoveredRetentionArt>(true),
+                "The direct canonical scout root owns the presentation without a recovered overlay");
+            var seals=root.GetComponentsInChildren<RoyalGoldV3ScoutDiscoverySeals>(true);
+            var expected=Resources.Load<Texture2D>("EldoriaRetention/scout-medallions-v5");
+            Need(seals.Length==1 && seals[0].isActiveAndEnabled && !seals[0].raycastTarget &&
+                expected && seals[0].mainTexture==expected &&
+                seals[0].DiscoveredMask==earnedMask && seals[0].PaintedMask==earnedMask &&
+                seals[0].GetComponentsInChildren<Graphic>(true).Length==1,
+                "The canonical discovery renderer must draw only earned atlas seals and own no duplicate renderers");
+        }
         public static void Capture()
         {
             try
@@ -176,9 +189,11 @@ namespace Eldoria.BreachWatch.Editor
                     Need(ui.RealRetention.TryOpen(RoyalGoldV3EarlyRetentionScreens.Destination.Vigilants),"Real guardian composition opens: "+stage);
                     yield return null;Render(host,ui,"vigilants-guardian-"+stage);
                     var portraits=ui.RealRetention.LiveScreenRect.GetComponentsInChildren<RawImage>(true);
-                    Need(portraits.Any(x=>x.isActiveAndEnabled&&x.name=="Vigilia / current guardian standard"&&x.texture&&x.texture.name=="guardian-banner-v4")&&
-                        portraits.Where(x=>x.name=="Current guardian / reference skull banner").All(x=>!x.enabled),
-                        "Current guardian has transparent Vigilia standard and no retired stone replacement: "+stage);
+                    var banners=portraits.Where(x=>x.name=="Current guardian / reference skull banner" ||
+                        x.name=="Vigilia / current guardian standard" || (x.texture && x.texture.name=="guardian-banner-v4")).ToArray();
+                    Need(banners.Length==1 && banners[0].name=="Current guardian / reference skull banner" &&
+                        banners[0].isActiveAndEnabled && banners[0].texture && banners[0].texture.name=="guardian-banner-v4" &&
+                        !banners[0].raycastTarget,"Exactly one transparent banner follows the canonical guardian: "+stage);
                     Need(portraits.Any(x=>x.isActiveAndEnabled&&x.texture&&
                         x.texture.name==(stage==5?"vigilant-guardian-coraza-v5":"engendro-reference-v3")),"Actual canonical guardian portrait is visible: "+stage);
                     ui.RealRetention.Close();
@@ -221,10 +236,21 @@ namespace Eldoria.BreachWatch.Editor
                 Need(discoveries.TotalScoutReports==3&&discoveries.ScoutDiscoveryMask==earnedMask&&
                     !string.IsNullOrWhiteSpace(discoveries.LatestDiscoveryText),"Only actual claims create saved reports and discovered families");
                 ui.RealRetention.SynchronizeVisual();Render(host,ui,"scouts-three-real-discoveries");
-                var recovered=ui.RealRetention.LiveScreenRect.GetComponentInChildren<BreachWatchRecoveredRetentionArt>(true);
-                Need(recovered&&recovered.VisibleDiscoveryMask==earnedMask,"Vigilia displays exactly the genuinely discovered map families");
-                var retired=ui.RealRetention.LiveScreenRect.GetComponentInChildren<RoyalGoldV3ScoutDiscoverySeals>(true);
-                Need(retired&&!retired.enabled,"Original discovery painter remains retired");
+                var liveScoutRoot=ui.RealRetention.LiveScreenRect;
+                Need(liveScoutRoot,"The adopted scout root is visible");
+                var recovered=liveScoutRoot.GetComponentInChildren<BreachWatchRecoveredRetentionArt>(true);
+                bool canonicalScout=liveScoutRoot.GetComponent<ValoriaControllerArtwork>()!=null;
+                if(canonicalScout)
+                    RequireCanonicalDiscovery(liveScoutRoot,earnedMask);
+                else
+                {
+                    Need(recovered&&recovered.VisibleDiscoveryMask==earnedMask,"Vigilia displays exactly the genuinely discovered map families");
+                    var seals=ui.RealRetention.LiveScreenRect.GetComponentsInChildren<RoyalGoldV3ScoutDiscoverySeals>(true);
+                    Need(seals.Length==1 && seals[0].isActiveAndEnabled && !seals[0].raycastTarget &&
+                        seals[0].mainTexture && seals[0].mainTexture.name=="scout-medallions-v5" &&
+                        seals[0].PaintedMask==earnedMask && seals[0].GetComponentsInChildren<Graphic>(true).Length==1,
+                        "The canonical discovery renderer must draw only earned atlas seals and own no duplicate renderers");
+                }
                 // New UTC periods create real contracts. Earn the remaining
                 // families through actual first-hit UI commands, never set a mask.
                 for(int n=0;n<3;n++)
@@ -241,8 +267,18 @@ namespace Eldoria.BreachWatch.Editor
                 }
                 host.City.ReloadForProbe();yield return null;
                 ui.RealRetention.SynchronizeVisual();Render(host,ui,"scouts-six-real-reports-four-families");
-                Need(host.City.Gateway.Snapshot().Retention.TotalScoutReports==6&&recovered.VisibleDiscoveryMask==15,
-                    "Six actual saved reports display all four earned families after reload");
+                if(canonicalScout)
+                {
+                    var reloaded=host.City.Gateway.Snapshot().Retention;
+                    Need(reloaded.TotalScoutReports==6&&reloaded.ScoutDiscoveryMask==15,
+                        "Six actual saved reports persist all four earned families after reload");
+                    RequireCanonicalDiscovery(ui.RealRetention.LiveScreenRect,15);
+                }
+                else
+                {
+                    Need(host.City.Gateway.Snapshot().Retention.TotalScoutReports==6&&recovered.VisibleDiscoveryMask==15,
+                        "Six actual saved reports display all four earned families after reload");
+                }
                 ui.RealRetention.Close();
                 Need(ui.RealRetention.TryOpen(RoyalGoldV3EarlyRetentionScreens.Destination.Vigilants),"Vigilants returns after actual scout claims");yield return null;
                 var before=host.City.Gateway.Snapshot().Retention;

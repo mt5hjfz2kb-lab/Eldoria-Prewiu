@@ -7,9 +7,9 @@ namespace Eldoria.BreachWatch
 {
     /// <summary>
     /// Staged one-screen migration: reuses the actual persistent mailbox.
-    /// The legacy MAIL *painting* is disabled by BreachWatchMailboxTheme;
+    /// Detached donor-origin proposal: canonical mailbox owns its composition;
     /// messages, actions, receipts and categories still come from the
-    /// original authoritative controller. No second UI is shown underneath.
+    /// original authoritative controller. No secondary theme is installed.
     /// This method is intentionally unlinked from first-chapter navigation
     /// until native portrait/landscape screenshots prove its quality.
     /// </summary>
@@ -22,12 +22,11 @@ namespace Eldoria.BreachWatch
         RectTransform window;
         Transform canonicalParent;
         int originalSibling;
-        BreachWatchMailboxTheme theme;
 
         public bool IsShowing => window && window.gameObject.activeInHierarchy &&
             window.parent==vigilia.transform;
-        public bool ReplacedOldPainting => theme && theme.IsStyled &&
-            theme.OldBackdropHidden && theme.ReskinnedButtons>=3;
+        // Legacy Vigilia certification must not be re-used for this donor route.
+        public bool ReplacedOldPainting => false;
 
         public void Initialize(ValoriaIntegratedWorld source,Canvas presentation)
         {
@@ -59,17 +58,15 @@ namespace Eldoria.BreachWatch
             }
             canonicalParent=real.parent;
             originalSibling=real.GetSiblingIndex();
-            theme=real.GetComponent<BreachWatchMailboxTheme>();
-            if(!theme)theme=real.gameObject.AddComponent<BreachWatchMailboxTheme>();
-            if(!theme.Apply(real) || !theme.OldBackdropHidden)
+            // Do not install, hide or restore a second painting. An existing
+            // legacy theme means the candidate has not replaced at origin.
+            if(real.GetComponent<BreachWatchMailboxTheme>())
             {
-                mailbox.Close();
-                theme.Restore();
-                canonicalParent=null;
-                return false;
+                mailbox.Close();canonicalParent=null;return false;
             }
             window=real;
             window.SetParent(vigilia.transform,false);
+            ValoriaControllerArtwork.Mark(window);
             window.anchorMin=Vector2.zero;
             window.anchorMax=Vector2.one;
             window.offsetMin=Vector2.zero;
@@ -77,13 +74,12 @@ namespace Eldoria.BreachWatch
             window.SetAsLastSibling();
             Canvas.ForceUpdateCanvases();
             mailbox.SynchronizeLayout();
-            theme.SynchronizeVisual();
             return true;
         }
 
         public void SynchronizeVisual()
         {
-            if(IsShowing && theme)theme.SynchronizeVisual();
+            // The canonical mailbox Refresh owns its own presentation.
         }
 
         void LateUpdate()
@@ -100,7 +96,6 @@ namespace Eldoria.BreachWatch
 
         void Restore()
         {
-            if(theme)theme.Restore();
             if(window && canonicalParent)
             {
                 window.SetParent(canonicalParent,false);

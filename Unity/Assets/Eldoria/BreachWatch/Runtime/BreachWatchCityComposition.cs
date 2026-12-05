@@ -187,6 +187,18 @@ namespace Eldoria.BreachWatch
         {
             bounds=default;
             if(!gameObject)return false;
+            // Preserve the original camera contract when the old renderers
+            // have been removed. The paint quad is tilted and has a different
+            // world AABB; using it to frame the city changes the original
+            // camera center and can push real build labels offscreen.
+            // The bake retained the enabled source renderer bounds and their
+            // transforms purely as data, without instantiating old artwork.
+            var painted=gameObject.GetComponent<ValoriaPaintedBuilding>();
+            if(painted)
+            {
+                bounds=painted.SourceRendererBounds();
+                return bounds.size.sqrMagnitude>=.00001f;
+            }
             bool found=false;
             foreach(var renderer in gameObject.GetComponentsInChildren<Renderer>(true))
             {

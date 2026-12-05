@@ -18,6 +18,7 @@ namespace Eldoria.ReferenceClean {
  public sealed class ValoriaIntegratedWorld : MonoBehaviour,IPlayableSceneHost,IRoyalNavigation,IRoyalSession {
   public GameObject HudPrefab,WorldRoot,LabelPrefab,WorldBastionOne,WorldBastionTwo,WorldSawmill;
   public ValoriaJourneyGuidance Guidance {get;private set;}
+  ValoriaCityDistrictPresentation cityDistricts;
   public Camera WorldCamera;
   public ZoneOneStrategicCamera WorldNavigation;
   public Vector3 WorldHome=new Vector3(982,0,24);
@@ -201,6 +202,11 @@ namespace Eldoria.ReferenceClean {
    gameObject.AddComponent<BastionIIIWorldPresentation>().Initialize(this);
    gameObject.AddComponent<BastionIVVWorldPresentation>().Initialize(this);
    targets=Object.FindObjectsByType<WorldHotspot>(FindObjectsInactive.Include,FindObjectsSortMode.None);
+   if(city.GetComponent<ValoriaCityModelPaint>()){
+    var districts=new GameObject("Valoria painted urban districts");districts.transform.SetParent(transform,false);
+    cityDistricts=districts.AddComponent<ValoriaCityDistrictPresentation>();
+    cityDistricts.Initialize(this);
+   }
    // One modestly wider authored entry view (about 10%), without changing near limits or world scale.
    city.Controls.homeZoom=Mathf.Min(65f,city.PlayerCamera.orthographicSize*1.08f);
    city.Controls.ResetView();
@@ -452,6 +458,7 @@ namespace Eldoria.ReferenceClean {
    Hud.SelectBuilding("");Hud.Modal.Hide();city.Presenter.ClosePanel();
    unappliedDragPixels=Vector2.zero;
    InWorld=open;WorldRoot.SetActive(open);city.PlayerCamera.enabled=!open;WorldCamera.enabled=open;
+   if(cityDistricts)cityDistricts.gameObject.SetActive(!open);
    if(open&&P0LazyWorldProbe)Debug.Log("ELDORIA_P0_LAZY_WORLD_ENTERED");
    if(!open)city.Controls.ResetView();
    RenderSettings.fog=open?false:cityFog;
@@ -485,7 +492,7 @@ namespace Eldoria.ReferenceClean {
   }
   public void Open(RoyalSection section){if(section==RoyalSection.Mailbox){Hud.GetComponent<RoyalGoldV41MailboxScreen>()?.Open();return;}if(section==RoyalSection.World)TrySetWorld(!InWorld);else if(section==RoyalSection.Inventory){var s=boundGateway.Snapshot();Hud.ShowNarrative(L("ARCÓN","CHEST"),string.Join("\n\n",s.ChapterThree.Inventory.OrderBy(x=>x=="breach-manuscript"?0:1).Select(x=>x=="breach-manuscript"?L("Manuscrito de la Fisura · Misterio sin descifrar. No utilizable todavía.","Fissure Manuscript · An unsolved mystery. Not usable yet."):x=="treated-hide"?L("Piel curtida de ceniza · Material del Granero","Ash-treated hide · Granary material"):x=="iron-brace"?L("Abrazadera de hierro antiguo · Material del Aserradero","Ancient iron brace · Sawmill material"):L("Colmillo pétreo · Material de construcción","Stone tusk · Building material"))));}}
   public void Navigate(string target){TrySetWorld(target=="Frontier");}
-  public void Apply(PlayerState state)=>city.Apply(state);
+  public void Apply(PlayerState state){city.Apply(state);if(cityDistricts)cityDistricts.Apply(state);}
   public void Home(){
    // Do not replay old gesture momentum after an explicit home command.
    unappliedDragPixels=Vector2.zero;
@@ -697,8 +704,10 @@ namespace Eldoria.ReferenceClean {
   }
   static void AddFocusRenderers(GameObject root,System.Collections.Generic.List<Vector3> points){
    if(!root||!root.activeInHierarchy)return;
+   var paintedBuildings=root.GetComponentsInChildren<ValoriaPaintedBuilding>();
+   foreach(var building in paintedBuildings)building.AppendCorners(points,true);
    foreach(var renderer in root.GetComponentsInChildren<Renderer>())
-    if(renderer.enabled&&!renderer.forceRenderingOff&&(renderer is MeshRenderer||renderer is SkinnedMeshRenderer))
+    if(!System.Array.Exists(paintedBuildings,b=>b.paint==renderer)&&renderer.enabled&&!renderer.forceRenderingOff&&(renderer is MeshRenderer||renderer is SkinnedMeshRenderer))
      AddFocusBox(renderer.localBounds,renderer.localToWorldMatrix,points);
   }
   static void AddFocusBox(Bounds bounds,Matrix4x4 matrix,System.Collections.Generic.List<Vector3> points){
@@ -776,10 +785,19 @@ namespace Eldoria.ReferenceClean {
     else if(selected=="engendro-valoria"&&!action.Enabled&&!s.EngendroDefeated)b.Requirements=L("Necesitas Bastión II, cuartel y una marcha confirmada.","Requires Bastion II, barracks and a confirmed march.");
     else if(!action.Enabled&&s.Available.Total<1)b.Requirements=L("No hay tropas disponibles para salir.","No troops are available to depart.");
     if(!thisMarch&&!string.IsNullOrEmpty(action.Kind))b.Action=new RoyalAction(action.Kind,selected,action.Label,b.Requirements,s.Revision,action.Enabled);
+    if(b.Action?.Kind=="Gather")binding.RememberWorldGatherOffer(b.Action,s,english,current=>WorldGatherStillEnabled(current,selected));
     if(!thisMarch&&(selected=="forest-valoria"||selected=="quarry-valoria"))b.Time=L("Ida + trabajo + regreso: ","Travel + work + return: ")+(2*SliceRules.TravelSeconds+SliceRules.GatherSeconds)+" s";
     data.Building=b;
    }
    return data;
+  }
+  bool WorldGatherStillEnabled(PlayerState current,string target){
+   if(boundGateway.Snapshot().Revision!=current.Revision)return false;
+   var fresh=world.Inspect(target);
+   if(!fresh.Enabled||fresh.Kind!="Gather"||fresh.TargetId!=target)return false;
+   foreach(var march in MarchCapacityRules.WorldMarches(current))
+    if(march.Phase!="idle"&&march.TargetId==target)return false;
+   return boundGateway.Snapshot().Revision==current.Revision;
   }
   public string MarchStatus(PlayerState s)=>MarchStatus(s.March);
   public string MarchStatus(MarchState m){string phase=m.Phase;return phase=="outbound"?L("En camino a ","Travelling to ")+TargetName(m.TargetId):phase=="gathering"?L("Recolectando en ","Gathering at ")+TargetName(m.TargetId):phase=="returning"?L("Regresando a Valoria","Returning to Valoria"):L("Expedición disponible","Expedition ready");}

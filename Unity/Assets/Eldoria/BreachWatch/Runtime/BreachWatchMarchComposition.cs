@@ -60,6 +60,7 @@ namespace Eldoria.BreachWatch
         Text detailText;
         Button information;
         bool statusWasActive,statusCardWasActive,statusCaptured;
+        bool donorInformationOwner;
         public Button InformationButton => information;
         public Button InformationReturnButton => detailReturn;
         public bool SecondaryDetailsOpen => detailSheet && detailSheet.gameObject.activeSelf;
@@ -507,9 +508,46 @@ namespace Eldoria.BreachWatch
             text.horizontalOverflow=HorizontalWrapMode.Wrap;
             return text;
         }
-        void RefreshSecondaryInformation(RectTransform root)
+        // Candidate-only entry point: retain the existing information/return actions, but never run the Vigilia layout or theme over donor composition.
+        public bool RefreshDonorInformationOnly()
         {
-            if(!status || !statusCard)return;
+            if(!manager || !manager.IsOpen)return false;
+            if(manager.CurrentDestination!=RoyalGoldV3ManagementScreens.Destination.March)
+            {
+                if(donorInformationOwner)
+                {
+                    if(information)information.gameObject.SetActive(false);
+                    if(detailSheet)detailSheet.gameObject.SetActive(false);
+                    if(statusCaptured){if(status)status.gameObject.SetActive(statusWasActive);if(statusCard)statusCard.gameObject.SetActive(statusCardWasActive);}
+                    statusCaptured=false;
+                }
+                return true;
+            }
+            var root=manager.VisibleRoot;
+            if(!root)return false;
+            if(information && !donorInformationOwner)return false; // do not mix routes
+            if(!right || !right.IsChildOf(root))
+            {
+                right=Find(root,"V3 / Authoritative status and cost");
+                status=Find(right,"Available and pending troops");
+                statusCard=Find(right,"March / status parchment cartouche");
+            }
+            if(!right || !status || !statusCard)return false;
+            return RefreshSecondaryInformation(root,true) && information && detailReturn && donorInformationOwner;
+        }
+        bool RefreshSecondaryInformation(RectTransform root,bool donorOnly=false)
+        {
+            if(!status || !statusCard)return false;
+            if(information && donorOnly!=donorInformationOwner)return false;
+            // No direct donor state has been certified for this existing Main-only action. Use the same approved military art pending explicit exception review.
+            Sprite donorPanel=null,donorButton=null,donorReturn=null;
+            if(donorOnly && !information)
+            {
+                donorPanel=Resources.Load<Sprite>("ValoriaModular25D/UI/CoronaBrecha/activity_panel_wide");
+                donorButton=Resources.Load<Sprite>("ValoriaModular25D/UI/CoronaBrecha/action_arcane");
+                donorReturn=donorButton;
+                if(!donorPanel||!donorButton||!donorReturn)return false;
+            }
             if(!statusCaptured)
             {
                 statusWasActive=status.gameObject.activeSelf;
@@ -524,7 +562,8 @@ namespace Eldoria.BreachWatch
                 go.layer=right.gameObject.layer;go.transform.SetParent(right,false);
                 information=go.GetComponent<Button>();
                 var face=go.GetComponent<Image>();
-                if(stone){face.sprite=stone.sprite;face.type=Image.Type.Sliced;}
+                if(donorOnly){face.sprite=donorButton;face.type=donorButton.border.sqrMagnitude>0?Image.Type.Sliced:Image.Type.Simple;}
+                else if(stone){face.sprite=stone.sprite;face.type=Image.Type.Sliced;}
                 face.color=Color.white;information.targetGraphic=face;
                 var label=OwnedLabel("Information label",go.transform,font,26);
                 label.alignment=TextAnchor.MiddleCenter;label.text="i  ·  Detalles del ejército";
@@ -546,7 +585,8 @@ namespace Eldoria.BreachWatch
                 detailCard.anchorMin=detailCard.anchorMax=detailCard.pivot=new Vector2(.5f,.5f);
                 detailCard.anchoredPosition=Vector2.zero;
                 var cardFace=cardGo.GetComponent<Image>();
-                if(stone){cardFace.sprite=stone.sprite;cardFace.type=Image.Type.Sliced;}
+                if(donorOnly){cardFace.sprite=donorPanel;cardFace.type=donorPanel.border.sqrMagnitude>0?Image.Type.Sliced:Image.Type.Simple;}
+                else if(stone){cardFace.sprite=stone.sprite;cardFace.type=Image.Type.Sliced;}
                 cardFace.color=Color.white;
                 detailHeading=OwnedLabel("Army details heading",detailCard,font,22);
                 detailHeading.text="DETALLES DEL EJÉRCITO";
@@ -558,7 +598,7 @@ namespace Eldoria.BreachWatch
                 var returnGo=new GameObject("March / return to preparation",typeof(RectTransform),typeof(Image),typeof(Button));
                 returnGo.layer=root.gameObject.layer;returnGo.transform.SetParent(detailCard,false);
                 detailReturn=returnGo.GetComponent<Button>();var returnFace=returnGo.GetComponent<Image>();
-                returnFace.sprite=Resources.Load<Sprite>("VigiliaArt/PremiumSurfaces/burgundy_action");
+                returnFace.sprite=donorOnly?donorReturn:Resources.Load<Sprite>("ValoriaModular25D/UI/CoronaBrecha/action_arcane");
                 returnFace.type=Image.Type.Sliced;detailReturn.targetGraphic=returnFace;
                 detailReturn.onClick.AddListener(()=>detailSheet.gameObject.SetActive(false));
                 detailReturnText=OwnedLabel("Return label",returnGo.transform,font,18);
@@ -569,7 +609,9 @@ namespace Eldoria.BreachWatch
                     detailText.text=LiveArmyDetails();detailSheet.SetAsLastSibling();detailSheet.gameObject.SetActive(true);
                 });
                 detailSheet.gameObject.SetActive(false);
+                donorInformationOwner=donorOnly;
             }
+            if(donorOnly)information.gameObject.SetActive(true);
             // The existing manager resets descendant button typography during
             // orientation reflow. Reapply only these owned presentation labels.
             information.GetComponentInChildren<Text>().fontSize=26;
@@ -585,6 +627,7 @@ namespace Eldoria.BreachWatch
             At(rect,12f,Mathf.Max(0,right.rect.height-43f),Mathf.Max(1,right.rect.width-24f),38f);
             if(SecondaryDetailsOpen)detailText.text=LiveArmyDetails();
             status.gameObject.SetActive(false);statusCard.gameObject.SetActive(false);
+            return true;
         }
 
         public void Restore()
@@ -613,9 +656,12 @@ namespace Eldoria.BreachWatch
             thirdHeroOriginalLabel=null;thirdHeroLabel=null;
             if(statusCaptured){if(status)status.gameObject.SetActive(statusWasActive);if(statusCard)statusCard.gameObject.SetActive(statusCardWasActive);}
             statusCaptured=false;
+            // Candidate details must be inactive immediately even if Destroy is deferred to frame end.
+            if(donorInformationOwner){if(information)information.gameObject.SetActive(false);if(detailSheet)detailSheet.gameObject.SetActive(false);}
             if(information)Destroy(information.gameObject);
             if(detailSheet)Destroy(detailSheet.gameObject);
             information=null;detailSheet=detailCard=null;detailText=detailHeading=detailReturnText=null;detailReturn=null;
+            donorInformationOwner=false;
             foreach(var pair in originals)
             {
                 var rt=pair.Key; if(!rt)continue;

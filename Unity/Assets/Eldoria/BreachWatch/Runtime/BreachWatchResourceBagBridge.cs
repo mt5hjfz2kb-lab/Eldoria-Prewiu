@@ -98,7 +98,11 @@ namespace Eldoria.BreachWatch
                 // Use the normal selection route to close building context.
                 // Never change the save, unlock state or selected resource.
                 host.Hud.SelectBuilding("");
-                open.Invoke(bag,new object[]{canvas});
+                if(open.Invoke(bag,new object[]{canvas}) is bool opened && opened)
+                {
+                    var panel=canvas.transform.Find("Issue186 saved resource bag") as RectTransform;
+                    if(panel)ValoriaControllerArtwork.Mark(panel);
+                }
             }
             catch(Exception e){Fail(e);}
         }

@@ -11,9 +11,9 @@ using UnityEngine.UI;
 namespace Eldoria.UI.RoyalGold.V2
 {
     /// <summary>
-    /// One-canvas functional mailbox. Rendering uses existing Royal Gold components only.
-    /// Artwork is a TEMPORARY structural shell, NOT the owner's final art-approved screen.
-    /// Keep the PR in draft until exact-reference backgrounds, tabs and mobile A/B pass.
+    /// Detached proposal: donor's complete mailbox composition at its canonical creation point.
+    /// Not approved until import identity, native interaction, exact-state images and renderer audit pass.
+    /// The caller must not install a second mailbox theme.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class RoyalGoldV41MailboxScreen : MonoBehaviour
@@ -24,7 +24,7 @@ namespace Eldoria.UI.RoyalGold.V2
         public Func<bool> CanShowEntry { get; set; }
         RoyalHUD hud;ICommandGateway gateway;
         Issue186BagOverlay resourceBag;
-        RectTransform window,entry;
+        RectTransform window,entry,coronaHeader;
         RoyalText entryLabel,title,detail,navLabel,resources;
         RectTransform detailSheet;
         sealed class RewardAttachment
@@ -50,7 +50,7 @@ namespace Eldoria.UI.RoyalGold.V2
         int reportMetricCount;
         RoyalGoldV41ReportArtwork.Motif reportMotif;
         readonly RoyalText[] resourceAmounts=new RoyalText[3];
-        readonly RoyalIconGraphic[] resourceIcons=new RoyalIconGraphic[3];
+        readonly Graphic[] resourceIcons=new Graphic[3];
         readonly List<Image> messageIcons=new List<Image>();
         readonly List<RoyalText> messageDates=new List<RoyalText>();
         readonly List<RoyalText> messageSubtitles=new List<RoyalText>();
@@ -167,27 +167,71 @@ namespace Eldoria.UI.RoyalGold.V2
             var go=new GameObject(name,typeof(RectTransform));
             go.transform.SetParent(parent,false);return (RectTransform)go.transform;
         }
+        // These fonts and emblems already exist in the candidate at other paths:
+        // their original donor file bytes are identical (see dependency pins).
+        // No global experimental scene flag and no runtime fallback to other artwork.
+        static readonly Color32 MailboxIvory=new Color32(250,239,213,255);
+        static readonly Color32 MailboxMuted=new Color32(201,205,192,255);
+        static readonly Color32 MailboxStatusGold=new Color32(234,207,151,255);
+        static Font MailboxCoronaFont(bool heading)
+        {
+            var font=Resources.Load<Font>("VigiliaArt/Fonts/"+(heading?"CormorantGaramond-SemiBold":"SourceSans3-Semibold"));
+            if(!font)throw new InvalidOperationException("Missing original donor mailbox font");
+            return font;
+        }
+        static Sprite MailboxCoronaSprite(string key)
+        {
+            var art=Resources.Load<Sprite>("ValoriaModular25D/UI/CoronaBrecha/"+key);
+            if(!art)throw new InvalidOperationException("Missing original donor mailbox sprite: "+key);
+            return art;
+        }
+        static void MailboxCoronaFeedback(Selectable control)
+        {
+            control.transition=Selectable.Transition.ColorTint;
+            var state=control.colors;
+            state.normalColor=Color.white;
+            state.highlightedColor=MailboxIvory;
+            state.selectedColor=new Color(.90f,.96f,.93f);
+            state.pressedColor=new Color(.74f,.82f,.77f,1f);
+            state.disabledColor=new Color(.55f,.57f,.56f,.7f);
+            state.fadeDuration=.09f;
+            control.colors=state;
+        }
         static RoyalText Label(string name,Transform parent,int fontSize,bool strong=false)
         {
             var r=Node(name,parent);
             r.gameObject.AddComponent<CanvasRenderer>();
             var t=r.gameObject.AddComponent<RoyalText>();
-            t.font=RoyalGoldV41SourceArt.Serif;
+            t.font=MailboxCoronaFont(strong);
             t.fontSize=fontSize;t.fontStyle=strong?FontStyle.Bold:FontStyle.Normal;
             t.color=Ivory;t.alignment=TextAnchor.MiddleLeft;
             t.horizontalOverflow=HorizontalWrapMode.Wrap;
             t.verticalOverflow=VerticalWrapMode.Truncate;
             t.raycastTarget=false;return t;
         }
-        static Button MakeButton(string id,Transform parent,string text,Action action,out RoyalText label)
+        static Button MakeButton(string id,Transform parent,string text,Action action,out RoyalText label,
+            string faceId=null,int border=0,string exactReplacement=null)
         {
             var rect=Node(id,parent);
             rect.gameObject.AddComponent<CanvasRenderer>();
-            var graphic=rect.gameObject.AddComponent<RoyalGoldV2FrameGraphic>();
-            graphic.DecorativeCorners=true;graphic.Primary=false;
+            Graphic graphic;
+            if(faceId!=null)
+            {
+                // The donor's face is created instead of the discarded frame.
+                var face=RoyalGoldV41SourceArt.Surface(rect,faceId,border,exactReplacement);
+                if(!face.sprite)throw new InvalidOperationException("Missing mailbox button art: "+faceId);
+                graphic=face;
+            }
+            else
+            {
+                // This frame is present, byte-identical, in the donor itself.
+                var frame=rect.gameObject.AddComponent<RoyalGoldV2FrameGraphic>();
+                frame.DecorativeCorners=true;frame.Primary=false;graphic=frame;
+            }
             graphic.raycastTarget=true;graphic.color=Color.white;
             var button=rect.gameObject.AddComponent<Button>();
             button.targetGraphic=graphic;
+            MailboxCoronaFeedback(button);
             label=Label(id+" label",rect,17,true);label.Put(text);
             label.alignment=TextAnchor.MiddleCenter;
             label.rectTransform.anchorMin=Vector2.zero;
@@ -207,6 +251,15 @@ namespace Eldoria.UI.RoyalGold.V2
         {
             if(window!=null)return;
             if(hud==null)return;
+            // Validate donor imports before allocating even the canonical shortcut.
+            MailboxCoronaFont(true);MailboxCoronaFont(false);
+            MailboxCoronaSprite("top_velvet_ribbon");
+            MailboxCoronaSprite("action_arcane");MailboxCoronaSprite("world_rune");
+            foreach(var kind in new[]{"wood","stone","food"})
+                if(!Resources.Load<Sprite>("VigiliaArt/FreshArt/"+kind))
+                    throw new InvalidOperationException("Missing donor mailbox resource: "+kind);
+            if(!RoyalGoldV41SourceArt.Get("mail-card",20))
+                throw new InvalidOperationException("Missing donor mailbox row face");
             RoyalText buttonCaption;
             var btn=MakeButton("V41 / Buzón shortcut",hud.transform,"CORREO",Open,out buttonCaption);
             entry=(RectTransform)btn.transform;entryLabel=buttonCaption;
@@ -240,6 +293,10 @@ namespace Eldoria.UI.RoyalGold.V2
             emptyState.alignment=TextAnchor.MiddleCenter;
             listSummary=Label("Mailbox / real collection summary",w,16);
             listSummary.color=new Color(.83f,.76f,.61f);
+            coronaHeader=Node("Corona / cabecera del buzón",w);
+            var ribbon=coronaHeader.gameObject.AddComponent<Image>();
+            ribbon.sprite=MailboxCoronaSprite("top_velvet_ribbon");
+            ribbon.raycastTarget=false;
             title=Label("Buzón heading",w,29,true);title.Put("BUZÓN");
             resources=Label("Recursos actuales",w,16);
             resources.gameObject.SetActive(false); // Retain real backing data only.
@@ -247,11 +304,12 @@ namespace Eldoria.UI.RoyalGold.V2
             {
                 var pictogram=Node("Mailbox / real resource icon "+i,w);
                 pictogram.gameObject.AddComponent<CanvasRenderer>();
-                resourceIcons[i]=pictogram.gameObject.AddComponent<RoyalIconGraphic>();
-                resourceIcons[i].Icon=i+1;resourceIcons[i].raycastTarget=false;
-                resourceIcons[i].color=i==0?
-                    new Color(.98f,.72f,.34f):i==1?
-                    new Color(.83f,.86f,.90f):new Color(.95f,.79f,.49f);
+                var emblem=Resources.Load<Sprite>("VigiliaArt/FreshArt/"+(i==0?"wood":i==1?"stone":"food"));
+                if(!emblem)throw new InvalidOperationException("Missing exact donor resource emblem");
+                var image=pictogram.gameObject.AddComponent<Image>();
+                image.sprite=emblem;image.preserveAspect=true;image.color=Color.white;
+                resourceIcons[i]=image;
+                resourceIcons[i].raycastTarget=false;
                 resourceAmounts[i]=Label("Mailbox / real resource amount "+i,w,17,true);
                 resourceAmounts[i].color=Ivory;
                 resourceAmounts[i].alignment=TextAnchor.MiddleLeft;
@@ -260,11 +318,9 @@ namespace Eldoria.UI.RoyalGold.V2
             for(int i=0;i<4;i++)
             {
                 string key=categories[i];
-                var button=MakeButton("Buzón "+key,w,key.ToUpperInvariant(),()=>SetCategory(key),out var text);
+                var button=MakeButton("Buzón "+key,w,key.ToUpperInvariant(),()=>SetCategory(key),out var text,
+                    "tab-idle",16,"ValoriaModular25D/UI/CoronaBrecha/world_rune");
                 tabLabels.Add(text);
-                button.GetComponent<RoyalGoldV2FrameGraphic>().enabled=false;
-                var surface=RoyalGoldV41SourceArt.Surface((RectTransform)button.transform,"tab-idle",16);
-                surface.raycastTarget=true;button.targetGraphic=surface;
                 var badge=RoyalGoldV41SourceArt.Surface((RectTransform)button.transform,"unread-dot");
                 badge.name="Unread badge";badge.rectTransform.SetAsLastSibling();
                 var count=Label("Unread count",badge.transform,16,true);count.alignment=TextAnchor.MiddleCenter;
@@ -274,11 +330,10 @@ namespace Eldoria.UI.RoyalGold.V2
             for(int i=0;i<5;i++)
             {
                 int slot=i;
-                var button=MakeButton("Buzón / mensaje "+i,w,"",()=>SelectRow(slot),out var label);
+                var button=MakeButton("Buzón / mensaje "+i,w,"",()=>SelectRow(slot),out var label,
+                    "mail-card",20);
                 messageButtons.Add(button);messageLabels.Add(label);
-                button.GetComponent<RoyalGoldV2FrameGraphic>().enabled=false;
-                var surface=RoyalGoldV41SourceArt.Surface((RectTransform)button.transform,"mail-card",20);
-                surface.raycastTarget=true;button.targetGraphic=surface;
+                var surface=(Image)button.targetGraphic;
                 messageSurfaces.Add(surface);
                 label.color=new Color(.08f,.07f,.05f);label.alignment=TextAnchor.MiddleLeft;
                 var unread=RoyalGoldV41SourceArt.Surface((RectTransform)button.transform,"unread-dot");
@@ -404,6 +459,7 @@ namespace Eldoria.UI.RoyalGold.V2
             Position(entry,w-right-entryWidth,h-bottom-(wide?112f:150f)-52f,entryWidth,44f);
 
             float headerH=wide?Mathf.Clamp(h*.085f,48f,79f):Mathf.Clamp(h*.072f,60f,100f);
+            if(coronaHeader)Position(coronaHeader,left-4f,top,usable+8f,headerH);
             Position(title.rectTransform,left+Mathf.Max(53f,headerH*.67f),
                 top,usable*.40f,headerH);
             title.fontSize=Pixels(wide?Mathf.Clamp(Mathf.RoundToInt(w*.023f),25,38):
@@ -431,7 +487,7 @@ namespace Eldoria.UI.RoyalGold.V2
             Position((RectTransform)back.transform,left,top,Mathf.Max(48f,headerH*.72f),headerH);
             back.GetComponentInChildren<RoyalText>().Put("<");
 
-            float tabsY=top+headerH+Mathf.Clamp(h*.028f,9f,24f);
+            float tabsY=top+headerH+Mathf.Clamp(h*(!wide?.015f:.028f),9f,24f);
             float tabH=wide?Mathf.Clamp(h*.088f,45f,72f):
                 Mathf.Clamp(h*.079f,49f,91f);
             float tabGap=wide?Mathf.Clamp(w*.008f,6f,15f):5f;
@@ -468,6 +524,8 @@ namespace Eldoria.UI.RoyalGold.V2
             float available=Mathf.Max(110f,h-contentTop-bottom-navH-7f);
             float rowH=wide?Mathf.Clamp(h*.14f,layoutUnit>1f?88f:71f,124f):
                 Mathf.Clamp(h*.105f,87f,145f);
+            if(!wide && count>=3)
+                rowH=Mathf.Min(h*.145f,(available-46f)/count);
             rowH=Mathf.Max(48f,
                 Mathf.Min(rowH,(available-46f)/Mathf.Max(1,count)));
             float bodyHeight=selected?available:Mathf.Min(available,
@@ -517,8 +575,12 @@ namespace Eldoria.UI.RoyalGold.V2
                 Position(messageSubtitles[i].rectTransform,textX,rowH*.52f,
                     Mathf.Max(45f,copyWidth-(wide?130f:72f)),rowH*.31f);
                 float dateW=wide?119f:65f;
+                bool stackedDate=!wide && rowH>82f;
+                if(stackedDate)
+                    Position(messageSubtitles[i].rectTransform,textX,rowH*.43f,copyWidth,rowH*.24f);
                 Position(messageDates[i].rectTransform,
-                    textX+copyWidth-dateW,rowH*.53f,dateW,rowH*.29f);
+                    stackedDate?textX:textX+copyWidth-dateW,stackedDate?rowH*.68f:rowH*.53f,stackedDate?copyWidth:dateW,stackedDate?rowH*.22f:rowH*.29f);
+                messageDates[i].alignment=stackedDate?TextAnchor.MiddleLeft:TextAnchor.MiddleRight;
                 Position(messageArrows[i].rectTransform,
                     innerW-arrowW-7f,(rowH-6f-36f)*.50f,
                     arrowW,36f);
@@ -528,7 +590,8 @@ namespace Eldoria.UI.RoyalGold.V2
                 messageSubtitles[i].fontSize=Pixels(Mathf.Clamp(
                     Mathf.RoundToInt((wide?17f:21f)*fontScale),15,25));
                 messageDates[i].fontSize=Pixels(Mathf.Clamp(
-                    Mathf.RoundToInt((wide?14f:16f)*fontScale),13,18));
+                    Mathf.RoundToInt((wide?14f:stackedDate?18f:16f)*fontScale),
+                    stackedDate?15:13,stackedDate?20:18));
             }
             float actionH=Mathf.Clamp(available*.13f,40f,57f);
             float detailPad=layoutUnit>1f?12f/scale:Mathf.Clamp(usable*.038f,15f,35f);
@@ -823,6 +886,31 @@ namespace Eldoria.UI.RoyalGold.V2
             if(!result.Ok && navLabel)navLabel.Put(result.Message);
         }
         static string HeroName(string id)=>id=="aldric+lyra"?"Sir Aldric y Lyra":id=="lyra"?"Lyra":id=="aldric"?"Sir Aldric":"—";
+        static readonly Sprite[] encounterSeals = new Sprite[6];
+        static Sprite EncounterSeal(string target)
+        {
+            int index;
+            switch (target)
+            {
+                case "fissure-valoria": index=0; break;
+                case "hunt-boar": index=1; break;
+                case "hunt-wolf": index=2; break;
+                case "engendro-valoria": index=3; break;
+                case "ash-stalker-valoria": index=4; break;
+                case "corrupt-scout": index=5; break;
+                default: return null;
+            }
+            if (!encounterSeals[index])
+            {
+                var atlas = Resources.Load<Texture2D>("ValoriaModular25D/UI/CoronaBrecha/informes_encuentros");
+                if (!atlas) return null;
+                int side = atlas.height;
+                encounterSeals[index] = Sprite.Create(atlas,new Rect(index*side,0,side,side),
+                    new Vector2(.5f,.5f),100,0,SpriteMeshType.FullRect);
+            }
+            return encounterSeals[index];
+        }
+
         static string TargetName(string id)
         {
             if((id??"").StartsWith("vigilant:",StringComparison.Ordinal)&&
@@ -1000,7 +1088,7 @@ namespace Eldoria.UI.RoyalGold.V2
                 string key=t.transform.parent.name.Replace("Buzón ","");
                 t.color=key==category?Gold:Ivory;
                 var surface=t.transform.parent.GetComponentInChildren<Image>();
-                if(surface!=null){surface.sprite=RoyalGoldV41SourceArt.Get(key==category?"tab-active":"tab-idle",18);surface.color=Color.white;}
+                if(surface!=null){surface.sprite=MailboxCoronaSprite(key==category?"action_arcane":"world_rune");surface.type=Image.Type.Sliced;surface.color=Color.white;}
                 int unread=mail?.Unread(key)??0,index=Array.IndexOf(categories,key);
                 tabBadges[index].transform.parent.gameObject.SetActive(unread>0);
                 tabBadges[index].Put(unread.ToString());
@@ -1040,6 +1128,10 @@ namespace Eldoria.UI.RoyalGold.V2
                     messageSubtitles[i].color=msg.Read?
                         new Color(.38f,.33f,.29f):new Color(.28f,.22f,.16f);
                     messageDates[i].color=new Color(.38f,.31f,.24f);
+                    messageSurfaces[i].color=msg.Read?new Color(.23f,.27f,.28f):new Color(.27f,.33f,.36f);
+                    messageLabels[i].color=msg.Read?MailboxMuted:MailboxIvory;
+                    messageSubtitles[i].color=MailboxMuted;
+                    messageDates[i].color=MailboxStatusGold;
                     string preview=recordedBattle==null?msg.Subtitle:
                         (recordedBattle.EffectiveOutcome=="draw"?"Empate ante ":recordedBattle.EffectiveOutcome=="victory"?"Victoria contra ":"Derrota ante ")+TargetName(recordedBattle.TargetId);
                     // Let the measured two-line row wrap; a fixed 22-character
@@ -1048,7 +1140,9 @@ namespace Eldoria.UI.RoyalGold.V2
                     messageDates[i].Put(msg.OccurredAtUtcTicks>0?new DateTime(msg.OccurredAtUtcTicks,DateTimeKind.Utc).ToString("dd/MM HH:mm"):"");
                     string icon=msg.Category=="recompensas"?"mail-reward":msg.Category=="narrativa"?"mail-narrative":
                         msg.Category=="sistema"?"mail-system":msg.Type=="battle"?"mail-battle":"mail-march";
-                    messageIcons[i].sprite=RoyalGoldV41SourceArt.Get(icon);
+                    var encounter = recordedBattle!=null && msg.Category=="informes"
+                        ? EncounterSeal(recordedBattle.TargetId) : null;
+                    messageIcons[i].sprite=encounter ? encounter : RoyalGoldV41SourceArt.Get(icon);
                 }
             }
             navLabel.Put(total==0?"No hay mensajes":
