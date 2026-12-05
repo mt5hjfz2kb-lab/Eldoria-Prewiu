@@ -200,6 +200,20 @@ namespace Eldoria.BreachWatch.Editor
                     // Honor existing narrative and advance only through its real command.
                     if (host.Hud.NarrativeOpen)
                     {
+                        if(BreachWatchProductionPresentation.Required)
+                        {
+                            var modal=host.Hud.Modal;
+                            var entrance=modal.Title.rectTransform.parent.GetComponent<CanvasGroup>();
+                            Need(entrance,"Canonical narrative window is missing its entrance animation");
+                            // Revisit on the next Editor tick. The production fade and
+                            // typewriter continue naturally while the button remains live.
+                            if(entrance.alpha<.999f)return;
+                            var story=modal.GetComponent<RoyalNarrativePresentation>();
+                            Need(story && story.IsShowing,"Canonical speaker turn is not showing");
+                            if(!story.IsRevealing)
+                                Need(modal.Body.text==story.CurrentPageText && modal.Body.text.Length>0,
+                                    "Fully revealed narrative text differs from the original speaker turn");
+                        }
                         Need(storyPages++ < 30, "Cannot complete authentic first-entry narrative");
                         if(BreachWatchProductionPresentation.Required)TouchVisibleProductionNarrative();
                         else host.Hud.Modal.Extra.onClick.Invoke();
@@ -492,13 +506,16 @@ namespace Eldoria.BreachWatch.Editor
                 input.text="";Click();
                 Need(prompt.IsOpen && string.IsNullOrEmpty(host.City.Gateway.Snapshot().PlayerName),
                     "Invalid nickname committed or dismissed first entry");
-                input.text="Prueba Valoria";
+                const string playerName="Guardián de Brumas";
+                Need(playerName.Length==Eldoria.PlayerClarity.PlayerNameRules.MaximumLength,
+                    "Expected the full legal nickname length");
+                input.text=playerName;
                 Canvas.ForceUpdateCanvases();camera.Render();RenderTexture.active=target;
                 pixels.ReadPixels(new Rect(0,0,390,844),0,0);pixels.Apply();
                 File.WriteAllBytes(Path.Combine(folder,"nickname-390x844.png"),pixels.EncodeToPNG());
                 Click();coordinator.Refresh();
                 var after=host.City.Gateway.Snapshot();
-                Need(after.PlayerName=="Prueba Valoria" && !coordinator.IsBlockingNarrative,
+                Need(after.PlayerName==playerName && !coordinator.IsBlockingNarrative,
                     "New Canvas did not commit and reread canonical nickname");
                 Need(after.PlayerId==before.PlayerId && JsonUtility.ToJson(after.Resources)==JsonUtility.ToJson(before.Resources),
                     "First entry altered identity or resources");
@@ -894,8 +911,20 @@ namespace Eldoria.BreachWatch.Editor
                 float high=RectTransformUtility.WorldToScreenPoint(camera,corners[2]).y;
                 clearBottom=Mathf.Lerp(low,high,.16f);
                 clearTop=Mathf.Lerp(low,high,.84f);
-                y0=Mathf.Clamp(Mathf.FloorToInt(low),0,height);
-                y1=Mathf.Clamp(Mathf.CeilToInt(high),0,height);
+                Need(label.cachedTextGenerator.lineCount==1,"Identity text wrapped on the Corona ribbon: "+label.name);
+                // Include every generated glyph, even when vertical overflow
+                // placed it outside the ribbon or the nominal Text rectangle.
+                float units=1f/label.pixelsPerUnit;
+                foreach(var vertex in label.cachedTextGenerator.verts)
+                {
+                    if(vertex.color.a==0)continue;
+                    var point=RectTransformUtility.WorldToScreenPoint(camera,
+                        label.rectTransform.TransformPoint(vertex.position*units));
+                    x0=Mathf.Min(x0,Mathf.Clamp(Mathf.FloorToInt(point.x)-2,0,width));
+                    x1=Mathf.Max(x1,Mathf.Clamp(Mathf.CeilToInt(point.x)+2,0,width));
+                    y0=Mathf.Min(y0,Mathf.Clamp(Mathf.FloorToInt(point.y)-2,0,height));
+                    y1=Mathf.Max(y1,Mathf.Clamp(Mathf.CeilToInt(point.y)+2,0,height));
+                }
             }
             int meaningful=0;
             for(int y=y0;y<y1;y++)
