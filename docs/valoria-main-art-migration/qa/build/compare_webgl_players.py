@@ -2,8 +2,35 @@
 import argparse
 import re
 import json
+import os
+import shutil
+import subprocess
+import sys
 from pathlib import Path
 from webgl_player import read, digest, need, write
+
+
+# Private Main delivery authenticated by run 46878973860, attempt 1 (Council PR 202).
+REFERENCE_SHA="bc4c367300dfec18661887ece3fc5796dfe6b2af"
+REFERENCE_MANIFEST="10cd7057f5b795175eb2263c82306029234f58a467309e833d726a54d0f3efd5"
+
+
+def observe_reference(package, output, engine):
+    manifest=package/"manifest.json"
+    need(digest(manifest)==REFERENCE_MANIFEST and read(manifest)["source"]==REFERENCE_SHA,
+         "Original private Main package is missing or changed")
+    output.parent.mkdir(parents=True,exist_ok=True)
+    copy=output.parent/"manifest.json"
+    if copy.exists():
+        need(digest(copy)==REFERENCE_MANIFEST,"Stored reference manifest changed")
+    else:
+        shutil.copyfile(manifest,copy)
+    env=os.environ.copy()
+    # The current driver locates the actual name field on each presentation.
+    env.pop("VALORIA_QA_INTEGRATED_NAME_LAYOUT",None)
+    subprocess.run([sys.executable,str(Path(__file__).with_name("webgl_player.py")),
+                    "--engine",engine,"--package",str(package),"--source",REFERENCE_SHA,
+                    "--output",str(output)],env=env,check=True)
 
 
 def inspect(folder):
@@ -25,8 +52,13 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     for label in ("main","candidate","output"):p.add_argument("--"+label,required=True,type=Path)
     p.add_argument("--baseline-sha", default="d74f1a29d5472e9037d8534142768d4c13667ddd")
+    p.add_argument("--observe-reference-package",type=Path)
+    p.add_argument("--engine",choices=("chromium","webkit"))
     p.add_argument("--candidate-sha",required=True);args=p.parse_args()
-    if args.baseline_sha != "d74f1a29d5472e9037d8534142768d4c13667ddd":
+    if args.observe_reference_package:
+        need(args.baseline_sha==REFERENCE_SHA and args.engine,"Unexpected remeasurement source or engine")
+        observe_reference(args.observe_reference_package,args.main,args.engine)
+    elif args.baseline_sha != "d74f1a29d5472e9037d8534142768d4c13667ddd":
         receipt = json.loads((args.main.parent / "capture-source.json").read_text(encoding="utf-8-sig"))
         need(re.fullmatch(r"[0-9a-f]{40}", args.baseline_sha)
              and receipt.get("target") == "main" and receipt.get("source") == args.baseline_sha

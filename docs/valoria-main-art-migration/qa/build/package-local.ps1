@@ -57,6 +57,20 @@ try {
       $builtManifest=(Get-FileHash -LiteralPath (Join-Path $local 'manifest.json')).Hash.ToLowerInvariant()
       & $python "$Kit/build/webgl_player.py" --package $local --source $env:SOURCE --output (Join-Path $Evidence 'browser')
       $chromiumExit=$LASTEXITCODE
+      $measureReference=$integrationSave -and $request.suite -eq 'certify'
+      $referenceChromiumExit=0
+      $referenceWebkitExit=0
+      function Compare-OriginalPlayer($engine,$folder) {
+        $baseline='bc4c367300dfec18661887ece3fc5796dfe6b2af'
+        $originalPackage=Join-Path $env:LOCALAPPDATA ("Eldoria/PrivateQA/PR201/"+$baseline+"/WebGL/46878973860-1-delivery")
+        & $python "$Kit/build/compare_webgl_players.py" --main (Join-Path $Evidence "original-performance/$folder") --candidate (Join-Path $Evidence $folder) --output (Join-Path $Evidence "performance-$folder.json") --baseline-sha $baseline --candidate-sha $env:SOURCE --observe-reference-package $originalPackage --engine $engine | Out-Host
+        return $LASTEXITCODE
+      }
+      if ($measureReference) {
+        New-Item -ItemType Directory -Path $Evidence -Force | Out-Null
+        Copy-Item -LiteralPath (Join-Path $local 'manifest.json') -Destination (Join-Path $Evidence 'manifest.json') -Force
+        $referenceChromiumExit=Compare-OriginalPlayer 'chromium' 'browser'
+      }
       # Reuse a matching installed browser. If absent, isolate the free tool download
       # from the PC's existing browser cache and remove only this attempt's directory.
       $priorBrowserCache=$env:PLAYWRIGHT_BROWSERS_PATH
@@ -70,6 +84,9 @@ try {
         }
         & $python "$Kit/build/webgl_player.py" --engine webkit --package $local --source $env:SOURCE --output (Join-Path $Evidence 'webkit')
         $webkitExit=$LASTEXITCODE
+        if ($measureReference) {
+          $referenceWebkitExit=Compare-OriginalPlayer 'webkit' 'webkit'
+        }
       } finally {
         $env:PLAYWRIGHT_BROWSERS_PATH=$priorBrowserCache
         if ($attemptCache -and (Test-Path -LiteralPath $attemptCache)) { Remove-Item -LiteralPath $attemptCache -Recurse -Force }
@@ -95,8 +112,8 @@ try {
         & $python "$Kit/build/webgl_journey.py" --package $local --source $env:SOURCE --private-state $state --output $journey
         $journeyExit=$LASTEXITCODE
       }
-      if ($chromiumExit -or $webkitExit -or $journeyExit -or $saveExit) {
-        throw "Private WebGL QA incomplete (Chromium $chromiumExit, WebKit $webkitExit, journey $journeyExit, existing save $saveExit). Inspect each independent receipt."
+      if ($chromiumExit -or $webkitExit -or $journeyExit -or $saveExit -or $referenceChromiumExit -or $referenceWebkitExit) {
+        throw "Private WebGL QA incomplete (Chromium $chromiumExit, WebKit $webkitExit, journey $journeyExit, existing save $saveExit, Main comparisons $referenceChromiumExit/$referenceWebkitExit). Inspect each independent receipt."
       }
       if ($councilPlayer) {
         & $python "$Kit/build/council_player.py" --package $local --source $env:SOURCE --evidence $Evidence --request "$Kit/native-request.json"
