@@ -10,6 +10,7 @@ import shutil
 import struct
 import subprocess
 import sys
+import time
 import zlib
 
 BREACH = "Assets/Eldoria/BreachWatch/Editor/"
@@ -242,6 +243,34 @@ def prepare_chapter_three(root, project, unity, blender, output):
     return {path.relative_to(project).as_posix(): sha256(path.read_bytes()) for path in products}
 
 
+def wait_for_city_editor(process, output, log, *, poll=60, idle_limit=1800, overall_limit=7200):
+    """Preserve partial observations if the interactive Unity editor stops producing evidence."""
+    started = last_progress = time.monotonic()
+    previous = None
+    samples = output / "city-contract"
+    while True:
+        try:
+            return process.wait(timeout=poll)
+        except subprocess.TimeoutExpired:
+            pass
+        now = time.monotonic()
+        observed = (log.stat().st_size if log.exists() else 0,
+                    sum(1 for _ in samples.glob("*.sample.json")))
+        if observed != previous:
+            last_progress = now
+            previous = observed
+        print(f"City editor: {observed[1]} captures, {observed[0]} log bytes, "
+              f"{now - started:.0f}s elapsed, {now - last_progress:.0f}s since progress", flush=True)
+        if now - last_progress >= idle_limit or now - started >= overall_limit:
+            # Only the Unity process launched by this suite belongs to the attempt.
+            process.kill()
+            process.wait()
+            reason = "no output" if now - last_progress >= idle_limit else "overall deadline"
+            (output / "city-editor-timeout.txt").write_text(
+                f"{reason}; {observed[1]} captures; {observed[0]} log bytes\n", encoding="utf-8")
+            return 124
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for arg in ("checkout", "unity", "output", "probe"):
@@ -282,8 +311,12 @@ def main():
                 editor_flags = [] if key == "city-contract" else ["-batchmode"]
                 cmd = [str(unity), *editor_flags, "-projectPath", str(project), "-executeMethod",
                        suite["method"], "-logFile", str(log)]
-                launched = subprocess.run(cmd, env=env, cwd=root)
-                result = {"exit": launched.returncode, "method": suite["method"]}
+                if key == "city-contract":
+                    with subprocess.Popen(cmd, env=env, cwd=root) as editor:
+                        code = wait_for_city_editor(editor, output, log)
+                else:
+                    code = subprocess.run(cmd, env=env, cwd=root).returncode
+                result = {"exit": code, "method": suite["method"]}
                 manifest["runs"][key] = result
                 try:
                     result.update(validate(output / key, key, source, unity_version))
