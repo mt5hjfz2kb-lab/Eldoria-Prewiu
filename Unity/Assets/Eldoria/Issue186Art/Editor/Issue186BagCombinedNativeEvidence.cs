@@ -45,7 +45,7 @@ namespace Eldoria.Issue186Art.Editor
                 skipDoesNotComplete,useCreditsOnce,jsonReloadVerified,
                 mailReadDoesNotClaim,mailClaimDoesNotCredit,artApproved,
                 physicalIphoneVerified,fullMailboxUiFlowVerified;
-            public int realFirstHitClicks,actualIntegratedCityFrames;
+            public int realFirstHitClicks,actualIntegratedCityFrames,verifiedGuideTargets;
             public Shot[] images;
         }
         static Report report;
@@ -114,6 +114,7 @@ namespace Eldoria.Issue186Art.Editor
                     Directory.CreateDirectory(Output);routine=Run();
                 }
                 if(routine.MoveNext())return;
+                Need(report.verifiedGuideTargets==4,"Saved-bag guidance was not verified at all four viewports");
                 report.status="REAL_VIGILIA_SAVED_BAG_PASS_ART_REVIEW_PENDING";
                 Write();SessionState.SetBool(Flag,false);
                 EditorApplication.Exit(0);
@@ -158,14 +159,14 @@ namespace Eldoria.Issue186Art.Editor
         static Button ButtonNamed(Component parent,string name)=>parent
             .GetComponentsInChildren<Button>(true)
             .Single(b=>b&&b.name==name&&b.gameObject.activeInHierarchy);
-        static void Click(Button button,Camera camera,RenderTexture target)
+        static RaycastResult FirstHit(Button button,Camera camera,RenderTexture target,out PointerEventData data)
         {
             Need(button&&button.isActiveAndEnabled&&button.IsInteractable(),"Actual button unavailable");
             Draw(camera,target);
             var system=EventSystem.current;
             Need(system&&system.isActiveAndEnabled,"Actual scene EventSystem unavailable");
             var r=(RectTransform)button.transform;
-            var data=new PointerEventData(system){position=
+            data=new PointerEventData(system){position=
                 RectTransformUtility.WorldToScreenPoint(camera,r.TransformPoint(r.rect.center))};
             var hits=new List<RaycastResult>();system.RaycastAll(data,hits);
             Need(hits.Count>0&&ExecuteEvents.GetEventHandler<IPointerClickHandler>(
@@ -174,12 +175,42 @@ namespace Eldoria.Issue186Art.Editor
                 "; point="+data.position+"; rect="+r.rect+
                 "; depth="+(button.targetGraphic?button.targetGraphic.depth:-999)+
                 "; graphic="+(button.targetGraphic?button.targetGraphic.name:"none"));
-            // Match EventSystem routing to the first hit\'s click-handler ancestor.
-            var handler=ExecuteEvents.GetEventHandler<IPointerClickHandler>(hits[0].gameObject);
+            return hits[0];
+        }
+        static void Click(Button button,Camera camera,RenderTexture target)
+        {
+            var hit=FirstHit(button,camera,target,out var data);
+            var handler=ExecuteEvents.GetEventHandler<IPointerClickHandler>(hit.gameObject);
             Need(ExecuteEvents.Execute<IPointerClickHandler>(
                 handler,data,ExecuteEvents.pointerClickHandler),"First hit has no click handler");clicks++;
             Debug.Log("ISSUE186_ACTUAL_FIRST_HIT_CLICK target="+button.name+
-                "; hit="+hits[0].gameObject.name+"; handler="+handler.name);
+                "; hit="+hit.gameObject.name+"; handler="+handler.name);
+        }
+        static void VerifyGuide(Image hand,RectTransform panel,Camera camera,RenderTexture target)
+        {
+            var use=ButtonNamed(panel,"Issue186 saved packet USE 0");
+            FirstHit(use,camera,target,out var center);
+            var halo=panel.GetComponentsInChildren<Image>(false)
+                .Single(x=>x.name=="Issue186 authentic tutorial halo");
+            Need(hand.isActiveAndEnabled && halo.isActiveAndEnabled && !hand.raycastTarget && !halo.raycastTarget &&
+                hand.sprite==Resources.Load<Sprite>("Issue186ResourceArt/tutorial_pointing_hand") &&
+                halo.sprite==Resources.Load<Sprite>("Issue186ResourceArt/tutorial_target_halo"),
+                "The saved-bag guide needs its real visible glove and non-blocking halo");
+            var png=Path.Combine(UnityEngine.Application.dataPath,"..",AssetDatabase.GetAssetPath(hand.sprite));
+            using(var h=SHA256.Create())
+                Need(BitConverter.ToString(h.ComputeHash(File.ReadAllBytes(png))).Replace("-","").ToLowerInvariant()==
+                    "02e856fe7c8c2d962a87e3d4ca4868f3504555d4bbb4c3b01f83e62b012d0549",
+                    "Saved-bag guide differs from the complete Experimental glove");
+            var haloCenter=RectTransformUtility.WorldToScreenPoint(camera,
+                halo.rectTransform.TransformPoint(halo.rectTransform.rect.center));
+            Need(Vector2.Distance(haloCenter,center.position)<=1f,
+                "Guide halo misses the painted USE button center: "+haloCenter+" vs "+center.position);
+            var control=(RectTransform)use.transform;
+            var tip=control.InverseTransformPoint(hand.rectTransform.position);
+            var edge=hand.rectTransform.localScale.x<0 ? control.rect.xMin-3f : control.rect.xMax+3f;
+            Need(Mathf.Abs(tip.x-edge)<=1f && tip.y>=control.rect.yMin-1f && tip.y<=control.rect.yMax+1f,
+                "The complete glove does not point at the visible USE button edge: "+tip);
+            report.verifiedGuideTargets++;
         }
         static bool SessionRebound(ValoriaIntegratedWorld host)
         {
@@ -332,6 +363,7 @@ namespace Eldoria.Issue186Art.Editor
                             "Actual saved amount glyphs are truncated or invisible: "+
                             amount.text+" in "+width+"x"+height);
                     Photograph(camera,rt,"new",width,height);
+                    VerifyGuide(actualHand,panel,camera,rt);
                     Click(panel.GetComponentsInChildren<Button>(true)
                         .First(b=>b.name=="Issue186 card - mark seen only"&&b.gameObject.activeInHierarchy),
                         camera,rt);

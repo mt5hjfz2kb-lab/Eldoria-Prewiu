@@ -489,6 +489,10 @@ namespace Eldoria.UI.RoyalGold.V2
                 Issue186ArtKit.BindAttention(slot.New,
                     packet.New?AttentionLevel.New:AttentionLevel.None);
             }
+            // The HUD can reflow the bag in LateUpdate, after the guide's regular
+            // tick. Point at the newly painted USE button in this same layout.
+            if(view.UseTutorialPending || hand.gameObject.activeSelf || halo.gameObject.activeSelf)
+                RefreshGuide();
         }
         void Update()
         {
@@ -502,29 +506,32 @@ namespace Eldoria.UI.RoyalGold.V2
             {
                 nextRefresh=Time.unscaledTime+.6f;Refresh();
             }
-            if(IsOpen&&Time.unscaledTime>=nextGuide)
+            if(IsOpen && view!=null && view.UseTutorialPending && Time.unscaledTime>=nextGuide)
+                RefreshGuide();
+        }
+
+        void RefreshGuide()
+        {
+            nextGuide=Time.unscaledTime+.16f;
+            int target=-1;
+            if(view!=null&&view.UseTutorialPending)
+                for(int i=0;i<perPage;i++)
+                    if(rows[i].PresentedPacket?.CanUse==true){target=i;break;}
+            var canvas=panel.GetComponentInParent<Canvas>();
+            if(target<0||!canvas)
             {
-                nextGuide=Time.unscaledTime+.16f;
-                int target=-1;
-                if(view!=null&&view.UseTutorialPending)
-                    for(int i=0;i<perPage;i++)
-                        if(Packet(i)?.CanUse==true){target=i;break;}
-                var canvas=panel.GetComponentInParent<Canvas>();
-                if(target<0||!canvas)
-                {
-                    hand.gameObject.SetActive(false);
-                    halo.gameObject.SetActive(false);
-                }
-                else
-                {
-                    // The real EventSystem rejects any button covered by a modal.
-                    // Only the authoritative Use command marks guidance complete.
-                    Issue186ArtKit.BindFirstUsePointer(
-                        gateway.Snapshot().ResourceGuidance,
-                        ResourceRewardCommands.FirstUseStep,
-                        ResourceRewardCommands.UsePacket,true,canvas,
-                        (RectTransform)rows[target].Use.transform,hand,halo);
-                }
+                hand.gameObject.SetActive(false);
+                halo.gameObject.SetActive(false);
+            }
+            else
+            {
+                // The real EventSystem rejects any button covered by a modal.
+                // Only the authoritative Use command marks guidance complete.
+                Issue186ArtKit.BindFirstUsePointer(
+                    gateway.Snapshot().ResourceGuidance,
+                    ResourceRewardCommands.FirstUseStep,
+                    ResourceRewardCommands.UsePacket,true,canvas,
+                    (RectTransform)rows[target].Use.transform,hand,halo);
             }
         }
     }
