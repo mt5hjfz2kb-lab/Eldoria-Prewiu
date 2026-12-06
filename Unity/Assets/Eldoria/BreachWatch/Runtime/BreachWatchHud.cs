@@ -1176,9 +1176,11 @@ namespace Eldoria.BreachWatch
                     ?Mathf.Min(124f,Mathf.Max(94f,(w*.28f-7f)/2f))
                     :Mathf.Min(100f,Mathf.Max(82f,(w*.28f-12f)/3f));
                 float resourcesWidth=visibleResources*chip+7f*(visibleResources-1);
+                bool tallLandscape=h>=530f;
                 coronaHeader.Layout(new UnityEngine.Rect(margin,11f,234f,66f),
                     new UnityEngine.Rect(w-margin-resourcesWidth,16f,resourcesWidth,43f),
-                    chip,41f,7f,visibleResources,17,14,16,23f);
+                    chip,41f,7f,visibleResources,tallLandscape?15:17,tallLandscape?12:14,16,23f,
+                    tallLandscape);
                 // On the real 844x390 Unity capture, the previous 61+19
                 // progress position left only 2.6 physical pixels above
                 // the bottom bevel. Keep true text visibly inside the stone.
@@ -1773,7 +1775,7 @@ namespace Eldoria.BreachWatch
         // Layout is presentation-only; the existing Reflow still determines
         // the identity and chip hit bounds and the visible-resource count.
         public void Layout(Rect identityBounds, Rect rowBounds, float chipWidth, float chipHeight, float chipGap, int count,
-            int nameSize, int powerSize, int amountSize, float symbolSize)
+            int nameSize, int powerSize, int amountSize, float symbolSize, bool compactRibbon=false)
         {
             if ((count!=2 && count!=3))
                 throw new ArgumentException("Exact Main wallet contract required");
@@ -1784,11 +1786,17 @@ namespace Eldoria.BreachWatch
             float top=Mathf.Min(identityBounds.yMin,rowBounds.yMin);
             float right=Mathf.Max(identityBounds.xMax,rowBounds.xMax);
             float bottom=Mathf.Max(identityBounds.yMax,rowBounds.yMax);
-            Put(ribbon,new Rect(left,top,right-left,bottom-top));
+            // The Experimental velvet strip is 46 points high. Keep the existing
+            // identity and wallet hit rectangles when its painted strip is compact.
+            float ribbonTop=compactRibbon?rowBounds.yMin:top;
+            float ribbonHeight=compactRibbon?46f:bottom-top;
+            Put(ribbon,new Rect(left,ribbonTop,right-left,ribbonHeight));
+            float identityCenter=compactRibbon?ribbonTop-identityBounds.yMin+ribbonHeight*.5f:
+                identityBounds.height*.5f;
             Put(identity,identityBounds);
             Put(resourceRow,rowBounds);
             float diameter=Mathf.Min(35f,identityBounds.height-4f);
-            float cy=(identityBounds.height-diameter)*.5f;
+            float cy=identityCenter-diameter*.5f;
             Put(ring,new Rect(2f,cy,diameter,diameter));
             float avatarSize=diameter*.8f;
             float offset=(diameter-avatarSize)*.5f;
@@ -1800,7 +1808,7 @@ namespace Eldoria.BreachWatch
             float nameHeight=Mathf.Ceil(nameSize*1.25f);
             float powerHeight=Mathf.Ceil(powerSize*1.25f);
             const float lineGap=1f;
-            float textTop=(identityBounds.height-nameHeight-lineGap-powerHeight)*.5f;
+            float textTop=identityCenter-(nameHeight+lineGap+powerHeight)*.5f;
             Put(title.rectTransform,new Rect(textX,textTop,textWidth,nameHeight));
             Put(power.rectTransform,new Rect(textX,textTop+nameHeight+lineGap,textWidth,powerHeight));
             Fit(title,nameSize,10); Fit(power,powerSize,10);
