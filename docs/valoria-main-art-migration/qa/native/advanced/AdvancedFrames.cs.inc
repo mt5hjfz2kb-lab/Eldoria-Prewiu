@@ -64,6 +64,20 @@
                 CaptureViewport(label,390,844,verify);
                 CaptureViewport(label,844,390,verify);
             }
+            // A reload can legitimately queue a new canonical chapter page.
+            // Advance only its real foreground control, never close the modal
+            // by hiding it, mutating the narrative state or firing a command.
+            System.Collections.IEnumerator DrainAdvancedNarrative()
+            {
+                for(int page=0;page<40 && host.Hud.NarrativeOpen;page++)
+                {
+                    ClickActualMailControl(ui,host.Hud.Modal.Extra,false);
+                    yield return null;
+                }
+                Need(!host.Hud.NarrativeOpen,"Narrative still blocks the advanced capture");
+                Need(!host.Hud.Modal.gameObject.activeSelf,
+                    "An unrelated canonical modal blocks advanced input");
+            }
             var seed = host.City.Gateway.Snapshot();
             var marchSeed = JsonUtility.FromJson<PlayerState>(JsonUtility.ToJson(seed));
             seed.EngendroDefeated = seed.ScoutDefeated = seed.JourneyComplete = true;
@@ -88,12 +102,8 @@
                 new Eldoria.Infrastructure.FileStateStore(host.City.SaveFile).Save(seed);
                 host.City.ReloadForProbe();
                 yield return new WaitForSecondsRealtime(.5f);
-                for (int page=0; page<40 && host.Hud.NarrativeOpen; page++)
-                {
-                    host.Hud.Modal.Extra.onClick.Invoke();
-                    yield return null;
-                }
-                Need(!host.Hud.NarrativeOpen,"Advanced city fixture still has an open narrative.");
+                var cityNarrative=DrainAdvancedNarrative();
+                while(cityNarrative.MoveNext())yield return cityNarrative.Current;
                 ui.SelectBuilding("");
                 yield return null;
                 Frame("city-level-"+level,()=>!host.InWorld && host.City.Gateway.Snapshot().BastionLevel == level);
@@ -204,12 +214,8 @@
             yield return new WaitForSecondsRealtime(.4f);
             // The original save can legitimately open Sir Aldric's frontier dialogue.
             // Advance the actual foreground control before examining the moving armies.
-            for(int page=0;page<40 && host.Hud.NarrativeOpen;page++)
-            {
-                ClickActualMailControl(ui,host.Hud.Modal.Extra,false);
-                yield return null;
-            }
-            Need(!host.Hud.NarrativeOpen,"Narrative still covers the active marches");
+            var marchesNarrative=DrainAdvancedNarrative();
+            while(marchesNarrative.MoveNext())yield return marchesNarrative.Current;
             Frame("three-active-marches",()=>host.InWorld && !host.Hud.NarrativeOpen &&
                 MarchCapacityRules.ActiveCount(gateway.Snapshot(),host.City.Clock.UtcTicks)==3);
             // The input and selected panels get a fresh independent copy of the
@@ -227,24 +233,35 @@
             Need(host.InWorld,"World entry unavailable for selected creature evidence.");
             host.WorldNavigation.SetZoomLevel(1,true);
             yield return new WaitForSecondsRealtime(.3f);
+            var encounterNarrative=DrainAdvancedNarrative();
+            while(encounterNarrative.MoveNext())yield return encounterNarrative.Current;
+            Need(host.InWorld,"Narrative completion did not preserve the world");
             foreach(var kind in new[]{"boar","spawnling"})
             {
                 var creature=host.City.Gateway.Snapshot().WorldCreatureLocations
                     .First(x=>x.Alive && x.CreatureKind==kind);
                 Need(host.Select(creature.TargetId),"Canonical selection rejected "+creature.TargetId);
                 yield return null;
+                var selectionNarrative=DrainAdvancedNarrative();
+                while(selectionNarrative.MoveNext())yield return selectionNarrative.Current;
+                Need(host.InWorld && ui.SelectedBuildingId==creature.TargetId,
+                    "Narrative completion changed the selected regional encounter");
                 string title=kind=="boar"?(host.English?"Boar":"Jabalí"):(host.English?"Spawn":"Engendro");
                 var stats=WorldCreatureCatalog.For(kind,creature.Level);
                 string reward=host.Reward(stats.RewardWood,stats.RewardStone);
                 Frame("regional-"+kind,()=>{
                     var texts=ui.NativeCanvas.GetComponentsInChildren<Text>(false);
-                    return ui.SelectedBuildingId==creature.TargetId &&
+                    return !host.Hud.NarrativeOpen && !host.Hud.Modal.gameObject.activeSelf &&
+                        ui.SelectedBuildingId==creature.TargetId &&
                         texts.Any(x=>x.name=="Real building name" && x.isActiveAndEnabled && x.text==title) &&
                         texts.Any(x=>x.name=="Real building level" && x.isActiveAndEnabled &&
                             x.text==(host.English?"LEVEL ":"NIVEL ")+creature.Level) &&
                         texts.Any(x=>x.name=="Real effects" && x.isActiveAndEnabled &&
                             x.text.EndsWith(reward,StringComparison.Ordinal));
                 });
+                var beforeCloseNarrative=DrainAdvancedNarrative();
+                while(beforeCloseNarrative.MoveNext())yield return beforeCloseNarrative.Current;
+                Need(ui.SelectedBuildingId==creature.TargetId,"Selected encounter changed before its real close");
                 ClickActualMailControl(ui,ui.BuildingClose,false);
                 yield return null;
                 Need(string.IsNullOrEmpty(ui.SelectedBuildingId),"Encounter sheet did not close.");
