@@ -33,6 +33,7 @@ jobs:
             /docs/valoria-main-art-migration/qa/
             /tools/valoria-main-art-migration/city/
             /tools/eldoria-private-beta/deduplicate_exact_textures.py
+            /Unity/Assets/Eldoria/BreachWatch/Editor/BreachWatchDestinationNativeEvidence.cs
       - name: Test viewport evidence parser before reserving Unity
         run: python -B docs/valoria-main-art-migration/qa/native/city-contract/test_transition_trace.py
       - name: Record the private request run URL
