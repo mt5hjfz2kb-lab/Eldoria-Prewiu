@@ -48,6 +48,7 @@ namespace Eldoria.BreachWatch
                 labels.SetParent(transform,false);labels.SetAsFirstSibling();
                 labels.anchorMin=Vector2.zero;labels.anchorMax=Vector2.one;
                 labels.offsetMin=labels.offsetMax=Vector2.zero;
+                InstallJourneyNameplates(labels);
             }
             var identity=retired.GetComponentInChildren<Eldoria.PlayerClarity.RoyalPlayerNamePrompt>(true);
             if(identity)
@@ -60,6 +61,34 @@ namespace Eldoria.BreachWatch
             }
             Canvas.willRenderCanvases+=Enforce;
             Enforce();
+        }
+        // Experimental's projected city and world controls share one rune face.
+        // Leave Main's projection, collider, Button and event handlers in place.
+        static void InstallJourneyNameplates(RectTransform layer)
+        {
+            var rune=Resources.Load<Sprite>("ValoriaModular25D/UI/CoronaBrecha/world_rune");
+            var font=Resources.Load<Font>("VigiliaArt/Fonts/SourceSans3-Semibold");
+            if(!rune || !font)throw new InvalidOperationException("Experimental journey nameplate assets missing");
+            foreach(var label in layer.GetComponentsInChildren<Eldoria.UI.RoyalGold.BuildingLabel>(true))
+            {
+                if(!label.Select || !label.Label || !label.Select.targetGraphic)continue;
+                var old=label.Select.targetGraphic;
+                if(old is Image installed && installed.sprite==rune)continue;
+                var plate=new GameObject("Valoria nameplate",typeof(RectTransform),typeof(CanvasRenderer),typeof(Image));
+                plate.layer=old.gameObject.layer;
+                var image=plate.GetComponent<Image>();
+                var rect=image.rectTransform;
+                rect.SetParent(old.transform,false);
+                rect.SetAsFirstSibling();
+                rect.anchorMin=Vector2.zero;rect.anchorMax=Vector2.one;
+                rect.offsetMin=rect.offsetMax=Vector2.zero;
+                image.sprite=rune;
+                image.raycastTarget=old.raycastTarget;
+                old.enabled=false;
+                label.Select.targetGraphic=image;
+                label.Label.font=font;
+                label.Label.color=new Color32(248,238,220,255);
+            }
         }
         // Enumerate decorative donors only. Real heroes, troops, nodes and
         // mission illustrations remain the same authoritative game content.

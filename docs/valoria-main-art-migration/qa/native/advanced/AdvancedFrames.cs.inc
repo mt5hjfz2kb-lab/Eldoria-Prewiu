@@ -165,7 +165,10 @@
                 Need(meat.gameObject.layer==8 && meat.GetComponent<BoxCollider>() &&
                      meat.GetComponent<BoxCollider>().gameObject==meat.gameObject,
                      "Meat reserve lost the canonical layer-8 pick surface.");
-                Frame("world-preset-"+preset,()=>host.InWorld && host.WorldCamera.enabled);
+                Frame("world-preset-"+preset,()=>{
+                    if(preset==1)VerifyWorldNameplates(ui);
+                    return host.InWorld && host.WorldCamera.enabled;
+                });
             }
             // Reuse the canonical three-march fixture's Barracks I troop capacity.
             marchSeed.SawmillLevel=1;
@@ -210,6 +213,29 @@
             Frame("three-active-marches",()=>host.InWorld && !host.Hud.NarrativeOpen &&
                 MarchCapacityRules.ActiveCount(gateway.Snapshot(),host.City.Clock.UtcTicks)==3);
             if(failedCaptures.Count>0)throw new AggregateException("Advanced native capture failures",failedCaptures);
+        }
+
+        static void VerifyWorldNameplates(BreachWatchHud ui)
+        {
+            var rune=Resources.Load<Sprite>("ValoriaModular25D/UI/CoronaBrecha/world_rune");
+            var titles=ui.NativeCanvas.GetComponentsInChildren<BuildingLabel>(false)
+                .Where(x=>x.isActiveAndEnabled && x.name.StartsWith("Guidance ",StringComparison.Ordinal)
+                    && x.Select && x.Select.isActiveAndEnabled && x.Select.IsInteractable()).ToArray();
+            Need(rune && titles.Any(x=>x.name=="Guidance valoria-map-city"),
+                "Regional capture lacks the original clickable city nameplate.");
+            foreach(var label in titles)
+            {
+                var face=label.Select.targetGraphic as Image;
+                Need(face && face.isActiveAndEnabled && face.canvas==ui.NativeCanvas && face.sprite==rune &&
+                    face.raycastTarget && label.Label && label.Label.isActiveAndEnabled &&
+                    ExecuteEvents.GetEventHandler<IPointerClickHandler>(face.gameObject)==label.Select.gameObject,
+                    "Regional label must show the Experimental rune on Main's real control: "+label.name);
+                var actual=new Vector3[4];var expected=new Vector3[4];
+                face.rectTransform.GetWorldCorners(actual);
+                ((RectTransform)label.Select.transform).GetWorldCorners(expected);
+                for(int i=0;i<4;i++)Need((actual[i]-expected[i]).sqrMagnitude<.0001f,
+                    "Regional rune changed Main's selectable rectangle: "+label.name);
+            }
         }
 
         static void VerifyExpeditionInk(BreachWatchHud ui,Camera camera,RenderTexture rt,
