@@ -129,6 +129,51 @@
             Debug.Log("VALORIA_CITY_NATIVE_VIEW "+report);
             Need(stable>=3,"Unity GameView did not deliver the requested live backbuffer: "+report);
         }
+        // A genuine narrative may open after reload or world entry. Advance
+        // only its actual visible control through the live EventSystem.
+        // Never resize, hide the modal, bypass input, or dismiss another modal.
+        static System.Collections.IEnumerator DrainCityNarrative(Vector2Int size) {
+            for(int page=0;page<40 && host.Hud.NarrativeOpen;page++) {
+                Canvas.ForceUpdateCanvases();
+                var button=host.Hud.Modal.Extra;
+                Need(button && button.isActiveAndEnabled && button.IsInteractable(),
+                    "Narrative continuation is unavailable in the actual Game view");
+                var canvas=button.GetComponentInParent<Canvas>().rootCanvas;
+                var camera=canvas.renderMode==RenderMode.ScreenSpaceOverlay?null:canvas.worldCamera;
+                var rect=(RectTransform)button.transform;
+                var point=RectTransformUtility.WorldToScreenPoint(camera,rect.TransformPoint(rect.rect.center));
+                Need(point.x>=0 && point.x<size.x && point.y>=0 && point.y<size.y,
+                    "Narrative continuation outside actual viewport");
+                var system=EventSystem.current;
+                Need(system && system.isActiveAndEnabled,"No active narrative EventSystem");
+                var data=new PointerEventData(system){position=point,pressPosition=point,pointerId=-1,
+                    button=PointerEventData.InputButton.Left,eligibleForClick=true};
+                var hits=new List<RaycastResult>();
+                system.RaycastAll(data,hits);
+                Need(hits.Count>0,"No pointer hit at narrative continuation");
+                var owner=button.gameObject;var first=hits[0].gameObject;
+                Need(ExecuteEvents.GetEventHandler<IPointerClickHandler>(first)==owner &&
+                    ExecuteEvents.GetEventHandler<IPointerDownHandler>(first)==owner &&
+                    ExecuteEvents.GetEventHandler<IPointerUpHandler>(first)==owner,
+                    "Narrative continuation intercepted by "+first.name);
+                data.pointerCurrentRaycast=data.pointerPressRaycast=hits[0];
+                data.pointerPress=owner;data.rawPointerPress=first;
+                Need(ExecuteEvents.Execute(owner,data,ExecuteEvents.pointerDownHandler),"Narrative down failed");
+                hits.Clear();system.RaycastAll(data,hits);
+                Need(button && button.isActiveAndEnabled && button.IsInteractable() && hits.Count>0 &&
+                    ExecuteEvents.GetEventHandler<IPointerUpHandler>(hits[0].gameObject)==owner &&
+                    ExecuteEvents.GetEventHandler<IPointerClickHandler>(hits[0].gameObject)==owner,
+                    "Narrative continuation lost input before release");
+                data.pointerCurrentRaycast=hits[0];
+                Need(ExecuteEvents.Execute(owner,data,ExecuteEvents.pointerUpHandler) &&
+                    ExecuteEvents.Execute(owner,data,ExecuteEvents.pointerClickHandler),"Narrative continuation click failed");
+                Debug.Log("VALORIA_CITY_NARRATIVE_INPUT viewport="+size.x+"x"+size.y+" page="+page);
+                yield return null;
+            }
+            Need(!host.Hud.NarrativeOpen,"Narrative still blocks the actual city view");
+            Need(UnityEngine.Screen.width==size.x && UnityEngine.Screen.height==size.y,
+                "Narrative changed the live viewport");
+        }
         static System.Collections.IEnumerator VerifyWorldCityEntry(BreachWatchHud ui, Vector2Int size) {
             var cityCamera=host.PlayerCamera;
             var resizing=ResizeCityGameView(size,cityCamera);
@@ -140,6 +185,9 @@
             Need(host.InWorld && host.WorldCamera.enabled,"World entry unavailable for city return");
             host.WorldNavigation.SetZoomLevel(1,true);
             yield return new WaitForSecondsRealtime(.5f);
+            var narrative=DrainCityNarrative(size);
+            while(narrative.MoveNext())yield return narrative.Current;
+            Need(host.InWorld && host.WorldCamera.enabled,"Narrative changed the world entry");
             Canvas.ForceUpdateCanvases();
             var label=ui.NativeCanvas.GetComponentsInChildren<BuildingLabel>(false)
                 .Single(x=>x.name=="Guidance valoria-map-city");
@@ -223,7 +271,8 @@
                         host.City.ReloadForProbe();
                         ObserveCityTransition("after-reload",size.x,level,camera);
                         yield return new WaitForSecondsRealtime(.5f);
-                        for(int page=0;page<40&&host.Hud.NarrativeOpen;page++){host.Hud.Modal.Extra.onClick.Invoke();yield return null;}
+                        var narrative=DrainCityNarrative(size);
+                        while(narrative.MoveNext())yield return narrative.Current;
                         Need(!host.InWorld && !host.Hud.NarrativeOpen && host.PlayerCamera==camera,"City fixture could not settle");
                         Need(string.IsNullOrEmpty(host.Selected) && string.IsNullOrEmpty(ui.SelectedBuildingId),
                             "Reload unexpectedly restored a building selection");
@@ -261,6 +310,11 @@
                                 Debug.Log("VALORIA_CITY_FOCUS_SETTLED state="+level+"/"+id+"/"+size.x+
                                     " frame="+Time.frameCount+" version="+lastVersion);
                             }
+                            var captureNarrative=DrainCityNarrative(size);
+                            while(captureNarrative.MoveNext())yield return captureNarrative.Current;
+                            Need((host.Selected??"")==expected && (ui.SelectedBuildingId??"")==expected &&
+                                host.PlayerCamera==camera && !host.InWorld,
+                                "Narrative changed the canonical selected city target");
                             Need(UnityEngine.Screen.width==size.x && UnityEngine.Screen.height==size.y,
                                 "Real viewport missing before city capture");
                             var poseBefore=camera.transform.position;

@@ -187,17 +187,30 @@ def main():
         receipt=parse_nunit(xml,expected_cases,mode)
         if additional_cases:
             receipt["reviewedAdditionalCases"]=additional_cases
+        # Preserve the authenticated NUnit cases even when an independent
+        # visual gate fails. A failed gate must stay failed; it must not
+        # erase the other test results or suppress the separate Council run.
+        independent_errors={}
         if reviewed_forest:
-            need(reviewed_forest=={"region","hud"},"The reviewed regional and HUD evidence must be verified together")
-            receipt["illustratedForest"]=forest_seam_receipts(xml)
+            try:
+                need(reviewed_forest=={"region","hud"},"The reviewed regional and HUD evidence must be verified together")
+                receipt["illustratedForest"]=forest_seam_receipts(xml)
+            except Exception as error:
+                independent_errors["illustratedForest"]=str(error)
         if council_case:
-            from council_check import ASSEMBLY, verify_result
-            need(not any(c["id"]==council_case for c in receipt["cases"]),"Council included in legacy test group")
-            active_xml=out/"PlayMode-council.xml"
-            active_status=unity("PlayMode-council",["-runTests","-testPlatform",mode,"-assemblyNames",ASSEMBLY,
-                               "-testFilter",council_case,"-testResults",active_xml],{"ELDORIA_NEW_UI_ONLY":"1"})
-            need(active_status==0,"Vigilia council process failed")
-            receipt["activeCanvasCouncil"]=verify_result(active_xml)
+            try:
+                from council_check import ASSEMBLY, verify_result
+                need(not any(c["id"]==council_case for c in receipt["cases"]),"Council included in legacy test group")
+                active_xml=out/"PlayMode-council.xml"
+                active_status=unity("PlayMode-council",["-runTests","-testPlatform",mode,"-assemblyNames",ASSEMBLY,
+                                   "-testFilter",council_case,"-testResults",active_xml],{"ELDORIA_NEW_UI_ONLY":"1"})
+                need(active_status==0,"Vigilia council process failed")
+                receipt["activeCanvasCouncil"]=verify_result(active_xml)
+            except Exception as error:
+                independent_errors["activeCanvasCouncil"]=str(error)
+        if independent_errors:
+            receipt["independentGateErrors"]=independent_errors
+            receipt["passed"]=False
         receipt["exit"]=exitcode
         receipt["testSourceChangesRequiringReview"]=different
         receipt["passed"] &= exitcode==0 and not different
