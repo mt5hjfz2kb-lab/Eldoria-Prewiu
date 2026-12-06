@@ -291,7 +291,7 @@ namespace Eldoria.UI.RoyalGold.V2
         {
             if (root != null) return;
             // Fail before allocating the destination if a required donor source is missing.
-            foreach(var key in new[]{"patio_de_instruccion","wallet_inset","top_velvet_ribbon","panel_obsidian","action_arcane","arquera","arquera_veterana"})
+            foreach(var key in new[]{"patio_de_instruccion","wallet_inset","top_velvet_ribbon","panel_obsidian","action_arcane","arquera","arquera_veterana","icon_heroes"})
                 if(!RoyalGoldV41SourceArt.Get("ValoriaModular25D/UI/CoronaBrecha/"+key))
                     throw new InvalidOperationException("Missing exact military donor: "+key);
             MilitaryFont(true);MilitaryFont(false);
@@ -347,7 +347,7 @@ namespace Eldoria.UI.RoyalGold.V2
                 trainingTierPortraits[i]=MilitarySurface((RectTransform)trainingTierChoices[i].transform,"arquera");
                 trainingTierPortraits[i].sprite=trainingCardPortrait;
                 trainingTierPortraits[i].preserveAspect=true;
-                trainingTierChoices[i].GetComponent<RoyalGoldV2FrameGraphic>().color=new Color(1f,1f,1f,.07f);
+                trainingTierChoices[i].GetComponent<MilitaryFrameImage>().color=new Color(1f,1f,1f,.07f);
                 trainingTierMaterials[i]=TrainingPaper(
                     (RectTransform)trainingTierChoices[i].transform,
                     "Training / framed transparent bust T"+tier,.88f).GetComponent<Image>();
@@ -432,25 +432,23 @@ namespace Eldoria.UI.RoyalGold.V2
             marchTroopSurface=Rect("March / live troop order cartouche",left);
             MilitarySurface(marchTroopSurface,"wallet_inset");
             marchTroopSurface.SetAsFirstSibling();
-            RoyalGoldV41MarchArt.DressTroopSurface(marchTroopSurface);
             marchTroopChapter=Text("March / reference troop chapter",left,22,Gold,true);
             marchTroopChapter.Put("TROPAS");
             // Small opaque cartouches, not a second full-height blue pane:
             // live military text must remain legible against the stone courtyard.
-            marchSummaryBacking=Frame("March / statistics title cartouche",right,false);
+            marchSummaryBacking=Rect("March / statistics title cartouche",right);
             var summaryPaper=MilitarySurface(marchSummaryBacking,"wallet_inset");
             summaryPaper.color=new Color(.95f,.94f,.88f,.87f);
             summaryPaper.raycastTarget=false;
             summaryPaper.rectTransform.SetAsFirstSibling();
             marchSummaryBacking.SetAsFirstSibling();
-            RoyalGoldV41MarchArt.DressSummary(marchSummaryBacking);
             // This is environment illustration, not a simulated composition,
             // victory prediction, or newly actionable army preview.
             marchReferenceSummaryPaper=MilitarySurface(right,"wallet_inset");
             marchReferenceSummaryPaper.color=new Color(.85f,.90f,.92f,.88f);
             marchReferenceSummaryPaper.raycastTarget=false;
             marchReferenceSummaryPaper.gameObject.SetActive(false);
-            marchReferencePreview=Frame("March / reference scene inset",right,false);
+            marchReferencePreview=Rect("March / reference scene inset",right);
             marchReferenceScene=MilitarySurface(marchReferencePreview,"wallet_inset");
             marchReferenceScene.preserveAspect=true;
             marchReferenceScene.raycastTarget=false;
@@ -459,7 +457,7 @@ namespace Eldoria.UI.RoyalGold.V2
             marchReferenceCaption.Put("VISTA DEL ENTORNO");
             marchReferenceCaption.alignment=TextAnchor.MiddleCenter;
             marchReferencePreview.gameObject.SetActive(false);
-            marchStatusBacking=Frame("March / status parchment cartouche",right,false);
+            marchStatusBacking=Rect("March / status parchment cartouche",right);
             var statusPaper=MilitarySurface(marchStatusBacking,"wallet_inset");
             statusPaper.color=new Color(.95f,.94f,.88f,.86f);
             statusPaper.raycastTarget=false;
@@ -469,11 +467,7 @@ namespace Eldoria.UI.RoyalGold.V2
             // ornamental cards, not one oversized text-filled blue rectangle.
             for(int i=0;i<marchMetricCards.Length;i++)
             {
-                var tile=Frame("March / real metric card "+i,right,false);
-                var tileFrame=tile.GetComponent<RoyalGoldV2FrameGraphic>();
-                tileFrame.DecorativeCorners=true;
-                tileFrame.Primary=false;
-                tileFrame.color=new Color(.94f,.79f,.47f,.88f);
+                var tile=Rect("March / real metric card "+i,right);
                 var surface=MilitarySurface(tile,"wallet_inset");
                 // Small independent metric badges, rather than opaque slabs.
                 surface.color=new Color(.94f,.91f,.82f,.57f);
@@ -508,9 +502,17 @@ namespace Eldoria.UI.RoyalGold.V2
                 approvedHeroes[i]=picture.gameObject.AddComponent<Image>();
                 approvedHeroes[i].raycastTarget=false;
                 approvedHeroes[i].preserveAspect=true;
-                RoyalGoldV41MarchArt.DressHeroCard(
-                    (RectTransform)heroSlotButtons[i].transform,
-                    heroPortraitViewports[i],heroSlotLabels[i]);
+                var captionSurface=MilitarySurface((RectTransform)heroSlotButtons[i].transform,"wallet_inset");
+                captionSurface.sprite=RoyalGoldV41SourceArt.CoronaPocket();
+                captionSurface.type=Image.Type.Sliced;
+                var band=captionSurface.rectTransform;
+                band.anchorMin=new Vector2(.035f,.02f);
+                band.anchorMax=new Vector2(.965f,.245f);
+                band.offsetMin=band.offsetMax=Vector2.zero;
+                var outline=heroSlotLabels[i].GetComponent<Outline>();
+                if(!outline)outline=heroSlotLabels[i].gameObject.AddComponent<Outline>();
+                outline.effectColor=new Color(.012f,.019f,.029f,.94f);
+                outline.effectDistance=new Vector2(1.4f,-1.4f);
             }
             actionLabel.color=Ivory;
             root.gameObject.SetActive(false);
@@ -693,12 +695,12 @@ namespace Eldoria.UI.RoyalGold.V2
                 heroSlotButtons[i].interactable=i<2 &&
                     (i==0||s.ChapterThree.LyraRecruited);
                 approvedHeroes[i].sprite=string.IsNullOrEmpty(heroSlots[i])?
-                    RoyalGoldV41SourceArt.Get(i==2?"hero-locked":"hero-support"):
+                    RoyalGoldV41SourceArt.Get("ValoriaModular25D/UI/CoronaBrecha/icon_heroes"):
                     RoyalGoldV41SourceArt.HeroPortrait(heroSlots[i]);
                 if(!approvedHeroes[i].sprite)
                 {
                     // Honest transient loading state: never show a white Image or another hero.
-                    approvedHeroes[i].sprite=RoyalGoldV41SourceArt.Get("hero-support");
+                    approvedHeroes[i].sprite=RoyalGoldV41SourceArt.Get("ValoriaModular25D/UI/CoronaBrecha/icon_heroes");
                     heroSlotLabels[i].Put((i==0?"LÍDER · ":"APOYO · ")+HeroName(heroSlots[i])+" · CARGANDO RETRATO");
                 }
                 approvedHeroes[i].gameObject.SetActive(!training);
@@ -1476,8 +1478,6 @@ namespace Eldoria.UI.RoyalGold.V2
                 var card=marchMetricCards[i];
                 Place(card,10f+(i%cols)*(tileW+tileGap),
                     tilesTop+(i/cols)*(tileH+tileGap),tileW,tileH);
-                var frame=card.GetComponent<RoyalGoldV2FrameGraphic>();
-                if(frame)frame.enabled=false;
                 // Remove giant decorative dark boxes; retain the real texts.
                 var art=card.GetComponentsInChildren<Image>(true);
                 foreach(var img in art)if(img.name.StartsWith("Approved source /"))
@@ -1677,17 +1677,16 @@ namespace Eldoria.UI.RoyalGold.V2
             var paper=r.gameObject.AddComponent<Image>();
             paper.color=new Color(.048f,.075f,.099f,opacity);
             paper.raycastTarget=false;
-            var rim=RoyalGoldV41SourceArt.Surface(r,"HeroCardNineSliceGold",48);
-            if(rim.sprite)
-            {
-                rim.type=Image.Type.Sliced;
-                rim.fillCenter=false;
-                rim.pixelsPerUnitMultiplier=3.4f;
-                rim.color=new Color(.82f,.65f,.34f,.62f);
-                rim.rectTransform.offsetMin=new Vector2(2f,2f);
-                rim.rectTransform.offsetMax=new Vector2(-2f,-2f);
-            }
-            else rim.enabled=false;
+            // The chapter text, active tier tint and portrait stay on their original
+            // objects. Only the outside of the donated military frame is painted.
+            var edge=Rect("Military manuscript edge",r);
+            edge.anchorMin=Vector2.zero;
+            edge.anchorMax=Vector2.one;
+            edge.offsetMin=new Vector2(2f,2f);
+            edge.offsetMax=new Vector2(-2f,-2f);
+            var rim=edge.gameObject.AddComponent<MilitaryFrameImage>();
+            rim.Configure(false);
+            rim.fillCenter=false;
             rim.raycastTarget=false;
             r.SetAsFirstSibling();
             return r;
@@ -1703,9 +1702,8 @@ namespace Eldoria.UI.RoyalGold.V2
         {
             var r=Rect(name,parent);
             r.gameObject.AddComponent<CanvasRenderer>();
-            var graphic=r.gameObject.AddComponent<RoyalGoldV2FrameGraphic>();
-            graphic.DecorativeCorners=true;
-            graphic.Primary=primary;
+            var graphic=r.gameObject.AddComponent<MilitaryFrameImage>();
+            graphic.Configure(primary);
             graphic.color=Color.white;
             graphic.raycastTarget=false;
             return r;
@@ -1753,7 +1751,7 @@ namespace Eldoria.UI.RoyalGold.V2
             Action click,bool primary,out RoyalText text,bool paintedAction=false)
         {
             var r=paintedAction?Rect(name,parent):Frame(name,parent,primary);
-            Graphic graphic=paintedAction?(Graphic)MilitarySurface(r,"action_arcane"):r.GetComponent<RoyalGoldV2FrameGraphic>();
+            Graphic graphic=paintedAction?(Graphic)MilitarySurface(r,"action_arcane"):r.GetComponent<MilitaryFrameImage>();
             graphic.raycastTarget=true;
             var button=r.gameObject.AddComponent<RoyalButton>();
             button.targetGraphic=graphic;
