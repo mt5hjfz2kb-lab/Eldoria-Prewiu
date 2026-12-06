@@ -22,6 +22,24 @@ HERE = Path(__file__).resolve().parent
 WIDTH, HEIGHT = 390, 844
 CHUNK = re.compile(r"VALORIA_PLAYTEST_CHUNK (\d+) (\d+) (\d+) ([A-Za-z0-9+/=]+)")
 
+# Only in the isolated QA browser. Keep numeric WASM locations, never arguments,
+# URLs, saves or typed player names. Forward the original error unchanged.
+NULL_REFERENCE_TRACE = r"""(() => {
+    const trace = window.valoriaQANullReferences = [];
+    const original = console.error;
+    console.error = function (...args) {
+        try {
+            if (trace.length < 16 && args.some(value =>
+                typeof value === "string" && value.startsWith("NullReferenceException:"))) {
+                const stack = String(new Error().stack || "");
+                trace.push({elapsedMs:Math.round(performance.now()),
+                    wasm:(stack.match(/wasm-function\[\d+\](?::0x[0-9a-f]+)?/gi) || []).slice(0,12)});
+            }
+        } catch { /* Optional diagnostics must never interrupt the real logger. */ }
+        return Reflect.apply(original, this, args);
+    };
+})();"""
+
 
 class PlayerFiles(SimpleHTTPRequestHandler):
     extensions_map = {**SimpleHTTPRequestHandler.extensions_map, ".wasm":"application/wasm"}
@@ -80,6 +98,7 @@ def run_session(browser,profile,uri,output,receipt,second,software,mobile_templa
     context = getattr(browser, engine).launch_persistent_context(str(profile), **options)
     try:
         context.route("**/*",lambda r:r.continue_() if r.request.url.startswith((uri+"/","blob:","data:")) else r.abort())
+        context.add_init_script(NULL_REFERENCE_TRACE)
         if not webkit:
             context.add_init_script(path=str(HERE/"webgl-observer.js"))
         context.add_init_script("""window.valoriaQAContextEvents=[];
@@ -117,10 +136,18 @@ def run_session(browser,profile,uri,output,receipt,second,software,mobile_templa
             cdp.send("Network.setUserAgentOverride",{"userAgent":ua+" Mobile Android"})
         session["browserVersion"]=cdp.send("Browser.getVersion") if cdp else {"engine":"webkit","version":context.browser.version,"userAgent":ua}
         state={}; latest={}; chunks={}; frame_serial=0
+        stage="page entry"
         def receive(message):
             nonlocal frame_serial
             match=CHUNK.search(message.text)
             if not match:
+                if message.type=="error" and message.text.startswith("NullReferenceException:"):
+                    events=session.setdefault("nullReferenceObservations",[])
+                    if len(events)<16:
+                        events.append({"elapsedMs":round((time.monotonic()-boot)*1000),
+                            "stage":stage,"frameSerial":frame_serial,"inputCount":len(session["inputs"]),
+                            "configured":state.get("configured"),"inWorld":state.get("inWorld"),
+                            "narrative":state.get("narrative")})
                 if message.text.splitlines()[:1]==["VALORIA_TREASURE_ENTRY_BUILT cues=Latch,Discovery,GrandDiscovery"]:
                     session["treasureEntryBuiltWithAllCues"]=True
                 if message.type=="error" and ("AudioClip.SetData" in message.text or "Missing WebGL treasure sound" in message.text):
@@ -149,6 +176,8 @@ def run_session(browser,profile,uri,output,receipt,second,software,mobile_templa
         page.on("console",receive)
         page.on("pageerror",lambda err:session["pageErrors"].append(str(err)[:1000]))
         def wait(predicate,label,timeout=90):
+            nonlocal stage
+            stage=label
             start=time.monotonic()
             while not predicate() and time.monotonic()-start<timeout:
                 page.wait_for_timeout(90)
@@ -172,6 +201,8 @@ def run_session(browser,profile,uri,output,receipt,second,software,mobile_templa
             session["inputs"].append([x,y])
             page.mouse.click(box["x"]+x*box["width"]/WIDTH,box["y"]+y*box["height"]/HEIGHT,delay=160)
         def snap(label,group="checkpoints"):
+            nonlocal stage
+            stage=label
             if webkit:page.wait_for_timeout(3500)
             shot=output/(phase+"-"+label+".png")
             for attempt in range(4 if webkit else 1):
@@ -268,15 +299,18 @@ def run_session(browser,profile,uri,output,receipt,second,software,mobile_templa
         need(not latest.get("PlayerName") and state["sawmill"]==0 and not state["inWorld"],"Profile not fresh")
         snap("name")
         name_point,confirm_point=fresh_name_points()
+        stage="focus player name"
         click(*name_point);page.wait_for_timeout(800)
         # The fresh Unity prompt explicitly clears its editor. A document-wide
         # Select All can leave the rendered canvas highlighted in WebKit.
+        stage="enter player name"
         page.keyboard.type("Valoria QA",delay=100);page.wait_for_timeout(650)
         # Unity opens its HTML input/OK overlay on some mobile-agent templates.
         inputs=page.locator("input:visible, textarea:visible")
         if mobile_template and inputs.count() and inputs.first.input_value()=="Valoria QA":
             ok=page.get_by_role("button",name=re.compile("^(OK|Done|Aceptar)$",re.I))
             if ok.count() and ok.first.is_visible():ok.first.click()
+        stage="confirm player name"
         click(*confirm_point)
         wait(lambda:latest.get("PlayerName")=="Valoria QA" and state["narrative"],"Accepted player name")
         advance_story()
@@ -317,6 +351,8 @@ def run_session(browser,profile,uri,output,receipt,second,software,mobile_templa
                         })""")
                     except Exception as exc:
                         session["storageObservationError"] = str(exc)[:180]
+                try:session["nullReferenceWasmFrames"]=page.evaluate("window.valoriaQANullReferences")
+                except Exception:session["nullReferenceWasmFrames"]=None
                 try:session["contextEvents"]=page.evaluate("window.valoriaQAContextEvents")
                 except Exception as exc:session["contextTraceError"]=str(exc)[:240]
         finally:context.close()
