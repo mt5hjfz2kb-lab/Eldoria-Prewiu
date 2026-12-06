@@ -226,16 +226,17 @@ def stage(project, probe, fixture_hashes):
 
 
 
-def prepare_chapter_three(root, project, unity, blender, output):
+def prepare_chapter_three(root, project, unity, blender, output, deadline=None):
     """Run Main's normal asset-generation steps for upper-Bastion observations."""
     author = root / "tools/bastion-iii/author-frontier.py"
     if not blender.is_file() or not author.is_file():
         raise ValueError("Blender or the source-pinned chapter III recipe is missing")
     def run_phase(command, log, stream=None):
         phase = log.stem
+        require_time_for_phase(deadline, phase)
         with subprocess.Popen(command, cwd=root, stdout=stream, stderr=subprocess.STDOUT if stream else None) as proc:
             record_phase(output, phase, proc.pid)
-            code = wait_for_city_editor(proc, output, log, phase=phase)
+            code = wait_for_city_editor(proc, output, log, phase=phase, deadline=deadline)
             if code:
                 raise RuntimeError(f"{phase} returned {code}; see {log.name}")
         record_phase(output, phase + "-complete")
@@ -259,14 +260,40 @@ def record_phase(output, phase, pid=None):
     print(line, flush=True)
 
 
-def wait_for_city_editor(process, output, log, *, phase="city-editor", poll=60, idle_limit=1800, overall_limit=7200):
+def city_capture_deadline(output):
+    # The first Windows job step creates this marker before checkout and import.
+    # Leave the final 30 minutes of the 300-minute job for evidence and cleanup.
+    budget = 270 * 60
+    if os.environ.get("GITHUB_ACTIONS") == "true":
+        root = Path(os.environ["VM_ROOT"]).resolve()
+        marker = root / "owned-by-run"
+        owner = os.environ["GITHUB_RUN_ID"] + "/" + os.environ["GITHUB_RUN_ATTEMPT"]
+        if output.parent != root or marker.read_text(encoding="utf-8-sig").strip() != owner:
+            raise ValueError("City capture start marker must belong to this job")
+        age = time.time() - marker.stat().st_mtime
+        if age < -1:
+            raise ValueError("City capture start marker is in the future")
+        budget -= max(0, age)
+    record_phase(output, f"city capture budget remaining {budget:.0f}s")
+    return time.monotonic() + budget
+
+
+def require_time_for_phase(deadline, phase):
+    if deadline is not None and time.monotonic() >= deadline:
+        raise TimeoutError("Shared city capture deadline before " + phase)
+
+
+def wait_for_city_editor(process, output, log, *, phase="city-editor", poll=60, idle_limit=1800, overall_limit=7200, deadline=None):
     """Preserve partial observations if the interactive Unity editor stops producing evidence."""
     started = last_progress = time.monotonic()
     previous = None
     samples = output / "city-contract"
     while True:
+        end = started + overall_limit
+        if deadline is not None:
+            end = min(end, deadline)
         try:
-            return process.wait(timeout=poll)
+            return process.wait(timeout=max(0, min(poll, end - time.monotonic())))
         except subprocess.TimeoutExpired:
             pass
         now = time.monotonic()
@@ -277,13 +304,15 @@ def wait_for_city_editor(process, output, log, *, phase="city-editor", poll=60, 
             previous = observed
         print(f"{phase}: {observed[1]} captures, {observed[0]} log bytes, "
               f"{now - started:.0f}s elapsed, {now - last_progress:.0f}s since progress", flush=True)
-        if now - last_progress >= idle_limit or now - started >= overall_limit:
-            # Only the Unity process launched by this suite belongs to the attempt.
-            process.kill()
-            process.wait()
+        if now - last_progress >= idle_limit or now >= end:
             reason = "no output" if now - last_progress >= idle_limit else "overall deadline"
+            if deadline is not None and now >= deadline:
+                reason = "shared city capture deadline"
             (output / (phase + "-timeout.txt")).write_text(
                 f"{reason}; {observed[1]} captures; {observed[0]} log bytes\n", encoding="utf-8")
+            # Only the specific child launched for this phase belongs to us.
+            process.kill()
+            process.wait()
             return 124
 
 
@@ -315,8 +344,9 @@ def main():
                 "probeSha256": sha256(probe.read_bytes()), "launcherSha256": sha256(Path(__file__).read_bytes()),
                 "fixtures": {}, "runs": {}, "status": "INCOMPLETE"}
     try:
+        deadline = city_capture_deadline(output) if "city-contract" in SUITES else None
         if args.blender is not None:
-            manifest["generatedChapterThree"] = prepare_chapter_three(root, project, unity, args.blender.resolve(), output)
+            manifest["generatedChapterThree"] = prepare_chapter_three(root, project, unity, args.blender.resolve(), output, deadline)
         record_phase(output, "stage-fixtures")
         with stage(project, probe, manifest["fixtures"]):
             record_phase(output, "fixtures-ready")
@@ -330,10 +360,11 @@ def main():
                 cmd = [str(unity), *editor_flags, "-projectPath", str(project), "-executeMethod",
                        suite["method"], "-logFile", str(log)]
                 if key == "city-contract":
+                    require_time_for_phase(deadline, "city-editor")
                     record_phase(output, "launch-city-editor")
                     with subprocess.Popen(cmd, env=env, cwd=root) as editor:
                         record_phase(output, "city-editor", editor.pid)
-                        code = wait_for_city_editor(editor, output, log)
+                        code = wait_for_city_editor(editor, output, log, deadline=deadline)
                 else:
                     code = subprocess.run(cmd, env=env, cwd=root).returncode
                 result = {"exit": code, "method": suite["method"]}
