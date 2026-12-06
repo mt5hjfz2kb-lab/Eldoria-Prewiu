@@ -42,6 +42,7 @@ namespace Eldoria.ReferenceClean {
      trainingSeconds=management.SelectedTrainingSeconds,bounds=ScreenBounds(management.VisibleRoot)};
     f.controls.primary=Point(management.VisibleAction);
     f.controls.close=Point(management.VisibleBack);
+    f.controls.supportHero=Point(management.VisibleSupportHero);
     f.controls.objective.enabled=false;
     if(f.controls.world!=null)f.controls.world.enabled=false;
    }
@@ -78,7 +79,7 @@ namespace Eldoria.ReferenceClean {
   }
   [Serializable] class Frame{public bool ready,inWorld,narrative,busy,configured,scout,engendro;public int width,height,wood,stone,sawmill,barracks,bastion,trained;public long revision;public string selected,objective,march,target,save,clock,utc;public float timeScale;public Controls controls;public View camera;public Hotspot[] hotspots;public Hotspot marchVisual;public Framing framing;public Management management;}
   [Serializable] class Framing{public bool pass;public float[] projected,visible;}
-  [Serializable] class Controls{public Control objective,primary,@continue,close,world;}
+  [Serializable] class Controls{public Control objective,primary,@continue,close,world,supportHero;}
   [Serializable] class Control{public float x,y;public bool enabled;}
   [Serializable] class Hotspot{public string id;public float x,y;public bool visible;}
   [Serializable] class View{public float x,y,z,zoom;}

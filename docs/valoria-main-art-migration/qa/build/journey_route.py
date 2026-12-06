@@ -133,6 +133,48 @@ class Route:
     def action(self):
         self.p.click(312,669)
 
+    def march_point(self,key):
+        f=self.frame
+        panel=f.get('management') or {}
+        if panel.get('destination')!='March' or f.get('narrative'):
+            return None
+        width,height=f['width'],f['height']
+        control=(f.get('controls') or {}).get(key) or {}
+        if not control.get('enabled'):
+            return None
+        x,y=control.get('x'),control.get('y')
+        if not all(isinstance(v,(int,float)) and math.isfinite(v) for v in (x,y)):
+            return None
+        if not (0<x<width and 0<y<height):
+            return None
+        bounds=panel.get('bounds')
+        if bounds:
+            left,bottom,right,top=bounds
+            if not (left<=x/width<=right and bottom<=y/height<=top):
+                return None
+        return x,height-y
+
+    def press_march(self,key,label,condition=None):
+        p=self.p
+        try:
+            self.fresh_frame()
+            p.record(label+'-before')
+            self.fresh_frame()
+            self.wait(lambda:self.march_point(key) is not None,'visible march '+key)
+            point=self.march_point(key)
+            p.log('march-control',{'control':key,'point':point,'revision':self.frame['revision']})
+            p.click(*point)
+            if condition:
+                self.wait(condition,label)
+        except TimeoutError:
+            p.log('march-incomplete',{'control':key,'observed':(self.frame.get('controls') or {}).get(key),
+                                      'panel':self.frame.get('management'),'revision':self.frame.get('revision')})
+            p.record(label+'-incomplete')
+            raise
+
+    def leave_march(self):
+        self.press_march('close','close-march',lambda:(self.frame.get('management') or {}).get('destination')!='March')
+
     def fresh_frame(self):
         observed=self.p.frame_serial
         self.wait(lambda:self.p.frame_serial>observed,'fresh Unity telemetry',30)
@@ -503,9 +545,10 @@ class Route:
             if not f['configured']:
                 self.view(False);self.navbar('army')
                 self.wait(lambda:(f.get('management') or {}).get('destination')=='March','open march composition for formation')
-                p.click(193,680)
-                self.wait(lambda:f['configured'],'confirm formation')
-                p.record('army-confirmed');p.click(30,167);self.story()
+                self.press_march('primary','confirm-formation',lambda:f['configured'] and p.save.get('MarchConfigured'))
+                p.record('army-confirmed')
+                self.leave_march()
+                self.story()
             if not f['engendro']:
                 self.select('engendro-valoria');self.action()
                 self.wait(lambda:f['engendro'],'Engendro victory',120)
@@ -604,12 +647,15 @@ class Route:
         self.view(False)
         self.navbar('army')
         self.wait(lambda:self.frame.get('management',{}).get('destination')=='March','open march composition')
-        p.click(195,301)  # Second hero card, observed in original state 129.
-        p.click(194,679)
-        self.wait(lambda:p.save.get('PreparedHeroId')=='aldric+lyra','Aldric and Lyra confirmed')
+        if 'supportHero' in self.frame['controls'] or os.environ.get('VALORIA_QA_INTEGRATED_NAME_LAYOUT')=='1':
+            self.press_march('supportHero','select-support-hero')
+        else:
+            # The archived player predates slot telemetry. State 129 records this input.
+            p.record('historical-support-hero-before')
+            p.click(195,301)
+        self.press_march('primary','confirm-two-heroes',lambda:p.save.get('PreparedHeroId')=='aldric+lyra')
         p.record('v-confirmed-heroes')
-        p.click(31,166)
-        self.wait(lambda:self.frame.get('management',{}).get('destination')!='March','close march composition')
+        self.leave_march()
 
     def final_chapter(self):
         p=self.p;f=self.frame

@@ -24,6 +24,7 @@ namespace Eldoria.UI.RoyalGold.V2
         public RectTransform VisibleRoot => IsOpen ? root : null;
         public Button VisibleAction => IsOpen ? action : null;
         public Button VisibleBack => IsOpen ? back : null;
+        public Button VisibleSupportHero => IsOpen && CurrentDestination == Destination.March ? heroSlotButtons[1] : null;
         public int SelectedQuantity => selectedCount;
         public int SelectedTrainingSeconds => SliceRules.RecruitSecondsFor(selectedCount);
         public int SelectedTier => selectedTier;
