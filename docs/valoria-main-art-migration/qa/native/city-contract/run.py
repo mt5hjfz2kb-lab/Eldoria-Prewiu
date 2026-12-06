@@ -47,6 +47,8 @@ def instrument(data,suite_config):
     extra=(guard+(HERE/"CityFrames.cs.inc").read_text()).replace("\n",nl.decode()).encode()
     insert=b"        static void CaptureRealDestinations()"
     data=once(data,insert,extra+nl+insert)
+    enter=b"EditorApplication.EnterPlaymode();"
+    data=once(data,enter,b"OpenCityGameView();"+nl+b"            "+enter)
     marker=b"                    CaptureRealDestinations();"
     start=data.index(marker)
     end=data.index(b"EditorApplication.Exit(0);",start)+len(b"EditorApplication.Exit(0);")
@@ -90,6 +92,20 @@ def staged(project,probe,hashes):
             if path.read_bytes()!=changed:
                 raise RuntimeError("Unexpected concurrent source change during disposable focus trace")
             path.write_bytes(original)
+
+def native_viewports(raw):
+    rows = []
+    for line in raw.decode("utf-8", errors="replace").splitlines():
+        if not line.startswith("VALORIA_CITY_NATIVE_VIEW "):
+            continue
+        row = dict(token.split("=", 1) for token in line.split()[1:])
+        if (any(row[key] != row["requested"] for key in ("selected", "screen", "display", "camera"))
+                or int(row["stable"]) < 3 or int(row["attempts"]) < int(row["stable"])):
+            raise ValueError("City display and production camera disagree: " + line)
+        rows.append(row)
+    if [row["requested"] for row in rows] != list(sizes) * 2:
+        raise ValueError("Missing or repeated native city backbuffer measurements")
+    return rows
 
 def transition_trace(raw):
     """Require the real selected rotation and every closure/reload to be observed."""
@@ -178,6 +194,7 @@ def validate(folder,name,sha,version):
     if not {"before-select","selected","frame-1","frame-2","after-original-capture","end"}<=fixture_phases:
         raise ValueError("Missing passive Bastion IV trace phases")
     result["focusTrace"]={"logSha256":native.sha256(raw),"lines":len(trace),"fixturePhases":sorted(fixture_phases)}
+    result["nativeViewports"]=native_viewports(raw)
     result["transitionTrace"]=transition_trace(raw)
     entries=[line.removeprefix(b"VALORIA_CITY_ENTRY_OK viewport=").decode("ascii")
              for line in raw.splitlines() if line.startswith(b"VALORIA_CITY_ENTRY_OK viewport=")]

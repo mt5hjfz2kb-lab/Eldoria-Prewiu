@@ -1,6 +1,6 @@
 """Trace parser tests; no Unity or external service required."""
 import unittest
-from run import transition_trace
+from run import native_viewports, transition_trace
 
 
 def fixture():
@@ -23,6 +23,19 @@ def raw(rows):
 
 
 class TraceTests(unittest.TestCase):
+    def test_actual_backbuffer(self):
+        rows = [f"VALORIA_CITY_NATIVE_VIEW requested={size} selected={size} screen={size} display={size} camera={size} stable=3 attempts=4"
+                for size in ("390x844", "844x390") * 2]
+        raw = "\n".join(rows).encode()
+        self.assertEqual(len(native_viewports(raw)), 4)
+        for key in ("selected", "screen", "display", "camera"):
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                native_viewports(raw.replace((key + "=390x844").encode(), (key + "=640x480").encode(), 1))
+        for bad in (b"stable=1", b"stable=5"):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                native_viewports(raw.replace(b"stable=3", bad, 1))
+        with self.assertRaises(ValueError):
+            native_viewports("\n".join(rows[:3]).encode())
     def test_valid(self):
         self.assertEqual(len(transition_trace(raw(fixture()))),46)
     def test_fake(self):

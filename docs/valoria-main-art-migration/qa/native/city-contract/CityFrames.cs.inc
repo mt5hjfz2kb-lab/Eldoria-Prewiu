@@ -83,16 +83,59 @@
 
             ObserveCityTransition(phase,width,level,camera);
         }
-        static System.Collections.IEnumerator VerifyWorldCityEntry(BreachWatchHud ui, Vector2Int size) {
-            UnityEditor.PlayModeWindow.SetCustomRenderingResolution((uint)size.x,(uint)size.y,"Eldoria PR201 QA");
-            float deadline=Time.realtimeSinceStartup+30f;
-            while((UnityEngine.Screen.width!=size.x || UnityEngine.Screen.height!=size.y) && Time.realtimeSinceStartup<deadline)
+        // The Windows runner has no interactive editor desktop. Apply the fixed
+        // Game view size to its native host and lay it out before polling Screen.
+        // Screen, targetDisplay, and the camera backbuffer must agree independently.
+        static EditorWindow OpenCityGameView() {
+            var gameViewType=typeof(EditorWindow).Assembly.GetType("UnityEditor.GameView",true);
+            var view=EditorWindow.GetWindow(gameViewType);
+            view.Show();
+            view.Focus();
+            return view;
+        }
+        static System.Collections.IEnumerator ResizeCityGameView(Vector2Int size, Camera camera) {
+            Need(SystemInfo.graphicsDeviceType!=UnityEngine.Rendering.GraphicsDeviceType.Null,
+                "City capture needs a real graphics device");
+            var view=OpenCityGameView();
+            var flags=BindingFlags.Instance|BindingFlags.NonPublic|BindingFlags.Public;
+            var parentField=typeof(EditorWindow).GetField("m_Parent",flags);
+            var parent=parentField?.GetValue(view);
+            var repaint=parent?.GetType().GetMethod("RepaintImmediately",flags);
+            Need(parent!=null && repaint!=null,"Missing native GameView host in city capture");
+            PlayModeWindow.SetCustomRenderingResolution((uint)size.x,(uint)size.y,"Eldoria PR201 QA");
+            var nativeDeadline=Time.realtimeSinceStartup+30f;
+            int attempts=0,stable=0;
+            uint selectedWidth=0,selectedHeight=0;
+            var display=Display.displays[camera.targetDisplay];
+            do {
+                if(attempts==0 || attempts%12==0) {
+                    view.Repaint();
+                    repaint.Invoke(parent,null);
+                }
+                EditorApplication.QueuePlayerLoopUpdate();
                 yield return null;
-            Need(UnityEngine.Screen.width==size.x && UnityEngine.Screen.height==size.y,"Wrong viewport for city entry");
+                attempts++;
+                PlayModeWindow.GetRenderingResolution(out selectedWidth,out selectedHeight);
+                bool actual=selectedWidth==size.x && selectedHeight==size.y &&
+                    UnityEngine.Screen.width==size.x && UnityEngine.Screen.height==size.y &&
+                    display.renderingWidth==size.x && display.renderingHeight==size.y &&
+                    !camera.targetTexture && camera.pixelWidth==size.x && camera.pixelHeight==size.y;
+                stable=actual?stable+1:0;
+            } while(stable<3 && Time.realtimeSinceStartup<nativeDeadline);
+            var report="requested="+size.x+"x"+size.y+" selected="+selectedWidth+"x"+selectedHeight+
+                " screen="+UnityEngine.Screen.width+"x"+UnityEngine.Screen.height+
+                " display="+display.renderingWidth+"x"+display.renderingHeight+
+                " camera="+camera.pixelWidth+"x"+camera.pixelHeight+" stable="+stable+" attempts="+attempts;
+            Debug.Log("VALORIA_CITY_NATIVE_VIEW "+report);
+            Need(stable>=3,"Unity GameView did not deliver the requested live backbuffer: "+report);
+        }
+        static System.Collections.IEnumerator VerifyWorldCityEntry(BreachWatchHud ui, Vector2Int size) {
             var cityCamera=host.PlayerCamera;
+            var resizing=ResizeCityGameView(size,cityCamera);
+            while(resizing.MoveNext())yield return resizing.Current;
             ui.SelectBuilding("");
             host.TrySetWorld(true);
-            deadline=Time.realtimeSinceStartup+60f;
+            float deadline=Time.realtimeSinceStartup+60f;
             while(!host.InWorld && Time.realtimeSinceStartup<deadline)yield return null;
             Need(host.InWorld && host.WorldCamera.enabled,"World entry unavailable for city return");
             host.WorldNavigation.SetZoomLevel(1,true);
@@ -148,16 +191,11 @@
                 var camera=host.PlayerCamera;
                 {
                     ObserveCityTransition("before-resize",size.x,0,camera);
-                    UnityEditor.PlayModeWindow.SetCustomRenderingResolution((uint)size.x,(uint)size.y,"Eldoria PR201 QA");
-                    float resizeDeadline=Time.realtimeSinceStartup+30f;
-                    do {
-                        yield return null;
+                    var resizing=ResizeCityGameView(size,camera);
+                    while(resizing.MoveNext()) {
+                        yield return resizing.Current;
                         Need(host.PlayerCamera==camera && !host.InWorld,"Camera changed during viewport resize");
-                    } while((UnityEngine.Screen.width!=size.x || UnityEngine.Screen.height!=size.y)
-                        && Time.realtimeSinceStartup<resizeDeadline);
-                    Need(UnityEngine.Screen.width==size.x && UnityEngine.Screen.height==size.y,
-                        "Native editor viewport resize unsupported: requested "+size.x+"x"+size.y+
-                        " observed "+UnityEngine.Screen.width+"x"+UnityEngine.Screen.height);
+                    }
                     ObserveCityTransition("resize-observed",size.x,0,camera);
                     var rotated=AwaitCityTransition("rotation-settled",size.x,0,camera);
                     while(rotated.MoveNext())yield return rotated.Current;

@@ -356,7 +356,9 @@ def main():
                            VALORIA_MIGRATION_OUTPUT=str(output), VALORIA_MIGRATION_SUITE=key,
                            EARLY_RETENTION_EVIDENCE=str(output / "retention-fixture"))
                 log = output / (key + ".log")
-                editor_flags = [] if key == "city-contract" else ["-batchmode"]
+                editor_flags = ["-batchmode"]
+                if key == "city-contract":
+                    editor_flags.append("-force-d3d11")
                 cmd = [str(unity), *editor_flags, "-projectPath", str(project), "-executeMethod",
                        suite["method"], "-logFile", str(log)]
                 if key == "city-contract":
