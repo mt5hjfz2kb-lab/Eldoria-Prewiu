@@ -199,7 +199,64 @@
             Command("inventory-fight","Fight","corrupt-scout");
             ((ValoriaReferenceCleanGameplay.TestClock)host.City.Clock).Step(1);
             yield return new WaitForSecondsRealtime(.4f);
-            Frame("three-active-marches",()=>host.InWorld &&
+            // The original save can legitimately open Sir Aldric's frontier dialogue.
+            // Advance the actual foreground control before examining the moving armies.
+            for(int page=0;page<40 && host.Hud.NarrativeOpen;page++)
+            {
+                ClickActualMailControl(ui,host.Hud.Modal.Extra,false);
+                yield return null;
+            }
+            Need(!host.Hud.NarrativeOpen,"Narrative still covers the active marches");
+            Frame("three-active-marches",()=>host.InWorld && !host.Hud.NarrativeOpen &&
                 MarchCapacityRules.ActiveCount(gateway.Snapshot(),host.City.Clock.UtcTicks)==3);
             if(failedCaptures.Count>0)throw new AggregateException("Advanced native capture failures",failedCaptures);
+        }
+
+        static void VerifyExpeditionInk(BreachWatchHud ui,Camera camera,RenderTexture rt,
+            Texture2D original,int width,int height)
+        {
+            var labels=ui.NativeCanvas.GetComponentsInChildren<Text>(false)
+                .Where(x=>x.isActiveAndEnabled && x.name.StartsWith(
+                    "Expedition hero troops and real deadline ",StringComparison.Ordinal)).ToArray();
+            Need(labels.Length==3,"The active Canvas must own all three live expedition captions.");
+            var before=original.GetPixels32();
+            var hidden=new Texture2D(width,height,TextureFormat.RGB24,false);
+            var prior=RenderTexture.active;
+            try
+            {
+                foreach(var label in labels)
+                {
+                    Need(label.canvas==ui.NativeCanvas && !label.raycastTarget &&
+                         !string.IsNullOrEmpty(label.text) && label.text.Contains(":"),
+                         "The march deadline must be rendered on the actual non-interactive marker.");
+                    var corners=new Vector3[4];
+                    label.rectTransform.GetWorldCorners(corners);
+                    var pts=corners.Select(c=>RectTransformUtility.WorldToScreenPoint(camera,c)).ToArray();
+                    float left=pts.Min(p=>p.x),right=pts.Max(p=>p.x);
+                    float bottom=pts.Min(p=>p.y),top=pts.Max(p=>p.y);
+                    Need(left>=-1f && right<=width+1f && bottom>=-1f && top<=height+1f,
+                         "March caption is outside the visible viewport: "+label.name);
+                    int changed=0;
+                    try
+                    {
+                        label.enabled=false;
+                        Canvas.ForceUpdateCanvases();camera.Render();
+                        RenderTexture.active=rt;
+                        hidden.ReadPixels(new Rect(0,0,width,height),0,0);hidden.Apply();
+                        var after=hidden.GetPixels32();
+                        for(int y=Mathf.Max(0,Mathf.FloorToInt(bottom));y<Mathf.Min(height,Mathf.CeilToInt(top));y++)
+                        for(int x=Mathf.Max(0,Mathf.FloorToInt(left));x<Mathf.Min(width,Mathf.CeilToInt(right));x++)
+                        {
+                            int i=y*width+x;
+                            int delta=Mathf.Abs(before[i].r-after[i].r)+Mathf.Abs(before[i].g-after[i].g)+
+                                Mathf.Abs(before[i].b-after[i].b);
+                            if(delta>45)changed++;
+                        }
+                    }
+                    finally{label.enabled=true;Canvas.ForceUpdateCanvases();camera.Render();}
+                    Need(changed>8,"No visible march caption ink: "+label.name);
+                    Debug.Log("VALORIA_EXPEDITION_GLYPHS "+width+"x"+height+" "+label.name+" pixels="+changed);
+                }
+            }
+            finally{RenderTexture.active=prior;Object.DestroyImmediate(hidden);}
         }

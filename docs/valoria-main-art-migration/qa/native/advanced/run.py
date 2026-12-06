@@ -173,6 +173,8 @@ def instrument(data, suite):
     data = once(data, data[start:end], b"                    host.StartCoroutine(AdvancedGuard());")
     writer = (native.RECORD + "(full,camera,width,height);").encode()
     city = b"""
+                if (name=="three-active-marches")
+                    VerifyExpeditionInk(ui,camera,rt,texture,width,height);
                 if (name.StartsWith("city-level-",StringComparison.Ordinal))
                     global::EldoriaCityBaselineSnapshot.Capture(Path.Combine(
                         Environment.GetEnvironmentVariable("VALORIA_MIGRATION_OUTPUT"),"advanced"),

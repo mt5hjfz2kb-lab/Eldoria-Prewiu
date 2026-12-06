@@ -244,6 +244,10 @@ namespace Eldoria.BreachWatch
             typography.AllDestinations=true;
             if(!typography.SetCandidate(true))
                 throw new InvalidOperationException("Production Vigilia font set missing");
+            var expeditions=host.GetComponent<ValoriaMarchPresentation>();
+            if(!expeditions)throw new InvalidOperationException("Canonical expedition presenter missing");
+            expeditions.UseVisibleHud((RectTransform)transform,identity,coronaHeader.ResourceRow,
+                objective,buttonRow,Resources.Load<Font>("VigiliaArt/Fonts/SourceSans3-Semibold"));
             gameObject.AddComponent<BreachWatchProductionPresentation>().Initialize(legacyCanvas);
         }
 

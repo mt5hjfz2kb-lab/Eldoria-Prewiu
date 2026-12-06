@@ -12,9 +12,9 @@ namespace Eldoria.ReferenceClean {
  // Read-only presentation of the ONE authoritative save and clock. No simulation or rewards here.
  public sealed class ValoriaMarchPresentation:MonoBehaviour {
   ValoriaIntegratedWorld host;
-  RectTransform layer,objective,vigilantAccess,scoutAccess;
+  RectTransform layer,objective,vigilantAccess,scoutAccess,navigation;
   readonly List<Button> buttons=new List<Button>();
-  readonly List<RoyalText> hudTexts=new List<RoyalText>();
+  readonly List<Text> hudTexts=new List<Text>();
   readonly List<Rect> occupied=new List<Rect>();
   readonly RectTransform[] standards=new RectTransform[3];
   readonly RoyalText[] numbers=new RoyalText[3],labels=new RoyalText[3];
@@ -55,6 +55,7 @@ namespace Eldoria.ReferenceClean {
   }
   public void Initialize(ValoriaIntegratedWorld value){
    host=value;
+   navigation=host.Hud.Navigation?(RectTransform)host.Hud.Navigation.transform:null;
    headers[0]=(RectTransform)host.Hud.Realm.transform;
    headers[1]=(RectTransform)host.Hud.Resources.transform;
    headers[2]=(RectTransform)host.Hud.Settings.transform;
@@ -88,13 +89,42 @@ namespace Eldoria.ReferenceClean {
    }
    Canvas.willRenderCanvases+=SynchronizeForCamera;
   }
+  // Move the existing read-only expedition layer onto the canvas that the player
+  // actually sees. Its transforms, route sample arrays and authoritative clock
+  // keep their original owners. The disabled historical HUD never paints a copy.
+  public void UseVisibleHud(RectTransform owner,RectTransform identity,RectTransform wallet,
+   RectTransform chapter,RectTransform dock,Font face){
+   if(layer.parent==owner)return;
+   var paper=RoyalGoldV41SourceArt.CoronaPocket();
+   if(!paper||!face)throw new InvalidOperationException("Experimental expedition materials missing");
+   layer.SetParent(owner,false);layer.SetAsFirstSibling();
+   layer.anchorMin=Vector2.zero;layer.anchorMax=Vector2.one;
+   layer.offsetMin=layer.offsetMax=Vector2.zero;
+   headers[0]=identity;headers[1]=wallet;headers[2]=null;
+   objective=chapter;navigation=dock;vigilantAccess=null;scoutAccess=null;
+   for(int i=0;i<standards.Length;i++){
+    var marker=standards[i];
+    var previous=marker.GetComponent<RoyalGoldV2FrameGraphic>();
+    if(previous){previous.enabled=false;Destroy(previous);}
+    var rect=CreateRect("Experimental expedition standard",marker,marker.gameObject.layer);
+    rect.anchorMin=Vector2.zero;rect.anchorMax=Vector2.one;
+    rect.offsetMin=rect.offsetMax=Vector2.zero;rect.SetAsFirstSibling();
+    var frame=rect.gameObject.AddComponent<MilitaryFrameImage>();
+    frame.Configure(true);frame.raycastTarget=false;
+    var back=labels[i].transform.parent.GetComponent<Image>();
+    back.sprite=paper;back.type=Image.Type.Sliced;back.color=Color.white;
+    numbers[i].font=labels[i].font=face;
+   }
+   nextSample=0;
+  }
   void Sample(){
    if(!host||!host.Ready)return;
    if(sampled==null||Time.unscaledTime>=nextSample){
     sampled=host.City.Gateway.Snapshot();nextSample=Time.unscaledTime+.1f;
     buttons.Clear();hudTexts.Clear();
-    host.Hud.GetComponentsInChildren<Button>(true,buttons);
-    host.Hud.GetComponentsInChildren<RoyalText>(true,hudTexts);
+    bool originalHud=layer.parent==host.Hud.transform;
+    layer.parent.GetComponentsInChildren<Button>(originalHud,buttons);
+    layer.parent.GetComponentsInChildren<Text>(originalHud,hudTexts);
    }
   }
   void LateUpdate(){
@@ -123,8 +153,8 @@ namespace Eldoria.ReferenceClean {
     if(header&&header.gameObject.activeInHierarchy)free.yMax=Mathf.Min(free.yMax,Bounds(header).yMin);
    var group=objective?objective.GetComponent<CanvasGroup>():null;
    if(objective&&objective.gameObject.activeInHierarchy&&(!group||group.alpha>.1f))free.yMax=Mathf.Min(free.yMax,Bounds(objective).yMin);
-   if(host.Hud.Navigation&&host.Hud.Navigation.gameObject.activeInHierarchy)
-    free.yMin=Mathf.Max(free.yMin,Bounds((RectTransform)host.Hud.Navigation.transform).yMax);
+   if(navigation&&navigation.gameObject.activeInHierarchy)
+    free.yMin=Mathf.Max(free.yMin,Bounds(navigation).yMax);
    if(vigilantAccess&&vigilantAccess.gameObject.activeInHierarchy)free.yMin=Mathf.Max(free.yMin,Bounds(vigilantAccess).yMax);
    if(scoutAccess&&scoutAccess.gameObject.activeInHierarchy)free.yMin=Mathf.Max(free.yMin,Bounds(scoutAccess).yMax);
    // Include the full caption below each standard, above shortcuts and navigation.
@@ -145,6 +175,7 @@ namespace Eldoria.ReferenceClean {
    }
    foreach(var text in hudTexts){
     if(!text||!text.isActiveAndEnabled||text.transform.IsChildOf(layer)||
+       (layer.parent==host.Hud.transform && !(text is RoyalText))||
        string.IsNullOrEmpty(text.text)||text.text.Length>9||!text.text.Contains(":"))continue;
     if(text.GetComponentsInParent<CanvasGroup>().Any(g=>g.alpha<.1f))continue;
     // The existing world node timers also remain readable underneath their buttons.
@@ -181,6 +212,15 @@ namespace Eldoria.ReferenceClean {
     operations[1]=operations[2]=null;
     if(investigation){int k=1;foreach(var m in MarchCapacityRules.WorldMarches(sampled))if(m.Phase!="idle"&&k<3)operations[k++]=m;}
     else if(sampled.ExtraMarches!=null)for(int i=0;i<Math.Min(2,sampled.ExtraMarches.Count);i++)operations[i+1]=sampled.ExtraMarches[i];
+    if(!host.InWorld || ((operations[0]==null||operations[0].Phase=="idle") &&
+       (operations[1]==null||operations[1].Phase=="idle") && (operations[2]==null||operations[2].Phase=="idle"))){
+     for(int i=0;i<3;i++){
+      active[i]=false;
+      if(standards[i].gameObject.activeSelf)standards[i].gameObject.SetActive(false);
+      if(routes[i].gameObject.activeSelf)routes[i].gameObject.SetActive(false);
+     }
+     return;
+    }
     var canvas=layer.GetComponentInParent<Canvas>();float scale=Mathf.Clamp(.70f/Mathf.Max(.1f,canvas.scaleFactor),.70f,1.60f);
     var free=FreeArea(scale);OccupiedAreas();var origin=host.FindTarget("valoria-map-city");
     for(int i=0;i<3;i++){
