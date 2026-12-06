@@ -278,6 +278,52 @@
             }
         }
 
+        // Reconstruct each route from the saved terrain waypoints. The dormant
+        // dotted-line painter retains the samples; the standard and its direction
+        // arrow are the parts that the approved map actually shows.
+        static void VerifyMarchOrder(Text label,MarchState march,int slot,Camera camera)
+        {
+            var root=label.transform.parent.parent as RectTransform;
+            var layer=root.parent as RectTransform;
+            var route=layer.GetComponentsInChildren<ValoriaMarchRouteGraphic>(true)
+                .Single(x=>x.name=="Authoritative expedition route "+(slot+1));
+            var field=typeof(ValoriaMarchRouteGraphic).GetField("points",BindingFlags.Instance|BindingFlags.NonPublic);
+            var samples=field?.GetValue(route) as Vector2[];
+            Need(samples!=null && samples.Length==25 && march.Route!=null && march.Route.Count>=2,
+                 "Missing saved path or projected samples for "+march.TargetId);
+            var waypoints=march.Route.Select(p=>new Vector3(p.X,p.Y,p.Z)).ToArray();
+            var distance=new float[waypoints.Length];
+            for(int i=1;i<waypoints.Length;i++)distance[i]=distance[i-1]+Vector3.Distance(waypoints[i-1],waypoints[i]);
+            Need(distance[distance.Length-1]>0f,"Saved expedition has zero-length path");
+            Vector2 ProjectSaved(float fraction,float rise)
+            {
+                float along=Mathf.Clamp01(fraction)*distance[distance.Length-1];
+                int end=1;
+                while(end+1<distance.Length && distance[end]<along)end++;
+                float between=Mathf.InverseLerp(distance[end-1],distance[end],along);
+                var world=Vector3.Lerp(waypoints[end-1],waypoints[end],between)+Vector3.up*rise;
+                var point=camera.WorldToViewportPoint(world);
+                return layer.rect.min+Vector2.Scale(layer.rect.size,new Vector2(point.x,point.y));
+            }
+            for(int j=0;j<samples.Length;j++)
+                Need(Vector2.Distance(samples[j],ProjectSaved(j/(float)(samples.Length-1),1.5f))<.25f,
+                     "Projected route differs from saved waypoint path: "+march.TargetId+" sample "+j);
+            Need(march.Phase=="outbound","Expected a travelling order in this three-army fixture.");
+            long ticks=host.City.Clock.UtcTicks;
+            float fraction=1f-(float)((march.PhaseEndsUtcTicks-ticks)/(double)TimeSpan.TicksPerSecond/SliceRules.TravelSeconds);
+            var direction=ProjectSaved(fraction,3f)-root.anchoredPosition;
+            var arrow=root.Find("Offscreen expedition direction "+(slot+1)) as RectTransform;
+            if(direction.magnitude>4f*root.localScale.x+.25f)
+                Need(arrow && arrow.gameObject.activeInHierarchy &&
+                    Vector2.Angle((Vector2)(arrow.localRotation*Vector3.right),direction)<1f,
+                    "Visible standard no longer points to its actual travelling army: "+march.TargetId);
+            string hero=slot==0?(host.English?"No hero":"Sin héroe"):slot==1?"Lyra":"Aldric";
+            long seconds=Math.Max(0,(march.PhaseEndsUtcTicks-ticks)/TimeSpan.TicksPerSecond);
+            string caption=hero+"\n"+march.Troops.Total+(host.English?" troops":" tropas")+" · "+
+                (seconds/60)+":"+(seconds%60).ToString("00");
+            Need(label.text==caption,"Visible party, troops or deadline differs from actual order: "+march.TargetId);
+        }
+
         static void VerifyExpeditionInk(BreachWatchHud ui,Camera camera,RenderTexture rt,
             Texture2D original,int width,int height)
         {
@@ -285,13 +331,18 @@
                 .Where(x=>x.isActiveAndEnabled && x.name.StartsWith(
                     "Expedition hero troops and real deadline ",StringComparison.Ordinal)).ToArray();
             Need(labels.Length==3,"The active Canvas must own all three live expedition captions.");
+            var orders=MarchCapacityRules.WorldMarches(host.City.Gateway.Snapshot()).ToArray();
+            Need(orders.Select(m=>m.TargetId).SequenceEqual(new[]{"forest-valoria","quarry-valoria","corrupt-scout"}),
+                "The three original saved march targets are required.");
             var before=original.GetPixels32();
             var hidden=new Texture2D(width,height,TextureFormat.RGB24,false);
             var prior=RenderTexture.active;
             try
             {
-                foreach(var label in labels)
+                for(int slot=0;slot<orders.Length;slot++)
                 {
+                    var label=labels.Single(x=>x.name=="Expedition hero troops and real deadline "+(slot+1));
+                    VerifyMarchOrder(label,orders[slot],slot,camera);
                     Need(label.canvas==ui.NativeCanvas && !label.raycastTarget &&
                          !string.IsNullOrEmpty(label.text) && label.text.Contains(":"),
                          "The march deadline must be rendered on the actual non-interactive marker.");

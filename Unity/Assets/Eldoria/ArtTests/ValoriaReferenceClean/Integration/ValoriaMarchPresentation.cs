@@ -29,6 +29,7 @@ namespace Eldoria.ReferenceClean {
   readonly MarchState investigationMarch=new MarchState{TargetId="fissure-valoria",HeroId="aldric",Phase="investigating"};
   readonly long[] labelSeconds={-1,-1,-1};
   readonly int[] labelTroops={-1,-1,-1};
+  readonly bool[] labelEnglish=new bool[3];
   readonly string[] labelHeroes=new string[3],labelPhases=new string[3];
   static readonly Vector2[] Offsets={Vector2.zero,new Vector2(-200,0),new Vector2(200,0),
    new Vector2(0,120),new Vector2(0,-120),new Vector2(0,240),new Vector2(0,-240),new Vector2(-200,120),new Vector2(200,120),
@@ -240,11 +241,11 @@ namespace Eldoria.ReferenceClean {
      var actual=Project(position);placed[i]=Place(actual,free,scale,i);
      standards[i].anchoredPosition=placed[i];standards[i].localScale=Vector3.one*scale;
      long seconds=Math.Max(0,(m.PhaseEndsUtcTicks-host.City.Clock.UtcTicks)/TimeSpan.TicksPerSecond);
-     if(labelSeconds[i]!=seconds||labelTroops[i]!=m.Troops.Total||labelHeroes[i]!=m.HeroId||labelPhases[i]!=m.Phase){
-      string hero=m.HeroId=="lyra"?"Lyra":m.HeroId=="aldric+lyra"?"Aldric + Lyra":"Aldric";
+     string hero=PartyCaption(m,host.English);
+     if(labelSeconds[i]!=seconds||labelTroops[i]!=m.Troops.Total||labelHeroes[i]!=hero||labelPhases[i]!=m.Phase||labelEnglish[i]!=host.English){
       labels[i].Put(hero+"\n"+(m.Phase=="investigating"?(host.English?"Fissure":"Fisura"):m.Troops.Total+(host.English?" troops":" tropas"))+" · "+
        (seconds/60)+":"+(seconds%60).ToString("00"));
-      labelSeconds[i]=seconds;labelTroops[i]=m.Troops.Total;labelHeroes[i]=m.HeroId;labelPhases[i]=m.Phase;
+      labelSeconds[i]=seconds;labelTroops[i]=m.Troops.Total;labelHeroes[i]=hero;labelPhases[i]=m.Phase;labelEnglish[i]=host.English;
      }
      bool outside=!free.Contains(actual)||(actual-placed[i]).sqrMagnitude>16f*scale*scale;arrows[i].gameObject.SetActive(outside);
      if(outside){var d=actual-placed[i];arrows[i].rectTransform.localRotation=Quaternion.Euler(0,0,Mathf.Atan2(d.y,d.x)*Mathf.Rad2Deg);}
@@ -253,6 +254,21 @@ namespace Eldoria.ReferenceClean {
      routes[i].SetPoints(points[i]);
     }
    }finally{projecting=false;}
+  }
+  static string PartyCaption(MarchState march,bool english){
+   var slots=march.HeroIds;
+   if(slots!=null && slots.Count>0){
+    int aldric=slots.IndexOf("aldric"),lyra=slots.IndexOf("lyra");
+    if(aldric>=0 && lyra>=0)return aldric<lyra?"Aldric + Lyra":"Lyra + Aldric";
+    if(aldric>=0)return "Aldric";
+    if(lyra>=0)return "Lyra";
+   }else{
+    // Older serialized marches carry only the original resolver key.
+    if(march.HeroId=="aldric+lyra")return "Aldric + Lyra";
+    if(march.HeroId=="aldric")return "Aldric";
+    if(march.HeroId=="lyra")return "Lyra";
+   }
+   return english?"No hero":"Sin héroe";
   }
   static Vector3 RoutePosition(MarchState march,Vector3 from,Vector3 to,float t){
    var route=march.Route;if(route==null||route.Count<2)return Vector3.Lerp(from,to,t);
