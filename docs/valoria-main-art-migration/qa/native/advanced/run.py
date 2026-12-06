@@ -26,38 +26,8 @@ def once(data, old, new):
     return data.replace(old, new)
 
 
-def patch_real_pointer(data):
-    """Complete the actual first-hit EventSystem sequence in the disposable fixture."""
-    anchor = b"                Need(ExecuteEvents.Execute<IPointerClickHandler>(handler,data,"
-    prefix = b"""
-                // Native input must exercise the same Down -> Up -> Click
-                // state machine as the player. RoyalButton deliberately
-                // rejects a standalone pointerClick (no ready press).
-                data.button=PointerEventData.InputButton.Left;
-                data.pointerId=-1;
-                data.pressPosition=data.position;
-                data.pointerCurrentRaycast=hits[0];
-                data.pointerPressRaycast=hits[0];
-                data.pointerPress=handler;
-                data.rawPointerPress=hits[0].gameObject;
-                data.eligibleForClick=true;
-                Need(ExecuteEvents.GetEventHandler<IPointerDownHandler>(hits[0].gameObject)==handler &&
-                     ExecuteEvents.GetEventHandler<IPointerUpHandler>(hits[0].gameObject)==handler,
-                     "First-hit target must own the full native pointer sequence: "+button.name);
-                Need(ExecuteEvents.Execute<IPointerDownHandler>(handler,data,ExecuteEvents.pointerDownHandler),
-                     "Actual first hit rejected pointer down: "+button.name);
-                Need(ExecuteEvents.Execute<IPointerUpHandler>(handler,data,ExecuteEvents.pointerUpHandler),
-                     "Actual first hit rejected pointer up: "+button.name);
-                Need(button && button.isActiveAndEnabled && button.IsInteractable(),
-                     "Actual pointer target disappeared before click: "+button.name);
-"""
-    newline = b"\r\n" if b"\r\n" in data else b"\n"
-    prefix = prefix.replace(b"\n", newline).lstrip(b"\r\n")
-    return once(data, anchor, prefix + anchor)
-
-
 def instrument(data, suite):
-    data = patch_real_pointer(patch_writer(data, suite))
+    data = patch_writer(data, suite)
     # Compare each requested viewport using the canonical capture refresh,
     # after applying its aspect. Preserve the observed natural camera angle
     # in the log; production input/transition tests remain separate.

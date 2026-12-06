@@ -619,6 +619,7 @@ namespace Eldoria.BreachWatch.Editor
             stateField.SetValue(gateway,fixture);
             mailboxFirstHitClicks=0;
             var shots=new List<Screen>();
+            var captureFailures=new List<Exception>();
             var profileShots=new List<Screen>();
             var unlockedNavShots=new List<Screen>();
             var retentionShots=new List<Screen>();
@@ -649,12 +650,12 @@ namespace Eldoria.BreachWatch.Editor
                         size.Item1,size.Item2,
                         ()=>nav[2].interactable && nav[4].interactable &&
                             ui.LegacyPresentationHidden));
-                nav[2].onClick.Invoke();
+                ClickActualMailControl(ui,nav[2],false);
                 Need(military.IsShowing && HasCanonicalMilitaryTheme(ui,
                      RoyalGoldV3ManagementScreens.Destination.March),
                      "Army navigation did not open the ONE real donor march screen: "+military.NativeThemeDiagnostic);
                 military.Close();
-                nav[4].onClick.Invoke();
+                ClickActualMailControl(ui,nav[4],false);
                 Need(CanonicalHeroSalon(ui),
                      "Heroes navigation did not open the ONE real character screen");
                 ui.RealHeroes.Close();
@@ -681,14 +682,14 @@ namespace Eldoria.BreachWatch.Editor
                     (manager!=null&&manager.IsOpen)+
                     " showing="+military.IsShowing+
                     " theme="+HasCanonicalMilitaryTheme(ui,RoyalGoldV3ManagementScreens.Destination.Training));
-                CaptureMany(ui,folder,"training",shots,()=>military.IsShowing &&
+                CaptureMany(ui,folder,captureFailures,"training",shots,()=>military.IsShowing &&
                     HasCanonicalMilitaryTheme(ui,RoyalGoldV3ManagementScreens.Destination.Training));
                 military.Close();
                 Need(!military.IsShowing,"Training return failed");
                 Need(military.TryOpen(RoyalGoldV3ManagementScreens.Destination.March)
                     && HasCanonicalMilitaryTheme(ui,RoyalGoldV3ManagementScreens.Destination.March),
                     "March displayed original blue UI or failed to open");
-                CaptureMany(ui,folder,"march",shots,()=>military.IsShowing &&
+                CaptureMany(ui,folder,captureFailures,"march",shots,()=>military.IsShowing &&
                     HasCanonicalMilitaryTheme(ui,RoyalGoldV3ManagementScreens.Destination.March));
                 var marchManager=host.Hud.GetComponent<RoyalGoldV3ManagementScreens>();
                 VerifyCanonicalSupportSelection(ui,marchManager);
@@ -712,7 +713,7 @@ namespace Eldoria.BreachWatch.Editor
                 Need(heroes!=null && heroes.TryOpen() &&
                     CanonicalHeroSalon(ui),
                     "Canonical hero destination or approved Salon art is incomplete");
-                CaptureMany(ui,folder,"heroes",shots,()=>CanonicalHeroSalon(ui));
+                CaptureMany(ui,folder,captureFailures,"heroes",shots,()=>CanonicalHeroSalon(ui));
 
                 // The Salon alone does NOT validate the rest of the game UI.
                 // Capture the four real interactive Aldric profile pages and
@@ -786,7 +787,7 @@ namespace Eldoria.BreachWatch.Editor
                 Need(mail!=null && mail.IsShowing && HasCanonicalMailboxPainting(ui) &&
                      !mailButton.gameObject.activeInHierarchy,
                      "Mail medallion did not open canonical new UI or stayed over its panel");
-                CaptureMany(ui,folder,"mail",shots,()=>mail.IsShowing &&
+                CaptureMany(ui,folder,captureFailures,"mail",shots,()=>mail.IsShowing &&
                     HasCanonicalMailboxPainting(ui));
 
                 // Art QA of the POPULATED mailbox is indispensable. The
@@ -872,7 +873,7 @@ namespace Eldoria.BreachWatch.Editor
                     trails[0].Cleared==gateway.Snapshot().Retention.LastClearedStage &&
                     substitutes.All(route=>!route.isActiveAndEnabled),
                     "Exactly one visible trail must paint the canonical cleared, current and guardian stages");
-                CaptureMany(ui,folder,"vigilants",retentionShots,
+                CaptureMany(ui,folder,captureFailures,"vigilants",retentionShots,
                     ()=>retention.IsShowing && retention.ReplacedOldChrome && retention.RestoredPlaneCount==7);
                 retention.Close();
                 Need(!retention.IsShowing,
@@ -899,7 +900,7 @@ namespace Eldoria.BreachWatch.Editor
                     image.name=="Reference parchment / visual only" && !image.raycastTarget) &&
                     paper.Select(image=>image.transform.parent).Distinct().Count()==3,
                     "Each of the three real contracts must have exactly one active non-interactive paper renderer");
-                CaptureMany(ui,folder,"scouts",retentionShots,
+                CaptureMany(ui,folder,captureFailures,"scouts",retentionShots,
                     ()=>retention.IsShowing && retention.ReplacedOldChrome &&
                         retention.HasSingleRestoredScoutsPainting);
                 retention.Close();
@@ -917,7 +918,7 @@ namespace Eldoria.BreachWatch.Editor
                     .Single(x=>x.name=="Daily reward / optional medallion");
                 ClickActualMailControl(ui,treasureEntry,false);
                 Need(treasure.IsOpen,"Real treasure medallion failed to open the calendar");
-                CaptureMany(ui,folder,"treasures",treasureShots,
+                CaptureMany(ui,folder,captureFailures,"treasures",treasureShots,
                     ()=>treasure.IsOpen && treasure.UsesVigiliaCanvas);
                 var treasureClose=treasure.GetComponentsInChildren<Button>(true)
                     .Single(x=>x.name=="Close tributes");
@@ -934,6 +935,7 @@ namespace Eldoria.BreachWatch.Editor
             }
             var after=JsonUtility.ToJson(gateway.Snapshot());
             Need(before==after,"Migration fixture changed original player state");
+            if(captureFailures.Count>0)throw new AggregateException("Unmet destination presentation assertions",captureFailures);
             Need(shots.Count==16,"Expected sixteen real native destination captures");
             Need(profileShots.Count==10,
                 "Expected ten additional real Unity hero profile/page captures");
@@ -1009,11 +1011,19 @@ namespace Eldoria.BreachWatch.Editor
                 JsonUtility.ToJson(retentionReport,true));
         }
 
-        static void CaptureMany(BreachWatchHud ui,string folder,string name,
+        static void CaptureMany(BreachWatchHud ui,string folder,List<Exception> failures,string name,
             List<Screen> output,Func<bool> verify)
         {
             foreach(var size in new[]{(900,1600),(390,844),(1600,900),(844,390)})
-                output.Add(Capture(ui,folder,name,size.Item1,size.Item2,verify));
+            {
+                try { output.Add(Capture(ui,folder,name,size.Item1,size.Item2,verify)); }
+                catch(InvalidOperationException error)
+                {
+                    var failure=new InvalidOperationException(name+" "+size.Item1+"x"+size.Item2+": "+error.Message,error);
+                    failures.Add(failure);
+                    Debug.LogException(failure);
+                }
+            }
         }
 
         static float PaintedBandCoverage(Texture2D screenshot,float from,float to)
@@ -1046,12 +1056,13 @@ namespace Eldoria.BreachWatch.Editor
             var hit=button.GetComponent<Image>();
             bool tribute=button.name=="Daily reward / optional medallion" &&
                 button.GetComponentInParent<Eldoria.DailyTreasures.DailyTreasurePanel>();
-            bool medallion=tribute || button==ui.BuildingClose;
-            bool medallionHit=medallion && hit && hit.isActiveAndEnabled && hit.raycastTarget &&
+            string sourceFace=tribute || button==ui.BuildingClose ? "nav_medallion" :
+                button==ui.NavButtons[2] ? "icon_army" : button==ui.NavButtons[4] ? "icon_heroes" : null;
+            bool paintedChildHit=sourceFace!=null && hit && hit.isActiveAndEnabled && hit.raycastTarget &&
                 face && face.isActiveAndEnabled && !face.raycastTarget &&
                 face.transform.parent==button.transform &&
-                face.sprite==Resources.Load<Sprite>("ValoriaModular25D/UI/CoronaBrecha/nav_medallion") && face.sprite;
-            Need(medallion ? medallionHit : button.targetGraphic && button.targetGraphic.raycastTarget,
+                face.sprite==Resources.Load<Sprite>("ValoriaModular25D/UI/CoronaBrecha/"+sourceFace) && face.sprite;
+            Need(sourceFace!=null ? paintedChildHit : button.targetGraphic && button.targetGraphic.raycastTarget,
                 "Actual mail control lost its configured pointer input after activation: "+button.name);
             var camera=host.PlayerCamera;Need(camera,"Canonical input camera missing");
             var priorTarget=camera.targetTexture;var priorAspect=camera.aspect;
@@ -1084,6 +1095,26 @@ namespace Eldoria.BreachWatch.Editor
                     "Actual mail first pointer hit is not its control: "+button.name+
                     "; first="+(hits.Count>0?hits[0].gameObject.name:"none"));
                 var handler=ExecuteEvents.GetEventHandler<IPointerClickHandler>(hits[0].gameObject);
+                // Native input must exercise the same Down -> Up -> Click
+                // state machine as the player. RoyalButton deliberately
+                // rejects a standalone pointerClick (no ready press).
+                data.button=PointerEventData.InputButton.Left;
+                data.pointerId=-1;
+                data.pressPosition=data.position;
+                data.pointerCurrentRaycast=hits[0];
+                data.pointerPressRaycast=hits[0];
+                data.pointerPress=handler;
+                data.rawPointerPress=hits[0].gameObject;
+                data.eligibleForClick=true;
+                Need(ExecuteEvents.GetEventHandler<IPointerDownHandler>(hits[0].gameObject)==handler &&
+                     ExecuteEvents.GetEventHandler<IPointerUpHandler>(hits[0].gameObject)==handler,
+                     "First-hit target must own the full native pointer sequence: "+button.name);
+                Need(ExecuteEvents.Execute<IPointerDownHandler>(handler,data,ExecuteEvents.pointerDownHandler),
+                     "Actual first hit rejected pointer down: "+button.name);
+                Need(ExecuteEvents.Execute<IPointerUpHandler>(handler,data,ExecuteEvents.pointerUpHandler),
+                     "Actual first hit rejected pointer up: "+button.name);
+                Need(button && button.isActiveAndEnabled && button.IsInteractable(),
+                     "Actual pointer target disappeared before click: "+button.name);
                 Need(ExecuteEvents.Execute<IPointerClickHandler>(handler,data,
                     ExecuteEvents.pointerClickHandler),"Actual mail first hit has no click handler");
                 if(countMail)mailboxFirstHitClicks++;
@@ -1463,6 +1494,27 @@ namespace Eldoria.BreachWatch.Editor
                     authoredMailChangedPixels=authoredMailChangedPixels,
                     authoredMailUpperChangedPixels=authoredMailUpperChangedPixels
                 };
+            }
+            catch(InvalidOperationException failure)
+            {
+                // Capture the actual camera at the failing viewport. Keep these
+                // PNGs outside the accepted screenshots and their inventories.
+                try
+                {
+                    if(camera.targetTexture==rt && rt.IsCreated())
+                    {
+                        var output=Environment.GetEnvironmentVariable("VALORIA_MIGRATION_OUTPUT");
+                        string diagnostic=Path.Combine(string.IsNullOrEmpty(output)?folder:output,
+                            "failed-frames",Path.GetFileName(folder));
+                        Directory.CreateDirectory(diagnostic);
+                        camera.Render();RenderTexture.active=rt;
+                        texture.ReadPixels(new Rect(0,0,width,height),0,0);texture.Apply();
+                        File.WriteAllBytes(Path.Combine(diagnostic,file),texture.EncodeToPNG());
+                        File.WriteAllText(Path.Combine(diagnostic,file+".txt"),failure.ToString());
+                    }
+                }
+                catch(Exception diagnosticError){Debug.LogWarning("Failed-frame capture: "+diagnosticError.Message);}
+                throw;
             }
             finally
             {
