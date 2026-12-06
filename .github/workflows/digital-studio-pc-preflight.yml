@@ -21,7 +21,7 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $request = 'pr201-art-certification-20261204'
           $registrySha = 'c5ba274e9a4dbfa1d1dc05f4c1fcdbcd1cbd61ea'
-          $expectedHead = 'bb7aa1ebc2e6b93910ce141a1ab466c95412b4c9'
+          $expectedHead = '028bd0363343a5aee9ae68493e518514a0d4c5ca'
           $uri = 'https://raw.githubusercontent.com/mt5hjfz2kb-lab/Eldoria-Prewiu/main/pipeline/active-workstreams.json?check=' + [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
           $response = Invoke-WebRequest -UseBasicParsing -Uri $uri
           [byte[]]$bytes = $response.RawContentStream.ToArray()
@@ -41,14 +41,14 @@ jobs:
           $tip = Invoke-RestMethod -Uri 'https://api.github.com/repos/mt5hjfz2kb-lab/Eldoria-Prewiu/git/ref/heads/integration/valoria-main-art-20261128' -Headers @{ 'User-Agent' = 'Eldoria-read-only-preflight'; 'Accept' = 'application/vnd.github+json' }
           if ($tip.object.sha -cne $expectedHead) { throw 'PR201 branch moved; do not reconcile' }
           if ($env:RUNNER_NAME -cne 'DESKTOP-R10PE55' -or $env:COMPUTERNAME -cne 'DESKTOP-R10PE55') { throw 'Unexpected runner machine' }
-          $scope = 'C:/actions-runner-eldoria/_work/_temp/vm-art-47600523436-1'
+          $scope = 'C:/actions-runner-eldoria/_work/_temp/vm-art-47637157405-1'
           if ($env:RUNNER_TEMP.Replace('\','/').TrimEnd('/') -cne 'C:/actions-runner-eldoria/_work/_temp') { throw 'Unexpected runner work root' }
           if (Test-Path -LiteralPath $scope -ErrorAction Stop) {
             $marker=Join-Path $scope 'owned-by-run'
             if (((Get-Item -LiteralPath $scope -Force).Attributes -band [IO.FileAttributes]::ReparsePoint) -or
                 (-not (Test-Path -LiteralPath $marker -PathType Leaf)) -or
                 ((Get-Item -LiteralPath $marker -Force).Attributes -band [IO.FileAttributes]::ReparsePoint) -or
-                ([IO.File]::ReadAllText($marker) -cne '47600523436/1')) { throw 'Unverified scratch ownership; preserve' }
+                ([IO.File]::ReadAllText($marker) -cne '47637157405/1')) { throw 'Unverified scratch ownership; preserve' }
             $out=Join-Path $scope 'evidence'
             if ((Test-Path -LiteralPath $out -PathType Container) -and -not ((Get-Item -LiteralPath $out -Force).Attributes -band [IO.FileAttributes]::ReparsePoint)) {
               foreach ($log in @('frontier.log','chapter-iii.log','city-contract.log','manifest.json')) {
@@ -73,7 +73,7 @@ jobs:
           $prior=Join-Path $env:LOCALAPPDATA 'Eldoria/PrivateQA/PR201/bc4c367300dfec18661887ece3fc5796dfe6b2af/WebGL/46878973860-1-delivery/manifest.json'
           $priorVerified=(Test-Path -LiteralPath $prior -PathType Leaf) -and ((Get-FileHash -LiteralPath $prior).Hash -ieq '10cd7057f5b795175eb2263c82306029234f58a467309e833d726a54d0f3efd5')
           Write-Host ('PR201_PHYSICAL_SNAPSHOT=' + ([ordered]@{
-            request_id=$request; registry_blob=$actual; observed_revision=57; last_native_run=47600523436; prior_manifest_verified=$priorVerified; scratch_absent=$true;
+            request_id=$request; registry_blob=$actual; observed_revision=57; last_native_run=47637157405; prior_manifest_verified=$priorVerified; scratch_absent=$true;
             observed_runner=$env:RUNNER_NAME; expected_head=$expectedHead; run_id=$env:GITHUB_RUN_ID;
             observed_utc=[DateTimeOffset]::UtcNow.ToString('o');
             heavy_process_counts=$counts; scope='existing_pr201_rev57_physical_read_only';
