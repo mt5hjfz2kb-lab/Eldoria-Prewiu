@@ -16,6 +16,7 @@ namespace Eldoria.ReferenceClean {
   readonly List<Button> buttons=new List<Button>();
   readonly List<Text> hudTexts=new List<Text>();
   readonly List<Rect> occupied=new List<Rect>();
+  readonly List<float> placementXs=new List<float>(),placementYs=new List<float>();
   readonly RectTransform[] standards=new RectTransform[3];
   readonly RoyalText[] numbers=new RoyalText[3],labels=new RoyalText[3];
   readonly RoyalIconGraphic[] arrows=new RoyalIconGraphic[3];
@@ -183,22 +184,56 @@ namespace Eldoria.ReferenceClean {
     var r=Bounds(text.rectTransform);r.xMin-=7;r.xMax+=7;r.yMin-=7;r.yMax+=7;occupied.Add(r);
    }
   }
+  static Rect MarkerFootprint(Vector2 p,float scale)=>
+   Rect.MinMaxRect(p.x-96*scale,p.y-90*scale,p.x+96*scale,p.y+31*scale);
+  float PlacementPenalty(Vector2 candidate,float scale,int index){
+   var footprint=MarkerFootprint(candidate,scale);
+   float penalty=0;
+   foreach(var r in occupied)if(footprint.Overlaps(r))
+    penalty+=(Mathf.Min(footprint.xMax,r.xMax)-Mathf.Max(footprint.xMin,r.xMin))*
+     (Mathf.Min(footprint.yMax,r.yMax)-Mathf.Max(footprint.yMin,r.yMin));
+   for(int j=0;j<index;j++)if(active[j]&&footprint.Overlaps(MarkerFootprint(placed[j],scale)))
+    penalty+=1000000f;
+   return penalty;
+  }
+  static void AddPlacementAxis(List<float> axis,float value,float min,float max){
+   value=Mathf.Clamp(value,min,max);
+   if(!axis.Contains(value))axis.Add(value);
+  }
+  void CollectPlacementEdges(Rect obstacle,Rect free,float scale){
+   // The full marker, caption and direction arrow fit inside MarkerFootprint.
+   // One extra unit leaves clearance when touching an obstacle's edge.
+   AddPlacementAxis(placementXs,obstacle.xMin-97*scale,free.xMin,free.xMax);
+   AddPlacementAxis(placementXs,obstacle.xMax+97*scale,free.xMin,free.xMax);
+   AddPlacementAxis(placementYs,obstacle.yMin-32*scale,free.yMin,free.yMax);
+   AddPlacementAxis(placementYs,obstacle.yMax+91*scale,free.yMin,free.yMax);
+  }
   Vector2 Place(Vector2 actual,Rect free,float scale,int index){
    var origin=Clamp(actual,free);var best=origin;float bestPenalty=float.MaxValue;
+   // Keep the existing near-marker preferences when they already fit.
    foreach(var offset in Offsets){
     var candidate=Clamp(origin+offset*scale,free);
-    var footprint=Rect.MinMaxRect(candidate.x-96*scale,candidate.y-90*scale,candidate.x+96*scale,candidate.y+31*scale);
-    float penalty=0;
-    foreach(var r in occupied)if(footprint.Overlaps(r))
-     penalty+=(Mathf.Min(footprint.xMax,r.xMax)-Mathf.Max(footprint.xMin,r.xMin))*
-      (Mathf.Min(footprint.yMax,r.yMax)-Mathf.Max(footprint.yMin,r.yMin));
-    for(int j=0;j<index;j++)if(active[j]){
-     var d=candidate-placed[j];
-     if(Mathf.Abs(d.x)<190*scale&&Mathf.Abs(d.y)<116*scale)penalty+=1000000;
-    }
+    float penalty=PlacementPenalty(candidate,scale,index);
     if(penalty==0)return candidate;
     if(penalty<bestPenalty){best=candidate;bestPenalty=penalty;}
    }
+   // A narrow landscape strip can collapse every vertical offset and leave
+   // the third caption covering the first. Search actual free-area boundaries
+   // and the edges of live controls and earlier marker footprints, not a
+   // larger hard-coded camera offset. Reuse lists; do not resize or hide art.
+   placementXs.Clear();placementYs.Clear();
+   placementXs.Add(origin.x);placementXs.Add(free.xMin);placementXs.Add(free.xMax);
+   placementYs.Add(origin.y);placementYs.Add(free.yMin);placementYs.Add(free.yMax);
+   foreach(var obstacle in occupied)CollectPlacementEdges(obstacle,free,scale);
+   for(int j=0;j<index;j++)if(active[j])CollectPlacementEdges(MarkerFootprint(placed[j],scale),free,scale);
+   float closest=float.MaxValue;
+   foreach(float x in placementXs)foreach(float y in placementYs){
+    var candidate=new Vector2(x,y);
+    float distance=(candidate-origin).sqrMagnitude;
+    if(distance<closest&&PlacementPenalty(candidate,scale,index)==0){best=candidate;closest=distance;}
+   }
+   // If the actual HUD leaves no legal placement, keep the old least-penalty
+   // fallback visible; the native legibility gate must still reject overlap.
    return best;
   }
   public void SynchronizeForCamera(){

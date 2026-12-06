@@ -83,6 +83,11 @@ test('lazy-world game host restores exactly to unchanged 19-overlay UX baseline'
      '  public void Apply(PlayerState state)=>city.Apply(state);']
   ];
   for (const [binding, original] of districts) back=back.replace(exactlyOne(back,binding),original);
+  // PR201: invert only the audited, read-only encounter-sheet presentation.
+  // The actual command, save, camera and all remaining bytes stay frozen.
+  const originalEncounter="    var b=new RoyalBuilding{Id=selected,Name=TargetName(selected),Function=DestinationSummary(selected,s),State=action.Label};\n";
+  const migratedEncounter="    var creature=LocalGateway.Creature(s,selected);\n    var b=new RoyalBuilding{Id=selected,State=action.Label};\n    if(creature!=null){\n     // Use the same saved identity and reward table as the actual battle.\n     var stats=WorldCreatureCatalog.For(creature.CreatureKind,creature.Level);\n     b.Level=creature.Level;\n     b.Name=creature.CreatureKind==\"boar\"?L(\"Jabalí\",\"Boar\"):L(\"Engendro\",\"Spawn\");\n     b.Function=creature.Alive?L(\"Botín en caso de victoria: \",\"Victory loot: \")+\n      Reward(stats.RewardWood,stats.RewardStone):L(\"Reapareciendo\",\"Respawning\");\n    }else{\n     b.Name=TargetName(selected);b.Function=DestinationSummary(selected,s);\n     if(selected==\"engendro-valoria\")b.Level=Eldoria.PlayerClarityRuntime.CampaignTier(selected);\n    }\n";
+  back=back.replace(exactlyOne(back,migratedEncounter),originalEncounter);
   assert.equal(back,frozen,'Unrelated UX, telemetry, progress, mailbox or save behavior changed');
 });
 

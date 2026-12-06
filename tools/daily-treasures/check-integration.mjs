@@ -306,7 +306,12 @@ assert.match(closeBody,/originalSfx\.Stop\(\)/);
 assert.doesNotMatch(closeBody,/gateway\.Execute\(|ClaimDailyTreasure|new GameCommand/);
 // One automatic milestone per session prevents popup chains and leaves the
 // remaining real, paid/notified achievements accessible from the medallion.
-assert.match(panel,/entryButton=ActionButton\(entryRect,Oak,OpenEntryOrDeferredMilestone\)/);
+assert.match(panel,/entryButton=ActionButton\(entryRect,Color\.clear,OpenEntryOrDeferredMilestone\)/);
+assert.match(panel,/entryMedal=Plate\(medal,Color\.white,false\)/);
+assert.match(panel,/entryMedal\.sprite=Resources\.Load<Sprite>\("ValoriaModular25D\/UI\/CoronaBrecha\/nav_medallion"\)/);
+assert.match(panel,/if\(!entryMedal\.sprite\)throw new InvalidOperationException/);
+assert.match(panel,/entryMedal\.preserveAspect=true/);
+assert.match(panel,/entryButton\.targetGraphic=entryMedal/);
 assert.match(panel,/bool PresentNextCommittedMilestone\(\)/);
 assert.match(panel,/sessionAutoCeremonyPlayed=true/);
 assert.match(panel,/if\(!sessionAutoCeremonyPlayed\)\s*PresentNextCommittedMilestone\(\)/);

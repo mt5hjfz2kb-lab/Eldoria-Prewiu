@@ -150,7 +150,7 @@ def run_session(browser,profile,uri,output,receipt,second,software,mobile_templa
                             "narrative":state.get("narrative")})
                 if message.text.splitlines()[:1]==["VALORIA_TREASURE_ENTRY_BUILT cues=Latch,Discovery,GrandDiscovery"]:
                     session["treasureEntryBuiltWithAllCues"]=True
-                if message.type=="error" and ("AudioClip.SetData" in message.text or "Missing WebGL treasure sound" in message.text):
+                if message.type=="error" and ("AudioClip.SetData" in message.text or "Missing WebGL treasure sound" in message.text or "Loading FSB failed for audio clip " in message.text):
                     session["treasureAudioError"]=True
                 if message.type=="error" and len(session["consoleErrors"])<12:
                     # Do not export game saves, full URLs or account data.
