@@ -127,9 +127,25 @@ namespace Eldoria.BreachWatch.Editor
                     var data=new PointerEventData(EventSystem.current){position=position,button=PointerEventData.InputButton.Left,pointerId=-1};
                     var hits=new List<RaycastResult>();EventSystem.current.RaycastAll(data,hits);
                     Need(hits.Count>0&&hits[0].gameObject.GetComponentInParent<Button>()==click,"Actual first raycast reaches "+click.name);
-                    ExecuteEvents.Execute(click.gameObject,data,ExecuteEvents.pointerDownHandler);
-                    ExecuteEvents.Execute(click.gameObject,data,ExecuteEvents.pointerUpHandler);
-                    ExecuteEvents.Execute(click.gameObject,data,ExecuteEvents.pointerClickHandler);
+                    var owner=click.gameObject;
+                    var first=hits[0].gameObject;
+                    Need(ExecuteEvents.GetEventHandler<IPointerDownHandler>(first)==owner &&
+                        ExecuteEvents.GetEventHandler<IPointerUpHandler>(first)==owner &&
+                        ExecuteEvents.GetEventHandler<IPointerClickHandler>(first)==owner,
+                        "Retention command does not own the gesture: "+click.name);
+                    data.pressPosition=position;
+                    data.pointerCurrentRaycast=data.pointerPressRaycast=hits[0];
+                    data.pointerPress=owner;data.rawPointerPress=first;data.eligibleForClick=true;
+                    Need(ExecuteEvents.Execute(owner,data,ExecuteEvents.pointerDownHandler),
+                        "Retention command rejected press: "+click.name);
+                    Canvas.ForceUpdateCanvases();
+                    hits.Clear();EventSystem.current.RaycastAll(data,hits);
+                    Need(hits.Count>0 && ExecuteEvents.GetEventHandler<IPointerClickHandler>(hits[0].gameObject)==owner,
+                        "Retention command was covered before release: "+click.name);
+                    data.pointerCurrentRaycast=hits[0];
+                    Need(ExecuteEvents.Execute(owner,data,ExecuteEvents.pointerUpHandler) &&
+                        ExecuteEvents.Execute(owner,data,ExecuteEvents.pointerClickHandler),
+                        "Retention command rejected release or click: "+click.name);
                 }
             }
             finally

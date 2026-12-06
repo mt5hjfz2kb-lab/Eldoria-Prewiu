@@ -181,8 +181,28 @@ namespace Eldoria.Issue186Art.Editor
         {
             var hit=FirstHit(button,camera,target,out var data);
             var handler=ExecuteEvents.GetEventHandler<IPointerClickHandler>(hit.gameObject);
-            Need(ExecuteEvents.Execute<IPointerClickHandler>(
-                handler,data,ExecuteEvents.pointerClickHandler),"First hit has no click handler");clicks++;
+            Need(ExecuteEvents.GetEventHandler<IPointerDownHandler>(hit.gameObject)==handler &&
+                ExecuteEvents.GetEventHandler<IPointerUpHandler>(hit.gameObject)==handler,
+                "Bag control does not own the complete pointer gesture: "+button.name);
+            data.button=PointerEventData.InputButton.Left;
+            data.pointerId=-1;
+            data.pressPosition=data.position;
+            data.pointerCurrentRaycast=data.pointerPressRaycast=hit;
+            data.pointerPress=handler;
+            data.rawPointerPress=hit.gameObject;
+            data.eligibleForClick=true;
+            Need(ExecuteEvents.Execute(handler,data,ExecuteEvents.pointerDownHandler),
+                "Bag control rejected pointer down: "+button.name);
+            Canvas.ForceUpdateCanvases();
+            var releaseHits=new List<RaycastResult>();
+            EventSystem.current.RaycastAll(data,releaseHits);
+            Need(releaseHits.Count>0 && ExecuteEvents.GetEventHandler<IPointerClickHandler>(
+                releaseHits[0].gameObject)==handler,"Bag press was covered before release: "+button.name);
+            data.pointerCurrentRaycast=releaseHits[0];
+            Need(ExecuteEvents.Execute(handler,data,ExecuteEvents.pointerUpHandler) &&
+                ExecuteEvents.Execute(handler,data,ExecuteEvents.pointerClickHandler),
+                "Bag control rejected release or click: "+button.name);
+            clicks++;
             Debug.Log("ISSUE186_ACTUAL_FIRST_HIT_CLICK target="+button.name+
                 "; hit="+hit.gameObject.name+"; handler="+handler.name);
         }
