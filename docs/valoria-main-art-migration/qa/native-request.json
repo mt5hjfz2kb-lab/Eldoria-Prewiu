@@ -1,6 +1,6 @@
 {
   "request_id": "pr201-art-certification-20261204",
-  "ownership_revision": 57,
   "target": "integration",
-  "suite": "certify"
+  "suite": "certify",
+  "ownership_revision": 57
 }
