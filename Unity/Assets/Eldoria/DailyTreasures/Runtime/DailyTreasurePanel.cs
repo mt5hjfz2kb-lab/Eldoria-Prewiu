@@ -192,6 +192,8 @@ namespace Eldoria.DailyTreasures
             }
         }
         public bool IsOpen => screen && screen.gameObject.activeSelf;
+        public Button VisibleEntryButton => entryRect && entryRect.gameObject.activeInHierarchy ? entryButton : null;
+        public Button VisibleCalendarClose => IsOpen && calendar && calendar.gameObject.activeInHierarchy ? closeButton : null;
         public static DailyTreasurePanel Install(RectTransform safe)
         {
             var host=NewRect("Tesoros de Valoria / independent UI",safe);

@@ -171,7 +171,7 @@ def run_session(browser,profile,uri,output,receipt,second,software,mobile_templa
             need(box,"Unity canvas bounds unavailable")
             session["inputs"].append([x,y])
             page.mouse.click(box["x"]+x*box["width"]/WIDTH,box["y"]+y*box["height"]/HEIGHT,delay=160)
-        def snap(label):
+        def snap(label,group="checkpoints"):
             if webkit:page.wait_for_timeout(3500)
             shot=output/(phase+"-"+label+".png")
             for attempt in range(4 if webkit else 1):
@@ -191,7 +191,7 @@ def run_session(browser,profile,uri,output,receipt,second,software,mobile_templa
                 if attempt<3:page.wait_for_timeout(1500)
             if webkit:need(colors>=120,"Flat WebKit capture: "+label)
             selected_canvas=canvas_is_selected(page)
-            session["checkpoints"].append({"label":label,"screenshotSha256":digest(shot),
+            session.setdefault(group,[]).append({"label":label,"screenshotSha256":digest(shot),
                  "documentSelectedCanvas":selected_canvas,
                  "state":{k:state[k] for k in ("inWorld","selected","sawmill","wood","revision","narrative","objective")},
                  "playerName":latest["PlayerName"],"unityDimensions":[state["width"],state["height"]]})
@@ -262,6 +262,8 @@ def run_session(browser,profile,uri,output,receipt,second,software,mobile_templa
                 page.wait_for_timeout(2000)
                 world_cycles(2)
                 snap("city-after-reentry")
+            if receipt.get("checkTreasureAudio"):
+                check_treasure_calendar(state,latest,wait,click,snap,session)
             return
         need(not latest.get("PlayerName") and state["sawmill"]==0 and not state["inWorld"],"Profile not fresh")
         snap("name")
@@ -346,11 +348,36 @@ def exercise(site,output,receipt,software=False,engine="chromium"):
             server.shutdown();worker.join()
 
 
+def check_treasure_calendar(state,save,wait,click,snap,session):
+    """Use only the two real portrait controls. Opening the calendar must not pay a reward."""
+    def visible(key):
+        point=(state.get("controls") or {}).get(key) or {}
+        if ((state["width"],state["height"])!=(WIDTH,HEIGHT) or state["inWorld"] or
+                state["narrative"] or state["selected"] or not point.get("enabled")):
+            return None
+        x,y=point["x"],point["y"]
+        return (x,HEIGHT-y) if 0<x<WIDTH and 0<y<HEIGHT else None
+    def press(key):
+        wait(lambda:visible(key) is not None,"visible "+key)
+        click(*visible(key))
+    claims=save["DailyTreasures"]["TotalClaims"]
+    press("treasureEntry")
+    wait(lambda:state.get("treasureOpen") and visible("treasureClose"),"ordinary treasure calendar")
+    snap("treasure-calendar","treasureCheckpoints")
+    press("treasureClose")
+    wait(lambda:not state.get("treasureOpen") and visible("treasureEntry"),"ordinary return from treasures")
+    snap("treasure-return","treasureCheckpoints")
+    need(save["DailyTreasures"]["TotalClaims"]==claims,"Opening the calendar granted a reward")
+    session["treasureCalendarOpenedClosedWithoutClaim"]=True
+
+
 def check_treasure_sessions(sessions):
     for phase in ("fresh","reopened"):
         session=sessions[phase]
         need(session.get("treasureEntryBuiltWithAllCues") and not session.get("treasureAudioError"),
              "Treasure UI/audio initialization failed in "+phase)
+    need(sessions["reopened"].get("treasureCalendarOpenedClosedWithoutClaim"),
+         "Missing a real post-reload treasure calendar interaction")
 
 
 def main():
@@ -368,6 +395,7 @@ def main():
         measured=measure(site)
         need(all(manifest[k]==v for k,v in measured.items()),"WebGL bytes differ from the verified build")
         receipt.update(packageManifestSha256=digest(a.package/"manifest.json"),packageBytes=measured["packageBytes"])
+        receipt["checkTreasureAudio"]=a.check_treasure_audio
         exercise(site,a.output,receipt,engine=a.engine)
         if a.check_treasure_audio:
             check_treasure_sessions(receipt["sessions"])

@@ -12,6 +12,7 @@ namespace Eldoria.ReferenceClean {
   ValoriaIntegratedWorld host;bool enabledForPlaytest;float next;long frameSequence;
   public void Initialize(ValoriaIntegratedWorld value){host=value;enabledForPlaytest=(UnityEngine.Application.absoluteURL??"").Contains("eldoriaPlaytest=1");}
   void LateUpdate(){if(!enabledForPlaytest||!host||!host.Ready||Time.unscaledTime<next)return;next=Time.unscaledTime+.35f;Emit();}
+  Eldoria.DailyTreasures.DailyTreasurePanel treasure;
   void Emit(){
    var s=host.City.Gateway.Snapshot();var hud=host.Hud;Canvas.ForceUpdateCanvases();
    var f=new Frame{ready=true,width=Screen.width,height=Screen.height,inWorld=host.InWorld,selected=host.Selected,objective=SliceRules.CurrentObjectiveKey(s),narrative=hud.NarrativeOpen,revision=s.Revision,wood=s.Resources.Wood,stone=s.Resources.Stone,sawmill=s.SawmillLevel,barracks=s.BarracksLevel,bastion=s.BastionLevel,trained=s.ChapterProgress.TrainedArchers,configured=s.MarchConfigured,scout=s.ScoutDefeated,engendro=s.EngendroDefeated,march=s.March.Phase,target=s.March.TargetId,busy=s.BuildingCompletesUtcTicks>0||s.RecruitmentCompletesUtcTicks>0||s.BastionUpgradeCompletesUtcTicks>0,save=JsonUtility.ToJson(s),clock=host.City.Clock.GetType().Name,timeScale=Time.timeScale,utc=DateTime.UtcNow.ToString("O")};
@@ -25,6 +26,12 @@ namespace Eldoria.ReferenceClean {
     @continue=Point(hud.Modal.Extra),
     close=v2?Point(v2.VisibleBuildingCloseButton,v2.BuildingVisible):Point(hud.Building.Close)
    };
+   if(!treasure)treasure=UnityEngine.Object.FindFirstObjectByType<Eldoria.DailyTreasures.DailyTreasurePanel>();
+   if(treasure){
+    f.controls.treasureEntry=Point(treasure.VisibleEntryButton);
+    f.controls.treasureClose=Point(treasure.VisibleCalendarClose);
+    f.treasureOpen=treasure.IsOpen;
+   }
    var nav=hud.Navigation.Items.FirstOrDefault(x=>x.Section==RoyalSection.World);if(nav!=null)f.controls.world=Point(nav.Button);
    // Observe the independent building destination a player actually sees.
    // This opt-in diagnostic reads controls only; it exposes no command/save setter.
@@ -77,9 +84,9 @@ namespace Eldoria.ReferenceClean {
    var corners=new Vector3[4];((RectTransform)button.transform).GetWorldCorners(corners);var canvas=button.GetComponentInParent<Canvas>();
    var p=RectTransformUtility.WorldToScreenPoint(canvas&&canvas.renderMode!=RenderMode.ScreenSpaceOverlay?canvas.worldCamera:null,(corners[0]+corners[2])*.5f);value.x=p.x;value.y=p.y;return value;
   }
-  [Serializable] class Frame{public bool ready,inWorld,narrative,busy,configured,scout,engendro;public int width,height,wood,stone,sawmill,barracks,bastion,trained;public long revision;public string selected,objective,march,target,save,clock,utc;public float timeScale;public Controls controls;public View camera;public Hotspot[] hotspots;public Hotspot marchVisual;public Framing framing;public Management management;}
+  [Serializable] class Frame{public bool ready,inWorld,narrative,busy,configured,scout,engendro,treasureOpen;public int width,height,wood,stone,sawmill,barracks,bastion,trained;public long revision;public string selected,objective,march,target,save,clock,utc;public float timeScale;public Controls controls;public View camera;public Hotspot[] hotspots;public Hotspot marchVisual;public Framing framing;public Management management;}
   [Serializable] class Framing{public bool pass;public float[] projected,visible;}
-  [Serializable] class Controls{public Control objective,primary,@continue,close,world,supportHero;}
+  [Serializable] class Controls{public Control objective,primary,@continue,close,world,supportHero,treasureEntry,treasureClose;}
   [Serializable] class Control{public float x,y;public bool enabled;}
   [Serializable] class Hotspot{public string id;public float x,y;public bool visible;}
   [Serializable] class View{public float x,y,z,zoom;}
