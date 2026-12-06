@@ -1,8 +1,38 @@
 """Compare the original Main NUnit outcomes and full historic snapshots with the integration."""
 import argparse
+import xml.etree.ElementTree as ET
 from pathlib import Path
-from run import BASE, digest, need, read, write
+from run import BASE, NAME_CASE, NAME_REVIEWED, digest, need, read, write
 from council_check import verify_result
+
+
+def checked_cases(suite,xml):
+    need(suite.get("cases") and digest(xml)==suite["xmlSha256"],"Missing or changed "+xml.name)
+    rows={row["id"]:row for row in suite["cases"]}
+    cases=ET.parse(xml).findall(".//test-case")
+    outcomes={case.attrib["fullname"]:case.get("result") for case in cases}
+    need(len(rows)==len(suite["cases"])==len(cases)==len(outcomes) and
+         {key:row["result"] for key,row in rows.items()}==outcomes,
+         "NUnit case list differs from "+xml.name)
+    return rows
+
+
+def compare_cases(mode,old,new,reviewed):
+    differences={}
+    additions={}
+    if reviewed:
+        need(mode=="EditMode" and reviewed=={NAME_CASE:NAME_REVIEWED} and NAME_CASE in new,
+             "Unexpected or absent reviewed NUnit case")
+    for key in sorted(old.keys()|new.keys()):
+        left,right=old.get(key),new.get(key)
+        if left and right and left["result"]==right["result"]=="Passed":
+            continue
+        if (key in reviewed
+                and left is None and right and right["result"]=="Passed"):
+            additions[key]=right
+        else:
+            differences[key]={"baseline":left,"candidate":right}
+    return differences,additions
 
 
 def main():
@@ -19,16 +49,15 @@ def main():
              "Repaired Main baseline requires its verified merge receipt")
     need(base["source"]==args.baseline_sha and candidate["source"]!=args.baseline_sha and
          base["contractSha256"]==candidate["contractSha256"],"Unmatched source or test contract.")
-    result={"baseline":base["source"],"candidate":candidate["source"],"suites":{},"historical":{}}
+    result={"baseline":base["source"],"candidate":candidate["source"],"suites":{},"historical":{},"reviewedAdditions":{}}
     for mode in ("EditMode","PlayMode"):
         maps=[]
         for directory,receipt in zip((args.baseline,args.candidate),sources):
             suite=receipt["runs"][mode]
-            need(suite.get("cases") and digest(directory/(mode+".xml"))==suite["xmlSha256"],"Missing or changed "+mode+" evidence.")
-            maps.append({row["id"]:row for row in suite["cases"]})
+            maps.append(checked_cases(suite,directory/(mode+".xml")))
         old,new=maps
-        result["suites"][mode]={id:{"baseline":old.get(id),"candidate":new.get(id)} for id in sorted(old.keys()|new.keys())
-                                if id not in old or id not in new or old[id]["result"]!="Passed" or new[id]["result"]!="Passed"}
+        reviewed=candidate["runs"][mode].get("reviewedAdditionalCases",{})
+        result["suites"][mode],result["reviewedAdditions"][mode]=compare_cases(mode,old,new,reviewed)
     council=[]
     for directory,receipt in zip((args.baseline,args.candidate),sources):
         focused=receipt["runs"]["PlayMode"].get("activeCanvasCouncil")

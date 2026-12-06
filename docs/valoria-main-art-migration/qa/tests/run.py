@@ -13,6 +13,11 @@ import xml.etree.ElementTree as ET
 
 HERE=Path(__file__).resolve().parent
 BASE="d74f1a29d5472e9037d8534142768d4c13667ddd"
+NAME_FIXTURE="Unity/Assets/Eldoria/PlayerClarity/Tests/RoyalPlayerNamePromptTests.cs"
+NAME_METHOD="DeferredPromptBuildsOnceOnFirstOpenAndReleasesBackdropWhenClosed"
+NAME_CASE="Eldoria.PlayerClarity.Tests.RoyalPlayerNamePromptTests."+NAME_METHOD
+NAME_ORIGINAL="68ab211ceaf8f8d2c8f5d703168cef9e6a05c989"
+NAME_REVIEWED="8bce3369706967ed7bb7169dfd2d8b91c088cadd"
 SCENE="Assets/Eldoria/ArtTests/ValoriaReferenceClean/Integration/Valoria_City_World_UI.unity"
 CAMERA="docs/evidence/world4x-canon-20261022/authoring/matched-canon-camera-controls.json"
 SAVES={"v2":"5f536bdf734d4ee4f72993229fce5332eb2b0885","v3":"dc314fc65a58d1e8da6ab5aa2c53943266ea93fd"}
@@ -139,6 +144,7 @@ def main():
         selected={k:v for k,v in contract.items() if v["mode"]==mode}
         different={}
         council_case=None
+        additional_cases={}
         reviewed_forest=set()
         expected_cases=dict(contract)
         for path,f in selected.items():
@@ -149,11 +155,10 @@ def main():
                 from council_check import CASE
                 council_case=CASE
                 continue
-            if (f["blob"]=="68ab211ceaf8f8d2c8f5d703168cef9e6a05c989" and
-                    current=="8bce3369706967ed7bb7169dfd2d8b91c088cadd"):
+            if path==NAME_FIXTURE and f["blob"]==NAME_ORIGINAL and current==NAME_REVIEWED:
                 # The only change to this exact historical fixture is one additional case.
-                expected_cases[path]=dict(f,casesByMethod=dict(f["casesByMethod"],
-                    DeferredPromptBuildsOnceOnFirstOpenAndReleasesBackdropWhenClosed=1))
+                expected_cases[path]=dict(f,casesByMethod={**f["casesByMethod"],NAME_METHOD:1})
+                additional_cases[NAME_CASE]=current
                 continue
             if (f["blob"]=="278ea80472e0addd40fd13bfe635c86acaa56d51" and
                     current=="044fe5477302d88e92066cb761996f650edfeb3c"):
@@ -180,6 +185,8 @@ def main():
         filters=["-testFilter","!"+council_case] if council_case else []
         exitcode=unity(mode,["-runTests","-testPlatform",mode,"-assemblyNames",";".join(assemblies),*filters,"-testResults",xml],extras)
         receipt=parse_nunit(xml,expected_cases,mode)
+        if additional_cases:
+            receipt["reviewedAdditionalCases"]=additional_cases
         if reviewed_forest:
             need(reviewed_forest=={"region","hud"},"The reviewed regional and HUD evidence must be verified together")
             receipt["illustratedForest"]=forest_seam_receipts(xml)
