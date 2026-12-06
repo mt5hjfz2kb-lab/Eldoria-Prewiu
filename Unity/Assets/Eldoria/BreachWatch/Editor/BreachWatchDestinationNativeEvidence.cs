@@ -252,19 +252,37 @@ namespace Eldoria.BreachWatch.Editor
             for(int i=0;i<3;i++)
             {
                 var slot=slots[i];
+                bool hasLyra=host.City.Gateway.Snapshot().ChapterThree.LyraRecruited;
+                bool canSelect=i==0 || (i==1 && hasLyra);
                 Need(slot.name=="Hero slot "+i && slot.isActiveAndEnabled &&
                     slot.targetGraphic && slot.targetGraphic.raycastTarget &&
-                    slot.IsInteractable()==(i<2),"Canonical roster gate or pointer target changed: "+i);
+                    slot.IsInteractable()==canSelect,"Canonical roster gate or pointer target changed: "+i);
                 var actual=slot.GetComponentsInChildren<Image>(true)
                     .Where(x=>x && x.name=="Actual hero portrait" && x.isActiveAndEnabled &&
                         !x.raycastTarget).ToArray();
+                // The actual Corona composition uses the approved icon_heroes
+                // for both empty places. The live caption and native lock,
+                // not an old Main sprite, distinguish available and locked.
                 var expected=string.IsNullOrEmpty(selected[i])
-                    ? RoyalGoldV41SourceArt.Get(i==2?"hero-locked":"hero-support")
+                    ? Resources.Load<Sprite>("ValoriaModular25D/UI/CoronaBrecha/icon_heroes")
                     : RoyalGoldV41SourceArt.HeroPortrait(selected[i]);
                 Need(expected && actual.Length==1 && actual[0].sprite &&
                     actual[0].sprite.texture==expected.texture &&
                     actual[0].sprite.rect==expected.rect,
-                    "Actual canonical hero portrait not bound to selected source: "+i);
+                    "Actual canonical hero portrait not bound to selected source: "+i+
+                    " selected="+(selected[i]??"<empty>")+
+                    " expected="+(expected?expected.name:"<missing>")+
+                    " actual="+(actual.Length==1&&actual[0].sprite?actual[0].sprite.name:"<missing>"));
+                var caption=slot.GetComponentsInChildren<Text>(true)
+                    .SingleOrDefault(x=>x && x.name=="Button label" && x.isActiveAndEnabled);
+                string expectedCaption=string.IsNullOrEmpty(selected[i])
+                    ? (i==2?"No disponible\nen esta versión":
+                        i==1&&!hasLyra?"APOYO\nRecluta a Lyra":"HÉROE "+(i+1)+" · +")
+                    : (i==0?"LÍDER · ":"APOYO · ")+(selected[i]=="aldric"?"SIR ALDRIC":
+                        selected[i]=="lyra"?"LYRA":"<invalid>");
+                Need(caption && caption.text==expectedCaption,
+                    "Actual hero caption does not match the live roster state: "+i+
+                    " expected="+expectedCaption+" actual="+(caption?caption.text:"<missing>"));
                 var rect=MilitaryBounds(root,(RectTransform)slot.transform);
                 Need(MilitaryWithin(root.rect,rect),"Hero control outside viewport: "+i);
                 foreach(var prior in bounds)
@@ -307,7 +325,9 @@ namespace Eldoria.BreachWatch.Editor
             var changed=ReadCanonicalHeroSlots(manager);
             Need(changed[0]==before[0] && changed[2]==before[2] &&
                 changed[1]!=before[1],"Real support first-hit did not cycle selection");
+            VerifyCanonicalMarchRoster(manager.VisibleRoot,manager);
             ClickActualMailControl(ui,slots[1],false);
+            VerifyCanonicalMarchRoster(manager.VisibleRoot,manager);
             Need(ReadCanonicalHeroSlots(manager).SequenceEqual(before) &&
                 JsonUtility.ToJson(host.City.Gateway.Snapshot())==saved,
                 "Support selection failed to restore or changed saved state");

@@ -70,7 +70,7 @@ namespace Eldoria.BreachWatch
         };
         string selected="";
         int selectedTab;
-        bool fullObjective,lastLaterChapter,lastLongBastionDescription;
+        bool fullObjective,lastLaterChapter,lastLongBastionDescription,lastCompactFirstBastion;
         bool lastPortrait;
         int lastWidth=-1,lastHeight=-1;
         int lastNavigationMask=-1,lastResourceCount=-1;
@@ -908,6 +908,12 @@ namespace Eldoria.BreachWatch
             return !string.IsNullOrEmpty(selected) && building!=null && building.Id=="bastion" &&
                 building.Level>=2 && building.Level<=4;
         }
+        bool CompactFirstBastionCard()
+        {
+            var building=snapshot?.Building;
+            return !string.IsNullOrEmpty(selected) && building!=null &&
+                building.Id=="bastion" && building.Level==1;
+        }
         public void Reflow(int pixelWidth,int pixelHeight)
         {
             if(!canvas || !uiRoot)return;
@@ -938,6 +944,7 @@ namespace Eldoria.BreachWatch
 
             bool portrait=pixelHeight>pixelWidth;
             bool longBastion=LongBastionDescription();
+            bool firstBastion=CompactFirstBastionCard();
             int navigationMask=NavigationMask();
             int visibleNav=0;
             for(int i=0;i<navButtons.Length;i++)
@@ -1195,8 +1202,8 @@ namespace Eldoria.BreachWatch
                 bool tallLandscape=h>=530f;
                 coronaHeader.Layout(new UnityEngine.Rect(margin,11f,234f,66f),
                     new UnityEngine.Rect(w-margin-resourcesWidth,16f,resourcesWidth,43f),
-                    chip,41f,7f,visibleResources,tallLandscape?15:17,tallLandscape?12:14,16,23f,
-                    tallLandscape);
+                    chip,41f,7f,visibleResources,tallLandscape?15:14,tallLandscape?12:14,16,23f,
+                    true);
                 // On the real 844x390 Unity capture, the previous 61+19
                 // progress position left only 2.6 physical pixels above
                 // the bottom bevel. Keep true text visibly inside the stone.
@@ -1213,6 +1220,15 @@ namespace Eldoria.BreachWatch
                 // in the SAME approved plate; preserve title and text data.
                 At(chapterObjective.rectTransform,66,42,176,fullObjective?50:19);
                 At(chapterProgress.rectTransform,66,fullObjective?93:65,176,18);
+                // The collapsed first objective fits the shallow original tablet.
+                // Keep its entire live text and the world-label projection clear.
+                if(!tallLandscape && !fullObjective && (snapshot==null || snapshot.BastionLevel==1))
+                {
+                    At(objective,margin,82f,200f,80f);
+                    At(chapterName.rectTransform,24f,9f,152f,18f);
+                    At(chapterObjective.rectTransform,24f,30f,152f,20f);
+                    At(chapterProgress.rectTransform,24f,53f,152f,18f);
+                }
                 // 844x390 actual native pixels: 13 at scale .86 gives only
                 // 11.18px. Enlarge the live caption rather than weaken QA.
                 chapterName.fontSize=14;
@@ -1265,8 +1281,9 @@ namespace Eldoria.BreachWatch
                 // narrative, full authentic action and resources room.
                 // Compact landscape has no vertical space below the panel.
                 // Only the three long Bastion cards gain 24u of text-column width.
-                float pw=h<530f?(longBastion?258f:234f):220f;
-                float ph=Mathf.Min(330,h-174f);
+                bool compactFirst=compactLandscape && firstBastion;
+                float pw=compactFirst?208f:h<530f?(longBastion?258f:234f):220f;
+                float ph=compactFirst?232f:Mathf.Min(330,h-174f);
                 float top=h<530f?75f:118f;
                 At(panel,w-margin-pw,top,pw,ph);
                 At(buildingName.rectTransform,60,h<530f?12f:22f,pw-121,h<530f?27f:22f);
@@ -1276,7 +1293,31 @@ namespace Eldoria.BreachWatch
                 buildingNameMinFont=16;
                 buildingName.fontSize=buildingNameMaxFont;
                 buildingLevel.fontSize=15;
-                if(ph<305)
+                if(compactFirst)
+                {
+                    // Measured on the real 844x390 capture: remove unused
+                    // vertical space in the first Bastion's short description,
+                    // retaining the same live image, costs, state and controls.
+                    At(buildingName.rectTransform,24f,8f,pw-85f,22f);
+                    At(buildingLevel.rectTransform,24f,31f,pw-85f,19f);
+                    At(portraitFrame,12f,53f,84f,62f);
+                    At(buildingFunction.rectTransform,102f,54f,pw-114f,60f);
+                    descriptionDivider.gameObject.SetActive(false);
+                    At(costHeader.rectTransform,12f,116f,pw-24f,18f);
+                    At(buildingCosts.rectTransform,12f,135f,pw-24f,23f);
+                    At(costIcons[0].rectTransform,14f,135f,24f,24f);
+                    At(costQuantities[0].rectTransform,42f,135f,46f,24f);
+                    At(costIcons[1].rectTransform,99f,135f,24f,24f);
+                    At(costQuantities[1].rectTransform,127f,135f,pw-139f,24f);
+                    At(buildingState.rectTransform,12f,160f,pw-24f,18f);
+                    At(((RectTransform)actionButton.transform),12f,ph-53f,pw-24f,53f);
+                    buildingFunction.fontSize=14;
+                    buildingCosts.fontSize=14;
+                    buildingState.fontSize=14;
+                    costHeader.fontSize=14;
+                    actionLabel.fontSize=15;
+                }
+                else if(ph<305)
                 {
                     // Tight landscape phones: separate image and text columns
                     // followed by an independent full-width action row.
@@ -1401,6 +1442,7 @@ namespace Eldoria.BreachWatch
                 Fill(portraitView.rectTransform,2f);
             lastPortrait=portrait;
             lastLongBastionDescription=longBastion;
+            lastCompactFirstBastion=firstBastion;
             lastNavigationMask=navigationMask;
             lastResourceCount=visibleResources;
             UpdateMailSeal();
@@ -1488,7 +1530,8 @@ namespace Eldoria.BreachWatch
                 // grey ghost medallion or empty food capsule on the first screen.
                 if(lastNavigationMask!=NavigationMask() || lastLaterChapter!=(snapshot.BastionLevel>1) ||
                    lastResourceCount!=(snapshot.ShowFood?3:2) ||
-                   lastLongBastionDescription!=LongBastionDescription())
+                   lastLongBastionDescription!=LongBastionDescription() ||
+                   lastCompactFirstBastion!=CompactFirstBastionCard())
                     Reflow(lastWidth>0?lastWidth:Screen.width,
                            lastHeight>0?lastHeight:Screen.height);
                 var playerState=host.City.Gateway.Snapshot();
