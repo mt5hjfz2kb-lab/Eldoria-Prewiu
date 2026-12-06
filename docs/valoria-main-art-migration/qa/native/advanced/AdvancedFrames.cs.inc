@@ -236,27 +236,64 @@
                     float bottom=pts.Min(p=>p.y),top=pts.Max(p=>p.y);
                     Need(left>=-1f && right<=width+1f && bottom>=-1f && top<=height+1f,
                          "March caption is outside the visible viewport: "+label.name);
-                    int changed=0;
-                    try
-                    {
-                        label.enabled=false;
-                        Canvas.ForceUpdateCanvases();camera.Render();
-                        RenderTexture.active=rt;
-                        hidden.ReadPixels(new Rect(0,0,width,height),0,0);hidden.Apply();
-                        var after=hidden.GetPixels32();
-                        for(int y=Mathf.Max(0,Mathf.FloorToInt(bottom));y<Mathf.Min(height,Mathf.CeilToInt(top));y++)
-                        for(int x=Mathf.Max(0,Mathf.FloorToInt(left));x<Mathf.Min(width,Mathf.CeilToInt(right));x++)
-                        {
-                            int i=y*width+x;
-                            int delta=Mathf.Abs(before[i].r-after[i].r)+Mathf.Abs(before[i].g-after[i].g)+
-                                Mathf.Abs(before[i].b-after[i].b);
-                            if(delta>45)changed++;
-                        }
-                    }
-                    finally{label.enabled=true;Canvas.ForceUpdateCanvases();camera.Render();}
+                    MeasureCaptionInk(label,camera,rt,hidden,before,
+                        Rect.MinMaxRect(left,bottom,right,top),out var changed,out _,out _);
                     Need(changed>8,"No visible march caption ink: "+label.name);
                     Debug.Log("VALORIA_EXPEDITION_GLYPHS "+width+"x"+height+" "+label.name+" pixels="+changed);
                 }
+            }
+            finally{RenderTexture.active=prior;Object.DestroyImmediate(hidden);}
+        }
+
+        static void MeasureCaptionInk(Text label,Camera camera,RenderTexture rt,Texture2D hidden,
+            Color32[] before,Rect region,out int changed,out int lowest,out int highest)
+        {
+            changed=0;lowest=rt.height;highest=-1;
+            try
+            {
+                label.enabled=false;
+                Canvas.ForceUpdateCanvases();camera.Render();
+                RenderTexture.active=rt;
+                hidden.ReadPixels(new Rect(0,0,rt.width,rt.height),0,0);hidden.Apply();
+                var after=hidden.GetPixels32();
+                int x0=Mathf.Max(0,Mathf.FloorToInt(region.xMin));
+                int x1=Mathf.Min(rt.width,Mathf.CeilToInt(region.xMax));
+                int y0=Mathf.Max(0,Mathf.FloorToInt(region.yMin));
+                int y1=Mathf.Min(rt.height,Mathf.CeilToInt(region.yMax));
+                for(int y=y0;y<y1;y++)for(int x=x0;x<x1;x++)
+                {
+                    int i=y*rt.width+x;
+                    int delta=Mathf.Abs(before[i].r-after[i].r)+Mathf.Abs(before[i].g-after[i].g)+
+                        Mathf.Abs(before[i].b-after[i].b);
+                    if(delta<=45)continue;
+                    changed++;lowest=Mathf.Min(lowest,y);highest=Mathf.Max(highest,y);
+                }
+            }
+            finally{label.enabled=true;Canvas.ForceUpdateCanvases();camera.Render();}
+        }
+
+        static void VerifyObjectiveInk(BreachWatchHud ui,Camera camera,RenderTexture rt,Texture2D original)
+        {
+            var labels=ui.NativeCanvas.GetComponentsInChildren<Text>(false);
+            var body=labels.Single(x=>x.name=="Actual objective" && x.isActiveAndEnabled);
+            var progress=labels.Single(x=>x.name=="Objective progress" && x.isActiveAndEnabled);
+            Need(body.text==ui.CurrentSnapshot.Objective && progress.text==ui.CurrentSnapshot.ObjectiveProgress,
+                 "The tablet must display the actual objective and progress.");
+            var corners=new Vector3[4];
+            ((RectTransform)body.transform.parent).GetWorldCorners(corners);
+            var pts=corners.Select(c=>RectTransformUtility.WorldToScreenPoint(camera,c)).ToArray();
+            var tablet=Rect.MinMaxRect(pts.Min(p=>p.x),pts.Min(p=>p.y),pts.Max(p=>p.x),pts.Max(p=>p.y));
+            var before=original.GetPixels32();
+            var hidden=new Texture2D(rt.width,rt.height,TextureFormat.RGB24,false);
+            var prior=RenderTexture.active;
+            try
+            {
+                MeasureCaptionInk(body,camera,rt,hidden,before,tablet,out var bodyCount,out var bodyBottom,out _);
+                MeasureCaptionInk(progress,camera,rt,hidden,before,tablet,out var count,out var bottom,out var top);
+                Need(bodyCount>8 && count>4 && bodyBottom>top+1 && bottom>=tablet.yMin+3,
+                     "Objective and progress ink overlap or touch the lower rim: "+body.text+
+                     " "+rt.width+"x"+rt.height+" gap="+(bodyBottom-top));
+                Debug.Log("VALORIA_LATE_OBJECTIVE_INK "+rt.width+"x"+rt.height+" gap="+(bodyBottom-top));
             }
             finally{RenderTexture.active=prior;Object.DestroyImmediate(hidden);}
         }

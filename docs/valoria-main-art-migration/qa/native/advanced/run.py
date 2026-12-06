@@ -173,6 +173,8 @@ def instrument(data, suite):
     data = once(data, data[start:end], b"                    host.StartCoroutine(AdvancedGuard());")
     writer = (native.RECORD + "(full,camera,width,height);").encode()
     city = b"""
+                if (name=="city-level-5" || name=="objective-expanded")
+                    VerifyObjectiveInk(ui,camera,rt,texture);
                 if (name=="three-active-marches")
                     VerifyExpeditionInk(ui,camera,rt,texture,width,height);
                 if (name.StartsWith("city-level-",StringComparison.Ordinal))

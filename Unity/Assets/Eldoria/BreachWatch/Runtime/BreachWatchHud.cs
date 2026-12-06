@@ -69,7 +69,7 @@ namespace Eldoria.BreachWatch
         };
         string selected="";
         int selectedTab;
-        bool fullObjective;
+        bool fullObjective,lastLaterChapter;
         bool lastPortrait;
         int lastWidth=-1,lastHeight=-1;
         int lastNavigationMask=-1,lastResourceCount=-1;
@@ -1316,6 +1316,23 @@ namespace Eldoria.BreachWatch
                 feedback.fontSize=14;
             }
 
+            // Later objectives such as the Bastion V stone reserve wrap onto
+            // two lines on a phone. Keep their live progress in a separate row
+            // within the existing painted tablet and its existing hit rectangle.
+            lastLaterChapter=snapshot!=null && snapshot.BastionLevel>1;
+            if(lastLaterChapter && chapterObjective && chapterProgress)
+            {
+                bool narrowPortrait=portrait && pixelWidth<600;
+                float inset=portrait?(narrowPortrait?20f:15f):25f;
+                float width=objective.rect.width-2f*inset;
+                float headingTop=portrait?(narrowPortrait?11f:7f):15f;
+                float bodyTop=portrait?(narrowPortrait?28f:21f):37f;
+                float progressTop=objective.rect.height-(portrait?(narrowPortrait?24f:18f):31f);
+                At(chapterName.rectTransform,inset,headingTop,width,portrait?(narrowPortrait?17f:15f):18f);
+                At(chapterObjective.rectTransform,inset,bodyTop,width,progressTop-bodyTop-2f);
+                At(chapterProgress.rectTransform,inset,progressTop,width,portrait?(narrowPortrait?18f:14f):18f);
+            }
+
             // BestFit limits set during construction otherwise override each
             // layout's fontSize, and survive orientation changes. Use the
             // measured fixed size for this short inscription in every layout.
@@ -1425,7 +1442,7 @@ namespace Eldoria.BreachWatch
                 snapshot=host.Read(selected,host.English);
                 // Re-layout only at a genuine unlock boundary. Do not leave a
                 // grey ghost medallion or empty food capsule on the first screen.
-                if(lastNavigationMask!=NavigationMask() ||
+                if(lastNavigationMask!=NavigationMask() || lastLaterChapter!=(snapshot.BastionLevel>1) ||
                    lastResourceCount!=(snapshot.ShowFood?3:2))
                     Reflow(lastWidth>0?lastWidth:Screen.width,
                            lastHeight>0?lastHeight:Screen.height);
