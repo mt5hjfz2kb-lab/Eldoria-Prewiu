@@ -115,7 +115,7 @@ class Player:
     def enter_name(self):
         self.record('name')
         name_point,confirm_point=fresh_name_points()
-        self.click(*name_point);self.page.keyboard.press('Control+a');self.page.keyboard.type('Valoria QA',delay=100)
+        self.click(*name_point);self.page.keyboard.type('Valoria QA',delay=100)
         inputs=self.page.locator('input:visible, textarea:visible')
         if inputs.count() and inputs.first.input_value()=='Valoria QA':
             ok=self.page.get_by_role('button',name=re.compile('^(OK|Done|Aceptar)$',re.I))

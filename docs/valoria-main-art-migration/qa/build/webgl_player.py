@@ -39,6 +39,21 @@ def find_browser(playwright):
     return next((Path(p) for p in paths if p and Path(p).is_file()),None)
 
 
+def canvas_is_selected(page):
+    return page.evaluate("""() => {
+        const selection = window.getSelection(), canvas = document.querySelector("canvas");
+        if (!canvas || !selection || selection.isCollapsed) return false;
+        const bounds = document.createRange();
+        bounds.selectNode(canvas);
+        for (let i = 0; i < selection.rangeCount; i++) {
+            const range = selection.getRangeAt(i);
+            if (range.compareBoundaryPoints(Range.START_TO_START, bounds) <= 0 &&
+                range.compareBoundaryPoints(Range.END_TO_END, bounds) >= 0) return true;
+        }
+        return false;
+    }""")
+
+
 def fresh_name_points():
     """Candidate anchors are only enabled by the integration package runner."""
     if os.environ.get("VALORIA_QA_INTEGRATED_NAME_LAYOUT") == "1":
@@ -171,10 +186,13 @@ def run_session(browser,profile,uri,output,receipt,second,software,mobile_templa
                 if colors>=120:break
                 if attempt<3:page.wait_for_timeout(1500)
             if webkit:need(colors>=120,"Flat WebKit capture: "+label)
+            selected_canvas=canvas_is_selected(page)
             session["checkpoints"].append({"label":label,"screenshotSha256":digest(shot),
+                 "documentSelectedCanvas":selected_canvas,
                  "state":{k:state[k] for k in ("inWorld","selected","sawmill","wood","revision","narrative","objective")},
                  "playerName":latest["PlayerName"],"unityDimensions":[state["width"],state["height"]]})
             write(output/"playtest.json",receipt)
+            need(not selected_canvas,"Browser selection covers the captured Unity canvas: "+label)
         def advance_story():
             for _ in range(12):
                 if not state.get("narrative"):break
@@ -245,7 +263,9 @@ def run_session(browser,profile,uri,output,receipt,second,software,mobile_templa
         snap("name")
         name_point,confirm_point=fresh_name_points()
         click(*name_point);page.wait_for_timeout(800)
-        page.keyboard.press("Control+a");page.keyboard.type("Valoria QA",delay=100);page.wait_for_timeout(650)
+        # The fresh Unity prompt explicitly clears its editor. A document-wide
+        # Select All can leave the rendered canvas highlighted in WebKit.
+        page.keyboard.type("Valoria QA",delay=100);page.wait_for_timeout(650)
         # Unity opens its HTML input/OK overlay on some mobile-agent templates.
         inputs=page.locator("input:visible, textarea:visible")
         if mobile_template and inputs.count() and inputs.first.input_value()=="Valoria QA":
