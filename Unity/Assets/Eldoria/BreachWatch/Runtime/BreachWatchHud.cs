@@ -69,7 +69,7 @@ namespace Eldoria.BreachWatch
         };
         string selected="";
         int selectedTab;
-        bool fullObjective,lastLaterChapter;
+        bool fullObjective,lastLaterChapter,lastLongBastionDescription;
         bool lastPortrait;
         int lastWidth=-1,lastHeight=-1;
         int lastNavigationMask=-1,lastResourceCount=-1;
@@ -901,6 +901,12 @@ namespace Eldoria.BreachWatch
         // Exact owner-approved compact composition, designed independently
         // of RoyalHUD and optimised for preserving visible playable world.
         // All geometry is uGUI: never paste a generated full-screen bitmap.
+        bool LongBastionDescription()
+        {
+            var building=snapshot?.Building;
+            return !string.IsNullOrEmpty(selected) && building!=null && building.Id=="bastion" &&
+                building.Level>=2 && building.Level<=4;
+        }
         public void Reflow(int pixelWidth,int pixelHeight)
         {
             if(!canvas || !uiRoot)return;
@@ -930,6 +936,7 @@ namespace Eldoria.BreachWatch
             else Stretch(uiRoot);
 
             bool portrait=pixelHeight>pixelWidth;
+            bool longBastion=LongBastionDescription();
             int navigationMask=NavigationMask();
             int visibleNav=0;
             for(int i=0;i<navButtons.Length;i++)
@@ -1108,7 +1115,11 @@ namespace Eldoria.BreachWatch
                 // portrait well up to the real painted rule, and overall card; move later live rows
                 // with it. This gives the native 512x320 mesh an aspect-safe
                 // 82u aperture instead of silently cropping turrets/stairs.
-                float ph=297f;
+                // Later Bastions carry a full bilingual progression description. Reserve
+                // its measured line height inside the SAME Corona panel; the original
+                // image and portrait well stay unchanged, as do the live commands.
+                float descriptionExtra=longBastion?(smallPhone?54f:26f):0f;
+                float ph=297f+descriptionExtra;
                 float cardRightInset=smallPhone?margin:39f;
                 float left=w-cardRightInset-pw;
                 // Genuine 900x1600 reference comparison at SHA 138416cf:
@@ -1138,22 +1149,22 @@ namespace Eldoria.BreachWatch
                 At(portraitFrame,15,61,pw-30,74);
                 // The full live description remains below the portrait and well
                 // above the existing gilded cost divider.
-                At(buildingFunction.rectTransform,13,146,pw-26,22);
+                At(buildingFunction.rectTransform,13,146,pw-26,22+descriptionExtra);
                 descriptionDivider.gameObject.SetActive(false);
-                At(costHeader.rectTransform,13,174,pw-26,17);
-                At(buildingCosts.rectTransform,13,194,pw-26,20);
-                At(costIcons[0].rectTransform,14,194,19,19);
-                At(costQuantities[0].rectTransform,39,194,42,20);
-                At(costIcons[1].rectTransform,89,194,19,19);
+                At(costHeader.rectTransform,13,174+descriptionExtra,pw-26,17);
+                At(buildingCosts.rectTransform,13,194+descriptionExtra,pw-26,20);
+                At(costIcons[0].rectTransform,14,194+descriptionExtra,19,19);
+                At(costQuantities[0].rectTransform,39,194+descriptionExtra,42,20);
+                At(costIcons[1].rectTransform,89,194+descriptionExtra,19,19);
                 // Unity native 42835121287 proved that the canonical 300
                 // stone cost wrapped to 40u in its 33u-wide slot; the
                 // screenshot falsely appeared to cost only 30. Never hide
                 // or truncate a real price. Use the remaining true 43u
                 // before the card's bronze rim, not a painted overlay.
-                At(costQuantities[1].rectTransform,114,194,pw-119,20);
+                At(costQuantities[1].rectTransform,114,194+descriptionExtra,pw-119,20);
                 costQuantities[0].fontSize=14;
                 costQuantities[1].fontSize=14;
-                At(buildingState.rectTransform,16,220,pw-32,17);
+                At(buildingState.rectTransform,16,220+descriptionExtra,pw-32,17);
                 // The full live Spanish action is 95px wide at 12pt: retain a
                 // 32.5% hammer well AND widen the actual painted action, rather
                 // than shrinking the gameplay text below legibility.
@@ -1251,7 +1262,9 @@ namespace Eldoria.BreachWatch
                 // miniature. Add only 24u on short screens: this preserves
                 // over 75% of the actual playable city while giving the
                 // narrative, full authentic action and resources room.
-                float pw=h<530f?234f:220f;
+                // Compact landscape has no vertical space below the panel.
+                // Only the three long Bastion cards gain 24u of text-column width.
+                float pw=h<530f?(longBastion?258f:234f):220f;
                 float ph=Mathf.Min(330,h-174f);
                 float top=h<530f?75f:118f;
                 At(panel,w-margin-pw,top,pw,ph);
@@ -1292,7 +1305,7 @@ namespace Eldoria.BreachWatch
                     // between the portrait and resource costs. Compact this
                     // as an intentional illustrated information hierarchy.
                     At(portraitFrame,12,61,pw-24,93);
-                    At(buildingFunction.rectTransform,13,157,pw-26,40);
+                    At(buildingFunction.rectTransform,13,157,pw-26,longBastion?44f:40f);
                     // The complete source card already paints its gold rule.
                     descriptionDivider.gameObject.SetActive(false);
                     At(descriptionDivider,14,197,pw-28,9);
@@ -1305,7 +1318,9 @@ namespace Eldoria.BreachWatch
                     At(costQuantities[1].rectTransform,153,227,pw-162,30);
                     At(buildingState.rectTransform,13,261,pw-26,19);
                     At(((RectTransform)actionButton.transform),12,ph-48,pw-24,45);
-                    buildingFunction.fontSize=15;
+                    // Keep the entire canonical description inside its existing desktop
+                    // card without increasing the selected-panel coverage.
+                    buildingFunction.fontSize=longBastion?12:15;
                     buildingCosts.fontSize=15;
                     buildingState.fontSize=14;
                     actionLabel.fontSize=16;
@@ -1376,6 +1391,7 @@ namespace Eldoria.BreachWatch
             if(portraitView && portraitFrame)
                 Fill(portraitView.rectTransform,2f);
             lastPortrait=portrait;
+            lastLongBastionDescription=longBastion;
             lastNavigationMask=navigationMask;
             lastResourceCount=visibleResources;
             UpdateMailSeal();
@@ -1443,7 +1459,8 @@ namespace Eldoria.BreachWatch
                 // Re-layout only at a genuine unlock boundary. Do not leave a
                 // grey ghost medallion or empty food capsule on the first screen.
                 if(lastNavigationMask!=NavigationMask() || lastLaterChapter!=(snapshot.BastionLevel>1) ||
-                   lastResourceCount!=(snapshot.ShowFood?3:2))
+                   lastResourceCount!=(snapshot.ShowFood?3:2) ||
+                   lastLongBastionDescription!=LongBastionDescription())
                     Reflow(lastWidth>0?lastWidth:Screen.width,
                            lastHeight>0?lastHeight:Screen.height);
                 var playerState=host.City.Gateway.Snapshot();
