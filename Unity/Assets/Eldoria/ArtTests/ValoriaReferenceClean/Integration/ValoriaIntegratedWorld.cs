@@ -760,7 +760,19 @@ namespace Eldoria.ReferenceClean {
      if(march.Phase!="idle"&&march.TargetId==selected){selectedMarch=march;break;}
     bool thisMarch=selectedMarch!=null;
     bool active=MarchCapacityRules.ActiveCount(s,city.Clock.UtcTicks)>=MarchCapacityRules.MaxConcurrentMarches;
-    var b=new RoyalBuilding{Id=selected,Name=TargetName(selected),Function=DestinationSummary(selected,s),State=action.Label};
+    var creature=LocalGateway.Creature(s,selected);
+    var b=new RoyalBuilding{Id=selected,State=action.Label};
+    if(creature!=null){
+     // Use the same saved identity and reward table as the actual battle.
+     var stats=WorldCreatureCatalog.For(creature.CreatureKind,creature.Level);
+     b.Level=creature.Level;
+     b.Name=creature.CreatureKind=="boar"?L("Jabalí","Boar"):L("Engendro","Spawn");
+     b.Function=creature.Alive?L("Botín en caso de victoria: ","Victory loot: ")+
+      Reward(stats.RewardWood,stats.RewardStone):L("Reapareciendo","Respawning");
+    }else{
+     b.Name=TargetName(selected);b.Function=DestinationSummary(selected,s);
+     if(selected=="engendro-valoria")b.Level=Eldoria.PlayerClarityRuntime.CampaignTier(selected);
+    }
     if(thisMarch){
      b.OperationActive=true;
      b.State=MarchStatus(selectedMarch);

@@ -1483,7 +1483,7 @@ namespace Eldoria.BreachWatch
                 {
                     buildingName.text=b.Name;
                     FitBuildingName();
-                    buildingLevel.text="NIVEL "+b.Level;
+                    buildingLevel.text=(host.English?"LEVEL ":"NIVEL ")+b.Level;
                     if(buildingPortrait)
                     {
                         if(host.InWorld && !worldPortraits)

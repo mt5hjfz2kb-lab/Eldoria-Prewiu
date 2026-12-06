@@ -212,11 +212,51 @@
             Need(!host.Hud.NarrativeOpen,"Narrative still covers the active marches");
             Frame("three-active-marches",()=>host.InWorld && !host.Hud.NarrativeOpen &&
                 MarchCapacityRules.ActiveCount(gateway.Snapshot(),host.City.Clock.UtcTicks)==3);
+            // The input and selected panels get a fresh independent copy of the
+            // populated Bastion V probe, after all preceding evidence is saved.
+            new Eldoria.Infrastructure.FileStateStore(host.City.SaveFile).Save(seed);
+            host.City.ReloadForProbe();
+            yield return new WaitForSecondsRealtime(.5f);
+            if(!host.InWorld)host.TrySetWorld(true);
+            for(int i=0;i<600;i++){
+                var current=host.City.Gateway.Snapshot().WorldCreatureLocations;
+                if(host.InWorld && current.Any(x=>x.Alive && x.CreatureKind=="boar") &&
+                    current.Any(x=>x.Alive && x.CreatureKind=="spawnling"))break;
+                yield return null;
+            }
+            Need(host.InWorld,"World entry unavailable for selected creature evidence.");
+            host.WorldNavigation.SetZoomLevel(1,true);
+            yield return new WaitForSecondsRealtime(.3f);
+            foreach(var kind in new[]{"boar","spawnling"})
+            {
+                var creature=host.City.Gateway.Snapshot().WorldCreatureLocations
+                    .First(x=>x.Alive && x.CreatureKind==kind);
+                Need(host.Select(creature.TargetId),"Canonical selection rejected "+creature.TargetId);
+                yield return null;
+                string title=kind=="boar"?(host.English?"Boar":"Jabalí"):(host.English?"Spawn":"Engendro");
+                var stats=WorldCreatureCatalog.For(kind,creature.Level);
+                string reward=host.Reward(stats.RewardWood,stats.RewardStone);
+                Frame("regional-"+kind,()=>{
+                    var texts=ui.NativeCanvas.GetComponentsInChildren<Text>(false);
+                    return ui.SelectedBuildingId==creature.TargetId &&
+                        texts.Any(x=>x.name=="Real building name" && x.isActiveAndEnabled && x.text==title) &&
+                        texts.Any(x=>x.name=="Real building level" && x.isActiveAndEnabled &&
+                            x.text==(host.English?"LEVEL ":"NIVEL ")+creature.Level) &&
+                        texts.Any(x=>x.name=="Real effects" && x.isActiveAndEnabled &&
+                            x.text.EndsWith(reward,StringComparison.Ordinal));
+                });
+                ClickActualMailControl(ui,ui.BuildingClose,false);
+                yield return null;
+                Need(string.IsNullOrEmpty(ui.SelectedBuildingId),"Encounter sheet did not close.");
+            }
             if(failedCaptures.Count>0)throw new AggregateException("Advanced native capture failures",failedCaptures);
         }
 
         static void VerifyWorldNameplates(BreachWatchHud ui)
         {
+            Need(!ui.NativeCanvas.GetComponentsInChildren<RectTransform>(false).Any(x=>
+                x.name=="Clarity / engendro-valoria" || x.name.StartsWith("Clarity / region1:spawnling:",StringComparison.Ordinal)),
+                "Regional spawnling art is covered by the fixed close-up tier marker.");
             var rune=Resources.Load<Sprite>("ValoriaModular25D/UI/CoronaBrecha/world_rune");
             var titles=ui.NativeCanvas.GetComponentsInChildren<BuildingLabel>(false)
                 .Where(x=>x.isActiveAndEnabled && x.name.StartsWith("Guidance ",StringComparison.Ordinal)

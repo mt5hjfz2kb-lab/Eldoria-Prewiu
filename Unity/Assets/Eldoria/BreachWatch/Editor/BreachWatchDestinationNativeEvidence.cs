@@ -1046,11 +1046,12 @@ namespace Eldoria.BreachWatch.Editor
             var hit=button.GetComponent<Image>();
             bool tribute=button.name=="Daily reward / optional medallion" &&
                 button.GetComponentInParent<Eldoria.DailyTreasures.DailyTreasurePanel>();
-            bool tributeHit=tribute && hit && hit.isActiveAndEnabled && hit.raycastTarget &&
+            bool medallion=tribute || button==ui.BuildingClose;
+            bool medallionHit=medallion && hit && hit.isActiveAndEnabled && hit.raycastTarget &&
                 face && face.isActiveAndEnabled && !face.raycastTarget &&
                 face.transform.parent==button.transform &&
                 face.sprite==Resources.Load<Sprite>("ValoriaModular25D/UI/CoronaBrecha/nav_medallion") && face.sprite;
-            Need(tribute ? tributeHit : button.targetGraphic && button.targetGraphic.raycastTarget,
+            Need(medallion ? medallionHit : button.targetGraphic && button.targetGraphic.raycastTarget,
                 "Actual mail control lost its configured pointer input after activation: "+button.name);
             var camera=host.PlayerCamera;Need(camera,"Canonical input camera missing");
             var priorTarget=camera.targetTexture;var priorAspect=camera.aspect;

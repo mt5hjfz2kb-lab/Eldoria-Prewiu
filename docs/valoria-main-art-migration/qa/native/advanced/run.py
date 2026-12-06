@@ -10,7 +10,7 @@ native = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(native)
 SUITE = "advanced"
 LABELS = ("city-level-4", "city-level-5", "bastion-before-priority", "council-before-priority", "objective-expanded",
-          "world-preset-2", "world-preset-1", "world-preset-0", "three-active-marches")
+          "world-preset-2", "world-preset-1", "world-preset-0", "three-active-marches", "regional-boar", "regional-spawnling")
 SIZES = ("390x844", "844x390")
 fixture = dict(native.SUITES["destinations"])
 fixture["expected"] = [f"real-unity-{label}-{size}" for label in LABELS for size in SIZES]
