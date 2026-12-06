@@ -55,7 +55,9 @@ try {
       if ($LASTEXITCODE) { throw 'Private WebGL delivery preparation failed' }
       $local=$deliveryRoot
       $builtManifest=(Get-FileHash -LiteralPath (Join-Path $local 'manifest.json')).Hash.ToLowerInvariant()
-      & $python "$Kit/build/webgl_player.py" --package $local --source $env:SOURCE --output (Join-Path $Evidence 'browser')
+      $treasureChecks=@()
+      if ($integrationSave) { $treasureChecks=@('--check-treasure-audio') }
+      & $python "$Kit/build/webgl_player.py" @treasureChecks --package $local --source $env:SOURCE --output (Join-Path $Evidence 'browser')
       $chromiumExit=$LASTEXITCODE
       $measureReference=$integrationSave -and $request.suite -eq 'certify'
       $referenceChromiumExit=0
@@ -82,7 +84,7 @@ try {
           $env:PLAYWRIGHT_BROWSERS_PATH=$attemptCache
           & $python -m playwright install webkit
         }
-        & $python "$Kit/build/webgl_player.py" --engine webkit --package $local --source $env:SOURCE --output (Join-Path $Evidence 'webkit')
+        & $python "$Kit/build/webgl_player.py" @treasureChecks --engine webkit --package $local --source $env:SOURCE --output (Join-Path $Evidence 'webkit')
         $webkitExit=$LASTEXITCODE
         if ($measureReference) {
           $referenceWebkitExit=Compare-OriginalPlayer 'webkit' 'webkit'

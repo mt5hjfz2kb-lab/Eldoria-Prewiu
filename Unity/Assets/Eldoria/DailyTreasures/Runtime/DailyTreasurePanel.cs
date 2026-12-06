@@ -727,6 +727,11 @@ namespace Eldoria.DailyTreasures
             // The entry medallion is the ONLY control visible before the
             // calendar opens. It must have live geometry immediately.
             Layout();
+#if UNITY_WEBGL && !UNITY_EDITOR
+            if((UnityEngine.Application.absoluteURL??"").Contains("eldoriaPlaytest=1") &&
+               entryButton && entryButton.targetGraphic && originalSfx && chestKnock && chestChime && chestGrandChime)
+                Debug.Log("VALORIA_TREASURE_ENTRY_BUILT cues="+chestKnock.name+","+chestChime.name+","+chestGrandChime.name);
+#endif
         }
         static Image CreateIllustratedChest(Transform parent,string name,Sprite art)
         {
@@ -740,6 +745,13 @@ namespace Eldoria.DailyTreasures
         }
         static AudioClip CreateFoleyClip(string name,DailyTreasureFoleyCue cue)
         {
+#if UNITY_WEBGL && !UNITY_EDITOR
+            // Import the original waveform through Unity's browser audio pipeline.
+            // A WebKit failure in SetData at startup would interrupt construction of the treasure UI.
+            var imported=Resources.Load<AudioClip>("DailyTreasureFoley/"+cue);
+            if(!imported)Debug.LogError("Missing WebGL treasure sound: "+cue);
+            return imported;
+#else
             // Original authored one-shot SFX, never music or externally copied
             // sound. Pre-render once per panel; no DSP or buffer allocations
             // in the animation frame loop.
@@ -752,6 +764,7 @@ namespace Eldoria.DailyTreasures
                 return null;
             }
             return clip;
+#endif
         }
         void CreateGlow()
         {
@@ -795,9 +808,12 @@ namespace Eldoria.DailyTreasures
             }
             DestroyOwned(glowSprite);
             DestroyOwned(glowTexture);
+#if !UNITY_WEBGL || UNITY_EDITOR
+            // These clips are owned by this panel only when synthesized at runtime.
             DestroyOwned(chestKnock);
             DestroyOwned(chestChime);
             DestroyOwned(chestGrandChime);
+#endif
             DestroyOwned(ownedScoutInkMaterial);
             DestroyOwned(ownedCinematicBackdropMaterial);
             DestroyOwned(ownedVigilantsReliefMaterial);

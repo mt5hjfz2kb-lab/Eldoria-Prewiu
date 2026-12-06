@@ -121,6 +121,10 @@ def run_session(browser,profile,uri,output,receipt,second,software,mobile_templa
             nonlocal frame_serial
             match=CHUNK.search(message.text)
             if not match:
+                if message.text.splitlines()[:1]==["VALORIA_TREASURE_ENTRY_BUILT cues=Latch,Discovery,GrandDiscovery"]:
+                    session["treasureEntryBuiltWithAllCues"]=True
+                if message.type=="error" and ("AudioClip.SetData" in message.text or "Missing WebGL treasure sound" in message.text):
+                    session["treasureAudioError"]=True
                 if message.type=="error" and len(session["consoleErrors"])<12:
                     # Do not export game saves, full URLs or account data.
                     text=re.sub(r"https?://[^\s]+","[URL]",message.text)[:350]
@@ -342,9 +346,17 @@ def exercise(site,output,receipt,software=False,engine="chromium"):
             server.shutdown();worker.join()
 
 
+def check_treasure_sessions(sessions):
+    for phase in ("fresh","reopened"):
+        session=sessions[phase]
+        need(session.get("treasureEntryBuiltWithAllCues") and not session.get("treasureAudioError"),
+             "Treasure UI/audio initialization failed in "+phase)
+
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--package",required=True,type=Path);p.add_argument("--output",required=True,type=Path)
+    p.add_argument("--check-treasure-audio",action="store_true")
     p.add_argument("--engine",choices=("chromium","webkit"),default="chromium");p.add_argument("--source",required=True);a=p.parse_args()
     a.output.mkdir(parents=True,exist_ok=False)
     receipt={"source":a.source,"status":"INCOMPLETE","observerSha256":digest(HERE/"webgl-observer.js"),
@@ -357,6 +369,8 @@ def main():
         need(all(manifest[k]==v for k,v in measured.items()),"WebGL bytes differ from the verified build")
         receipt.update(packageManifestSha256=digest(a.package/"manifest.json"),packageBytes=measured["packageBytes"])
         exercise(site,a.output,receipt,engine=a.engine)
+        if a.check_treasure_audio:
+            check_treasure_sessions(receipt["sessions"])
         need(measure(site)==measured,"Player package was modified during the exercise")
         receipt["status"]="OBSERVED"
     except Exception as exc:
