@@ -1001,7 +1001,7 @@ namespace Eldoria.BreachWatch.Editor
                     ?new[]{"Player name","Realm power",
                         "Real building name","Real building level","Real effects",
                         "Real state and timer","Compact engraved cost heading","Real action title",
-                        "Objective progress"}
+                        "Close building","Objective progress"}
                     :new[]{"Player name","Realm power",
                         "Actual chapter","Objective progress"};
                 var scratch=new Texture2D(w,h,TextureFormat.RGB24,false);

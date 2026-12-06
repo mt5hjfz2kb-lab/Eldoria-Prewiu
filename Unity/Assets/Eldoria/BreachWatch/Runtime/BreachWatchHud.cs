@@ -53,6 +53,7 @@ namespace Eldoria.BreachWatch
         readonly Image[] costIcons = new Image[2];
         readonly Text[] costQuantities = new Text[2];
         Button actionButton, closeButton;
+        Text closeGlyph;
         RawImage portraitView;
         BreachWatchBuildingPortrait buildingPortrait;
         ValoriaWorldPortraits worldPortraits;
@@ -577,7 +578,7 @@ namespace Eldoria.BreachWatch
             closeIcon.sprite=goldenClose;
             closeIcon.preserveAspect=true;
             closeIcon.raycastTarget=false;
-            var closeGlyph=Label(closePainted,"Close building",24,TextAnchor.MiddleCenter,TextIvory,true);
+            closeGlyph=Label(closePainted,"Close building",24,TextAnchor.MiddleCenter,TextIvory,true);
             closeGlyph.text="×";
             closeGlyph.raycastTarget=false;
             Fill(closeGlyph.rectTransform);
@@ -1371,10 +1372,13 @@ namespace Eldoria.BreachWatch
                 At(illustration,paintedLeft,paintedTop,paintedWidth,paintedHeight);
                 float captionLeft=paintedLeft+paintedWidth*.10f;
                 float captionRight=paintedLeft+paintedWidth*.90f;
+                // The exact donor face is very wide and shallow. Keep the
+                // entire live caption inside that face, with usable vertical
+                // room instead of an artificial minimum that crosses its rim.
                 At(actionLabel.rectTransform,captionLeft,
-                    paintedTop+3f,
-                    Mathf.Max(20f,captionRight-captionLeft),
-                    Mathf.Max(18f,paintedHeight-6f));
+                    paintedTop+1.5f,
+                    Mathf.Max(1f,captionRight-captionLeft),
+                    Mathf.Max(1f,paintedHeight-3f));
             }
 
             if(closePainted && closeButton)
@@ -1383,6 +1387,11 @@ namespace Eldoria.BreachWatch
                 float disk=Mathf.Min(30f,full.rect.width-16f);
                 At(closePainted,(full.rect.width-disk)*.5f,
                     (full.rect.height-disk)*.5f,disk,disk);
+                if(closeGlyph)
+                {
+                    closeGlyph.rectTransform.ForceUpdateRectTransforms();
+                    FitLiveCaption(closeGlyph,24,14);
+                }
             }
 
             // The viewport matches the single illustration well painted into
@@ -1448,6 +1457,25 @@ namespace Eldoria.BreachWatch
             float x=Mathf.Clamp(center.x-cropWidth*.5f,0f,1f-cropWidth);
             float y=Mathf.Clamp(center.y-cropHeight*.5f,0f,1f-cropHeight);
             portraitView.uvRect=new Rect(x,y,cropWidth,cropHeight);
+        }
+
+        // Measure the actual uGUI font in both dimensions. Preferred width
+        // alone can fit while the glyph line is vertically truncated to zero.
+        static bool FitLiveCaption(Text label,int maxSize,int minSize)
+        {
+            label.resizeTextForBestFit=false;
+            label.horizontalOverflow=HorizontalWrapMode.Wrap;
+            label.verticalOverflow=VerticalWrapMode.Truncate;
+            var bounds=label.rectTransform.rect;
+            float legalWidth=Mathf.Max(1f,bounds.width-2.5f);
+            float legalHeight=Mathf.Max(1f,bounds.height-2f);
+            for(int size=maxSize;size>=minSize;size--)
+            {
+                label.fontSize=size;
+                if(label.preferredWidth<=legalWidth &&
+                   label.preferredHeight<=legalHeight)return true;
+            }
+            return false;
         }
 
         public void RenderNow()
@@ -1579,19 +1607,15 @@ namespace Eldoria.BreachWatch
                             :(fullUpgradeCaption?"Mejorar a Bastión II":"Mejorar a II");
                     }
                     actionLabel.text=actionCaption;
-                    // Fit the ACTUAL Unity font's preferred width into the
-                    // carved red field before letting uGUI render it. Unity's
-                    // BestFit+Overflow had passed CI while visibly painting
-                    // "II" outside the medal on a 900x1600 phone.
-                    actionLabel.resizeTextForBestFit=false;
-                    actionLabel.horizontalOverflow=HorizontalWrapMode.Wrap;
-                    actionLabel.verticalOverflow=VerticalWrapMode.Truncate;
-                    float legalWidth=Mathf.Max(16f,
-                        actionLabel.rectTransform.rect.width-2.5f);
-                    for(int size=lastPortrait?14:15;size>=11;size--)
+                    // Use the same live caption and command; if the full
+                    // initial upgrade wording cannot fit, use its existing
+                    // truthful compact equivalent, never a blank button.
+                    if(!FitLiveCaption(actionLabel,lastPortrait?14:15,11) &&
+                       b.Action!=null && b.Id=="bastion" && b.Level==1 &&
+                       b.Action.Kind=="AdvanceBastion")
                     {
-                        actionLabel.fontSize=size;
-                        if(actionLabel.preferredWidth<=legalWidth)break;
+                        actionLabel.text=host.English?"Upgrade II":"Mejorar a II";
+                        FitLiveCaption(actionLabel,lastPortrait?14:15,11);
                     }
                     actionLabel.color=can?TextIvory:new Color(.91f,.85f,.72f,1f);
                 }
