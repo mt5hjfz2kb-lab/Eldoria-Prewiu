@@ -305,14 +305,6 @@ namespace Eldoria.UI.RoyalGold.V2
             var bg = go.GetComponent<Image>();
             bg.color = new Color(.026f,.045f,.075f,1f);
             bg.raycastTarget = true;
-            var artwork=Rect("V3 / Royal military hall artwork",root);
-            artwork.anchorMin=Vector2.zero;
-            artwork.anchorMax=Vector2.one;
-            artwork.offsetMin=artwork.offsetMax=Vector2.zero;
-            artwork.gameObject.AddComponent<CanvasRenderer>();
-            var backdrop=artwork.gameObject.AddComponent<RoyalGoldV3ManagementBackdrop>();
-            backdrop.color=Color.white;
-            backdrop.raycastTarget=false;
             trainingEnvironment=MilitarySurface(root,"patio_de_instruccion");
             trainingEnvironment.color=Color.white;
             trainingSceneryWindow=Rect("Bounds of the training yard",root);
