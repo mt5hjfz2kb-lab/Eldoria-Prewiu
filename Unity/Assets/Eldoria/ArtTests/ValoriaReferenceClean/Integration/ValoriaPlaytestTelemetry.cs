@@ -77,30 +77,47 @@ namespace Eldoria.ReferenceClean {
   // hidden legacy control or click through another destination/modal.
   static Control ContextClose(Frame frame){
    var invalid=new Control();
-   if(frame.narrative||frame.management!=null||string.IsNullOrEmpty(frame.selected))return invalid;
+   if(frame.narrative||frame.management!=null||string.IsNullOrEmpty(frame.selected)){
+    frame.contextCloseReason=frame.narrative?"narrative":
+        frame.management!=null?"management":"no-selection";
+    return invalid;
+   }
    var overlays=UnityEngine.Object.FindObjectsByType<Eldoria.BreachWatch.BreachWatchHud>(FindObjectsSortMode.None);
-   if(overlays.Length!=1)return invalid;
+   if(overlays.Length!=1){frame.contextCloseReason="overlay-count:"+overlays.Length;return invalid;}
    var overlay=overlays[0];
    if(!overlay.isActiveAndEnabled||!overlay.IndependentCanvas||!overlay.LegacyPresentationHidden||
       !overlay.NativeCanvas||!overlay.NativeCanvas.isActiveAndEnabled||
       overlay.SelectedBuildingId!=frame.selected||!overlay.BuildingPanel||
-      !overlay.BuildingPanel.gameObject.activeInHierarchy)return invalid;
+      !overlay.BuildingPanel.gameObject.activeInHierarchy){
+    frame.contextCloseReason=!overlay.isActiveAndEnabled?"overlay-inactive":
+      !overlay.IndependentCanvas||!overlay.LegacyPresentationHidden?"canvas-ownership":
+      !overlay.NativeCanvas||!overlay.NativeCanvas.isActiveAndEnabled?"canvas-inactive":
+      overlay.SelectedBuildingId!=frame.selected?"selection-mismatch":"panel-inactive";
+    return invalid;
+   }
    var button=overlay.BuildingClose;
-   if(!button||!button.IsInteractable()||!button.transform.IsChildOf(overlay.BuildingPanel))return invalid;
+   if(!button||!button.IsInteractable()||!button.transform.IsChildOf(overlay.BuildingPanel)){
+    frame.contextCloseReason="button-missing-disabled-or-outside-panel";return invalid;
+   }
    var canvas=button.GetComponentInParent<Canvas>();
-   if(!canvas||canvas.rootCanvas!=overlay.NativeCanvas.rootCanvas)return invalid;
+   if(!canvas||canvas.rootCanvas!=overlay.NativeCanvas.rootCanvas){frame.contextCloseReason="button-canvas";return invalid;}
    var point=Point(button);
-   if(!point.enabled||!(point.x>0&&point.x<frame.width&&point.y>0&&point.y<frame.height))return invalid;
+   if(!point.enabled||!(point.x>0&&point.x<frame.width&&point.y>0&&point.y<frame.height)){
+    frame.contextCloseReason="button-disabled-or-outside-viewport";return invalid;
+   }
    var system=EventSystem.current;
-   if(!system||!system.isActiveAndEnabled)return invalid;
+   if(!system||!system.isActiveAndEnabled){frame.contextCloseReason="event-system";return invalid;}
    var pointer=new PointerEventData(system){position=new Vector2(point.x,point.y),button=PointerEventData.InputButton.Left};
    var hits=new List<RaycastResult>();
    system.RaycastAll(pointer,hits);
-   if(hits.Count==0)return invalid;
+   if(hits.Count==0){frame.contextCloseReason="no-raycast-hit";return invalid;}
    var first=hits[0].gameObject;
    if(ExecuteEvents.GetEventHandler<IPointerDownHandler>(first)!=button.gameObject||
       ExecuteEvents.GetEventHandler<IPointerUpHandler>(first)!=button.gameObject||
-      ExecuteEvents.GetEventHandler<IPointerClickHandler>(first)!=button.gameObject)return invalid;
+      ExecuteEvents.GetEventHandler<IPointerClickHandler>(first)!=button.gameObject){
+    frame.contextCloseReason="first-hit-handler-mismatch";return invalid;
+   }
+   frame.contextCloseReason="ready";
    frame.contextCloseSelection=frame.selected;
    return point;
   }
@@ -118,7 +135,7 @@ namespace Eldoria.ReferenceClean {
    var corners=new Vector3[4];((RectTransform)button.transform).GetWorldCorners(corners);var canvas=button.GetComponentInParent<Canvas>();
    var p=RectTransformUtility.WorldToScreenPoint(canvas&&canvas.renderMode!=RenderMode.ScreenSpaceOverlay?canvas.worldCamera:null,(corners[0]+corners[2])*.5f);value.x=p.x;value.y=p.y;return value;
   }
-  [Serializable] class Frame{public bool ready,inWorld,narrative,busy,configured,scout,engendro,treasureOpen;public int width,height,wood,stone,sawmill,barracks,bastion,trained;public long revision;public string selected,objective,march,target,save,clock,utc,contextCloseSelection;public float timeScale;public Controls controls;public View camera;public Hotspot[] hotspots;public Hotspot marchVisual;public Framing framing;public Management management;}
+  [Serializable] class Frame{public bool ready,inWorld,narrative,busy,configured,scout,engendro,treasureOpen;public int width,height,wood,stone,sawmill,barracks,bastion,trained;public long revision;public string selected,objective,march,target,save,clock,utc,contextCloseSelection,contextCloseReason;public float timeScale;public Controls controls;public View camera;public Hotspot[] hotspots;public Hotspot marchVisual;public Framing framing;public Management management;}
   [Serializable] class Framing{public bool pass;public float[] projected,visible;}
   [Serializable] class Controls{public Control objective,primary,@continue,close,world,supportHero,treasureEntry,treasureClose,contextClose;}
   [Serializable] class Control{public float x,y;public bool enabled;}

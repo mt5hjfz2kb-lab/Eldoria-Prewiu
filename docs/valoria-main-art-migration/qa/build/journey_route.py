@@ -221,17 +221,33 @@ class Route:
             self.fresh_frame()
             selected=self.frame['selected']
             if not selected:break
+            dynamic_close=os.environ.get('VALORIA_QA_INTEGRATED_NAME_LAYOUT')=='1'
+            clicked=False
             try:
-                if os.environ.get('VALORIA_QA_INTEGRATED_NAME_LAYOUT')=='1':
+                if dynamic_close:
                     self.wait(lambda:self.context_close_point(selected) is not None,'visible context close '+selected,8 if not attempt else 30)
                     point=self.context_close_point(selected)
                     self.p.log('context-close-control',{'selected':selected,'point':point,'revision':self.frame['revision']})
                     self.p.click(*point)
+                    clicked=True
                 else:
                     # Historical Council player retains its original measured click.
                     self.p.click(350,460)
                 self.wait(lambda:self.frame['selected']!=selected,'close '+selected,8 if not attempt else 30)
             except TimeoutError:
+                if dynamic_close:
+                    f=self.frame
+                    self.p.log('context-close-timeout',dict(
+                        attempt=attempt+1,clicked=clicked,expected=selected,
+                        selected=f.get('selected'),inWorld=f.get('inWorld'),
+                        narrative=f.get('narrative'),treasureOpen=f.get('treasureOpen'),
+                        management=(f.get('management') or {}).get('destination'),
+                        width=f.get('width'),height=f.get('height'),
+                        contextCloseSelection=f.get('contextCloseSelection'),
+                        reason=f.get('contextCloseReason'),
+                        control=(f.get('controls') or {}).get('contextClose'),
+                        frameSerial=getattr(self.p,'frame_serial',None),
+                        revision=f.get('revision')))
                 if attempt:
                     self.p.record('context-close-incomplete')
                     raise
