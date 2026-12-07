@@ -196,6 +196,24 @@ class Route:
             self.fresh_frame()
         raise RuntimeError('Narrative remained after 20 visible advances')
 
+    def context_close_point(self,selected):
+        f=self.frame
+        if not selected or f.get('selected')!=selected or f.get('contextCloseSelection')!=selected:
+            return None
+        if f.get('narrative') or (f.get('management') or {}).get('destination'):
+            return None
+        if (f.get('width'),f.get('height'))!=(390,844):
+            return None
+        c=(f.get('controls') or {}).get('contextClose') or {}
+        if c.get('enabled') is not True:
+            return None
+        x,y=c.get('x'),c.get('y')
+        if not all(type(v) in (int,float) and math.isfinite(v) for v in (x,y)):
+            return None
+        if not (0<x<f['width'] and 0<y<f['height']):
+            return None
+        return x,f['height']-y
+
     def close_panel(self):
         self.story()
         for attempt in range(2):
@@ -203,8 +221,15 @@ class Route:
             self.fresh_frame()
             selected=self.frame['selected']
             if not selected:break
-            self.p.click(350,460)
             try:
+                if os.environ.get('VALORIA_QA_INTEGRATED_NAME_LAYOUT')=='1':
+                    self.wait(lambda:self.context_close_point(selected) is not None,'visible context close '+selected,8 if not attempt else 30)
+                    point=self.context_close_point(selected)
+                    self.p.log('context-close-control',{'selected':selected,'point':point,'revision':self.frame['revision']})
+                    self.p.click(*point)
+                else:
+                    # Historical Council player retains its original measured click.
+                    self.p.click(350,460)
                 self.wait(lambda:self.frame['selected']!=selected,'close '+selected,8 if not attempt else 30)
             except TimeoutError:
                 if attempt:
