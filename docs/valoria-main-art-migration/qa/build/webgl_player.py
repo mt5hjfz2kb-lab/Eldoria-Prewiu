@@ -22,6 +22,34 @@ HERE = Path(__file__).resolve().parent
 WIDTH, HEIGHT = 390, 844
 CHUNK = re.compile(r"VALORIA_PLAYTEST_CHUNK (\d+) (\d+) (\d+) ([A-Za-z0-9+/=]+)")
 
+
+# Keep a small, typed receipt from the isolated player. Do not retain raw console text.
+FOLEY_LOAD = re.compile(r"phase=load-state cue=(Latch|Discovery|GrandDiscovery) load=(Missing|Unloaded|Loading|Loaded|Failed) frame=(\d{1,9})", re.ASCII)
+FOLEY_ROUTE = re.compile(r"phase=button-route route=(entry|primary) frame=(\d{1,9})", re.ASCII)
+FOLEY_REQUEST = re.compile(r"phase=(request-before|request-returned) cue=(Latch|Discovery|GrandDiscovery) load=(Missing|Unloaded|Loading|Loaded|Failed) stage=(Daily|Explorers|Lyra|Vigilants|Bastion) sourcePlaying=(True|False) frame=(\d{1,9})", re.ASCII)
+
+def collect_foley_observation(session,text,frame_serial,input_count,elapsed_ms):
+    prefix="VALORIA_TREASURE_FOLEY "
+    if not text.startswith(prefix) or len(text)>196:
+        return
+    body=text[len(prefix):]
+    if match:=FOLEY_LOAD.fullmatch(body):
+        cue,load,frame=match.groups()
+        event=dict(phase="load-state",cue=cue,load=load)
+    elif match:=FOLEY_ROUTE.fullmatch(body):
+        route,frame=match.groups()
+        event=dict(phase="button-route",route=route)
+    elif match:=FOLEY_REQUEST.fullmatch(body):
+        phase,cue,load,stage,playing,frame=match.groups()
+        event=dict(phase=phase,cue=cue,load=load,ceremonyStage=stage,sourcePlaying=(playing=="True"))
+    else:
+        return
+    observations=session.setdefault("treasureFoleyObservations",[])
+    if len(observations)>=64:
+        session["treasureFoleyObservationsTruncated"]=True
+        return
+    observations.append(dict(event,unityFrame=int(frame),frameSerial=frame_serial,inputCount=input_count,elapsedMs=elapsed_ms))
+
 # Only in the isolated QA browser. Keep numeric WASM locations, never arguments,
 # URLs, saves or typed player names. Forward the original error unchanged.
 NULL_REFERENCE_TRACE = r"""(() => {
@@ -141,6 +169,9 @@ def run_session(browser,profile,uri,output,receipt,second,software,mobile_templa
             nonlocal frame_serial
             match=CHUNK.search(message.text)
             if not match:
+                if message.text.startswith("VALORIA_TREASURE_FOLEY "):
+                    collect_foley_observation(session,message.text,frame_serial,
+                                             len(session["inputs"]),round((time.monotonic()-boot)*1000))
                 if message.type=="error" and message.text.startswith("NullReferenceException:"):
                     events=session.setdefault("nullReferenceObservations",[])
                     if len(events)<16:
