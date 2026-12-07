@@ -162,19 +162,47 @@ namespace Eldoria.DailyTreasures
         string ceremonialReceipt,ceremonialTitle;
         bool chestReward,chimePlayed;
         DailyTreasureCeremonyTier ceremonyTier=DailyTreasureCeremonyTier.Special;
+        const float TreasureVolume=.34f;
+#if UNITY_WEBGL && !UNITY_EDITOR
+        [System.Runtime.InteropServices.DllImport("__Internal")]
+        static extern int EldoriaTreasurePcmStore(int panel,int cue,
+            [System.Runtime.InteropServices.In] float[] pcm,int length,int rate);
+        [System.Runtime.InteropServices.DllImport("__Internal")]
+        static extern int EldoriaTreasurePcmPlay(int panel,int cue,float volume);
+        [System.Runtime.InteropServices.DllImport("__Internal")]
+        static extern void EldoriaTreasurePcmStop(int panel);
+        [System.Runtime.InteropServices.DllImport("__Internal")]
+        static extern void EldoriaTreasurePcmRelease(int panel);
+        readonly bool[] webFoleyStored=new bool[3];
+        int webFoleyPanel;
+#else
         AudioSource originalSfx;
         AudioClip chestKnock,chestChime,chestGrandChime;
+#endif
+        bool AllTreasureCuesReady
+        {
+            get
+            {
+#if UNITY_WEBGL && !UNITY_EDITOR
+                return webFoleyStored[0] && webFoleyStored[1] && webFoleyStored[2];
+#else
+                return originalSfx && chestKnock && chestChime && chestGrandChime;
+#endif
+            }
+        }
 #if UNITY_WEBGL && !UNITY_EDITOR
         // Opt-in evidence only: browser playback requests and Unity load state
         // are not proof that the listener actually heard the authored cue.
         bool foleyTraceEnabled;
         float nextFoleyTrace;
         string foleyLatchState,foleyDiscoveryState,foleyGrandState;
-        static string FoleyLoadState(AudioClip clip) =>
-            clip ? clip.loadState.ToString() : "Missing";
-        void TraceFoleyLoad(DailyTreasureFoleyCue cue,AudioClip clip,ref string previous)
+        static int FoleySlot(DailyTreasureFoleyCue cue) =>
+            cue==DailyTreasureFoleyCue.Latch ? 0 : cue==DailyTreasureFoleyCue.Discovery ? 1 : 2;
+        string FoleyLoadState(DailyTreasureFoleyCue cue) =>
+            webFoleyStored[FoleySlot(cue)] ? "Loaded" : "Missing";
+        void TraceFoleyLoad(DailyTreasureFoleyCue cue,ref string previous)
         {
-            string observed=FoleyLoadState(clip);
+            string observed=FoleyLoadState(cue);
             if(observed==previous)return;
             previous=observed;
             Debug.Log("VALORIA_TREASURE_FOLEY phase=load-state cue="+cue+
@@ -184,23 +212,23 @@ namespace Eldoria.DailyTreasures
         {
             if(!foleyTraceEnabled || Time.unscaledTime<nextFoleyTrace)return;
             nextFoleyTrace=Time.unscaledTime+.25f;
-            TraceFoleyLoad(DailyTreasureFoleyCue.Latch,chestKnock,ref foleyLatchState);
-            TraceFoleyLoad(DailyTreasureFoleyCue.Discovery,chestChime,ref foleyDiscoveryState);
-            TraceFoleyLoad(DailyTreasureFoleyCue.GrandDiscovery,chestGrandChime,ref foleyGrandState);
+            TraceFoleyLoad(DailyTreasureFoleyCue.Latch,ref foleyLatchState);
+            TraceFoleyLoad(DailyTreasureFoleyCue.Discovery,ref foleyDiscoveryState);
+            TraceFoleyLoad(DailyTreasureFoleyCue.GrandDiscovery,ref foleyGrandState);
         }
         void TraceFoleyButtonRoute(string route)
         {
             if(foleyTraceEnabled)Debug.Log("VALORIA_TREASURE_FOLEY phase=button-route route="+
                 route+" frame="+Time.frameCount);
         }
-        void TraceFoleyRequest(string phase,DailyTreasureFoleyCue cue,AudioClip clip)
+        void TraceFoleyRequest(string phase,DailyTreasureFoleyCue cue,bool started)
         {
             if(!foleyTraceEnabled)return;
             // A returned PlayOneShot call or isPlaying may not mean decoded,
             // audible audio; correlate with the browser's real gesture trace.
             Debug.Log("VALORIA_TREASURE_FOLEY phase="+phase+" cue="+cue+
-                " load="+FoleyLoadState(clip)+" stage="+currentStage+
-                " sourcePlaying="+(originalSfx && originalSfx.isPlaying)+
+                " load="+FoleyLoadState(cue)+" stage="+currentStage+
+                " sourcePlaying="+started+
                 " frame="+Time.frameCount);
         }
 #endif
@@ -411,18 +439,23 @@ namespace Eldoria.DailyTreasures
         }
         void Build()
         {
+#if UNITY_WEBGL && !UNITY_EDITOR
+            webFoleyPanel=GetInstanceID();
+            StoreWebTreasureCue(DailyTreasureFoleyCue.Latch);
+            StoreWebTreasureCue(DailyTreasureFoleyCue.Discovery);
+            StoreWebTreasureCue(DailyTreasureFoleyCue.GrandDiscovery);
+            foleyTraceEnabled=(UnityEngine.Application.absoluteURL??"").Contains("eldoriaPlaytest=1");
+            TraceFoleyLoads();
+#else
             originalSfx=gameObject.AddComponent<AudioSource>();
             originalSfx.playOnAwake=false;originalSfx.spatialBlend=0f;
-            originalSfx.volume=.34f;
+            originalSfx.volume=TreasureVolume;
             chestKnock=CreateFoleyClip("Valoria / iron and oak latch",
                 DailyTreasureFoleyCue.Latch);
             chestChime=CreateFoleyClip("Valoria / bronze discovery",
                 DailyTreasureFoleyCue.Discovery);
             chestGrandChime=CreateFoleyClip("Valoria / grand bronze ceremony",
                 DailyTreasureFoleyCue.GrandDiscovery);
-#if UNITY_WEBGL && !UNITY_EDITOR
-            foleyTraceEnabled=(UnityEngine.Application.absoluteURL??"").Contains("eldoriaPlaytest=1");
-            TraceFoleyLoads();
 #endif
             root=(RectTransform)transform;
             originalSafeArea=root.parent as RectTransform;
@@ -775,7 +808,7 @@ namespace Eldoria.DailyTreasures
             Layout();
 #if UNITY_WEBGL && !UNITY_EDITOR
             if((UnityEngine.Application.absoluteURL??"").Contains("eldoriaPlaytest=1") &&
-               entryButton && entryButton.targetGraphic && originalSfx && chestKnock && chestChime && chestGrandChime)
+               entryButton && entryButton.targetGraphic && AllTreasureCuesReady)
                 Debug.Log("VALORIA_TREASURE_ENTRY_BUILT cues="+chestKnock.name+","+chestChime.name+","+chestGrandChime.name);
 #endif
         }
@@ -789,15 +822,27 @@ namespace Eldoria.DailyTreasures
             visual.color=Color.white;
             return visual;
         }
+#if UNITY_WEBGL && !UNITY_EDITOR
+        void StoreWebTreasureCue(DailyTreasureFoleyCue cue)
+        {
+            // Same authored waveform as native. Copy once out of the Wasm heap,
+            // bypassing browser decoding of the Unity/FMOD bank for these three cues.
+            const int rate=DailyTreasureFoley.SampleRate;
+            var pcm=DailyTreasureFoley.Render(cue,rate);
+            int slot=FoleySlot(cue);
+            webFoleyStored[slot]=EldoriaTreasurePcmStore(webFoleyPanel,slot,pcm,pcm.Length,rate)==1;
+        }
+        void PlayWebTreasureCue(DailyTreasureFoleyCue cue)
+        {
+            if(AudioListener.pause || !webFoleyStored[FoleySlot(cue)])return;
+            TraceFoleyRequest("request-before",cue,false);
+            int outcome=EldoriaTreasurePcmPlay(webFoleyPanel,FoleySlot(cue),
+                TreasureVolume*Mathf.Clamp01(AudioListener.volume));
+            TraceFoleyRequest("request-returned",cue,outcome==1);
+        }
+#else
         static AudioClip CreateFoleyClip(string name,DailyTreasureFoleyCue cue)
         {
-#if UNITY_WEBGL && !UNITY_EDITOR
-            // Import the original waveform through Unity's browser audio pipeline.
-            // A WebKit failure in SetData at startup would interrupt construction of the treasure UI.
-            var imported=Resources.Load<AudioClip>("DailyTreasureFoley/"+cue);
-            if(!imported)Debug.LogError("Missing WebGL treasure sound: "+cue);
-            return imported;
-#else
             // Original authored one-shot SFX, never music or externally copied
             // sound. Pre-render once per panel; no DSP or buffer allocations
             // in the animation frame loop.
@@ -810,6 +855,14 @@ namespace Eldoria.DailyTreasures
                 return null;
             }
             return clip;
+        }
+#endif
+        void StopTreasureCue()
+        {
+#if UNITY_WEBGL && !UNITY_EDITOR
+            EldoriaTreasurePcmStop(webFoleyPanel);
+#else
+            if(originalSfx && originalSfx.isPlaying)originalSfx.Stop();
 #endif
         }
         void CreateGlow()
@@ -854,7 +907,9 @@ namespace Eldoria.DailyTreasures
             }
             DestroyOwned(glowSprite);
             DestroyOwned(glowTexture);
-#if !UNITY_WEBGL || UNITY_EDITOR
+#if UNITY_WEBGL && !UNITY_EDITOR
+            EldoriaTreasurePcmRelease(webFoleyPanel);
+#else
             // These clips are owned by this panel only when synthesized at runtime.
             DestroyOwned(chestKnock);
             DestroyOwned(chestChime);
@@ -930,7 +985,7 @@ namespace Eldoria.DailyTreasures
             // Leaving the ceremonial scene (or a tutorial taking focus) must
             // stop any half-played latch/chime. The reward is already saved;
             // no audio continues over the actual city or another room.
-            if(originalSfx && originalSfx.isPlaying)originalSfx.Stop();
+            StopTreasureCue();
             if(screen)screen.gameObject.SetActive(false);
             if(entryRect)entryRect.gameObject.SetActive(!suppressed &&
                 !HasVisibleCanonicalHeroRoom() &&
@@ -1139,7 +1194,7 @@ namespace Eldoria.DailyTreasures
         {
             // Skip means skip the presentation, including its remaining audio,
             // NEVER skip, re-award or reverse the already persisted items.
-            if(originalSfx && originalSfx.isPlaying)originalSfx.Stop();
+            StopTreasureCue();
             ShowResult(true);
         }
         void PaintEarnedCards()
@@ -1319,17 +1374,16 @@ namespace Eldoria.DailyTreasures
             prizeShelf.gameObject.SetActive(false);
             rays.SetIntensity(0f);
             chimePlayed=false;
+#if UNITY_WEBGL && !UNITY_EDITOR
+            if(UnityEngine.Application.isPlaying && dailyCoffer)
+                PlayWebTreasureCue(DailyTreasureFoleyCue.Latch);
+#else
             if(UnityEngine.Application.isPlaying && originalSfx && chestKnock && dailyCoffer)
             {
                 if(originalSfx.isPlaying)originalSfx.Stop();
-#if UNITY_WEBGL && !UNITY_EDITOR
-                TraceFoleyRequest("request-before",DailyTreasureFoleyCue.Latch,chestKnock);
-#endif
                 originalSfx.PlayOneShot(chestKnock);
-#if UNITY_WEBGL && !UNITY_EDITOR
-                TraceFoleyRequest("request-returned",DailyTreasureFoleyCue.Latch,chestKnock);
-#endif
             }
+#endif
             startTime=Time.unscaledTime;
             chest.gameObject.SetActive(dailyCoffer && !hasAuthoredChestArt);
             chest.SetOpening(0f);
@@ -2914,20 +2968,18 @@ namespace Eldoria.DailyTreasures
             if(elapsed>=DailyTreasureRevealTimeline.RevealPeakSeconds && !chimePlayed)
             {
                 chimePlayed=true;
+#if UNITY_WEBGL && !UNITY_EDITOR
+                if(UnityEngine.Application.isPlaying)
+                    PlayWebTreasureCue(ceremonyTier==DailyTreasureCeremonyTier.Legendary?
+                        DailyTreasureFoleyCue.GrandDiscovery:DailyTreasureFoleyCue.Discovery);
+#else
                 if(UnityEngine.Application.isPlaying && originalSfx)
                 {
                     var cue=ceremonyTier==DailyTreasureCeremonyTier.Legendary?
                         chestGrandChime:chestChime;
-#if UNITY_WEBGL && !UNITY_EDITOR
-                    var cueKind=ceremonyTier==DailyTreasureCeremonyTier.Legendary?
-                        DailyTreasureFoleyCue.GrandDiscovery:DailyTreasureFoleyCue.Discovery;
-                    if(cue)TraceFoleyRequest("request-before",cueKind,cue);
-#endif
                     if(cue)originalSfx.PlayOneShot(cue);
-#if UNITY_WEBGL && !UNITY_EDITOR
-                    if(cue)TraceFoleyRequest("request-returned",cueKind,cue);
-#endif
                 }
+#endif
             }
             var frame=PaintCeremonyFrame(elapsed);
             if(frame.Finished)ShowResult();
