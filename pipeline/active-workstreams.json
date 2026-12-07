@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "policy": "docs/ELDORIA_PARALLEL_WORKSTREAM_PROTOCOL.md",
-  "updated_at": "2026-12-04T21:13:47.575Z",
+  "updated_at": "2026-12-07T14:04:46.840Z",
   "owner_production_pause": {
     "active": true,
     "requested_on": "2026-10-18",
@@ -154,16 +154,25 @@
     {
       "id": "valoria-main-art-substitution-20261128",
       "title": "Sustitución artística integral de Main con arte compatible de Valoria",
-      "owner": "codex-work-eldoria-private-beta-20261204",
+      "owner": "codex-direccion-videojuegos-eldoria-20261207",
       "ownership_state": "claimed",
-      "ownership_revision": 57,
+      "ownership_revision": 58,
       "write_scope_released": false,
       "status": "active",
       "branch": "integration/valoria-main-art-20261128",
       "base_main_sha": "d74f1a29d5472e9037d8534142768d4c13667ddd",
-      "claimed_at": "2026-12-04T20:55:29.714Z",
+      "claimed_at": "2026-12-07T14:04:46.840Z",
       "phase": "FOCUSED_REAL_VIEWPORT_REFERENCE",
       "ownership_history": [
+        {
+          "owner": "codex-work-eldoria-private-beta-20261204",
+          "ownership_revision": 57,
+          "branch_head": "c85b98a99bb97a6ee421aafd50af96f6adc2afa3",
+          "candidate": "3aba36f751e53087ebbe8260521dd75b18fb6842",
+          "reason": "Owner-directed same PR201 transfer to Dirección Videojuegos/Eldoria after Work credits ended; keep sole Windows reservation on this workstream, no Unity launch until live preflight.",
+          "at": "2026-12-07T14:04:46.840Z",
+          "owner_instruction": "Sentinel_091f2588f6848191b1ce81499da081da"
+        },
         {
           "owner": "codex-valoria-main-art-20261128",
           "ownership_revision": 50,
