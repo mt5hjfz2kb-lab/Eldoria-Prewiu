@@ -164,6 +164,46 @@ namespace Eldoria.DailyTreasures
         DailyTreasureCeremonyTier ceremonyTier=DailyTreasureCeremonyTier.Special;
         AudioSource originalSfx;
         AudioClip chestKnock,chestChime,chestGrandChime;
+#if UNITY_WEBGL && !UNITY_EDITOR
+        // Opt-in evidence only: browser playback requests and Unity load state
+        // are not proof that the listener actually heard the authored cue.
+        bool foleyTraceEnabled;
+        float nextFoleyTrace;
+        string foleyLatchState,foleyDiscoveryState,foleyGrandState;
+        static string FoleyLoadState(AudioClip clip) =>
+            clip ? clip.loadState.ToString() : "Missing";
+        void TraceFoleyLoad(DailyTreasureFoleyCue cue,AudioClip clip,ref string previous)
+        {
+            string observed=FoleyLoadState(clip);
+            if(observed==previous)return;
+            previous=observed;
+            Debug.Log("VALORIA_TREASURE_FOLEY phase=load-state cue="+cue+
+                " load="+observed+" frame="+Time.frameCount);
+        }
+        void TraceFoleyLoads()
+        {
+            if(!foleyTraceEnabled || Time.unscaledTime<nextFoleyTrace)return;
+            nextFoleyTrace=Time.unscaledTime+.25f;
+            TraceFoleyLoad(DailyTreasureFoleyCue.Latch,chestKnock,ref foleyLatchState);
+            TraceFoleyLoad(DailyTreasureFoleyCue.Discovery,chestChime,ref foleyDiscoveryState);
+            TraceFoleyLoad(DailyTreasureFoleyCue.GrandDiscovery,chestGrandChime,ref foleyGrandState);
+        }
+        void TraceFoleyButtonRoute(string route)
+        {
+            if(foleyTraceEnabled)Debug.Log("VALORIA_TREASURE_FOLEY phase=button-route route="+
+                route+" frame="+Time.frameCount);
+        }
+        void TraceFoleyRequest(string phase,DailyTreasureFoleyCue cue,AudioClip clip)
+        {
+            if(!foleyTraceEnabled)return;
+            // A returned PlayOneShot call or isPlaying may not mean decoded,
+            // audible audio; correlate with the browser's real gesture trace.
+            Debug.Log("VALORIA_TREASURE_FOLEY phase="+phase+" cue="+cue+
+                " load="+FoleyLoadState(clip)+" stage="+currentStage+
+                " sourcePlaying="+(originalSfx && originalSfx.isPlaying)+
+                " frame="+Time.frameCount);
+        }
+#endif
         readonly DailyTreasureMilestoneQueue milestoneQueue=
             new DailyTreasureMilestoneQueue();
         float nextMilestonePoll;
@@ -380,6 +420,10 @@ namespace Eldoria.DailyTreasures
                 DailyTreasureFoleyCue.Discovery);
             chestGrandChime=CreateFoleyClip("Valoria / grand bronze ceremony",
                 DailyTreasureFoleyCue.GrandDiscovery);
+#if UNITY_WEBGL && !UNITY_EDITOR
+            foleyTraceEnabled=(UnityEngine.Application.absoluteURL??"").Contains("eldoriaPlaytest=1");
+            TraceFoleyLoads();
+#endif
             root=(RectTransform)transform;
             originalSafeArea=root.parent as RectTransform;
             // No second EventSystem, Canvas, save or navigation router.
@@ -835,6 +879,9 @@ namespace Eldoria.DailyTreasures
 
         void OpenEntryOrDeferredMilestone()
         {
+#if UNITY_WEBGL && !UNITY_EDITOR
+            TraceFoleyButtonRoute("entry");
+#endif
             if(suppressed || gateway==null || now==null ||
                HasVisibleCanonicalHeroRoom() ||
                HasVisibleVigiliaBuildingPanel())return;
@@ -1051,6 +1098,9 @@ namespace Eldoria.DailyTreasures
         }
         void OnPrimaryPressed()
         {
+#if UNITY_WEBGL && !UNITY_EDITOR
+            TraceFoleyButtonRoute("primary");
+#endif
             if(ceremony && ceremony.gameObject.activeSelf){Close();return;}
             Claim();
         }
@@ -1272,7 +1322,13 @@ namespace Eldoria.DailyTreasures
             if(UnityEngine.Application.isPlaying && originalSfx && chestKnock && dailyCoffer)
             {
                 if(originalSfx.isPlaying)originalSfx.Stop();
+#if UNITY_WEBGL && !UNITY_EDITOR
+                TraceFoleyRequest("request-before",DailyTreasureFoleyCue.Latch,chestKnock);
+#endif
                 originalSfx.PlayOneShot(chestKnock);
+#if UNITY_WEBGL && !UNITY_EDITOR
+                TraceFoleyRequest("request-returned",DailyTreasureFoleyCue.Latch,chestKnock);
+#endif
             }
             startTime=Time.unscaledTime;
             chest.gameObject.SetActive(dailyCoffer && !hasAuthoredChestArt);
@@ -2731,6 +2787,9 @@ namespace Eldoria.DailyTreasures
         {
             if(!root)return;
             SynchronizePresentationCanvas();
+#if UNITY_WEBGL && !UNITY_EDITOR
+            TraceFoleyLoads();
+#endif
             // The selected-building context must outrank a reward even if it
             // opened AFTER an already-paid ceremony; close only UI/Foley,
             // never the authoritative item or its mailbox receipt.
@@ -2859,7 +2918,15 @@ namespace Eldoria.DailyTreasures
                 {
                     var cue=ceremonyTier==DailyTreasureCeremonyTier.Legendary?
                         chestGrandChime:chestChime;
+#if UNITY_WEBGL && !UNITY_EDITOR
+                    var cueKind=ceremonyTier==DailyTreasureCeremonyTier.Legendary?
+                        DailyTreasureFoleyCue.GrandDiscovery:DailyTreasureFoleyCue.Discovery;
+                    if(cue)TraceFoleyRequest("request-before",cueKind,cue);
+#endif
                     if(cue)originalSfx.PlayOneShot(cue);
+#if UNITY_WEBGL && !UNITY_EDITOR
+                    if(cue)TraceFoleyRequest("request-returned",cueKind,cue);
+#endif
                 }
             }
             var frame=PaintCeremonyFrame(elapsed);
