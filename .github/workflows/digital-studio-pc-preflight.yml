@@ -20,8 +20,8 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $request = 'pr201-art-certification-20261204'
-          $registrySha = 'c5ba274e9a4dbfa1d1dc05f4c1fcdbcd1cbd61ea'
-          $expectedHead = '028bd0363343a5aee9ae68493e518514a0d4c5ca'
+          $registrySha = '7da15a37f37772171396a48169642514cf91f555'
+          $expectedHead = 'c85b98a99bb97a6ee421aafd50af96f6adc2afa3'
           $uri = 'https://raw.githubusercontent.com/mt5hjfz2kb-lab/Eldoria-Prewiu/main/pipeline/active-workstreams.json?check=' + [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
           $response = Invoke-WebRequest -UseBasicParsing -Uri $uri
           [byte[]]$bytes = $response.RawContentStream.ToArray()
@@ -34,7 +34,7 @@ jobs:
           $registry = [System.Text.Encoding]::UTF8.GetString($bytes) | ConvertFrom-Json
           if ($null -eq $registry -or -not $registry.PSObject.Properties['active'] -or -not $registry.PSObject.Properties['resource_rotation']) { throw 'Registry unavailable' }
           $entry = @($registry.active | Where-Object { $_.id -eq 'valoria-main-art-substitution-20261128' })
-          if ($entry.Count -ne 1 -or $entry[0].ownership_revision -ne 57 -or $entry[0].owner -ne 'codex-work-eldoria-private-beta-20261204' -or $entry[0].ownership_state -ne 'claimed') { throw 'Unexpected PR201 identity or revision' }
+          if ($entry.Count -ne 1 -or $entry[0].ownership_revision -ne 58 -or $entry[0].owner -ne 'codex-direccion-videojuegos-eldoria-20261207' -or $entry[0].ownership_state -ne 'claimed') { throw 'Unexpected PR201 identity or revision' }
           $rotation = $registry.resource_rotation
           $held=@($registry.active | Where-Object { $_.resources -contains 'windows-runner-heavy' })
           if ($held.Count -ne 1 -or $held[0].id -ne $entry[0].id -or $rotation.current_workstream -ne $entry[0].id -or $rotation.current_run_id -or $rotation.request_id -ne $request) { throw 'PR201 existing reservation no longer matches; do not reconcile' }
@@ -70,14 +70,16 @@ jobs:
             if ($i -eq 0) { Start-Sleep -Seconds 2 }
           }
           if (Test-Path -LiteralPath $scope -ErrorAction Stop) { throw 'Owned scratch exists after sampling' }
+          if (Test-Path -LiteralPath 'C:/actions-runner-eldoria/_work/_temp/vm-art-47691841501-1' -ErrorAction Stop) { throw 'Last native attempt scratch remains; preserve evidence' }
           $prior=Join-Path $env:LOCALAPPDATA 'Eldoria/PrivateQA/PR201/bc4c367300dfec18661887ece3fc5796dfe6b2af/WebGL/46878973860-1-delivery/manifest.json'
           $priorVerified=(Test-Path -LiteralPath $prior -PathType Leaf) -and ((Get-FileHash -LiteralPath $prior).Hash -ieq '10cd7057f5b795175eb2263c82306029234f58a467309e833d726a54d0f3efd5')
+          if (-not $priorVerified) { throw 'Prior private manifest missing or changed; keep reservation' }
           Write-Host ('PR201_PHYSICAL_SNAPSHOT=' + ([ordered]@{
-            request_id=$request; registry_blob=$actual; observed_revision=57; last_native_run=47637157405; prior_manifest_verified=$priorVerified; scratch_absent=$true;
+            request_id=$request; registry_blob=$actual; observed_revision=58; last_native_run=47637157405; prior_manifest_verified=$priorVerified; scratch_absent=$true; last_attempt_scratch_absent=$true;
             observed_runner=$env:RUNNER_NAME; expected_head=$expectedHead; run_id=$env:GITHUB_RUN_ID;
             observed_utc=[DateTimeOffset]::UtcNow.ToString('o');
-            heavy_process_counts=$counts; scope='existing_pr201_rev57_physical_read_only';
+            heavy_process_counts=$counts; scope='existing_pr201_rev58_physical_read_only';
             grants_lease=$false; global_exclusion_verified=$false
           } | ConvertTo-Json -Compress))
-# Read-only post-terminal snapshot for the existing rev57 holder; no new lease, no native build, no cleanup, no release.
+# Read-only post-terminal snapshot for the existing rev58 holder; no new lease, no native build, no cleanup, no release.
 # Independent exclusion and both registry reconciliations remain mandatory.
