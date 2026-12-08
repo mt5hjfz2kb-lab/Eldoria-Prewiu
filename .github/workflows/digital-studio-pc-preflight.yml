@@ -21,7 +21,7 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $request = 'pr201-art-certification-20261204'
           $registrySha = '5ee7579419f2446e1bc5eff8986495b7e86126c4'
-          $expectedHead = '6baae980fbfd169a20fbad7de3e27067e2521295'
+          $expectedHead = '9a715eefa6e6d64db67461fb801f691637b84999'
           $uri = 'https://raw.githubusercontent.com/mt5hjfz2kb-lab/Eldoria-Prewiu/main/pipeline/active-workstreams.json?check=' + [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
           $response = Invoke-WebRequest -UseBasicParsing -Uri $uri
           [byte[]]$bytes = $response.RawContentStream.ToArray()
@@ -41,14 +41,14 @@ jobs:
           $tip = Invoke-RestMethod -Uri 'https://api.github.com/repos/mt5hjfz2kb-lab/Eldoria-Prewiu/git/ref/heads/integration/valoria-main-art-20261128' -Headers @{ 'User-Agent' = 'Eldoria-read-only-preflight'; 'Accept' = 'application/vnd.github+json' }
           if ($tip.object.sha -cne $expectedHead) { throw 'PR201 branch moved; do not reconcile' }
           if ($env:RUNNER_NAME -cne 'DESKTOP-R10PE55' -or $env:COMPUTERNAME -cne 'DESKTOP-R10PE55') { throw 'Unexpected runner machine' }
-          $scope = 'C:/actions-runner-eldoria/_work/_temp/vm-art-47907149136-1'
+          $scope = 'C:/actions-runner-eldoria/_work/_temp/vm-art-48128856013-1'
           if ($env:RUNNER_TEMP.Replace('\','/').TrimEnd('/') -cne 'C:/actions-runner-eldoria/_work/_temp') { throw 'Unexpected runner work root' }
           if (Test-Path -LiteralPath $scope -ErrorAction Stop) {
             $marker=Join-Path $scope 'owned-by-run'
             if (((Get-Item -LiteralPath $scope -Force).Attributes -band [IO.FileAttributes]::ReparsePoint) -or
                 (-not (Test-Path -LiteralPath $marker -PathType Leaf)) -or
                 ((Get-Item -LiteralPath $marker -Force).Attributes -band [IO.FileAttributes]::ReparsePoint) -or
-                ([IO.File]::ReadAllText($marker) -cne '47907149136/1')) { throw 'Unverified scratch ownership; preserve' }
+                ([IO.File]::ReadAllText($marker) -cne '48128856013/1')) { throw 'Unverified scratch ownership; preserve' }
             $out=Join-Path $scope 'evidence'
             if ((Test-Path -LiteralPath $out -PathType Container) -and -not ((Get-Item -LiteralPath $out -Force).Attributes -band [IO.FileAttributes]::ReparsePoint)) {
               foreach ($log in @('frontier.log','chapter-iii.log','city-contract.log','manifest.json')) {
@@ -72,11 +72,65 @@ jobs:
           if (Test-Path -LiteralPath $scope -ErrorAction Stop) { throw 'Owned scratch exists after sampling' }
           if (Test-Path -LiteralPath 'C:/actions-runner-eldoria/_work/_temp/vm-art-47691841501-1' -ErrorAction Stop) { throw 'Last native attempt scratch remains; preserve evidence' }
           if (Test-Path -LiteralPath 'C:/actions-runner-eldoria/_work/_temp/vm-art-47865314729-1' -ErrorAction Stop) { throw 'Last successful native scratch remains; preserve evidence' }
+          if (Test-Path -LiteralPath 'C:/actions-runner-eldoria/_work/_temp/vm-art-47907149136-1' -ErrorAction Stop) { throw 'Earlier rev59 scratch remains; preserve evidence' }
           $prior=Join-Path $env:LOCALAPPDATA 'Eldoria/PrivateQA/PR201/213f65e0ab6cf6996bcb7772dec394aa08131293/WebGL/47865314729-1-delivery/manifest.json'
           $priorVerified=(Test-Path -LiteralPath $prior -PathType Leaf) -and ((Get-FileHash -LiteralPath $prior).Hash -ieq '84519151e2595019975f84548e768f2516c4c781b71127ad64f5f239f9030fe6')
           if (-not $priorVerified) { throw 'Prior private manifest missing or changed; keep reservation' }
+          # Inspect the exact prior successful private delivery locally; do not copy, publish or expose any payload.
+          $delivery=Join-Path $env:LOCALAPPDATA 'Eldoria/PrivateQA/PR201/9a715eefa6e6d64db67461fb801f691637b84999/WebGL/48128856013-1-delivery'
+          $manifest=Join-Path $delivery 'manifest.json'
+          $manifestOK=$false; $packageOK=$false; $verifiedCount=0; [long]$verifiedBytes=0
+          if ((Test-Path -LiteralPath $manifest -PathType Leaf) -and -not ((Get-Item -LiteralPath $manifest -Force).Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+            $manifestOK=((Get-FileHash -LiteralPath $manifest).Hash -ieq 'd153ab7e273db1836819378bacb276db284463843b1b57f82c7eea7821fbf183')
+          }
+          if ($manifestOK) {
+            $m=Get-Content -LiteralPath $manifest -Raw | ConvertFrom-Json
+            $player=Join-Path $delivery 'player'
+            $valid=($m.source -ceq '9a715eefa6e6d64db67461fb801f691637b84999' -and $m.target -ceq 'WebGL' -and @($m.files).Count -eq 66 -and $m.packageBytes -eq 855961662)
+            # Do not follow reparse points, even within nested directories.
+            if ($valid -and (Test-Path -LiteralPath $player -PathType Container)) {
+              $root=Get-Item -LiteralPath $player -Force
+              $valid=-not ($root.Attributes -band [IO.FileAttributes]::ReparsePoint)
+              $dirs=New-Object 'System.Collections.Generic.Queue[System.IO.DirectoryInfo]'
+              if ($valid) { $dirs.Enqueue($root) }
+              $actual=@{}
+              while ($valid -and $dirs.Count) {
+                foreach ($item in Get-ChildItem -LiteralPath $dirs.Dequeue().FullName -Force) {
+                  if ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) { $valid=$false; break }
+                  if ($item.PSIsContainer) { $dirs.Enqueue($item) }
+                  else {
+                    $name=$item.FullName.Substring($root.FullName.Length+1).Replace('\','/')
+                    if ($actual.ContainsKey($name)) { $valid=$false; break }
+                    $actual[$name]=$item
+                  }
+                }
+              }
+              $seen=@{}
+              if ($actual.Count -ne 66) { $valid=$false }
+              foreach ($row in $m.files) {
+                if (-not $valid) { break }
+                $name=[string]$row.name
+                if ($name -notmatch '^[A-Za-z0-9._/-]+ + ([ordered]@{
+            request_id=$request; registry_blob=$actual; observed_revision=59; last_native_run=48128856013; prior_manifest_verified=$priorVerified; scratch_absent=$true; last_attempt_scratch_absent=$true;
+            observed_runner=$env:RUNNER_NAME; expected_head=$expectedHead; run_id=$env:GITHUB_RUN_ID;
+            observed_utc=[DateTimeOffset]::UtcNow.ToString('o');
+            heavy_process_counts=$counts; scope='existing_pr201_rev59_physical_read_only';
+            grants_lease=$false; global_exclusion_verified=$false
+          } | ConvertTo-Json -Compress))
+# Read-only post-terminal snapshot for the existing rev59 holder; no new lease, no native build, no cleanup, no release.
+# Independent exclusion and both registry reconciliations remain mandatory.
+ -or $name -match '(^|/)\.\.?(/|$)' -or $name.StartsWith('/') -or $name.Contains('//') -or $seen.ContainsKey($name) -or -not $actual.ContainsKey($name)) { $valid=$false; break }
+                $seen[$name]=$true
+                $item=$actual[$name]
+                if ($item.Length -ne [long]$row.bytes -or (Get-FileHash -LiteralPath $item.FullName).Hash -ine $row.sha256) { $valid=$false; break }
+                $verifiedCount++; $verifiedBytes+=$item.Length
+              }
+              $packageOK=$valid -and $verifiedCount -eq 66 -and $verifiedBytes -eq 855961662
+            }
+          }
+          Write-Host ('PR201_RETAINED_DELIVERY=' + ([ordered]@{source='9a715eefa6e6d64db67461fb801f691637b84999'; manifest_verified=$manifestOK; package_bytes_verified=$packageOK; files_verified=$verifiedCount; bytes_verified=$verifiedBytes; acl_verified=$false; copied=$false; published=$false} | ConvertTo-Json -Compress))
           Write-Host ('PR201_PHYSICAL_SNAPSHOT=' + ([ordered]@{
-            request_id=$request; registry_blob=$actual; observed_revision=59; last_native_run=47907149136; prior_manifest_verified=$priorVerified; scratch_absent=$true; last_attempt_scratch_absent=$true;
+            request_id=$request; registry_blob=$actual; observed_revision=59; last_native_run=48128856013; prior_manifest_verified=$priorVerified; scratch_absent=$true; last_attempt_scratch_absent=$true;
             observed_runner=$env:RUNNER_NAME; expected_head=$expectedHead; run_id=$env:GITHUB_RUN_ID;
             observed_utc=[DateTimeOffset]::UtcNow.ToString('o');
             heavy_process_counts=$counts; scope='existing_pr201_rev59_physical_read_only';
