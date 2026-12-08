@@ -809,7 +809,7 @@ namespace Eldoria.DailyTreasures
 #if UNITY_WEBGL && !UNITY_EDITOR
             if((UnityEngine.Application.absoluteURL??"").Contains("eldoriaPlaytest=1") &&
                entryButton && entryButton.targetGraphic && AllTreasureCuesReady)
-                Debug.Log("VALORIA_TREASURE_ENTRY_BUILT cues="+chestKnock.name+","+chestChime.name+","+chestGrandChime.name);
+                Debug.Log("VALORIA_TREASURE_ENTRY_BUILT cues=Latch,Discovery,GrandDiscovery");
 #endif
         }
         static Image CreateIllustratedChest(Transform parent,string name,Sprite art)
