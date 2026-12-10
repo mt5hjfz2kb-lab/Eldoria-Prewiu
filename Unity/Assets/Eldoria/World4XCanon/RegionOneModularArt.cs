@@ -160,10 +160,8 @@ namespace Eldoria.World4XCanon
             site.transform.SetParent(parent,false);
             var anchor=site.transform.position;
             bool wood=id=="forest-valoria" || id.StartsWith("region1:wood:",StringComparison.Ordinal);
-            float footprint=RegionOneReferenceNodes.BastionOneVisualWidth*.85f;
-            float artFraction=wood ? 25f/34f : 27.5f/39f;
-            AddYard(site.transform,footprint);
-            Place(site.transform,wood?"Timber":"Quarry",footprint*artFraction,anchor);
+            AddYard(site.transform,wood?34f:39f);
+            Place(site.transform,wood?"Timber":"Quarry",wood?25f:27.5f,anchor);
             return site;
         }
         void OnDestroy()
