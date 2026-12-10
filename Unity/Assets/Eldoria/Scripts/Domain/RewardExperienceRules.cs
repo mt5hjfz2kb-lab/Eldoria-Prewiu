@@ -422,6 +422,14 @@ namespace Eldoria.Domain
     // A successful authoritative action, not a tap animation, completes a step.
     public static class GuidedTutorialRules
     {
+        // Presentation-only attention cue. Keep the new target fully legible,
+        // then gently pulse after two seconds without moving its contact point.
+        public static float AttentionOpacity(float secondsOnTarget)
+        {
+            if(float.IsNaN(secondsOnTarget)||float.IsInfinity(secondsOnTarget)||secondsOnTarget<=2f)return 1f;
+            double phase=(secondsOnTarget-2.0)%1.8/1.8;
+            return (float)(.92+.08*Math.Cos(phase*2*Math.PI));
+        }
         public static bool ShouldPoint(GuidedTutorialProgress progress,
             string stepId, string controlId, bool featureUnlocked, bool controlVisible)
         {
