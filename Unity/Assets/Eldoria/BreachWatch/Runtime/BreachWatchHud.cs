@@ -1226,7 +1226,10 @@ namespace Eldoria.BreachWatch
                 if(!tallLandscape && !fullObjective && (snapshot==null || snapshot.BastionLevel==1))
                 {
                     At(objective,margin,82f,200f,80f);
-                    At(chapterName.rectTransform,24f,9f,152f,18f);
+                    // Native 844x390: 152u wraps the unchanged 14u title
+                    // into 32.6u of ink. Give it the full safe inner row,
+                    // without changing the plate, raycast or neighbouring rows.
+                    At(chapterName.rectTransform,16f,8f,168f,20f);
                     At(chapterObjective.rectTransform,24f,30f,152f,20f);
                     At(chapterProgress.rectTransform,24f,53f,152f,18f);
                 }

@@ -708,7 +708,11 @@ namespace Eldoria.UI.RoyalGold.V2
             }
             approvedTroopRow.gameObject.SetActive(!training);
             percentModeButton.gameObject.SetActive(!training);
-            percentModeLabel.Put(percentMode?"EDITAR POR %":"EDITAR CANTIDAD");
+            string modeCaption=percentMode?"EDITAR POR %":"EDITAR CANTIDAD";
+            bool modeInkChanged=percentModeLabel.text!=modeCaption;
+            percentModeLabel.Put(modeCaption);
+            if(!training && root.rect.width>root.rect.height && !compactLandscape &&
+               (marchInkLayoutDirty || modeInkChanged)) FitDesktopMarchModeCaption();
             unitDetail.Put(training?(selectedTier==2?"Desbloqueados por Cuartel IV":"Unidad inicial del reino"):
                 "ARQUEROS T"+selectedTier+" · DISPONIBLES "+selectedAvailable);
             switchLabel.Put(training?"PREPARAR MARCHA":"ENTRENAR TROPAS");
@@ -825,6 +829,27 @@ namespace Eldoria.UI.RoyalGold.V2
                 if(label.preferredWidth<=bounds.width-2f &&
                    label.preferredHeight<=bounds.height-2f)return;
             }
+        }
+        // The donor-only bridge never invokes the historical scorecard fitter.
+        // Fit the real controller's current caption AFTER assigning its live text.
+        // Native 1600x900: 24u ink needs 210.94x57.03 in a 194.32x39.84 box.
+        // Retain the donor font, complete caption, and all existing hit rectangles.
+        void FitDesktopMarchModeCaption()
+        {
+            var label=percentModeLabel;
+            if(!label)return;
+            label.rectTransform.ForceUpdateRectTransforms();
+            var bounds=label.rectTransform.rect;
+            if(bounds.width<=0f || bounds.height<=0f)return;
+            label.resizeTextForBestFit=false;
+            for(int size=24;size>=20;size--)
+            {
+                label.fontSize=size;
+                if(label.preferredWidth<=bounds.width-2f &&
+                   label.preferredHeight<=bounds.height-2f)return;
+            }
+            // No hiding, ellipsis, smaller font or geometry change to manufacture a pass.
+            // The existing native gate still rejects insufficient room at the floor.
         }
         static string HeroName(string id)=>id=="lyra"?"LYRA":id=="aldric+lyra"?"SIR ALDRIC · LYRA":"SIR ALDRIC";
         void ChapterAction()

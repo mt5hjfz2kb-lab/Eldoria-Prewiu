@@ -319,7 +319,8 @@ namespace Eldoria.BreachWatch.Editor
             RoyalGoldV3ManagementScreens manager)
         {
             var before=ReadCanonicalHeroSlots(manager);
-            var saved=JsonUtility.ToJson(host.City.Gateway.Snapshot());
+            var savedState=host.City.Gateway.Snapshot();
+            var saved=JsonUtility.ToJson(savedState);
             var slots=VerifyCanonicalMarchRoster(manager.VisibleRoot,manager);
             ClickActualMailControl(ui,slots[1],false);
             var changed=ReadCanonicalHeroSlots(manager);
@@ -328,9 +329,16 @@ namespace Eldoria.BreachWatch.Editor
             VerifyCanonicalMarchRoster(manager.VisibleRoot,manager);
             ClickActualMailControl(ui,slots[1],false);
             VerifyCanonicalMarchRoster(manager.VisibleRoot,manager);
-            Need(ReadCanonicalHeroSlots(manager).SequenceEqual(before) &&
-                JsonUtility.ToJson(host.City.Gateway.Snapshot())==saved,
-                "Support selection failed to restore or changed saved state");
+            var restored=ReadCanonicalHeroSlots(manager);
+            var restoredState=host.City.Gateway.Snapshot();
+            bool slotsRestored=restored.SequenceEqual(before);
+            bool saveUnchanged=JsonUtility.ToJson(restoredState)==saved;
+            Debug.Log("VALORIA_SUPPORT_ROUNDTRIP before="+string.Join(",",before)+
+                " changed="+string.Join(",",changed)+" restored="+string.Join(",",restored)+
+                " slotsRestored="+slotsRestored+" saveUnchanged="+saveUnchanged+
+                " revision="+savedState.Revision+"->"+restoredState.Revision);
+            Need(slotsRestored,"Support selection failed to restore");
+            Need(saveUnchanged,"Support selection changed saved state");
         }
 
         static void VerifyMilitaryPaintDraw(Image art,Camera camera,RenderTexture rt,
