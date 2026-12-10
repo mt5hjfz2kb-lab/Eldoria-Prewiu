@@ -71,6 +71,7 @@ namespace Eldoria.BreachWatch
         string selected="";
         int selectedTab;
         bool fullObjective,lastLaterChapter,lastLongBastionDescription,lastCompactFirstBastion;
+        bool laterLandscapeChapterInk;
         bool lastPortrait;
         int lastWidth=-1,lastHeight=-1;
         int lastNavigationMask=-1,lastResourceCount=-1;
@@ -1377,6 +1378,7 @@ namespace Eldoria.BreachWatch
             // two lines on a phone. Keep their live progress in a separate row
             // within the existing painted tablet and its existing hit rectangle.
             lastLaterChapter=snapshot!=null && snapshot.BastionLevel>1;
+            laterLandscapeChapterInk=lastLaterChapter&&!portrait;
             if(lastLaterChapter && chapterObjective && chapterProgress)
             {
                 bool narrowPortrait=portrait && pixelWidth<600;
@@ -1388,6 +1390,7 @@ namespace Eldoria.BreachWatch
                 At(chapterName.rectTransform,inset,headingTop,width,portrait?(narrowPortrait?17f:15f):18f);
                 At(chapterObjective.rectTransform,inset,bodyTop,width,progressTop-bodyTop-2f);
                 At(chapterProgress.rectTransform,inset,progressTop,width,portrait?(narrowPortrait?18f:14f):18f);
+                if(laterLandscapeChapterInk) LayoutLaterLandscapeChapterInk();
             }
 
             // BestFit limits set during construction otherwise override each
@@ -1520,6 +1523,42 @@ namespace Eldoria.BreachWatch
             return false;
         }
 
+        // Keep the existing objective plate/hit area. The variable later-chapter
+        // title can occupy two lines at the already approved 14u landscape size.
+        // Measure the real font and only borrow spare interior height from the
+        // three rows; do not lower the font floor or change the narrative string.
+        void LayoutLaterLandscapeChapterInk()
+        {
+            if(!laterLandscapeChapterInk || !chapterName || !chapterObjective || !chapterProgress) return;
+            float width=objective.rect.width-50f;
+            if(width<=0f)return;
+            chapterName.resizeTextForBestFit=false;
+            chapterName.fontSize=14;
+            chapterName.rectTransform.ForceUpdateRectTransforms();
+            chapterObjective.rectTransform.ForceUpdateRectTransforms();
+            float titleH=Mathf.Max(18f,Mathf.Ceil(chapterName.preferredHeight+2f));
+            float titleTop=15f,bodyTop=37f,progressTop=objective.rect.height-31f;
+            if(titleH>18f)
+            {
+                titleTop=8f;
+                bodyTop=titleTop+titleH+2f;
+                float bodyNeed=Mathf.Max(19f,Mathf.Ceil(chapterObjective.preferredHeight+2f));
+                float latestProgress=objective.rect.height-24f;
+                // Keep all three existing rows and leave the lower bevel clear.
+                // If actual text still exceeds the available plate, the native
+                // readability gate must reject it; do not conceal it by shrinking.
+                progressTop=Mathf.Min(latestProgress,Mathf.Max(progressTop,bodyTop+bodyNeed+2f));
+                if(bodyTop+2f>progressTop)
+                {
+                    titleTop=15f;titleH=18f;bodyTop=37f;
+                    progressTop=objective.rect.height-31f;
+                }
+            }
+            At(chapterName.rectTransform,25f,titleTop,width,titleH);
+            At(chapterObjective.rectTransform,25f,bodyTop,width,progressTop-bodyTop-2f);
+            At(chapterProgress.rectTransform,25f,progressTop,width,18f);
+        }
+
         public void RenderNow()
         {
             if(!created||!host)return;
@@ -1547,17 +1586,22 @@ namespace Eldoria.BreachWatch
                 // Later bastions retain their real chapter string unchanged.
                 var realChapter=snapshot.Chapter??"";
                 bool chapterOne=host.City.Gateway.Snapshot().BastionLevel==1;
-                chapterName.text=chapterOne && realChapter.Length>0
+                string chapterInk=chapterOne && realChapter.Length>0
                     ? realChapter.ToUpperInvariant()+" / "+(host.English?"THE BREACH":"LA BRECHA")
                     : realChapter;
+                bool chapterInkChanged=chapterName.text!=chapterInk ||
+                    chapterObjective.text!=snapshot.Objective ||
+                    chapterProgress.text!=snapshot.ObjectiveProgress;
+                chapterName.text=chapterInk;
                 // The approved first-chapter lettering fits the authored
                 // bronze well at its fixed source-measured size. Unity 6000.3
                 // BestFit silently painted font 12 in 844x390 despite nominal
                 // size 14 and min/max 14. Do not use BestFit on Chapter I;
                 // later variable chapter names may still fit dynamically.
-                chapterName.resizeTextForBestFit=!chapterOne;
+                chapterName.resizeTextForBestFit=!chapterOne&&!laterLandscapeChapterInk;
                 chapterObjective.text=snapshot.Objective;
                 chapterProgress.text=snapshot.ObjectiveProgress;
+                if(chapterInkChanged && laterLandscapeChapterInk) LayoutLaterLandscapeChapterInk();
                 resourceAmounts[0].text=RoyalFormatting.Amount(snapshot.Wood);
                 resourceAmounts[1].text=RoyalFormatting.Amount(snapshot.Stone);
                 resourceAmounts[2].text=snapshot.ShowFood?RoyalFormatting.Amount(snapshot.Food):"—";

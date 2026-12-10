@@ -78,6 +78,7 @@ namespace Eldoria.UI.RoyalGold.V2
         int selectedTier = 1, speedMinutes = 1;
         int maxCount;
         float nextRefresh, lastWidth = -1, lastHeight = -1, submitAfter;
+        bool marchInkLayoutDirty=true;
         string notice = "";
         string observedTask = "";
         int observedCount;
@@ -772,7 +773,13 @@ namespace Eldoria.UI.RoyalGold.V2
                     "VIDA\n"+power.Health
                 };
                 for(int i=0;i<marchMetricValues.Length;i++)
-                    marchMetricValues[i].Put(liveMetric[i]);
+                {
+                    var metric=marchMetricValues[i];
+                    bool inkChanged=marchInkLayoutDirty || metric.text!=liveMetric[i];
+                    metric.Put(liveMetric[i]);
+                    if(inkChanged && root.rect.height>root.rect.width) FitPortraitMarchMetric(metric);
+                }
+                marchInkLayoutDirty=false;
                 int occupied=MarchCapacityRules.ActiveCount(s,utcTicks());
                 // Keep every authoritative value in compact landscape but
                 // condense the labels into three legible lines. The former
@@ -804,6 +811,20 @@ namespace Eldoria.UI.RoyalGold.V2
                 action.interactable=allowed && Time.unscaledTime>=submitAfter;
             }
             feedback.Put(notice);
+        }
+        // Use the real uGUI metrics after assigning the live two-line value.
+        // Preserve the established 26u portrait readability floor.
+        static void FitPortraitMarchMetric(RoyalText label)
+        {
+            if(!label)return;
+            label.resizeTextForBestFit=false;
+            var bounds=label.rectTransform.rect;
+            for(int size=31;size>=26;size--)
+            {
+                label.fontSize=size;
+                if(label.preferredWidth<=bounds.width-2f &&
+                   label.preferredHeight<=bounds.height-2f)return;
+            }
         }
         static string HeroName(string id)=>id=="lyra"?"LYRA":id=="aldric+lyra"?"SIR ALDRIC · LYRA":"SIR ALDRIC";
         void ChapterAction()
@@ -1037,6 +1058,7 @@ namespace Eldoria.UI.RoyalGold.V2
                     r.localScale/=roomScale;
                 }
             }
+            marchInkLayoutDirty=true;
 
         }
         // Reference-led composition: the character occupies the courtyard, while
@@ -1423,9 +1445,18 @@ namespace Eldoria.UI.RoyalGold.V2
                 orderY+descH+4f,orderW,wide?36f:Mathf.Min(60f,orderH*.20f));
             float selectorsY=orderY+descH+4f+(wide?40f:Mathf.Min(64f,orderH*.20f))+5f;
             float selectorsH=Mathf.Clamp(orderH*.26f,wide?40f:56f,wide?54f:83f);
-            // The live quantity owns more width than the mode switch in Corona portrait.
-            // Preserve the two existing actions and their relative order.
-            float quantityW=orderW*(wide?.53f:.58f);
+            // Desktop landscape measured a two-line mode caption in a shallow
+            // 39.84u rect. Borrow vertical space already inside the troop sheet,
+            // retaining its slider and the existing action order.
+            if(wide && !compact)
+            {
+                float selectorRoom=troopH-9f-(selectorsY-troopTop)-24f;
+                selectorsH=Mathf.Max(selectorsH,Mathf.Min(80f,selectorRoom));
+            }
+            // Give the existing mode caption more width only on the roomy
+            // desktop order column; keep the quantity's width on narrow rooms.
+            bool roomyMode=wide&&!compact&&orderW>=400f;
+            float quantityW=orderW*(wide?(roomyMode?.45f:.53f):.58f);
             float percentW=orderW-quantityW-8f;
             Place(percentModeButton.transform as RectTransform,
                 orderX,selectorsY,percentW,selectorsH);
@@ -1467,11 +1498,23 @@ namespace Eldoria.UI.RoyalGold.V2
             }
             summary.alignment=TextAnchor.MiddleLeft;
             float tilesTop=wide?53f:59f;
-            float statusH=wide?Mathf.Max(78f,rh*.27f):Mathf.Max(135f,rh*.32f);
-            int cols=2,rows=3;
+            // Keep the six live values in the existing manuscript. On portrait,
+            // three columns give each two-line metric more vertical room.
+            int cols=!wide && statsW>=600f?3:2;
+            int rows=6/cols;
             float tileGap=wide?4f:6f;
-            float tileW=(statsW-22f-tileGap)/2f;
-            float tileH=Mathf.Max(24f,
+            float tileW=(statsW-22f-(cols-1)*tileGap)/cols;
+            // Preserve a separate bottom area for the canonical status (or its
+            // existing information action). Never let forced minimum tile
+            // heights run through that area's top edge.
+            float requestedStatusH=wide?Mathf.Max(78f,rh*.27f):Mathf.Max(135f,rh*.32f);
+            float minMetricRow=wide?34f:60f;
+            float availableStatusH=rh-tilesTop-11f-(rows-1)*tileGap-rows*minMetricRow;
+            float statusH=Mathf.Clamp(requestedStatusH,43f,Mathf.Max(43f,availableStatusH));
+            // Do not pretend a zero/negative label is a readable cell. The
+            // native viewport gate must still reject any geometry too short for
+            // the 26u portrait or existing landscape font floors.
+            float tileH=Mathf.Max(5f,
                 (rh-tilesTop-statusH-11f-(rows-1)*tileGap)/rows);
             for(int i=0;i<marchMetricCards.Length;i++)
             {
