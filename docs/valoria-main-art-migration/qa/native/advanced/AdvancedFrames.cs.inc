@@ -71,7 +71,12 @@
             {
                 for(int page=0;page<40 && host.Hud.NarrativeOpen;page++)
                 {
-                    ClickActualMailControl(ui,host.Hud.Modal.Extra,false);
+                    var narrativeControl=host.Hud.Modal.Extra;
+                    Debug.Log("VALORIA_NARRATIVE_DRAIN step="+page+
+                        " button="+(narrativeControl?narrativeControl.name:"<none>")+
+                        " label="+(narrativeControl?narrativeControl.GetComponentInChildren<Text>()?.text:"")+
+                        " revision="+host.City.Gateway.Snapshot().Revision);
+                    ClickActualMailControl(ui,narrativeControl,false);
                     yield return null;
                 }
                 Need(!host.Hud.NarrativeOpen,"Narrative still blocks the advanced capture");
@@ -126,15 +131,18 @@
                         var choices = ui.NativeCanvas.GetComponentsInChildren<Button>()
                             .Where(x=>x.name=="Choose production" || x.name=="Choose defense" || x.name=="Choose civil").ToArray();
                         Need(choices.Length==3 && choices.All(x=>x.interactable),"Corrected Council choices unavailable.");
-                        const string councilArt="ValoriaModular25D/UI/CoronaBrecha/";
-                        var donorOrder=Resources.Load<Sprite>(councilArt+"world_rune");
-                        var donorSheet=Resources.Load<Sprite>(councilArt+"activity_panel_wide");
-                        var councilRoot=host.Hud.GetComponent<RoyalGoldV3BuildingScreens>().VisibleRoot;
-                        Need(donorSheet && councilRoot && councilRoot.GetComponent<Image>().sprite==donorSheet,
-                            "Bastion IV council lost the Experimental painted sheet.");
-                        Need(donorOrder && choices.All(x=>x.targetGraphic is Image face && face.enabled &&
-                            face.sprite==donorOrder && face.type==Image.Type.Simple),
-                            "Bastion IV decisions must use the Experimental order button.");
+                        if (RequiresExperimentalAdvancedArt())
+                        {
+                            const string councilArt="ValoriaModular25D/UI/CoronaBrecha/";
+                            var donorOrder=Resources.Load<Sprite>(councilArt+"world_rune");
+                            var donorSheet=Resources.Load<Sprite>(councilArt+"activity_panel_wide");
+                            var councilRoot=host.Hud.GetComponent<RoyalGoldV3BuildingScreens>().VisibleRoot;
+                            Need(donorSheet && councilRoot && councilRoot.GetComponent<Image>().sprite==donorSheet,
+                                "Bastion IV council lost the Experimental painted sheet.");
+                            Need(donorOrder && choices.All(x=>x.targetGraphic is Image face && face.enabled &&
+                                face.sprite==donorOrder && face.type==Image.Type.Simple),
+                                "Bastion IV decisions must use the Experimental order button.");
+                        }
                         Frame("council-before-priority",()=>string.IsNullOrEmpty(host.City.Gateway.Snapshot().ChapterThree.DevelopmentPriority));
                         ui.Reflow(390,844);
                         yield return null;
@@ -269,24 +277,34 @@
             if(failedCaptures.Count>0)throw new AggregateException("Advanced native capture failures",failedCaptures);
         }
 
+        static bool RequiresExperimentalAdvancedArt()
+        {
+            var target = Environment.GetEnvironmentVariable("TARGET");
+            Need(target == "main" || target == "integration",
+                "Advanced capture requires an explicit TARGET of main or integration");
+            return target == "integration";
+        }
+
         static void VerifyWorldNameplates(BreachWatchHud ui)
         {
             Need(!ui.NativeCanvas.GetComponentsInChildren<RectTransform>(false).Any(x=>
                 x.name=="Clarity / engendro-valoria" || x.name.StartsWith("Clarity / region1:spawnling:",StringComparison.Ordinal)),
                 "Regional spawnling art is covered by the fixed close-up tier marker.");
-            var rune=Resources.Load<Sprite>("ValoriaModular25D/UI/CoronaBrecha/world_rune");
+            bool requiresExperimentalArt = RequiresExperimentalAdvancedArt();
+            var rune=requiresExperimentalArt ? Resources.Load<Sprite>("ValoriaModular25D/UI/CoronaBrecha/world_rune") : null;
+            if(requiresExperimentalArt) Need(rune,"Regional capture lacks the Experimental rune.");
             var titles=ui.NativeCanvas.GetComponentsInChildren<BuildingLabel>(false)
                 .Where(x=>x.isActiveAndEnabled && x.name.StartsWith("Guidance ",StringComparison.Ordinal)
                     && x.Select && x.Select.isActiveAndEnabled && x.Select.IsInteractable()).ToArray();
-            Need(rune && titles.Any(x=>x.name=="Guidance valoria-map-city"),
+            Need(titles.Any(x=>x.name=="Guidance valoria-map-city"),
                 "Regional capture lacks the original clickable city nameplate.");
             foreach(var label in titles)
             {
                 var face=label.Select.targetGraphic as Image;
-                Need(face && face.isActiveAndEnabled && face.canvas==ui.NativeCanvas && face.sprite==rune &&
+                Need(face && face.isActiveAndEnabled && face.canvas==ui.NativeCanvas && (!requiresExperimentalArt || face.sprite==rune) &&
                     face.raycastTarget && label.Label && label.Label.isActiveAndEnabled &&
                     ExecuteEvents.GetEventHandler<IPointerClickHandler>(face.gameObject)==label.Select.gameObject,
-                    "Regional label must show the Experimental rune on Main's real control: "+label.name);
+                    "Regional label must use the existing clickable control and the expected visual treatment: "+label.name);
                 var actual=new Vector3[4];var expected=new Vector3[4];
                 face.rectTransform.GetWorldCorners(actual);
                 ((RectTransform)label.Select.transform).GetWorldCorners(expected);

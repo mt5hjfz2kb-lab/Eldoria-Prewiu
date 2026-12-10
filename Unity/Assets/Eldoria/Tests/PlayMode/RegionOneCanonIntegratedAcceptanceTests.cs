@@ -31,6 +31,8 @@ namespace Eldoria.Tests
             var surrounding=new System.Collections.Generic.List<Vector2>();
             foreach(string family in new[]{"CityOak","CityGrove","PaintedFir","PaintedForestGrove"})
             {
+                var familyRetained=new System.Collections.Generic.List<Vector2>();
+                var familySurrounding=new System.Collections.Generic.List<Vector2>();
                 var stands=batches.Where(r=>r.name=="Illustrated "+family).ToArray();
                 Assert.That(stands.Length,Is.GreaterThan(1),family+" must span multiple map sectors");
                 var positions=new System.Collections.Generic.HashSet<Vector3>();
@@ -56,12 +58,20 @@ namespace Eldoria.Tests
                         float dx=Mathf.Max(0f,Mathf.Abs(at.x)-96f);
                         float dz=Mathf.Max(0f,Mathf.Max(-78f-at.z,at.z-270f));
                         var extent=offsets[i+2]-offsets[i];
-                        if(dx==0f && dz==0f)retained.Add(extent);
-                        else if(dx*dx+dz*dz<=180f*180f)surrounding.Add(extent);
+                        if(dx==0f && dz==0f){retained.Add(extent);familyRetained.Add(extent);}
+                        else if(dx*dx+dz*dz<=180f*180f){surrounding.Add(extent);familySurrounding.Add(extent);}
                     }
                     Assert.That(positiveArea,Is.True);
                 }
                 Assert.That(positions.Count,Is.GreaterThan(10));
+                // Diagnostic only: do not substitute a per-family statistic for
+                // the existing combined AF/AG acceptance threshold below.
+                string Describe(System.Collections.Generic.List<Vector2> values) => values.Count==0 ? "0/none" :
+                    values.Count+"/"+Median(values,true).ToString("R",System.Globalization.CultureInfo.InvariantCulture)+
+                    "/"+Median(values,false).ToString("R",System.Globalization.CultureInfo.InvariantCulture);
+                TestContext.WriteLine("ILLUSTRATED_FOREST_FAMILY family="+family+
+                    " retained_count_width_height="+Describe(familyRetained)+
+                    " surrounding_count_width_height="+Describe(familySurrounding));
             }
             Assert.That(retained.Count,Is.GreaterThan(10),"Missing painted crowns inside AF/AG");
             Assert.That(surrounding.Count,Is.GreaterThan(10),"Missing painted crowns outside AF/AG");

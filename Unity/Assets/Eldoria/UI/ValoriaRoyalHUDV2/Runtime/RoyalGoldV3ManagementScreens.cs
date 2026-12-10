@@ -1445,18 +1445,9 @@ namespace Eldoria.UI.RoyalGold.V2
                 orderY+descH+4f,orderW,wide?36f:Mathf.Min(60f,orderH*.20f));
             float selectorsY=orderY+descH+4f+(wide?40f:Mathf.Min(64f,orderH*.20f))+5f;
             float selectorsH=Mathf.Clamp(orderH*.26f,wide?40f:56f,wide?54f:83f);
-            // Desktop landscape measured a two-line mode caption in a shallow
-            // 39.84u rect. Borrow vertical space already inside the troop sheet,
-            // retaining its slider and the existing action order.
-            if(wide && !compact)
-            {
-                float selectorRoom=troopH-9f-(selectorsY-troopTop)-24f;
-                selectorsH=Mathf.Max(selectorsH,Mathf.Min(80f,selectorRoom));
-            }
-            // Give the existing mode caption more width only on the roomy
-            // desktop order column; keep the quantity's width on narrow rooms.
-            bool roomyMode=wide&&!compact&&orderW>=400f;
-            float quantityW=orderW*(wide?(roomyMode?.45f:.53f):.58f);
+            // The live quantity owns more width than the mode switch in Corona portrait.
+            // Preserve the two existing actions and their relative order.
+            float quantityW=orderW*(wide?.53f:.58f);
             float percentW=orderW-quantityW-8f;
             Place(percentModeButton.transform as RectTransform,
                 orderX,selectorsY,percentW,selectorsH);
@@ -1472,6 +1463,12 @@ namespace Eldoria.UI.RoyalGold.V2
                     Mathf.Max(36f,quantityW-2f*buttonW-6f),selectorsH);
             selectedText.fontSize=wide?21:27;
             percentModeLabel.fontSize=wide?16:25;
+            // Preserve the original interactive rectangles. Give the caption
+            // (which never receives raycasts) the available interior on roomy
+            // landscape only; restore the standard inset in all other rooms.
+            var modeInk=percentModeLabel.rectTransform;
+            modeInk.offsetMin=wide&&!compact?new Vector2(4f,0f):new Vector2(6f,3f);
+            modeInk.offsetMax=wide&&!compact?new Vector2(-4f,0f):new Vector2(-6f,-3f);
             float sliderY=selectorsY+selectorsH+(wide?8f:11f);
             Place(slider.transform as RectTransform,orderX+8f,sliderY,
                 orderW-16f,wide?16f:22f);
