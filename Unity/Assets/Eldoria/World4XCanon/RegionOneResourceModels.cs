@@ -10,7 +10,7 @@ namespace Eldoria.World4XCanon
     [DefaultExecutionOrder(1400)]
     public sealed class RegionOneResourceModels : MonoBehaviour
     {
-        sealed class Node { public string Id; public Vector3 SiteFoot; public bool SiteGrounded; public GameObject WorkSite; public Transform Logical; public GameObject Visual; public Renderer[] Renderers; public Renderer Impostor; public MeshFilter[] Parts; public Vector3[] BasePositions; public Mesh[] SourceMeshes; public Vector3 LastPosition; public bool Grounded; public bool AnchorCached; public Vector3 VisualAnchorOffset; public Collider Hit; public bool PickCached; public Vector3 HitCenter,HitSize; public float HitRadius; public bool LastPickRegional; public float LastPickScale=-1; public Vector3 LastPickPosition; public Quaternion LastPickRotation; }
+        sealed class Node { public string Id; public Vector3 SiteFoot; public bool SiteGrounded; public float NearPaintScale; public GameObject WorkSite; public Transform Logical; public GameObject Visual; public Renderer[] Renderers; public Renderer Impostor; public MeshFilter[] Parts; public Vector3[] BasePositions; public Mesh[] SourceMeshes; public Vector3 LastPosition; public bool Grounded; public bool AnchorCached; public Vector3 VisualAnchorOffset; public Collider Hit; public bool PickCached; public Vector3 HitCenter,HitSize; public float HitRadius; public bool LastPickRegional; public float LastPickScale=-1; public Vector3 LastPickPosition; public Quaternion LastPickRotation; }
         readonly List<Node> nodes=new List<Node>();
         Renderer[] retiredResourceMarkers;
         float lastImpostorScale=-1;
@@ -239,7 +239,13 @@ namespace Eldoria.World4XCanon
             // coordinate and real height are resolved on the first state tick.
             workSite.SetActive(false);
             var impostor=MakeImpostor(id,parent);
+            // Measure the actual shared painted family, excluding the ground yard.
+            var painted=workSite.GetComponentsInChildren<MeshRenderer>(true)
+                .Single(x=>x.sharedMaterial==impostor.sharedMaterial);
+            float nearPaintScale=RegionOneModularArt.InkBounds(painted).width/
+                RegionOneModularArt.InkBounds(impostor).width;
             return new Node {
+                NearPaintScale=nearPaintScale,
                 Id=id,Logical=logical,Visual=visual,
                 WorkSite=workSite,
                 Renderers=workSite.GetComponentsInChildren<Renderer>(true),
@@ -313,10 +319,10 @@ namespace Eldoria.World4XCanon
             float nearBillboardScale=(RegionOneReferenceNodes.BastionOneVisualWidth*NearCityWidthRatio)/32f;
             float regionalBlend=Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(110f,280f,zoom));
             float screenScale=Mathf.Lerp(nearBillboardScale,1.4f,regionalBlend)*Mathf.Max(1f,zoom/280f);
-            // Use the approved regional artwork scale. Blend from the near model at
-            // the 110 transition to avoid a pop. The gameplay hit volume is independent.
-            float artScale=Mathf.Lerp(nearBillboardScale,.92f,regionalBlend)
-                *Mathf.Max(1f,zoom/280f)*Mathf.Lerp(1f,.66f,Mathf.InverseLerp(280f,860f,zoom));
+            // Preserve the approved donor scale from zoom 280 onward.
+            // The original gameplay pick scale above is independent of the paint.
+            float distantPaintFactor=Mathf.Max(1f,zoom/280f)*
+                Mathf.Lerp(1f,.66f,Mathf.InverseLerp(280f,860f,zoom));
             if(impostorMaterial&&Mathf.Abs(lastImpostorScale-screenScale)>.0001f){
                 impostorMaterial.SetFloat("_BillboardScale",screenScale);lastImpostorScale=screenScale;
             }
@@ -369,13 +375,17 @@ namespace Eldoria.World4XCanon
                     // shares that SAME anchor at every zoom and camera aspect.
                     // No per-frame bounds calculation or logical site relocation.
                     node.Impostor.transform.position=p;
+                    float cullingScale=screenScale;
                     if(modularArt && regional){
+                        float artScale=Mathf.Lerp(node.NearPaintScale,.92f,regionalBlend)*distantPaintFactor;
                         if(regionalPaint==null)regionalPaint=new MaterialPropertyBlock();
                         regionalPaint.SetFloat("_BillboardScale",artScale);
                         node.Impostor.SetPropertyBlock(regionalPaint);
+                        // Renderer bounds are culling only, not the interaction collider.
+                        cullingScale=Mathf.Max(screenScale,artScale);
                     }
                     node.Impostor.enabled=alive&&regional;
-                    node.Impostor.localBounds=new Bounds(Vector3.up*12f*screenScale,Vector3.one*40f*screenScale);
+                    node.Impostor.localBounds=new Bounds(Vector3.up*12f*cullingScale,Vector3.one*40f*cullingScale);
                     FitRegionalPicking(node,p,screenScale,regional);
                 }
             }

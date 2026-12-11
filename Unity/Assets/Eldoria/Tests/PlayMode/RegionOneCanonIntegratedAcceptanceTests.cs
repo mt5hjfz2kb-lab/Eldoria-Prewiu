@@ -437,6 +437,56 @@ namespace Eldoria.Tests
                         TestContext.WriteLine("ACTUAL_REGIONAL_RESOURCE_VIEWPORT kind="+kind+
                             " aspect="+aspect+" heightFraction="+footprint+" zoom="+camera.orthographicSize);
                     }
+                    if(ExpectsIllustratedWorld)
+                    {
+                        // Exercise actual painted quads on both sides of the seam.
+                        var models=world.GetComponentsInChildren<MonoBehaviour>(true)
+                            .Single(x=>x&&x.GetType().Name=="RegionOneResourceModels");
+                        float presetZoom=camera.orthographicSize;
+                        try
+                        {
+                            foreach(string kind in new[]{"wood","stone"})
+                            {
+                                var site=state.WorldResourceLocations.First(x=>x.Generation>0&&x.ResourceKind==kind&&
+                                    Eldoria.Application.LocalGateway.ResourceRemaining(state,x.TargetId)>0);
+                                var visual=world.GetComponentsInChildren<Transform>(true)
+                                    .Single(x=>x.name=="Production resource visual "+site.TargetId);
+                                var nearInk=visual.GetComponentsInChildren<MeshRenderer>(true)
+                                    .Single(x=>x.name=="Valoria art · "+(kind=="wood"?"Timber":"Quarry"));
+                                var regionalInk=world.GetComponentsInChildren<MeshRenderer>(true)
+                                    .Single(x=>x.name=="Production resource impostor "+site.TargetId);
+                                Assert.That(regionalInk.sharedMaterial==nearInk.sharedMaterial,Is.True);
+                                camera.orthographicSize=109.99f;
+                                Call(models,"RefreshNow");
+                                Assert.That(nearInk.enabled&&nearInk.gameObject.activeInHierarchy,Is.True);
+                                Assert.That(regionalInk.enabled,Is.False);
+                                var nearOffsets=nearInk.GetComponent<MeshFilter>().sharedMesh.uv2;
+                                var farOffsets=regionalInk.GetComponent<MeshFilter>().sharedMesh.uv2;
+                                float nearWidth=nearOffsets.Max(x=>x.x)-nearOffsets.Min(x=>x.x);
+                                float nearHeight=nearOffsets.Max(x=>x.y)-nearOffsets.Min(x=>x.y);
+                                camera.orthographicSize=110f;
+                                Call(models,"RefreshNow");
+                                Assert.That(nearInk.enabled&&nearInk.gameObject.activeInHierarchy,Is.False);
+                                Assert.That(regionalInk.enabled&&regionalInk.gameObject.activeInHierarchy,Is.True);
+                                var seamProps=new MaterialPropertyBlock();
+                                regionalInk.GetPropertyBlock(seamProps);
+                                float factor=seamProps.GetFloat("_BillboardScale");
+                                Assert.That((farOffsets.Max(x=>x.x)-farOffsets.Min(x=>x.x))*factor,
+                                    Is.EqualTo(nearWidth).Within(.0001f),kind+" painted width at 110 seam");
+                                Assert.That((farOffsets.Max(x=>x.y)-farOffsets.Min(x=>x.y))*factor,
+                                    Is.EqualTo(nearHeight).Within(.0001f),kind+" painted height at 110 seam");
+                                camera.orthographicSize=109.99f;
+                                Call(models,"RefreshNow");
+                                Assert.That(nearInk.enabled&&nearInk.gameObject.activeInHierarchy,Is.True);
+                                Assert.That(regionalInk.enabled,Is.False);
+                            }
+                        }
+                        finally
+                        {
+                            camera.orthographicSize=presetZoom;
+                            Call(models,"RefreshNow");
+                        }
+                    }
                     Call(navigation,"SetZoomLevel",0,true);Call(adapter,"RefreshForCapture");
                     if(ExpectsIllustratedWorld)
                         foreach(var site in state.WorldCreatureLocations.Where(c=>c.Alive))
