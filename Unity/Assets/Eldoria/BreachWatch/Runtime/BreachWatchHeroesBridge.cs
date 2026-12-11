@@ -67,7 +67,7 @@ namespace Eldoria.BreachWatch
             siblingIndex=actual.GetSiblingIndex();
             root=actual;
             root.SetParent(canvas.transform,false);
-            ValoriaControllerArtwork.Mark(root);
+            ValoriaControllerArtwork.MarkHeroes(root,heroes);
             root.anchorMin=Vector2.zero;root.anchorMax=Vector2.one;
             root.offsetMin=Vector2.zero;root.offsetMax=Vector2.zero;
             root.SetAsLastSibling();

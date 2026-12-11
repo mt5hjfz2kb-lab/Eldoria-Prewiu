@@ -94,6 +94,22 @@ namespace Eldoria.BreachWatch.Editor
             return match;
         }
 
+        // A same-name, same-texture impostor inside the marked root must
+        // still fail. The disposable editor probe never renders or receives input.
+        static bool CanonicalHallIsolation(RectTransform content,RawImage actual,Texture2D expected)
+        {
+            if(!actual || !expected || actual.texture!=expected || actual.raycastTarget ||
+                !actual.isActiveAndEnabled || BreachWatchProductionPresentation.IsRetiredPainter(actual))return false;
+            var probe=new GameObject(actual.name,typeof(RectTransform),typeof(CanvasRenderer),typeof(RawImage));
+            try
+            {
+                probe.transform.SetParent(content,false);
+                var raw=probe.GetComponent<RawImage>();raw.texture=expected;raw.raycastTarget=false;
+                return BreachWatchProductionPresentation.IsRetiredPainter(raw);
+            }
+            finally{Object.DestroyImmediate(probe);}
+        }
+
         static bool CanonicalHeroSalon(BreachWatchHud ui,bool checkDesktopStack=false)
         {
             var content=CanonicalHeroesContent(CanonicalHeroesRoot(ui));
@@ -103,6 +119,10 @@ namespace Eldoria.BreachWatch.Editor
             var hall=Resources.Load<Texture2D>("EldoriaV41/heroes-hall-illustrated-v2");
             if(!hall || !backdrop || !backdrop.isActiveAndEnabled ||
                 backdrop.texture!=hall || backdrop.raycastTarget)return false;
+            if(!CanonicalHallIsolation(content,backdrop,hall))return false;
+            foreach(var alcove in content.GetComponentsInChildren<RawImage>(false).Where(x=>
+                x.name=="Hall / separate illustrated character alcove"))
+                if(!CanonicalHallIsolation(content,alcove,hall))return false;
             foreach(var pair in new[]{("return","world_rune"),("heroes","action_arcane"),
                 ("marches","world_rune")})
             {
@@ -136,6 +156,9 @@ namespace Eldoria.BreachWatch.Editor
         {
             var content=CanonicalHeroesContent(CanonicalHeroesRoot(ui));
             if(!content)return false;
+            var stage=HeroChild(content,"Hall / painted architectural stage");
+            var backdrop=stage?stage.GetComponent<RawImage>():null;
+            if(!CanonicalHallIsolation(content,backdrop,Resources.Load<Texture2D>("EldoriaV41/heroes-hall-clean-v1")))return false;
             foreach(var name in new[]{"Close heroes","Heroes hall","Hero tab Resumen",
                 "Hero tab Habilidades","Hero tab Talentos","Hero tab Equipamiento"})
             {

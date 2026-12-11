@@ -117,7 +117,8 @@ namespace Eldoria.BreachWatch
             if(graphic.name.StartsWith("March art / "))return true;
             string type=graphic.GetType().Name;
             if(graphic is RawImage content)
-                return IsRetiredTexture(content.texture);
+                return IsRetiredTexture(content.texture) &&
+                    !ValoriaControllerArtwork.OwnsCanonicalHeroPaint(content);
             // Old procedural UI paint is not a valid fallback in production.
             if(type=="RoyalResourcePictogram" || type=="RoyalIconGraphic")return true;
             if(graphic is Image marker && graphic.name.StartsWith("Clarity / ") && !marker.sprite)return true;

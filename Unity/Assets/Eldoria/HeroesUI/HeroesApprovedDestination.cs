@@ -42,6 +42,18 @@ namespace Eldoria.HeroesUI
         }
         public RectTransform VisibleRoot => IsOpen ? root : null;
         RectTransform root, content;
+        // Only the exact live RawImages constructed from approved donor plates
+        // qualify; another RawImage with the same texture/name does not.
+        readonly System.Collections.Generic.Dictionary<RawImage,Texture2D> canonicalHallPaint =
+            new System.Collections.Generic.Dictionary<RawImage,Texture2D>();
+        public bool OwnsCanonicalHallPaint(Graphic graphic)
+        {
+            return IsOpen && content && graphic is RawImage raw && raw &&
+                raw.isActiveAndEnabled && !raw.raycastTarget &&
+                raw.transform.IsChildOf(content) &&
+                canonicalHallPaint.TryGetValue(raw,out var expected) && expected &&
+                raw.texture==expected;
+        }
         HeroesModelSnapshot preview;
         Font font,compactFont;
         bool coronaTypography;
@@ -282,6 +294,7 @@ namespace Eldoria.HeroesUI
         void RebuildContent()
         {
             if(!IsOpen)return;
+            canonicalHallPaint.Clear();
             if(content){content.gameObject.SetActive(false);Destroy(content.gameObject);}
             content=Rect("Heroes / live controls",root);content.anchorMin=Vector2.zero;content.anchorMax=Vector2.one;
             content.offsetMin=content.offsetMax=Vector2.zero;
@@ -625,6 +638,8 @@ namespace Eldoria.HeroesUI
                 var source=hallIllustratedV2?hallIllustratedV2:hallArchitecture;
                 painted.texture=source;
                 painted.raycastTarget=false;
+                if(hallIllustratedV2 && source==hallIllustratedV2)
+                    canonicalHallPaint.Add(painted,hallIllustratedV2);
                 if(source){
                     float sourceAspect=source.width/(float)source.height;
                     float viewAspect=w/h;
@@ -654,6 +669,7 @@ namespace Eldoria.HeroesUI
                 var plate=scene.gameObject.AddComponent<RawImage>();
                 plate.texture=hallArchitecture;plate.raycastTarget=false;
                 if(hallArchitecture){
+                    canonicalHallPaint.Add(plate,hallArchitecture);
                     float sourceAspect=hallArchitecture.width/(float)hallArchitecture.height;
                     float viewAspect=w/h;
                     float cropW=Mathf.Min(1f,viewAspect/sourceAspect);
@@ -1153,6 +1169,7 @@ namespace Eldoria.HeroesUI
                     new Color(.98f,.94f,.86f,.86f):
                     new Color(.79f,.78f,.77f,.61f);
                 alcove.raycastTarget=false;
+                canonicalHallPaint.Add(alcove,hallIllustratedV2);
             }
             if(sprite){
                 var image=Rect("Verified portrait",viewport).gameObject.AddComponent<Image>();
