@@ -1,10 +1,12 @@
 """Fail-closed source checks for the native advanced fixture's pointer contract.
 
-The complete gesture now lives in the C# fixture, not a Python injection.
+The candidate must own the complete gesture in C#. The pinned historical
+Main fixture may receive the identical gesture at disposable staging only.
 These checks guard the source contract; Unity still verifies actual commands.
 """
 from pathlib import Path
 import unittest
+from run import ensure_pointer_contract, LEGACY_POINTER, COMPLETE_POINTER
 
 ROOT = Path(__file__).resolve().parents[5]
 SOURCE = ROOT / "Unity/Assets/Eldoria/BreachWatch/Editor/BreachWatchDestinationNativeEvidence.cs"
@@ -53,6 +55,32 @@ class RealPointerContractTests(unittest.TestCase):
         for newline in ("\n", "\r\n"):
             with self.subTest(newline=newline):
                 verify(self.source.replace("\n", newline))
+
+    def test_historical_main_gets_the_identical_gesture_only(self):
+        for newline in (b"\n", b"\r\n"):
+            with self.subTest(newline=newline):
+                full = self.source.encode().replace(b"\n", newline)
+                old = LEGACY_POINTER.replace(b"\n", newline)
+                current = COMPLETE_POINTER.replace(b"\n", newline)
+                self.assertEqual(full.count(current), 1)
+                legacy = full.replace(current, old)
+                with self.assertRaises(ValueError):
+                    verify(legacy.decode())
+                repaired = ensure_pointer_contract(legacy, "main")
+                self.assertEqual(repaired, full)
+                verify(repaired.decode())
+                self.assertEqual(ensure_pointer_contract(full, "integration"), full)
+                self.assertEqual(ensure_pointer_contract(full, "main"), full)
+                with self.assertRaises(ValueError):
+                    ensure_pointer_contract(legacy, "integration")
+                with self.assertRaises(ValueError):
+                    ensure_pointer_contract(legacy, None)
+                with self.assertRaises(ValueError):
+                    ensure_pointer_contract(legacy.replace(old, old + old), "main")
+                with self.assertRaises(ValueError):
+                    ensure_pointer_contract(legacy.replace(old, old + b"IPointerDownHandler>"), "main")
+                with self.assertRaises(ValueError):
+                    ensure_pointer_contract(legacy.replace(old, old + b".onClick.Invoke("), "main")
 
     def test_missing_and_duplicate_anchors_fail_closed(self):
         for anchor in (START, END, *ANCHORS):

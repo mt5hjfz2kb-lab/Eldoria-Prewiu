@@ -1,6 +1,7 @@
 """Capture advanced fixture states with Main's production Vigilia canvas and PNG writer."""
 import importlib.util
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -26,7 +27,42 @@ def once(data, old, new):
     return data.replace(old, new)
 
 
+# Historical Main's editor fixture dispatches Click without Down/Up, unlike
+# the current candidate. RoyalButton requires an owned press and release.
+# Adapt only that exact legacy fixture at disposable staging time; never
+# mutate the runtime, narrative state, first-hit gate or completion assertions.
+LEGACY_POINTER = "                var handler=ExecuteEvents.GetEventHandler<IPointerClickHandler>(hits[0].gameObject);\n                Need(ExecuteEvents.Execute<IPointerClickHandler>(handler,data,\n                    ExecuteEvents.pointerClickHandler),\"Actual mail first hit has no click handler\");".encode("utf-8")
+COMPLETE_POINTER = "                var handler=ExecuteEvents.GetEventHandler<IPointerClickHandler>(hits[0].gameObject);\n                // Native input must exercise the same Down -> Up -> Click\n                // state machine as the player. RoyalButton deliberately\n                // rejects a standalone pointerClick (no ready press).\n                data.button=PointerEventData.InputButton.Left;\n                data.pointerId=-1;\n                data.pressPosition=data.position;\n                data.pointerCurrentRaycast=hits[0];\n                data.pointerPressRaycast=hits[0];\n                data.pointerPress=handler;\n                data.rawPointerPress=hits[0].gameObject;\n                data.eligibleForClick=true;\n                Need(ExecuteEvents.GetEventHandler<IPointerDownHandler>(hits[0].gameObject)==handler &&\n                     ExecuteEvents.GetEventHandler<IPointerUpHandler>(hits[0].gameObject)==handler,\n                     \"First-hit target must own the full native pointer sequence: \"+button.name);\n                Need(ExecuteEvents.Execute<IPointerDownHandler>(handler,data,ExecuteEvents.pointerDownHandler),\n                     \"Actual first hit rejected pointer down: \"+button.name);\n                Need(ExecuteEvents.Execute<IPointerUpHandler>(handler,data,ExecuteEvents.pointerUpHandler),\n                     \"Actual first hit rejected pointer up: \"+button.name);\n                Need(button && button.isActiveAndEnabled && button.IsInteractable(),\n                     \"Actual pointer target disappeared before click: \"+button.name);\n                Need(ExecuteEvents.Execute<IPointerClickHandler>(handler,data,\n                    ExecuteEvents.pointerClickHandler),\"Actual mail first hit has no click handler\");".encode("utf-8")
+
+
+def ensure_pointer_contract(data, target):
+    if target not in ("main", "integration"):
+        raise ValueError("Missing or unsupported advanced capture TARGET")
+    start = b"static void ClickActualMailControl("
+    end = b"static Screen Capture("
+    if data.count(start) != 1 or data.count(end) != 1:
+        raise ValueError("Missing or ambiguous native pointer fixture boundary")
+    a, b = data.index(start), data.index(end)
+    if a >= b:
+        raise ValueError("Reversed native pointer fixture boundary")
+    method = data[a:b]
+    newline = b"\r\n" if b"\r\n" in method else b"\n"
+    old = LEGACY_POINTER.replace(b"\n", newline)
+    full = COMPLETE_POINTER.replace(b"\n", newline)
+    markers = (b"IPointerDownHandler>", b"IPointerUpHandler>",
+               b"data.eligibleForClick=true;")
+    if b".onClick.Invoke(" in method:
+        raise ValueError("Native pointer fixture must not directly invoke onClick")
+    if method.count(full) == 1 and all(method.count(x) == n
+                                       for x, n in zip(markers, (2, 2, 1))):
+        return data
+    if target != "main" or method.count(old) != 1 or any(x in method for x in markers):
+        raise ValueError("Unexpected native pointer fixture: do not guess at gesture repair")
+    return data[:a] + once(method, old, full) + data[b:]
+
+
 def instrument(data, suite):
+    data = ensure_pointer_contract(data, os.environ.get("TARGET"))
     data = patch_writer(data, suite)
     # Compare each requested viewport using the canonical capture refresh,
     # after applying its aspect. Preserve the observed natural camera angle
