@@ -61,8 +61,54 @@ def ensure_pointer_contract(data, target):
     return data[:a] + once(method, old, full) + data[b:]
 
 
+# Main's owner-approved close uses a transparent root hit Image and a
+# non-raycast painted child as targetGraphic. Its historical editor predicate
+# incorrectly equates the tint graphic with the input surface.
+LEGACY_CLOSE_SURFACE = b"""            Need(button.targetGraphic && button.targetGraphic.raycastTarget,
+                "Actual mail control lost its configured pointer input after activation: "+button.name);"""
+MAIN_CLOSE_SURFACE = b"""            if(button==ui.BuildingClose)
+            {
+                var root=button.GetComponent<Image>();
+                var paint=button.targetGraphic as Image;
+                var sprite=Resources.Load<Sprite>("VigiliaArt/OwnerControls/close_medallion");
+                Need(root && root.isActiveAndEnabled && root.raycastTarget &&
+                     paint && paint.isActiveAndEnabled && !paint.raycastTarget &&
+                     paint.transform.parent==button.transform &&
+                     paint.sprite==sprite && sprite,
+                     "Actual historical close lost its separate root hit surface or approved paint");
+            }
+            else
+                Need(button.targetGraphic && button.targetGraphic.raycastTarget,
+                    "Actual mail control lost its configured pointer input after activation: "+button.name);"""
+
+
+def ensure_main_close_surface(data, target):
+    if target not in ("main", "integration"):
+        raise ValueError("Missing or unsupported advanced capture TARGET")
+    if target == "integration":
+        return data
+    start = b"static void ClickActualMailControl("
+    end = b"static Screen Capture("
+    if data.count(start) != 1 or data.count(end) != 1:
+        raise ValueError("Missing or ambiguous native pointer fixture boundary")
+    a, b = data.index(start), data.index(end)
+    if a >= b:
+        raise ValueError("Reversed native pointer fixture boundary")
+    method = data[a:b]
+    newline = b"\r\n" if b"\r\n" in method else b"\n"
+    old = LEGACY_CLOSE_SURFACE.replace(b"\n", newline)
+    new = MAIN_CLOSE_SURFACE.replace(b"\n", newline)
+    if method.count(new) == 1 and method.count(old) == 0:
+        return data
+    # This is deliberately limited to the known Main fixture, not a generic
+    # exception for missing input on arbitrary buttons or on the candidate.
+    return data[:a] + once(method, old, new) + data[b:]
+
+
 def instrument(data, suite):
-    data = ensure_pointer_contract(data, os.environ.get("TARGET"))
+    target = os.environ.get("TARGET")
+    data = ensure_pointer_contract(data, target)
+    data = ensure_main_close_surface(data, target)
     data = patch_writer(data, suite)
     # Compare each requested viewport using the canonical capture refresh,
     # after applying its aspect. Preserve the observed natural camera angle

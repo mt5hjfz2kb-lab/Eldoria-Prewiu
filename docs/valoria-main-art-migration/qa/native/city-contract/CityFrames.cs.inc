@@ -223,6 +223,60 @@
                 host.PlayerCamera==cityCamera && cityCamera.enabled,"City entry did not restore the playable city");
             Debug.Log("VALORIA_CITY_ENTRY_OK viewport="+size.x+"x"+size.y);
         }
+        // Separate direct-touch check after the existing city captures. A real
+        // InputSystem gesture must traverse the production presenter's input gate
+        // and hotspot picker; a direct call to host.Select would not prove this.
+        static System.Collections.IEnumerator VerifyDirectBarracksTouch(BreachWatchHud ui, Vector2Int size) {
+            var camera=host.PlayerCamera;
+            Need(host.City.Gateway.Snapshot().BastionLevel==2 && !host.InWorld &&
+                string.IsNullOrEmpty(host.Selected) && string.IsNullOrEmpty(ui.SelectedBuildingId),
+                "Direct Cuartel II check requires a real unselected city");
+            Need(UnityEngine.Screen.width==size.x && UnityEngine.Screen.height==size.y,
+                "Direct Cuartel II check requires the live viewport");
+            var spot=host.FindTarget("barracks");
+            Need(spot && spot.isActiveAndEnabled && spot.GetComponents<Collider>().Any(c=>c.enabled),
+                "Cuartel II has no active canonical hotspot");
+            Rect projected,visible;
+            bool framed=host.IsTargetFramed(spot.gameObject,out projected,out visible);
+            var point=new Vector2(projected.center.x*size.x,projected.center.y*size.y);
+            var presenter=host.City.Presenter;
+            var gate=presenter.GetType().GetMethod("IsPointerOverInteractiveUi",
+                BindingFlags.Instance|BindingFlags.NonPublic);
+            Need(gate!=null,"Missing production input gate for direct Cuartel II check");
+            bool inside=camera.pixelRect.Contains(point);
+            var picked=inside?host.Pick(point):null;
+            bool blocked=inside && (bool)gate.Invoke(presenter,new object[]{point});
+            Debug.Log("VALORIA_BARRACKS_DIRECT_PREFLIGHT viewport="+size.x+"x"+size.y+
+                " point="+point.ToString("F6")+" framed="+framed+" inside="+inside+
+                " picked="+(picked?picked.Id:"<null>")+" uiBlocked="+blocked+
+                " projected="+projected.ToString("F6")+" visible="+visible.ToString("F6"));
+            // Do not inject a tap that would activate some unrelated HUD control.
+            // No search for a convenient tiny alternate point, no camera change.
+            Need(inside && !blocked && picked==spot,
+                "Painted centre of Cuartel II cannot receive direct touch at "+size.x+"x"+size.y);
+            var touch=UnityEngine.InputSystem.InputSystem.AddDevice<UnityEngine.InputSystem.Touchscreen>();
+            try {
+                touch.MakeCurrent();
+                UnityEngine.InputSystem.InputSystem.QueueStateEvent(touch,
+                    new UnityEngine.InputSystem.LowLevel.TouchState {
+                        touchId=1,position=point,phase=UnityEngine.InputSystem.TouchPhase.Began
+                    });
+                yield return null;
+                yield return null;
+                Need(touch.primaryTouch.press.isPressed && string.IsNullOrEmpty(host.Selected),
+                    "Direct Cuartel II touch down did not reach the live InputSystem");
+                UnityEngine.InputSystem.InputSystem.QueueStateEvent(touch,
+                    new UnityEngine.InputSystem.LowLevel.TouchState {
+                        touchId=1,position=point,phase=UnityEngine.InputSystem.TouchPhase.Ended
+                    });
+                for(int frame=0;frame<6 && host.Selected!="upgrade-barracks";frame++)yield return null;
+                Need(!touch.primaryTouch.press.isPressed &&
+                    host.Selected=="upgrade-barracks" && ui.SelectedBuildingId=="upgrade-barracks",
+                    "Direct Cuartel II touch did not open the production building selection");
+                Debug.Log("VALORIA_BARRACKS_DIRECT_TOUCH_OK viewport="+size.x+"x"+size.y+
+                    " frame="+Time.frameCount+" point="+point.ToString("F6"));
+            } finally {UnityEngine.InputSystem.InputSystem.RemoveDevice(touch);}
+        }
         static System.Collections.IEnumerator CityContractFrames() {
             var ui=BreachWatchHud.Install(host);
             Need(ui && ui.ProductionPresentation && ui.IndependentCanvas && ui.LegacyPresentationHidden,
@@ -345,6 +399,29 @@
             foreach(var size in new[]{new Vector2Int(390,844),new Vector2Int(844,390)}) {
                 var visit=VerifyWorldCityEntry(ui,size);
                 while(visit.MoveNext())yield return visit.Current;
+            }
+            // Restore a disposable II fixture only after all original captures
+            // and world-entry checks. Use the existing real world-return path to
+            // get the city camera naturally; do not reposition it for this test.
+            var directState=JsonUtility.FromJson<PlayerState>(original);
+            directState.BastionLevel=2;
+            directState.SawmillLevel=directState.BarracksLevel=2;
+            directState.ChapterThree.GranaryLevel=directState.ChapterThree.StoneworksLevel=0;
+            directState.ScoutDefeated=directState.EngendroDefeated=directState.JourneyComplete=false;
+            directState.ChapterThree.LyraRecruited=directState.ChapterThree.FissureClosed=false;
+            directState.ChapterThree.DevelopmentPriority="";
+            foreach(var beat in new[]{"start","world","mark","barracks","secured","frontier-open","fissure-closed"})
+                if(!directState.ChapterProgress.SeenNarrative.Contains(beat))directState.ChapterProgress.SeenNarrative.Add(beat);
+            ui.SelectBuilding("");yield return null;
+            new Eldoria.Infrastructure.FileStateStore(host.City.SaveFile).Save(directState);
+            host.City.ReloadForProbe();
+            yield return new WaitForSecondsRealtime(.5f);
+            foreach(var size in new[]{new Vector2Int(390,844),new Vector2Int(844,390)}) {
+                var visit=VerifyWorldCityEntry(ui,size);
+                while(visit.MoveNext())yield return visit.Current;
+                var direct=VerifyDirectBarracksTouch(ui,size);
+                while(direct.MoveNext())yield return direct.Current;
+                ui.SelectBuilding("");yield return null;
             }
             } finally {UnityEditor.PlayModeWindow.SetCustomRenderingResolution((uint)initialWidth,(uint)initialHeight,"Eldoria PR201 QA");}
         }

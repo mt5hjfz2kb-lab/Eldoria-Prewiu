@@ -15,6 +15,9 @@ namespace Eldoria.ReferenceClean {
   public void Initialize(ValoriaIntegratedWorld value){host=value;enabledForPlaytest=(UnityEngine.Application.absoluteURL??"").Contains("eldoriaPlaytest=1");}
   void LateUpdate(){if(!enabledForPlaytest||!host||!host.Ready||Time.unscaledTime<next)return;next=Time.unscaledTime+.35f;Emit();}
   Eldoria.DailyTreasures.DailyTreasurePanel treasure;
+  Button previousTreasureEntry,previousTreasureClose;
+  Vector2 previousTreasureEntryPoint,previousTreasureClosePoint;
+  long previousTreasureEntryFrame=-2,previousTreasureCloseFrame=-2;
   void Emit(){
    var s=host.City.Gateway.Snapshot();var hud=host.Hud;Canvas.ForceUpdateCanvases();
    var f=new Frame{ready=true,width=Screen.width,height=Screen.height,inWorld=host.InWorld,selected=host.Selected,objective=SliceRules.CurrentObjectiveKey(s),narrative=hud.NarrativeOpen,revision=s.Revision,wood=s.Resources.Wood,stone=s.Resources.Stone,sawmill=s.SawmillLevel,barracks=s.BarracksLevel,bastion=s.BastionLevel,trained=s.ChapterProgress.TrainedArchers,configured=s.MarchConfigured,scout=s.ScoutDefeated,engendro=s.EngendroDefeated,march=s.March.Phase,target=s.March.TargetId,busy=s.BuildingCompletesUtcTicks>0||s.RecruitmentCompletesUtcTicks>0||s.BastionUpgradeCompletesUtcTicks>0,save=JsonUtility.ToJson(s),clock=host.City.Clock.GetType().Name,timeScale=Time.timeScale,utc=DateTime.UtcNow.ToString("O")};
@@ -30,9 +33,9 @@ namespace Eldoria.ReferenceClean {
    };
    if(!treasure)treasure=UnityEngine.Object.FindFirstObjectByType<Eldoria.DailyTreasures.DailyTreasurePanel>();
    if(treasure){
-    f.controls.treasureEntry=Point(treasure.VisibleEntryButton);
-    f.controls.treasureClose=Point(treasure.VisibleCalendarClose);
     f.treasureOpen=treasure.IsOpen;
+    f.controls.treasureEntry=StableTreasurePoint(f.treasureOpen?null:treasure.VisibleEntryButton,ref previousTreasureEntry,ref previousTreasureEntryPoint,ref previousTreasureEntryFrame,out f.treasureEntryReason);
+    f.controls.treasureClose=StableTreasurePoint(f.treasureOpen?treasure.VisibleCalendarClose:null,ref previousTreasureClose,ref previousTreasureClosePoint,ref previousTreasureCloseFrame,out f.treasureCloseReason);
    }
    var nav=hud.Navigation.Items.FirstOrDefault(x=>x.Section==RoyalSection.World);if(nav!=null)f.controls.world=Point(nav.Button);
    // Observe the independent building destination a player actually sees.
@@ -121,6 +124,36 @@ namespace Eldoria.ReferenceClean {
    frame.contextCloseSelection=frame.selected;
    return point;
   }
+  // A freshly installed control can already have a RectTransform but still
+  // be obscured by the first HUD frame. Advertise the real pointer target
+  // only after consecutive observations; never dispatch events or mutate UI.
+  Control StableTreasurePoint(Button button,ref Button previous,ref Vector2 previousPoint,ref long previousFrame,out string reason){
+   var p=Point(button);
+   reason="button-disabled-or-outside-viewport";
+   if(!button||!p.enabled||!button.IsInteractable()||!(p.x>0&&p.x<Screen.width&&p.y>0&&p.y<Screen.height)){
+    previous=null;previousFrame=-2;return new Control();
+   }
+   var system=EventSystem.current;
+   if(!system||!system.isActiveAndEnabled){
+    previous=null;previousFrame=-2;reason="event-system";return new Control();
+   }
+   var pos=new Vector2(p.x,p.y);
+   var pointer=new PointerEventData(system){position=pos,button=PointerEventData.InputButton.Left};
+   var hits=new List<RaycastResult>();system.RaycastAll(pointer,hits);
+   if(hits.Count==0){
+    previous=null;previousFrame=-2;reason="no-raycast-hit";return new Control();
+   }
+   var first=hits[0].gameObject;
+   if(ExecuteEvents.GetEventHandler<IPointerDownHandler>(first)!=button.gameObject||
+      ExecuteEvents.GetEventHandler<IPointerUpHandler>(first)!=button.gameObject||
+      ExecuteEvents.GetEventHandler<IPointerClickHandler>(first)!=button.gameObject){
+    previous=null;previousFrame=-2;reason="first-hit-handler-mismatch";return new Control();
+   }
+   bool stable=previous==button&&previousFrame==frameSequence-1&&(previousPoint-pos).sqrMagnitude<=1f;
+   previous=button;previousPoint=pos;previousFrame=frameSequence;
+   reason=stable?"ready":"awaiting-consecutive-raycast";
+   return stable?p:new Control();
+  }
   static float[] ScreenBounds(RectTransform rect){
    var corners=new Vector3[4];rect.GetWorldCorners(corners);var canvas=rect.GetComponentInParent<Canvas>();
    var camera=canvas&&canvas.renderMode!=RenderMode.ScreenSpaceOverlay?canvas.worldCamera:null;
@@ -135,7 +168,7 @@ namespace Eldoria.ReferenceClean {
    var corners=new Vector3[4];((RectTransform)button.transform).GetWorldCorners(corners);var canvas=button.GetComponentInParent<Canvas>();
    var p=RectTransformUtility.WorldToScreenPoint(canvas&&canvas.renderMode!=RenderMode.ScreenSpaceOverlay?canvas.worldCamera:null,(corners[0]+corners[2])*.5f);value.x=p.x;value.y=p.y;return value;
   }
-  [Serializable] class Frame{public bool ready,inWorld,narrative,busy,configured,scout,engendro,treasureOpen;public int width,height,wood,stone,sawmill,barracks,bastion,trained;public long revision;public string selected,objective,march,target,save,clock,utc,contextCloseSelection,contextCloseReason;public float timeScale;public Controls controls;public View camera;public Hotspot[] hotspots;public Hotspot marchVisual;public Framing framing;public Management management;}
+  [Serializable] class Frame{public bool ready,inWorld,narrative,busy,configured,scout,engendro,treasureOpen;public int width,height,wood,stone,sawmill,barracks,bastion,trained;public long revision;public string selected,objective,march,target,save,clock,utc,contextCloseSelection,contextCloseReason,treasureEntryReason,treasureCloseReason;public float timeScale;public Controls controls;public View camera;public Hotspot[] hotspots;public Hotspot marchVisual;public Framing framing;public Management management;}
   [Serializable] class Framing{public bool pass;public float[] projected,visible;}
   [Serializable] class Controls{public Control objective,primary,@continue,close,world,supportHero,treasureEntry,treasureClose,contextClose;}
   [Serializable] class Control{public float x,y;public bool enabled;}

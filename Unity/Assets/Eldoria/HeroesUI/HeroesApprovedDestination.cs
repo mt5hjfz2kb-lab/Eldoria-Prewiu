@@ -291,6 +291,21 @@ namespace Eldoria.HeroesUI
                 label.resizeTextMaxSize=Mathf.RoundToInt(label.resizeTextMaxSize*rasterScale);
             }
         }
+        void EnsureHallFrame()
+        {
+            if(hallFrameSprite)return;
+            // Same approved donor inset used by Frame(), with authored corners
+            // preserved on both narrow ability rows and tall equipment slots.
+            var donor=Resources.Load<Sprite>("ValoriaModular25D/UI/CoronaBrecha/wallet_inset");
+            if(!donor)throw new InvalidOperationException("Missing donor hero frame");
+            var rect=donor.rect;
+            float horizontal=rect.width*(26f/512f);
+            float vertical=rect.height*(26f/152f);
+            hallFrameSprite=Sprite.Create(donor.texture,rect,new Vector2(.5f,.5f),
+                donor.pixelsPerUnit,0,SpriteMeshType.FullRect,
+                new Vector4(horizontal,vertical,horizontal,vertical));
+            hallFrameSprite.name="Valoria / hero donor inset sliced";
+        }
         void RebuildContent()
         {
             if(!IsOpen)return;
@@ -311,6 +326,7 @@ namespace Eldoria.HeroesUI
             content.localScale=Vector3.one*layoutScale;
             w/=layoutScale;h/=layoutScale;content.sizeDelta=new Vector2(w,h);
             if(w<200||h<200)return;
+            EnsureHallFrame();
             DrawApprovedSalonEnvironment(w,h);
             bool portrait=h>w;float margin=20;
             if(CurrentPage!=Page.Salon)
@@ -1414,13 +1430,6 @@ namespace Eldoria.HeroesUI
             // Tiny phones keep the full-width hit targets rather than shrinking them.
             if(portraitLayout&&!narrowPortrait)
                 standardCardW=Mathf.Min(standardCardW,(w*.88f-gap*(columns-1))/columns);
-            if(!hallFrameSprite){
-                var metal=Resources.Load<Texture2D>("EldoriaV41/HeroCardNineSliceGold");
-                if(metal)hallFrameSprite=Sprite.Create(metal,
-                    new Rect(0,0,metal.width,metal.height),
-                    new Vector2(.5f,.5f),300f,0,SpriteMeshType.FullRect,
-                    new Vector4(112,112,112,112));
-            }
             if(!futureSlotArt){
                 var source=Resources.Load<Texture2D>("EldoriaV41/hero-locked");
                 if(source)futureSlotArt=Sprite.Create(source,new Rect(0,0,source.width,source.height),
@@ -1447,6 +1456,10 @@ namespace Eldoria.HeroesUI
                     .GetComponent<Image>().raycastTarget=false;
                 var card=Frame(real?"Hero card "+heroes[i].Id:"Reserved future hero slot "+(i-heroes.Length),
                     content,left,top,cardW,cardH);
+                // One donor surface, not a second ornamental frame over it.
+                var cardImage=card.GetComponent<Image>();
+                cardImage.sprite=hallFrameSprite;
+                cardImage.type=Image.Type.Sliced;
                 var stageInk=card.Find("Royal Gold / translucent ink");
                 if(stageInk)stageInk.GetComponent<Image>().color=
                     new Color(.047f,.061f,.078f,.32f);
@@ -1560,27 +1573,6 @@ namespace Eldoria.HeroesUI
                             tightLocked?13:15,TextAnchor.MiddleCenter);
                     lockedState.color=new Color(.79f,.77f,.73f);
                     if(lateral){lockedTitle.resizeTextForBestFit=false;lockedState.resizeTextForBestFit=false;}
-                }
-                // Authored 9-slice metallic artwork is a reusable,
-                // center-transparent material frame, NEVER a flattened card.
-                // Preserves live character renders, names and hitboxes across
-                // all four responsive resolutions; ornamented corners retain
-                // their size while the card can stretch naturally.
-                if(hallFrameSprite){
-                    var frameArt=Rect("Hall / sculpted gilded card artwork",card);
-                    Place(frameArt,0f,0f,cardW,cardH);
-                    var metal=frameArt.gameObject.AddComponent<Image>();
-                    metal.sprite=hallFrameSprite;
-                    metal.type=Image.Type.Sliced;
-                    // The original full-size gold corner engraving occupies
-                    // the entire narrow portrait card if left at desktop
-                    // pixel units. Keep the same approved nine-slice texture
-                    // but scale only its borders on 2-column mobile layouts.
-                    metal.pixelsPerUnitMultiplier=cardW<220f?2.2f:1f;
-                    metal.fillCenter=false;
-                    metal.raycastTarget=false;
-                    metal.color=unlocked?Color.white:
-                        new Color(.73f,.70f,.64f,.90f);
                 }
                 // Retain the original thin structural rim behind authored art.
                 Surface("Hall / card heraldic top",card,8f,6f,
