@@ -215,10 +215,16 @@ namespace Eldoria.UI.RoyalGold.V2
             CurrentDestination = destination;
             submitAfter = 0f;
             selectedHero=s.MarchConfigured?s.PreparedHeroId:"aldric";
-            for(int i=0;i<3;i++)heroSlots[i]=s.PreparedHeroIds!=null&&
-                s.PreparedHeroIds.Count==3?s.PreparedHeroIds[i]:
-                i==0?(selectedHero=="lyra"?"lyra":"aldric"):
-                i==1&&selectedHero=="aldric+lyra"?"lyra":null;
+            for(int i=0;i<3;i++)
+            {
+                string savedSlot=s.PreparedHeroIds!=null&&s.PreparedHeroIds.Count==3?
+                    s.PreparedHeroIds[i]:i==0?(selectedHero=="lyra"?"lyra":"aldric"):
+                    i==1&&selectedHero=="aldric+lyra"?"lyra":null;
+                // JsonUtility-backed saves/fixtures can represent an empty slot as "".
+                // Keep one empty representation in this uncommitted UI draft, just
+                // as CycleHeroSlot does. Do not normalize the authoritative save.
+                heroSlots[i]=string.IsNullOrEmpty(savedSlot)?null:savedSlot;
+            }
             percentMode=false;
             int cap=MarchCapacityRules.Capacity(s,selectedHero);
             selectedT1=destination==Destination.March?

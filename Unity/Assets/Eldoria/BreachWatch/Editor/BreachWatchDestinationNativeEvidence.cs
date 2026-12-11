@@ -333,8 +333,10 @@ namespace Eldoria.BreachWatch.Editor
             var restoredState=host.City.Gateway.Snapshot();
             bool slotsRestored=restored.SequenceEqual(before);
             bool saveUnchanged=JsonUtility.ToJson(restoredState)==saved;
-            Debug.Log("VALORIA_SUPPORT_ROUNDTRIP before="+string.Join(",",before)+
-                " changed="+string.Join(",",changed)+" restored="+string.Join(",",restored)+
+            string DescribeSlots(string[] values)=>string.Join(",",values.Select(
+                value=>value==null?"<null>":value.Length==0?"<empty>":value));
+            Debug.Log("VALORIA_SUPPORT_ROUNDTRIP before="+DescribeSlots(before)+
+                " changed="+DescribeSlots(changed)+" restored="+DescribeSlots(restored)+
                 " slotsRestored="+slotsRestored+" saveUnchanged="+saveUnchanged+
                 " revision="+savedState.Revision+"->"+restoredState.Revision);
             Need(slotsRestored,"Support selection failed to restore");
