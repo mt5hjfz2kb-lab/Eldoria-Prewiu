@@ -89,7 +89,11 @@ namespace Eldoria.BreachWatch
             if(!cinematicMarch)
                 cinematicMarch=root.gameObject.AddComponent<BreachWatchMarchComposition>();
             cinematicMarch.Initialize(management);
-            if(cinematicMarch.RefreshDonorInformationOnly())return true;
+            if(cinematicMarch.RefreshDonorInformationOnly())
+            {
+                management.SynchronizeMarchModeCaption();
+                return true;
+            }
             management.Close();
             Restore();
             return false;
@@ -97,7 +101,11 @@ namespace Eldoria.BreachWatch
 
         public void SynchronizeVisual()
         {
-            if(IsShowing && cinematicMarch)cinematicMarch.RefreshDonorInformationOnly();
+            if(IsShowing && cinematicMarch)
+            {
+                cinematicMarch.RefreshDonorInformationOnly();
+                management.SynchronizeMarchModeCaption();
+            }
         }
 
         void LateUpdate()

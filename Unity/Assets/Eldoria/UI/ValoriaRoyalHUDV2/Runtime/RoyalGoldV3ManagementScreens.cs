@@ -265,6 +265,10 @@ namespace Eldoria.UI.RoyalGold.V2
             Canvas.ForceUpdateCanvases();
             Reflow();
             Refresh();
+            // The adopted canvas can resolve a different text PPU/rect after
+            // the room reflow. Recheck the live ink, not the pre-layout estimate.
+            Canvas.ForceUpdateCanvases();
+            SynchronizeMarchModeCaption();
         }
 
         void Update()
@@ -718,7 +722,7 @@ namespace Eldoria.UI.RoyalGold.V2
             bool modeInkChanged=percentModeLabel.text!=modeCaption;
             percentModeLabel.Put(modeCaption);
             if(!training && root.rect.width>root.rect.height && !compactLandscape &&
-               (marchInkLayoutDirty || modeInkChanged)) FitDesktopMarchModeCaption();
+               (marchInkLayoutDirty || modeInkChanged)) FitDesktopMarchModeCaption(true);
             unitDetail.Put(training?(selectedTier==2?"Desbloqueados por Cuartel IV":"Unidad inicial del reino"):
                 "ARQUEROS T"+selectedTier+" · DISPONIBLES "+selectedAvailable);
             switchLabel.Put(training?"PREPARAR MARCHA":"ENTRENAR TROPAS");
@@ -840,17 +844,36 @@ namespace Eldoria.UI.RoyalGold.V2
         // Fit the real controller's current caption AFTER assigning its live text.
         // Native 1600x900: 24u ink needs 210.94x57.03 in a 194.32x39.84 box.
         // Retain the donor font, complete caption, and all existing hit rectangles.
-        void FitDesktopMarchModeCaption()
+        // The real destination bridge calls this after its live visual sync,
+        // including editor captures (which do not execute the normal LateUpdate).
+        // Do not resize a control or modify its action, text or interaction.
+        public void SynchronizeMarchModeCaption()
+        {
+            if(!IsOpen || CurrentDestination!=Destination.March ||
+                root.rect.width<=root.rect.height || !percentModeLabel ||
+                !percentModeLabel.isActiveAndEnabled)return;
+            FitDesktopMarchModeCaption(false);
+        }
+        void FitDesktopMarchModeCaption(bool resetAuthoredSize)
         {
             var label=percentModeLabel;
             if(!label)return;
             label.rectTransform.ForceUpdateRectTransforms();
             var bounds=label.rectTransform.rect;
             if(bounds.width<=0f || bounds.height<=0f)return;
+            // Keep the existing compact-phone density calculation: do not
+            // raise its already scaled caption to the desktop minimum.
+            if(!resetAuthoredSize && label.fontSize<20)return;
+            if(!resetAuthoredSize && label.preferredWidth<=bounds.width-2f &&
+                label.preferredHeight<=bounds.height-2f)return;
             label.resizeTextForBestFit=false;
-            for(int size=24;size>=20;size--)
+            int start=resetAuthoredSize?24:Mathf.Min(24,label.fontSize);
+            for(int size=start;size>=20;size--)
             {
                 label.fontSize=size;
+                // Font and pixelsPerUnit may have changed on canvas adoption.
+                // Discard the old layout measurement before evaluating this size.
+                label.cachedTextGeneratorForLayout.Invalidate();
                 if(label.preferredWidth<=bounds.width-2f &&
                    label.preferredHeight<=bounds.height-2f)return;
             }
