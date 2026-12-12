@@ -233,6 +233,7 @@ namespace Eldoria.UI.RoyalGold.V2
                 var frame=rect.gameObject.AddComponent<Image>();
                 frame.sprite=MailboxCoronaSprite("world_rune");
                 frame.type=Image.Type.Sliced;
+                frame.pixelsPerUnitMultiplier=2.5f;
                 graphic=frame;
             }
             graphic.raycastTarget=true;graphic.color=Color.white;
@@ -369,6 +370,8 @@ namespace Eldoria.UI.RoyalGold.V2
             var headingFace=reportHeader.gameObject.AddComponent<Image>();
             headingFace.sprite=MailboxCoronaSprite("panel_obsidian");
             headingFace.type=Image.Type.Sliced;
+            // Keep the 112px gems out of the report's origin and date row.
+            headingFace.pixelsPerUnitMultiplier=5f;
             headingFace.raycastTarget=false;
             // Exactly the same four real-source vignette quadrants as the
             // Explorers table. Every detail reads its persisted Kind; no new
@@ -543,8 +546,15 @@ namespace Eldoria.UI.RoyalGold.V2
             Position(detailBoard,left,contentTop,usable,available);
             detailBoard.gameObject.SetActive(selected);
             bool empty=!selected && count==0;
+            // The window moves to the independent canvas. Its actual pixel
+            // footprint, not the former HUD's reference units, determines space.
+            var ownerCanvas=window.GetComponentInParent<Canvas>();
+            float pixelScale=ownerCanvas ? ownerCanvas.scaleFactor : canvasScale;
+            float pixelWidth=window.rect.width*pixelScale;
+            float pixelHeight=window.rect.height*pixelScale;
             bool showLetter=empty && emptyIllustration &&
-                ((!wide && w>=285f && h>=530f) || (wide && w>=1100f && h>=650f));
+                ((!wide && pixelWidth>=285f && pixelHeight>=530f) ||
+                 (wide && pixelWidth>=1100f && pixelHeight>=650f));
             if(emptyIllustration)emptyIllustration.gameObject.SetActive(showLetter);
             if(showLetter)
             {
@@ -1091,7 +1101,7 @@ namespace Eldoria.UI.RoyalGold.V2
                 string key=t.transform.parent.name.Replace("Buzón ","");
                 t.color=key==category?Gold:Ivory;
                 var surface=t.transform.parent.GetComponentInChildren<Image>();
-                if(surface!=null){surface.sprite=MailboxCoronaSprite(key==category?"action_arcane":"world_rune");surface.type=Image.Type.Sliced;surface.color=Color.white;}
+                if(surface!=null){surface.sprite=MailboxCoronaSprite(key==category?"action_arcane":"world_rune");surface.type=Image.Type.Sliced;surface.pixelsPerUnitMultiplier=2.5f;surface.color=Color.white;}
                 int unread=mail?.Unread(key)??0,index=Array.IndexOf(categories,key);
                 tabBadges[index].transform.parent.gameObject.SetActive(unread>0);
                 tabBadges[index].Put(unread.ToString());

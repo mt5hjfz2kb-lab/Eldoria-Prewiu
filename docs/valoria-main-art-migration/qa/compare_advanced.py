@@ -1,4 +1,4 @@
-"""Independently authenticate and compare the 18 paired advanced Unity states."""
+"""Independently authenticate and compare the 22 paired advanced Unity states."""
 import argparse
 import hashlib
 import json
@@ -7,7 +7,7 @@ import re
 
 LABELS = ('city-level-4', 'city-level-5', 'bastion-before-priority',
           'council-before-priority', 'objective-expanded', 'world-preset-2',
-          'world-preset-1', 'world-preset-0', 'three-active-marches')
+          'world-preset-1', 'world-preset-0', 'three-active-marches', 'regional-boar', 'regional-spawnling')
 STATES = {f'real-unity-{name}-{size}' for name in LABELS for size in ('390x844', '844x390')}
 CONDITIONS = ('suite', 'state', 'camera', 'scene', 'unity', 'graphicsDevice',
               'width', 'height', 'editorWidth', 'editorHeight', 'mode')

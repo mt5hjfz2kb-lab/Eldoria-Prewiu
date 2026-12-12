@@ -32,6 +32,7 @@ namespace Eldoria.UI.RoyalGold.V2 {
    gateway=g;read=building;refreshed=changed;
    rankings=h.GetComponent<RoyalGoldV3RankingScreen>();if(!rankings)rankings=h.gameObject.AddComponent<RoyalGoldV3RankingScreen>();rankings.Initialize(h,g);
   }
+  static readonly string[] choiceNames={"PRODUCCIÓN\n+260 madera · +180 piedra","DEFENSA\n+220 piedra · +100 poder","VIDA CIVIL\n+180 madera · +280 comida"};
   void OnDestroy(){ReleaseObjectiveCouncil();if(hud){hud.SelectionChanged-=Select;hud.NarrativeOpening-=Suspend;}}
   public bool TryOpenObjectiveCouncil(RectTransform visibleParent){
    if(!visibleParent||!hud||hud.NarrativeOpen||(hud.Modal&&hud.Modal.gameObject.activeSelf)||
@@ -167,7 +168,6 @@ namespace Eldoria.UI.RoyalGold.V2 {
    artCaption=Text("Reference caption",art,13,Muted);
    description=Text("Function",detail,23,Ivory);costs=Text("Exact cost",detail,19,Gold);status=Text("Requirements and progress",detail,17,Muted);
    operationProgress=Panel("Authoritative work progress",detail);operationProgress.GetComponent<Image>().raycastTarget=false;operationFill=Panel("Gateway fill",operationProgress);operationFill.GetComponent<Image>().color=Gold;operationFill.GetComponent<Image>().raycastTarget=false;Stretch(operationFill);
-   string[] choiceNames={"PRODUCCIÓN\n+260 madera · +180 piedra","DEFENSA\n+220 piedra · +100 poder","VIDA CIVIL\n+180 madera · +280 comida"};
    string[] values={"production","defense","civil"};for(int i=0;i<3;i++){int n=i;priority[i]=Button("Choose "+values[i],choices,choiceNames[i],()=>Choose(values[n]),out _);}
    notice=Text("Command feedback",footer,13,Gold);
    action=Button("Building action",footer,"MEJORAR",Submit,out actionLabel);
@@ -267,7 +267,16 @@ namespace Eldoria.UI.RoyalGold.V2 {
     for(int i=0;i<3;i++){
      Place((RectTransform)priority[i].transform,0,i*47,width-46,44);
      var label=priority[i].GetComponentInChildren<RoyalText>();
-     if(label){label.fontSize=14;label.resizeTextMaxSize=14;}
+     if(label){
+      // Keep the labels clear of the gems and runes on wide order plates.
+      // Short plates retain the original break and compact leading.
+      string caption=choiceNames[i];
+      label.Put(width>=360f?caption.Replace("\n","  ·  "):caption);
+      label.lineSpacing=width>=360f?1f:.82f;
+      label.rectTransform.offsetMin=new Vector2((width-46)*.10f,6f);
+      label.rectTransform.offsetMax=new Vector2(-(width-46)*.10f,-6f);
+      label.fontSize=14;label.resizeTextMaxSize=14;
+     }
     }
    }
    Place(footer,14,choosing?269:124,width-28,choosing?44:66);

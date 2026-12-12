@@ -714,7 +714,10 @@ namespace Eldoria.HeroesUI
                 w-Mathf.Min(w*.37f,460f),h*.29f,Mathf.Min(w*.37f,460f),h*.62f);
             leftHallLight.color=new Color(1f,.57f,.20f,.31f);
             rightHallLight.color=new Color(1f,.68f,.29f,.28f);
-            float headerH=widePhone?76f:h>w?Mathf.Clamp(h*.19f,130f,174f):142f;
+            // Centre the 16-unit cornice in the reserved 18-unit gap
+            // between the introduction and the desktop category plates.
+            float headerH=w>=h && h>=600f ? DesktopHeaderHeight(h)-70f-9f :
+                widePhone?76f:h>w?Mathf.Clamp(h*.19f,130f,174f):142f;
             float footerH=widePhone?64f:72f;
             // Separate architectural overlays: stone pilasters, royal banners,
             // cornice and grounded plinth. No large opaque overlay hides the hall.
@@ -1294,6 +1297,7 @@ namespace Eldoria.HeroesUI
                 new Color(.66f,.48f,.24f,unlocked ? .82f : .40f))
                 .GetComponent<Image>().raycastTarget=false;
         }
+        static float DesktopHeaderHeight(float h)=>Mathf.Clamp(h*.34f,265f,345f);
         void BuildSalon(float w,float h)
         {
             // The exact approved 3x2 grammar: two REAL heroes and four inert
@@ -1306,7 +1310,7 @@ namespace Eldoria.HeroesUI
             // portrait gallery, 10% ornamental navigation. Do not solve
             // a composition failure through repeated micro-margin edits.
             float headerH=phoneLandscape?76f:illustratedDesktop?
-                Mathf.Clamp(h*.34f,265f,345f):
+                DesktopHeaderHeight(h):
                 portraitLayout?Mathf.Clamp(h*.19f,130f,174f):142f;
             // Dedicated vertical-phone footer region; icons and live captions
             // need distinct physical rows above the screen safe edge.

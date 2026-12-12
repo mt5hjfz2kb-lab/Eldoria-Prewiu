@@ -1605,8 +1605,9 @@ namespace Eldoria.UI.RoyalGold.V2
             Place(action.transform as RectTransform,width*.16f,
                 footerH*.15f,width*.68f,footerH*.75f);
             actionLabel.fontSize=wide?(compact?17:19):25;
-            Place(feedback.rectTransform,12f,
-                1f,width-24f,17f);
+            // Use the ten-unit gutter above the footer so the receipt
+            // clears the top edge of the confirmation button in both ratios.
+            Place(feedback.rectTransform,12f,footerH*.15f-19f,width-24f,17f);
             feedback.fontSize=wide?14:15;
         }
 

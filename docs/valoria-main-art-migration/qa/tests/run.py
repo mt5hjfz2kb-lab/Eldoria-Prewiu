@@ -161,7 +161,10 @@ def main():
                 additional_cases[NAME_CASE]=current
                 continue
             if (f["blob"]=="278ea80472e0addd40fd13bfe635c86acaa56d51" and
-                    current=="044fe5477302d88e92066cb761996f650edfeb3c"):
+                    path=="Unity/Assets/Eldoria/Tests/PlayMode/RegionOneCanonIntegratedAcceptanceTests.cs" and
+                    # Reviewed successor keeps the same combined forest thresholds
+                    # and adds wood/stone renderer checks at 109.99 -> 110 -> 109.99.
+                    current=="a68543875ab220205b5cabaafb9603c79ed32dc1"):
                 reviewed_forest.add("region")
                 continue
             if (f.get("councilFixtureBlob")=="4f0ce2e7dd993a77662855f1904fd8ae2cf684ad" and

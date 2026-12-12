@@ -562,7 +562,9 @@ namespace Eldoria.BreachWatch
                 go.layer=right.gameObject.layer;go.transform.SetParent(right,false);
                 information=go.GetComponent<Button>();
                 var face=go.GetComponent<Image>();
-                if(donorOnly){face.sprite=donorButton;face.type=donorButton.border.sqrMagnitude>0?Image.Type.Sliced:Image.Type.Simple;}
+                // This row is 38 units tall. Slicing two 28-unit borders collapses
+                // the painted centre under the text. Keep the existing button rect.
+                if(donorOnly){face.sprite=donorButton;face.type=Image.Type.Simple;}
                 else if(stone){face.sprite=stone.sprite;face.type=Image.Type.Sliced;}
                 face.color=Color.white;information.targetGraphic=face;
                 var label=OwnedLabel("Information label",go.transform,font,26);

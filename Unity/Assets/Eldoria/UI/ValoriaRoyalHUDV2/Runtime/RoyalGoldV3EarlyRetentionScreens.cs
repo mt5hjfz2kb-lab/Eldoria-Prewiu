@@ -1440,7 +1440,7 @@ namespace Eldoria.UI.RoyalGold.V2
             }
             TL(introduction.rectTransform,20f,100f,pw-40f,38f);
             footer.fontSize=portrait?26:compactLandscape?20:18;
-            TL(footer.rectTransform,20f,ph-(portrait?50f:39f),pw-40f,portrait?40f:25f);
+            TL(footer.rectTransform,20f,ph-(portrait?50f:39f),pw-40f,portrait?40f:33f);
         }
         void Render(bool explicitRefresh)
         {

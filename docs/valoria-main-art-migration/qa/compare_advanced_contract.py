@@ -10,7 +10,7 @@ import zipfile
 
 LABELS = ("city-level-4", "city-level-5", "bastion-before-priority",
           "council-before-priority", "objective-expanded", "world-preset-2",
-          "world-preset-1", "world-preset-0", "three-active-marches")
+          "world-preset-1", "world-preset-0", "three-active-marches", "regional-boar", "regional-spawnling")
 EXPECTED = {f"real-unity-{label}-{size}" for label in LABELS
             for size in ("390x844", "844x390")}
 

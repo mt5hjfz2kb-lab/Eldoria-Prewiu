@@ -41,12 +41,16 @@ def run(command,env=None,timeout=40,strict=True):
     return result
 
 
-def inspect(unity,extra=None):
+def sdk_roots(unity,extra=None):
     roots=[unity.parent/"Data/PlaybackEngines/AndroidPlayer/SDK"]
     roots.extend(Path(os.environ[k]) for k in ("ANDROID_HOME","ANDROID_SDK_ROOT") if os.environ.get(k))
     if os.environ.get("LOCALAPPDATA"):roots.append(Path(os.environ["LOCALAPPDATA"])/"Android/Sdk")
     if extra:roots.insert(0,extra)
-    roots=list(dict.fromkeys(p.resolve() for p in roots if p.is_dir()))
+    return list(dict.fromkeys(p.resolve() for p in roots if p.is_dir()))
+
+
+def inspect(unity,extra=None):
+    roots=sdk_roots(unity,extra)
     exe=".exe" if os.name=="nt" else ""
     def first(pattern):
         return next((p for root in roots for p in sorted(root.glob(pattern),reverse=True) if p.is_file()),None)
@@ -109,6 +113,49 @@ def create_private_avd(tmp,name,image):
          "PlayStore.enabled":"false","showDeviceFrame":"no"}
     (content/"config.ini").write_text("".join(k+"="+v+"\n" for k,v in ini.items()),encoding="utf-8")
     return prefs,avds
+
+
+def rotation_probe(shell,owned,grab,pid,out):
+    """Exercise rotation on this disposable AVD only. Preserve the PNGs for visual review."""
+    result={}
+    def foreground():
+        owned()
+        require(shell("pidof",PACKAGE)==pid,"Player restarted while rotating")
+        require(any(PACKAGE in line and "mCurrentFocus" in line for line in
+                    shell("dumpsys","window").splitlines()),"Player lost input focus")
+    for rotation,label in ((1,"landscape"),(0,"portrait")):
+        foreground()
+        shell("wm","user-rotation","lock",str(rotation))
+        for _ in range(12):
+            time.sleep(2)
+            owned()
+            png=grab()
+            width,height=struct.unpack(">II",png[16:24])
+            if (width>height if rotation else height>width):break
+        else:raise ValueError("No Android "+label+" frame")
+        foreground()
+        (out/(label+".png")).write_bytes(png)
+        result[label]=dict(size=[width,height],sha256=hashlib.sha256(png).hexdigest())
+    # A fresh prompt may open the IME itself. Close only that keyboard before
+    # tapping the authentic name field. Never send text, accept or submit.
+    def keyboard():
+        return bool(re.search(r"\b(?:mInputShown|inputShown)=true\b",shell("dumpsys","input_method")))
+    if keyboard():
+        foreground()
+        shell("input","keyevent","KEYCODE_BACK")
+        time.sleep(2)
+    foreground()
+    require(not keyboard(),"Cannot distinguish an already open keyboard from a tap")
+    x,y=width//2,round(height*547/844)
+    shell("input","tap",str(x),str(y))
+    for _ in range(10):
+        time.sleep(1)
+        if keyboard():break
+    foreground()
+    frame=grab()
+    (out/"field-tap.png").write_bytes(frame)
+    result["tap"]=dict(pixel=[x,y],keyboardShown=keyboard(),sha256=hashlib.sha256(frame).hexdigest())
+    return result
 
 
 def exercise(tools,image,apk,meta,out,attempt):
@@ -215,12 +262,18 @@ def exercise(tools,image,apk,meta,out,attempt):
                             foreground=shell("dumpsys","activity","activities")
                             require(any(PACKAGE in line and ("ResumedActivity" in line or "topResumedActivity" in line) for line in foreground.splitlines()),"Player is not resumed")
                             owned()
-                            png=subprocess.check_output([tools["adb"],"-H","127.0.0.1","-P",str(server),"-s",serial,"exec-out","screencap","-p"],env=env,timeout=20)
-                            require(png[:16]==b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR" and png.endswith(b"IEND\xaeB\x60\x82"),"Invalid Android screenshot")
+                            def grab():
+                                png=subprocess.check_output([tools["adb"],"-H","127.0.0.1","-P",str(server),"-s",serial,"exec-out","screencap","-p"],env=env,timeout=20)
+                                require(png[:16]==b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR" and png.endswith(b"IEND\xaeB\x60\x82"),"Invalid Android screenshot")
+                                return png
+                            png=grab()
                             (out/(phase+".png")).write_bytes(png)
                             phase_result.update(imageSha256=hashlib.sha256(png).hexdigest(),widthHeight=struct.unpack(">II",png[16:24]))
                             (out/(phase+"-meminfo.txt")).write_text(shell("dumpsys","meminfo",PACKAGE),encoding="utf-8")
                             (out/(phase+"-gfxinfo.txt")).write_text(shell("dumpsys","gfxinfo",PACKAGE,"framestats"),encoding="utf-8")
+                            if phase=="relaunch":
+                                attempt["rotation"]=rotation_probe(shell,owned,grab,pid,out)
+                                require(attempt["rotation"]["tap"]["keyboardShown"],"No keyboard observed after the field tap")
                         attempt["status"]="ANDROID_AVD_ACTIVITY_SURFACE_OBSERVED"
                     finally:
                         if emu.poll() is None:
@@ -236,7 +289,7 @@ def exercise(tools,image,apk,meta,out,attempt):
 
 
 def temporary_sdk(unity,directory,report):
-    """Use only the editor's SDK manager and licenses already accepted there."""
+    """Use Unity's manager and only pre-existing terms from the runner's configured SDKs."""
     import shutil
     player=unity.parent/"Data/PlaybackEngines/AndroidPlayer"
     sdk=player/"SDK"
@@ -245,7 +298,12 @@ def temporary_sdk(unity,directory,report):
     managers.extend([sdk/"cmdline-tools/bin"/exe,sdk/"tools/bin"/exe])
     manager=next((x for x in managers if x.is_file()),None)
     if not manager:raise Unavailable("Unity SDK manager unavailable")
-    if not (sdk/"licenses/android-sdk-license").is_file():
+    configured=sdk_roots(unity)
+    accepted=next((root/"licenses" for root in configured
+                   if (root/"licenses/android-sdk-license").is_file() and
+                   not (root/"licenses/android-sdk-license").is_symlink()),None)
+    report["sdkDiscovery"]=dict(configuredRoots=len(configured),existingLicense=accepted is not None)
+    if not accepted:
         raise Unavailable("No existing Android SDK license; no terms accepted by QA")
     if shutil.disk_usage(directory).free<15*1024**3:
         raise Unavailable("Less than 15 GiB free for disposable Android runtime")
@@ -253,7 +311,7 @@ def temporary_sdk(unity,directory,report):
         raise Unavailable("Disposable SDK requires x86_64 host")
     root=directory/"sdk";root.mkdir()
     licenses=root/"licenses";licenses.mkdir()
-    for f in (sdk/"licenses").iterdir():
+    for f in accepted.iterdir():
         if f.is_file() and not f.is_symlink() and f.name.startswith("android-"):
             shutil.copyfile(f,licenses/f.name)
     env=dict(os.environ,ANDROID_HOME=str(root),ANDROID_SDK_ROOT=str(root),
