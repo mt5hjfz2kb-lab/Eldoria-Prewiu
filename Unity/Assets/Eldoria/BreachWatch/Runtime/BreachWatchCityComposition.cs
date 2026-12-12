@@ -187,6 +187,18 @@ namespace Eldoria.BreachWatch
         {
             bounds=default;
             if(!gameObject)return false;
+            // Preserve the original camera contract when the old renderers
+            // have been removed. The paint quad is tilted and has a different
+            // world AABB; using it to frame the city changes the original
+            // camera center and can push real build labels offscreen.
+            // The bake retained the enabled source renderer bounds and their
+            // transforms purely as data, without instantiating old artwork.
+            var painted=gameObject.GetComponent<ValoriaPaintedBuilding>();
+            if(painted)
+            {
+                bounds=painted.SourceRendererBounds();
+                return bounds.size.sqrMagnitude>=.00001f;
+            }
             bool found=false;
             foreach(var renderer in gameObject.GetComponentsInChildren<Renderer>(true))
             {
@@ -210,6 +222,38 @@ namespace Eldoria.BreachWatch
             originalZoom=cityCamera.orthographicSize;
             originalPosition=cityCamera.transform.position;
             Layout(pixelWidth,pixelHeight);
+            FitBarracksOnReturn();
+        }
+
+        // Retain Main's rotation, zoom, terrain clamp and Bastion/bridge view.
+        // On narrow phones the right parcel can project past the screen edge.
+        // Fit it once on return, before input. Never refocus while the player pans.
+        void FitBarracksOnReturn()
+        {
+            if(!cityCamera.orthographic || host.City.Gateway==null ||
+               host.City.Gateway.Snapshot().BastionLevel!=2)return;
+            var target=host.FindTarget("barracks");
+            if(!target || !target.isActiveAndEnabled)return;
+            if(host.IsTargetFramed(target.gameObject,out var bounds,out var safe))return;
+            const float margin=.012f;
+            if(bounds.width<=0f || bounds.height<=0f ||
+               bounds.width+2f*margin>safe.width || bounds.height+2f*margin>safe.height)return;
+            var centre=bounds.center;
+            var desired=new Vector2(
+                Mathf.Clamp(centre.x,safe.xMin+margin+bounds.width*.5f,safe.xMax-margin-bounds.width*.5f),
+                Mathf.Clamp(centre.y,safe.yMin+margin+bounds.height*.5f,safe.yMax-margin-bounds.height*.5f));
+            var cameraTransform=cityCamera.transform;
+            var forward=cameraTransform.forward;
+            if(Mathf.Abs(forward.y)<.04f)return;
+            float span=2f*cityCamera.orthographicSize;
+            var delta=cameraTransform.right*((centre.x-desired.x)*span*cityCamera.aspect)+
+                cameraTransform.up*((centre.y-desired.y)*span);
+            delta-=forward*(delta.y/forward.y);
+            var prior=cameraTransform.position;
+            cameraTransform.position+=delta;
+            host.City.Controls.FitToTerrain();
+            host.IsTargetFramed(target.gameObject,out var adjusted,out var visible);
+            if(!visible.Contains(adjusted.center))cameraTransform.position=prior;
         }
 
         public void Layout(int pixelWidth,int pixelHeight)

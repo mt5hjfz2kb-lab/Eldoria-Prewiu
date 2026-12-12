@@ -1,0 +1,3 @@
+# WebKit de escritorio sobre el jugador original
+
+WebKit 26.5 (Playwright, Linux, 390 × 844 CSS, DPR 1) ejecutó el WebGL identificable de Main en loopback sin tráfico externo. Los cuatro PNG originales se tomaron después de que el juego completase el dibujado. Se introdujo el nombre, se avanzó por el diálogo y se abrió la ventana del aserradero por su zona de interacción. La traza contiene el tiempo hasta la creación de la instancia WebGL, los hashes de los PNG y una NullReferenceException observada durante este arranque. No se atribuye su causa a iOS ni a cambios artísticos. El ZIP y los identificadores de la compilación se documentan en ../main-webgl/README.md. La prueba física se registra por separado.

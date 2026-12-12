@@ -42,34 +42,36 @@ namespace Eldoria.BreachWatch
         float originalAlpha;
         Font font, boldFont, bodyFont, bodyBoldFont;
         RectTransform uiRoot;
-        RectTransform identity, identityCrest, resourceRow, objective, panel, portraitFrame, descriptionDivider, buttonRow, utilityRail, centerMark, feedbackPlate;
-        RectTransform closePainted;
+        RectTransform identity, objective, panel, portraitFrame, descriptionDivider, buttonRow, utilityRail, feedbackPlate;
+        RectTransform closePainted, firstBuildGuide, firstBuildParcel;
         RectTransform[] resourceChips = new RectTransform[3];
         Text identityName, identityPower, chapterName, chapterObjective, chapterProgress;
         int buildingNameMaxFont=18,buildingNameMinFont=16;
         Text[] resourceAmounts = new Text[3];
-        readonly Image[] resourceIllustrations = new Image[3];
+        Image[] resourceIllustrations = new Image[3];
         Text buildingName, buildingLevel, buildingFunction, buildingCosts, buildingState, actionLabel, feedback, costHeader;
         readonly Image[] costIcons = new Image[2];
         readonly Text[] costQuantities = new Text[2];
         Button actionButton, closeButton;
+        Text closeGlyph;
         RawImage portraitView;
         BreachWatchBuildingPortrait buildingPortrait;
+        ValoriaWorldPortraits worldPortraits;
+        Texture2D destinationPainting;
         BreachWatchCityComposition cityComposition;
         BreachWatchPlate actionPlate;
         Image exactOwnerGoldBorder;
-        Material singleCrestPaletteMaterial;
-        BreachWatchNavFiligree navFiligree;
-        readonly BreachWatchPlate[] approvedUtilitySeals = new BreachWatchPlate[3];
+        ValoriaCoronaHudComposition coronaHeader;
         readonly Button[] navButtons = new Button[5];
         Button mailUtilityButton;
-        readonly BreachWatchPlate[] navPlates = new BreachWatchPlate[5];
-        static readonly string[] ReferenceNavArt = {
-            "castle", "provisions", "swords", "raven", "helm"
+        readonly Image[] navFaces = new Image[5];
+        static readonly string[] NavigationArtwork = {
+            "icon_city", "icon_resources", "icon_army", "icon_world", "icon_heroes"
         };
         string selected="";
         int selectedTab;
-        bool fullObjective;
+        bool fullObjective,lastLaterChapter,lastLongBastionDescription,lastCompactFirstBastion;
+        bool laterLandscapeChapterInk;
         bool lastPortrait;
         int lastWidth=-1,lastHeight=-1;
         int lastNavigationMask=-1,lastResourceCount=-1;
@@ -129,21 +131,8 @@ namespace Eldoria.BreachWatch
             boldFont==Resources.Load<Font>("VigiliaArt/Fonts/CormorantGaramond-SemiBold") &&
             bodyFont==Resources.Load<Font>("VigiliaArt/Fonts/LibreBaskerville-Regular") &&
             bodyBoldFont==Resources.Load<Font>("VigiliaArt/Fonts/LibreBaskerville-Bold");
-        public bool HasOwnerApprovedUtilityArtwork
-        {
-            get
-            {
-                string[] names={"bell","settings","breach"};
-                for(int i=0;i<names.Length;i++)
-                {
-                    var image=approvedUtilitySeals[i];
-                    if(!image || !image.sprite ||
-                       image.sprite!=Resources.Load<Sprite>(
-                           "VigiliaArt/OwnerUtilities/"+names[i]))return false;
-                }
-                return true;
-            }
-        }
+        // Historical three-seal Vigilia acceptance predicate.
+        public bool HasOwnerApprovedUtilityArtwork => false;
         public bool HasPremiumCarvedQuest
         {
             get
@@ -189,42 +178,14 @@ namespace Eldoria.BreachWatch
             resourceIllustrations[2] && resourceIllustrations[2].sprite &&
             resourceIllustrations[2].sprite.name=="food";
         public bool UsesCompactRealmCrest =>
-            identity && !identityCrest &&
+            identity &&
             identity.GetComponent<BreachWatchPlate>() &&
             identity.GetComponent<BreachWatchPlate>().sprite ==
                 Resources.Load<Sprite>("VigiliaArt/CleanRoom/profile");
-        public bool UsesOriginalPaintedMedallions =>
-            navPlates[0] && navPlates[0].sprite &&
-            navPlates[0].sprite.name=="nav_castle";
-        public bool UsesPremiumSculptedMedallions
-        {
-            get
-            {
-                for(int i=0;i<navPlates.Length;i++)
-                {
-                    var requested=Resources.Load<Sprite>("VigiliaArt/CleanRoom/nav_"+ReferenceNavArt[i]);
-                    if(!requested || !navPlates[i] || navPlates[i].sprite!=requested)
-                        return false;
-                }
-                // Navigation uses five sculpted medallions, while profile
-                // identity is the separately approved golden-lion crest.
-                // The newly authored player name plate already includes
-                // its own lion crest and golden ring, as ONE image.
-                return UsesCompactRealmCrest;
-            }
-        }
-        public bool UsesApprovedReferenceMedallions
-        {
-            get
-            {
-                for(int i=0;i<navPlates.Length;i++)
-                    if(!navPlates[i] || !navPlates[i].UsesOwnerReference ||
-                       !navPlates[i].sprite ||
-                       navPlates[i].sprite.name!="nav_"+ReferenceNavArt[i])
-                        return false;
-                return true;
-            }
-        }
+        // The historical checks certify the former Vigilia art only.
+        public bool UsesOriginalPaintedMedallions => false;
+        public bool UsesPremiumSculptedMedallions => false;
+        public bool UsesApprovedReferenceMedallions => false;
         // One new painted card, no older decorative layers underneath it.
         public bool UsesPremiumForgedPortraitFrame =>
             portraitFrame && !portraitFrame.GetComponent<Graphic>() &&
@@ -232,18 +193,18 @@ namespace Eldoria.BreachWatch
         public bool UsesExactOwnerApprovedGoldBorder =>
             !exactOwnerGoldBorder && panel && panel.GetComponent<Image>() &&
             panel.GetComponent<Image>().sprite ==
-                Resources.Load<Sprite>("VigiliaArt/CleanRoom/panel");
+                Resources.Load<Sprite>("ValoriaModular25D/UI/CoronaBrecha/activity_panel_wide");
         public bool UsesSinglePremiumContext =>
             panel && panel.GetComponent<Image>() &&
             panel.GetComponent<Image>().sprite ==
-                Resources.Load<Sprite>("VigiliaArt/CleanRoom/panel") &&
+                Resources.Load<Sprite>("ValoriaModular25D/UI/CoronaBrecha/activity_panel_wide") &&
             panel.GetComponent<Image>().type==Image.Type.Simple &&
             !panel.GetComponent<BreachWatchPanelInk>() &&
             !panel.GetComponent<BreachWatchPlate>() &&
             UsesExactOwnerApprovedGoldBorder;
         public bool UsesPremiumBurgundyAction =>
             actionPlate && actionPlate.sprite &&
-            actionPlate.sprite.name=="upgrade" &&
+            actionPlate.sprite==Resources.Load<Sprite>("ValoriaModular25D/UI/CoronaBrecha/action_arcane") &&
             actionPlate.type==Image.Type.Simple &&
             actionPlate.preserveAspect &&
             !actionPlate.raycastTarget &&
@@ -285,6 +246,10 @@ namespace Eldoria.BreachWatch
             typography.AllDestinations=true;
             if(!typography.SetCandidate(true))
                 throw new InvalidOperationException("Production Vigilia font set missing");
+            var expeditions=host.GetComponent<ValoriaMarchPresentation>();
+            if(!expeditions)throw new InvalidOperationException("Canonical expedition presenter missing");
+            expeditions.UseVisibleHud((RectTransform)transform,identity,coronaHeader.ResourceRow,
+                objective,buttonRow,Resources.Load<Font>("VigiliaArt/Fonts/SourceSans3-Semibold"));
             gameObject.AddComponent<BreachWatchProductionPresentation>().Initialize(legacyCanvas);
         }
 
@@ -443,15 +408,7 @@ namespace Eldoria.BreachWatch
             var graphic=rect.GetComponent<BreachWatchPlate>();
             if(graphic)graphic.raycastTarget=true; // actual graphic participates in EventSystem raycasting
             var b=rect.gameObject.AddComponent<Button>();
-            b.transition=Selectable.Transition.ColorTint;
-            var tint=b.colors;
-            tint.normalColor=Color.white;
-            tint.highlightedColor=new Color(1f,.94f,.85f,1f);
-            tint.pressedColor=new Color(.73f,.69f,.65f,1f);
-            tint.disabledColor=new Color(.84f,.79f,.71f,1f);
-            tint.fadeDuration=.08f;
-            b.colors=tint;
-            if(graphic)b.targetGraphic=graphic;
+            UseSourceArtInteraction(b,graphic ? (Graphic)graphic : rect.GetComponent<Graphic>());
             b.onClick.AddListener(()=>click());return b;
         }
         // The painted sprite is also the visible input state. The invisible
@@ -459,18 +416,16 @@ namespace Eldoria.BreachWatch
         // displays a separate pressed plate, ring or hover graphic.
         static void UseSourceArtInteraction(Button button,Graphic paint)
         {
-            if(!button || !paint)return;
+            if(!button)return;
             var colors=button.colors;
             colors.normalColor=Color.white;
-            colors.highlightedColor=new Color(1f,.975f,.91f,1f);
-            colors.selectedColor=new Color(1f,.975f,.91f,1f);
-            colors.pressedColor=new Color(.78f,.73f,.67f,1f);
-            // Keep source art fully readable while an authentic action
-            // is blocked; explanation is handled by the input-only hint.
-            colors.disabledColor=Color.white;
+            colors.highlightedColor=new Color32(250,239,213,255);
+            colors.selectedColor=new Color(.90f,.96f,.93f);
+            colors.pressedColor=new Color(.74f,.82f,.77f,1f);
+            colors.disabledColor=new Color(.55f,.57f,.56f,.7f);
             colors.fadeDuration=.09f;
             button.colors=colors;
-            button.targetGraphic=paint;
+            if(paint)button.targetGraphic=paint;
             button.transition=Selectable.Transition.ColorTint;
         }
         RectTransform BuildButton(Transform parent,string name,BreachWatchGlyph.Sigil icon,Action action,
@@ -488,95 +443,25 @@ namespace Eldoria.BreachWatch
         }
         void BuildIndependentComponents()
         {
-            // Rebuild starts on a clear Canvas, without an atmospheric overlay.
-            // Asymmetrical stone architecture instead of a header/footer re-skin.
-            identity=Rect("Identity / basalt crest",uiRoot);
-            // REPLACEMENT, not a bevel pasted over another panel: one
-            // authoritative forged-metal plate from the approved art kit.
-            var identitySurface=Plate(identity,BreachWatchPlate.PlateType.Basalt);
-            var finalProfile=Resources.Load<Sprite>("VigiliaArt/CleanRoom/profile");
-            if(!finalProfile)throw new InvalidOperationException(
-                "Missing Vigilia's approved player profile art");
-            identitySurface.ApplyIndependentArt(finalProfile,true);
-            // A whole-image Image.color tint failed real native QA in
-            // run 42954979987. Keep the original source sprite and white
-            // UI vertex colors; only the painted violet pixels of its single
-            // 2K image may be selectively shifted toward antique bronze.
-            // One source Image, no added border/crest/control behind it.
-            var crestShader=Resources.Load<Shader>(
-                "VigiliaArt/CleanRoom/VigiliaAntiqueCrest");
-            if(!crestShader || !crestShader.isSupported)
-                throw new InvalidOperationException(
-                    "Missing or unsupported original-image bronze crest shader");
-            singleCrestPaletteMaterial=new Material(crestShader);
-            singleCrestPaletteMaterial.name="Vigilia / one painted crest, local palette";
-            singleCrestPaletteMaterial.hideFlags=HideFlags.DontSave;
-            identitySurface.material=singleCrestPaletteMaterial;
-            identitySurface.color=Color.white;
-            // The entire visible account plate must prevent accidental
-            // click-through to the city, without pretending to navigate.
-            identitySurface.raycastTarget=true;
-            // No additional uGUI Shadow: the genuine profile painting already
-            // owns its falloff. Doubling it made the entire header float.
-            // The forged lion medallion is baked into the independently
-            // illustrated profile sprite; no second decorative child exists.
-            identityCrest=null;
-            identityName=Label(identity,"Player name",22,TextAnchor.MiddleLeft,TextIvory,true);
-            identityPower=Label(identity,"Realm power",16,TextAnchor.MiddleLeft,Copper);
-            // Keep actual gameplay identity ink fully inside a single
-            // painted plate at 390 and 900px. The previous middle-aligned
-            // second line hung BELOW its source rim. Overflow here prevents
-            // false zero-glyph truncation but native pixel QA still applies.
-            identityName.verticalOverflow=VerticalWrapMode.Overflow;
-            identityPower.verticalOverflow=VerticalWrapMode.Overflow;
-            resourceRow=Rect("Separate resource stones",uiRoot);
-            var originalResourceStone=Resources.Load<Sprite>(
-                "VigiliaArt/CleanRoom/resource");
-            if(!originalResourceStone)throw new InvalidOperationException(
-                "Missing Vigilia's approved resource capsule art");
-            for(int i=0;i<3;i++)
-            {
-                resourceChips[i]=Rect("Resource "+i,resourceRow);
-                var resourceSurface=Plate(resourceChips[i],BreachWatchPlate.PlateType.Resource);
-                // Single premium brass-edged 9-slice capsule. The earlier
-                // procedural tile PLUS a second border produced an ugly
-                // cross/X behind the actual resource amount in Unity.
-                resourceSurface.ApplyIndependentArt(originalResourceStone,true);
-                resourceSurface.color=Color.white;
-
-                resourceSurface.raycastTarget=true;
-                var picture=Rect("True illustrated resource",resourceChips[i]);
-                resourceIllustrations[i]=picture.gameObject.AddComponent<Image>();
-                resourceIllustrations[i].sprite=Resources.Load<Sprite>(
-                    "VigiliaArt/FreshArt/"+(i==0?"wood":i==1?"stone":"food"));
-                resourceIllustrations[i].type=Image.Type.Simple;
-                resourceIllustrations[i].preserveAspect=true;
-                resourceIllustrations[i].raycastTarget=false;
-                At(picture,7,5,36,35);
-                resourceAmounts[i]=Label(resourceChips[i],"Actual quantity",17,TextAnchor.MiddleLeft,TextIvory,true);
-                At(resourceAmounts[i].rectTransform,47,5,90,35);
-            }
-            // One authentic transparent gold/orange break and chiseled
-            // horizontal filigree from the owner's accepted screenshot.
-            // This replaces, never overlays, the former generic X-shaped
-            // procedural Breach; it is decoration, not a gameplay control.
-            centerMark=Rect("One owner-approved transparent Breach signal",uiRoot);
-            var approvedRift=Resources.Load<Sprite>(
-                "VigiliaArt/OwnerControls/breach_signal");
-            if(!approvedRift)
-                throw new InvalidOperationException(
-                    "Vigilia requires its original standalone orange Breach artwork");
-            var crack=centerMark.gameObject.AddComponent<Image>();
-            crack.sprite=approvedRift;
-            crack.type=Image.Type.Simple;
-            crack.preserveAspect=true;
-            crack.raycastTarget=false;
+            coronaHeader=new ValoriaCoronaHudComposition(uiRoot,
+                Resources.Load<Font>("VigiliaArt/Fonts/SourceSans3-Semibold"),
+                Resources.Load<Sprite>("VigiliaArt/FreshArt/wood"),
+                Resources.Load<Sprite>("VigiliaArt/FreshArt/stone"),
+                Resources.Load<Sprite>("VigiliaArt/FreshArt/food"));
+            identity=coronaHeader.Identity;
+            ValoriaControllerArtwork.Mark(identity);
+            ValoriaControllerArtwork.Mark(coronaHeader.ResourceRow);
+            resourceChips=coronaHeader.ResourceChips;
+            resourceIllustrations=coronaHeader.ResourceIllustrations;
+            resourceAmounts=coronaHeader.ResourceAmounts;
+            identityName=coronaHeader.IdentityName;
+            identityPower=coronaHeader.IdentityPower;
             objective=Rect("Chapter side tablet",uiRoot);
             var chapterStone=Plate(objective,BreachWatchPlate.PlateType.Basalt);
             var angledPlate=Resources.Load<Sprite>(
-                "VigiliaArt/CleanRoom/mission");
+                "ValoriaModular25D/UI/CoronaBrecha/activity_panel_wide");
             if(!angledPlate)throw new InvalidOperationException(
-                "Missing Vigilia's approved integral chapter tablet");
+                "Missing Corona de la Brecha activity panel");
             // The actual tapered ornament is a single authored silhouette:
             // never silently fall back to a generic procedural dark panel.
             chapterStone.ApplyIndependentArt(angledPlate,true);
@@ -605,68 +490,29 @@ namespace Eldoria.BreachWatch
             var questHit=Button(objective,OpenChapterObjective);
             questHit.targetGraphic=questPlate;
             questHit.interactable=true;
-            utilityRail=Rect("Freestanding secondary seals",uiRoot);
-            // These are visual assets for future REAL destinations, not usable
-            // Chapter-I controls. Keep their subtree dormant until a live
-            // screen and route are implemented; disabled-looking fake buttons
-            // still imply functionality and clutter the playable world.
+            utilityRail=Rect("Mailbox controls",uiRoot);
             utilityRail.gameObject.SetActive(false);
-            // No fake buttons: these destinations are not part of the first
-            // proof. Keep their artistic seals, but make disabled state explicit.
-            foreach(var design in new [] {
-                (name:"Notices",icon:BreachWatchGlyph.Sigil.Bell,art:"bell"),
-                (name:"Settings",icon:BreachWatchGlyph.Sigil.Settings,art:"settings"),
-                (name:"Fissure",icon:BreachWatchGlyph.Sigil.Breach,art:"breach") })
-            {
-                var seal=BuildButton(utilityRail,design.name,design.icon,()=>{
-                    if(design.art=="bell")OpenActualMailbox();
-                });
-                var disabled=seal.GetComponent<Button>();
-                disabled.interactable=false; // until this REAL source unlocks
-                disabled.transition=Selectable.Transition.None;
-                if(design.art=="bell")
-                {
-                    mailUtilityButton=disabled;
-                    seal.name="CORREO / real introduced mailbox";
-                }
-                var utilityPlate=seal.GetComponent<BreachWatchPlate>();
-                var genuineArt=Resources.Load<Sprite>(
-                    "VigiliaArt/OwnerUtilities/"+design.art);
-                if(utilityPlate)
-                {
-                    utilityPlate.Type=BreachWatchPlate.PlateType.Navigation;
-                    if(genuineArt)utilityPlate.ApplyIndependentArt(genuineArt);
-                    utilityPlate.VisualScale=.94f;
-                }
-                approvedUtilitySeals[design.art=="bell"?0:
-                    design.art=="settings"?1:2]=utilityPlate;
-                var glyph=seal.GetComponentInChildren<BreachWatchGlyph>();
-                if(glyph)
-                {
-                    // The uploaded approved artwork already includes the
-                    // fully engraved icon. Do not draw a cheap secondary
-                    // vector Bell/Gear/Breach on top of it.
-                    glyph.enabled=!genuineArt;
-                    if(!genuineArt)
-                    {
-                        glyph.Ink=new Color(.72f,.52f,.32f,1f);
-                        glyph.SetVerticesDirty();
-                    }
-                }
-            }
+            var mail=Rect("CORREO / real introduced mailbox",utilityRail);
+            var mailFace=mail.gameObject.AddComponent<Image>();
+            mailFace.sprite=Resources.Load<Sprite>("ValoriaModular25D/UI/CoronaBrecha/icon_supplies");
+            if(!mailFace.sprite)throw new InvalidOperationException("Missing Corona mailbox medallion");
+            mailFace.preserveAspect=true;
+            mailFace.raycastTarget=true;
+            mailUtilityButton=Button(mail,OpenActualMailbox);
+            mailUtilityButton.targetGraphic=mailFace;
+            mailUtilityButton.interactable=false;
+            var mailCaption=Label(mail,"Caption",14,TextAnchor.MiddleCenter,TextIvory);
+            mailCaption.text="CORREO";
+            mailCaption.font=Resources.Load<Font>("VigiliaArt/Fonts/SourceSans3-Semibold");
+            mailCaption.rectTransform.anchorMin=Vector2.zero;
+            mailCaption.rectTransform.anchorMax=new Vector2(1f,0f);
+            mailCaption.rectTransform.pivot=new Vector2(.5f,0f);
+            mailCaption.rectTransform.sizeDelta=new Vector2(0f,14f);
+            mailCaption.rectTransform.anchoredPosition=Vector2.zero;
+            ValoriaControllerArtwork.Mark(mail);
             panel=Rect("Independent selected-building cartouche",uiRoot);
-            // ONE actual authored dark-stone surface owns this root canvas.
-            // Delete the obsolete intermediate nine-slice panel and its
-            // second dark child. The bright outer metal is a separate,
-            // transparent approved border; neither competes with the other.
-            // Actual warm stone from the owner's approved, BLANK texture
-            // source. It REPLACES the featureless procedural PanelInk mesh:
-            // exactly one painted surface behind the single transparent
-            // outer-gold reference border, never another card layered on top.
-            // Rebuilt from a blank canvas: one complete ORIGINAL 2K card.
-            // All previous gold borders, slate slabs and inset frames are gone.
-            var finishedPanel=Resources.Load<Sprite>("VigiliaArt/CleanRoom/panel");
-            if(!finishedPanel)throw new InvalidOperationException("Missing original 2K selected-building panel");
+            var finishedPanel=Resources.Load<Sprite>("ValoriaModular25D/UI/CoronaBrecha/activity_panel_wide");
+            if(!finishedPanel)throw new InvalidOperationException("Missing Corona de la Brecha building panel");
             var singleSlate=panel.gameObject.AddComponent<Image>();
             singleSlate.sprite=finishedPanel;
             singleSlate.color=Color.white;
@@ -724,22 +570,20 @@ namespace Eldoria.BreachWatch
             closeButton.targetGraphic=closeHit;
             closeButton.transition=Selectable.Transition.None;
             var goldenClose=Resources.Load<Sprite>(
-                "VigiliaArt/OwnerControls/close_medallion");
+                "ValoriaModular25D/UI/CoronaBrecha/nav_medallion");
             if(!goldenClose)
                 throw new InvalidOperationException(
-                    "Vigilia requires a real round golden X from the owner's reference");
+                    "Missing Corona de la Brecha close medallion");
             closePainted=Rect("Single owner-approved circular gold X",closeRect);
             var closeIcon=closePainted.gameObject.AddComponent<Image>();
             closeIcon.sprite=goldenClose;
             closeIcon.preserveAspect=true;
             closeIcon.raycastTarget=false;
+            closeGlyph=Label(closePainted,"Close building",24,TextAnchor.MiddleCenter,TextIvory,true);
+            closeGlyph.text="×";
+            closeGlyph.raycastTarget=false;
+            Fill(closeGlyph.rectTransform);
             UseSourceArtInteraction(closeButton,closeIcon);
-            // Actual owner-approved burgundy CTA is a COMPLETE 246x60
-            // painted motif (including its hammers). Nine-slicing a narrow
-            // 147-unit button with 78px left border exaggerated the hammer
-            // half and squeezed/collided with the text. Render the illustration
-            // ONCE at natural aspect in a shorter well; a separate completely
-            // transparent, full-height hit target provides >=44px phone taps.
             var actionRect=Rect("Original gameplay action / new presentation",panel);
             var actionHit=actionRect.gameObject.AddComponent<Image>();
             actionHit.color=new Color(0f,0f,0f,0f);
@@ -747,10 +591,10 @@ namespace Eldoria.BreachWatch
             actionButton=Button(actionRect,SubmitSelectedBuilding);
             actionButton.targetGraphic=actionHit;
             actionButton.transition=Selectable.Transition.None;
-            var originalArt=Resources.Load<Sprite>("VigiliaArt/CleanRoom/upgrade");
+            var originalArt=Resources.Load<Sprite>("ValoriaModular25D/UI/CoronaBrecha/action_arcane");
             if(!originalArt)
                 throw new InvalidOperationException(
-                    "Vigilia requires the owner's standalone upgrade image");
+                    "Missing Corona de la Brecha action plate");
             var actionVisual=Rect("One owner-approved real hammered burgundy image",actionRect);
             actionPlate=Plate(actionVisual,BreachWatchPlate.PlateType.Action);
             actionPlate.ApplyIndependentArt(originalArt);
@@ -765,51 +609,50 @@ namespace Eldoria.BreachWatch
             actionLabel=Label(actionButton.transform,"Real action title",17,
                 TextAnchor.MiddleCenter,TextIvory,true);
             Fill(actionLabel.rectTransform,6);
-            buttonRow=Rect("Five standalone stone navigation emblems",uiRoot);
-            var navLine=Rect("Subtle sculpted copper linkwork / no bottom HUD bar",buttonRow);
-            Fill(navLine);
-            navFiligree=navLine.gameObject.AddComponent<BreachWatchNavFiligree>();
-            navFiligree.raycastTarget=false;
-            // Five single-image native controls. Every symbol is drawn
-            // exactly once, with an invisible full-size touch surface; the
-            // icon's 6-unit transparent inset replaces stacked rings and
-            // vector placeholders. The only linkwork is behind the row.
-            for(int i=0;i<5;i++)
+            buttonRow=Rect("Corona navigation",uiRoot);
+            var dockFont=Resources.Load<Font>("VigiliaArt/Fonts/SourceSans3-Semibold");
+            if(!dockFont)throw new InvalidOperationException("Missing Corona navigation font");
+            for(int i=0;i<navButtons.Length;i++)
             {
                 int index=i;
-                string symbol=ReferenceNavArt[i];
-                var painted=Resources.Load<Sprite>(
-                    "VigiliaArt/CleanRoom/nav_"+symbol);
-                if(!painted)
-                    throw new InvalidOperationException(
-                        "Vigilia requires the approved navigation sprite: "+symbol);
                 var root=Rect(navLabels[i],buttonRow);
                 var touch=root.gameObject.AddComponent<Image>();
-                touch.color=new Color(0f,0f,0f,0f);
+                touch.color=Color.clear;
                 touch.raycastTarget=true;
                 var button=Button(root,()=>Navigate(index));
-                button.targetGraphic=touch;
-                button.transition=Selectable.Transition.None;
-                var art=Rect("Single owner-approved "+symbol+" relief",root);
-                Fill(art,6f);
-                var surface=Plate(art,BreachWatchPlate.PlateType.Navigation);
-                surface.ApplyIndependentArt(painted);
-                surface.color=Color.white;
-                // True Unity 900x1600 GPU A/B cf73b49: source at .70
-                // painted only ~45px while the approved 900px owner reference
-                // is ~62-68px per medallion. Raise the ACTUAL independent
-                // sculpted artwork (not click/hit bounds and not unused
-                // future systems) inside the same 52u nav anchors. The
-                // 6u edge inset and .86 fill yield ~60px painted diameter.
-                surface.VisualScale=.86f;
-                surface.raycastTarget=false;
-                UseSourceArtInteraction(button,surface);
+                var art=Rect("Medallion",root);
+                Stretch(art);
+                art.anchorMin=new Vector2(0f,.16f);
+                var face=art.gameObject.AddComponent<Image>();
+                face.sprite=Resources.Load<Sprite>("ValoriaModular25D/UI/CoronaBrecha/"+NavigationArtwork[i]);
+                if(!face.sprite)throw new InvalidOperationException("Missing Corona navigation art: "+NavigationArtwork[i]);
+                face.preserveAspect=true;
+                face.raycastTarget=false;
+                UseSourceArtInteraction(button,face);
+
+                var captionRect=Rect("Caption",root);
+                Stretch(captionRect);
+                captionRect.anchorMax=new Vector2(1f,.24f);
+                var caption=captionRect.gameObject.AddComponent<Text>();
+                caption.text=navLabels[i];
+                caption.font=dockFont;
+                caption.fontSize=14;
+                caption.resizeTextForBestFit=true;
+                caption.resizeTextMinSize=10;
+                caption.resizeTextMaxSize=14;
+                caption.alignment=TextAnchor.MiddleCenter;
+                caption.color=new Color32(248,238,220,255);
+                caption.raycastTarget=false;
+                var outline=captionRect.gameObject.AddComponent<Outline>();
+                outline.effectColor=new Color(.075f,.045f,.12f,.92f);
+                outline.effectDistance=new Vector2(.65f,-.65f);
+                ValoriaControllerArtwork.Mark(root);
                 navButtons[i]=button;
-                navPlates[i]=surface;
+                navFaces[i]=face;
             }
             feedbackPlate=Rect("Temporary real action requirement tablet",uiRoot);
             var feedbackStone=Plate(feedbackPlate,BreachWatchPlate.PlateType.Resource);
-            var authoredStone=Resources.Load<Sprite>("VigiliaArt/CleanRoom/resource");
+            var authoredStone=Resources.Load<Sprite>("ValoriaModular25D/UI/CoronaBrecha/world_rune");
             if(authoredStone)feedbackStone.ApplyIndependentArt(authoredStone,true);
             feedbackStone.raycastTarget=false;
             feedback=Label(feedbackPlate,"Action feedback / live or disabled",
@@ -927,14 +770,9 @@ namespace Eldoria.BreachWatch
         {
             if(!utilityRail || !mailUtilityButton)return;
             bool show=CanShowCanonicalMailbox();
-            // This pre-existing original bell medallion is now the one real
-            // introduced-mail route. Gear and breach designs remain hidden,
-            // not inert fake promises or overlapping lower nav controls.
             utilityRail.gameObject.SetActive(show);
             mailUtilityButton.gameObject.SetActive(show);
             mailUtilityButton.interactable=show;
-            for(int i=1;i<utilityRail.childCount;i++)
-                utilityRail.GetChild(i).gameObject.SetActive(false);
         }
 
         void OpenChapterObjective()
@@ -1053,12 +891,30 @@ namespace Eldoria.BreachWatch
             if(lastWidth!=Screen.width||lastHeight!=Screen.height||
                lastSafeArea!=Screen.safeArea)
                 Reflow(Screen.width,Screen.height);
+            if(firstBuildGuide && firstBuildGuide.gameObject.activeInHierarchy)
+            {
+                bool parcel=firstBuildGuide.parent==firstBuildParcel;
+                float pulse=3f*Mathf.Sin(Time.unscaledTime*3f);
+                firstBuildGuide.anchoredPosition=new Vector2(firstBuildGuide.localScale.x<0f?-2f:2f,parcel?3f+pulse:-2f-pulse);
+            }
             if(Time.unscaledTime<nextRefresh)return;
             nextRefresh=Time.unscaledTime+.25f;RenderNow();
         }
         // Exact owner-approved compact composition, designed independently
         // of RoyalHUD and optimised for preserving visible playable world.
         // All geometry is uGUI: never paste a generated full-screen bitmap.
+        bool LongBastionDescription()
+        {
+            var building=snapshot?.Building;
+            return !string.IsNullOrEmpty(selected) && building!=null && building.Id=="bastion" &&
+                building.Level>=2 && building.Level<=4;
+        }
+        bool CompactFirstBastionCard()
+        {
+            var building=snapshot?.Building;
+            return !string.IsNullOrEmpty(selected) && building!=null &&
+                building.Id=="bastion" && building.Level==1;
+        }
         public void Reflow(int pixelWidth,int pixelHeight)
         {
             if(!canvas || !uiRoot)return;
@@ -1088,6 +944,8 @@ namespace Eldoria.BreachWatch
             else Stretch(uiRoot);
 
             bool portrait=pixelHeight>pixelWidth;
+            bool longBastion=LongBastionDescription();
+            bool firstBastion=CompactFirstBastionCard();
             int navigationMask=NavigationMask();
             int visibleNav=0;
             for(int i=0;i<navButtons.Length;i++)
@@ -1120,30 +978,6 @@ namespace Eldoria.BreachWatch
                 // preserve comfortable actual phone lettering at 390px.
                 bool smallPhone=pixelWidth<600;
                 float identityHeight=smallPhone?58f:48f;
-                At(identity,margin,smallPhone?11f:14f,182,identityHeight);
-                float crestSize=smallPhone?45f:37f;
-                // Engraved lion lives INSIDE the one painted player plaque:
-                // no separate disc hanging over a second visible surface.
-                // The single profile illustration already contains its lion.
-                // Source-faithful physical gap after the FULL lion ring,
-                // now preserved by a 35% non-stretching 9-slice border.
-                float lionTextInset=crestSize+(smallPhone?8f:16f);
-                // The real cf73 Unity screenshot had a completely blank
-                // profile even though the live session supplies name and
-                // power: Unity's legacy Text silently paints zero glyphs
-                // when Truncate box is shorter than font line metrics.
-                // Keep both live labels above the observed lower painted rim:
-                // genuine 900x1600 Unity d88903ba showed the PODER descenders
-                // touching it. Raise both rows by 4 authored units while
-                // preserving their original heights, spacing and one Canvas.
-                At(identityName.rectTransform,lionTextInset,smallPhone?6f:5f,
-                    (smallPhone?174f:166f)-crestSize,smallPhone?21f:17f);
-                At(identityPower.rectTransform,lionTextInset,
-                    smallPhone?27f:23f,(smallPhone?174f:166f)-crestSize,
-                    smallPhone?18f:17f);
-                identityName.fontSize=smallPhone?14:12;
-                identityPower.fontSize=smallPhone?13:11;
-
                 float rightSpace=w-(margin+182+9+margin);
                 // Three approved stone counters occupy predictable slots.
                 // Right-align only on the narrow phone. Hiding unbuilt food
@@ -1164,18 +998,12 @@ namespace Eldoria.BreachWatch
                 float resourceLeft=smallPhone
                     ?w-margin-resourcesWidth
                     :Mathf.Min(w-margin-resourcesWidth,w*.52f);
-                At(resourceRow,resourceLeft,smallPhone?18f:17f,
-                    resourcesWidth,chipHeight);
-                for(int i=0;i<3;i++)
-                {
-                    resourceChips[i].gameObject.SetActive(i<visibleResources);
-                    if(i>=visibleResources)continue;
-                    At(resourceChips[i],i*(chip+chipGap),0,chip,chipHeight);
-                    LayoutResourceContents(i,chip,chipHeight,symbolSize);
-                    resourceAmounts[i].fontSize=smallPhone?14:12;
-                }
+                coronaHeader.Layout(
+                    new UnityEngine.Rect(margin,smallPhone?11f:14f,182f,identityHeight),
+                    new UnityEngine.Rect(resourceLeft,smallPhone?18f:17f,resourcesWidth,chipHeight),
+                    chip,chipHeight,chipGap,visibleResources,smallPhone?14:12,
+                    smallPhone?13:11,smallPhone?14:12,symbolSize);
 
-                At(centerMark,w*.50f-56,69,112,30);
                 // Single carved plate taken from the owner's approved 864x1536
                 // original: the castle insignia is PAINTED IN that one plate.
                 // Keep live chapter, objective and progress editable on top.
@@ -1262,7 +1090,6 @@ namespace Eldoria.BreachWatch
                 float navTop=h-(smallPhone?130f:111f);
                 At(buttonRow,(w-navWidth)*.5f,navTop,navWidth,
                     84f);
-                navFiligree.Configure(navSize+navGap,navSize,visibleNav);
                 int navColumn=0;
                 for(int i=0;i<5;i++)
                 {
@@ -1270,8 +1097,6 @@ namespace Eldoria.BreachWatch
                     navButtons[i].gameObject.SetActive(visible);
                     if(visible)
                     {
-                        Fill(navPlates[i].rectTransform,smallPhone?4f:5f);
-                        navPlates[i].VisualScale=smallPhone?.92f:.90f;
                         At((RectTransform)navButtons[i].transform,
                             navColumn++*(navSize+navGap),3,navSize,navSize);
                     }
@@ -1299,7 +1124,11 @@ namespace Eldoria.BreachWatch
                 // portrait well up to the real painted rule, and overall card; move later live rows
                 // with it. This gives the native 512x320 mesh an aspect-safe
                 // 82u aperture instead of silently cropping turrets/stairs.
-                float ph=297f;
+                // Later Bastions carry a full bilingual progression description. Reserve
+                // its measured line height inside the SAME Corona panel; the original
+                // image and portrait well stay unchanged, as do the live commands.
+                float descriptionExtra=longBastion?(smallPhone?54f:26f):0f;
+                float ph=297f+descriptionExtra;
                 float cardRightInset=smallPhone?margin:39f;
                 float left=w-cardRightInset-pw;
                 // Genuine 900x1600 reference comparison at SHA 138416cf:
@@ -1329,22 +1158,22 @@ namespace Eldoria.BreachWatch
                 At(portraitFrame,15,61,pw-30,74);
                 // The full live description remains below the portrait and well
                 // above the existing gilded cost divider.
-                At(buildingFunction.rectTransform,13,146,pw-26,22);
+                At(buildingFunction.rectTransform,13,146,pw-26,22+descriptionExtra);
                 descriptionDivider.gameObject.SetActive(false);
-                At(costHeader.rectTransform,13,174,pw-26,17);
-                At(buildingCosts.rectTransform,13,194,pw-26,20);
-                At(costIcons[0].rectTransform,14,194,19,19);
-                At(costQuantities[0].rectTransform,39,194,42,20);
-                At(costIcons[1].rectTransform,89,194,19,19);
+                At(costHeader.rectTransform,13,174+descriptionExtra,pw-26,17);
+                At(buildingCosts.rectTransform,13,194+descriptionExtra,pw-26,20);
+                At(costIcons[0].rectTransform,14,194+descriptionExtra,19,19);
+                At(costQuantities[0].rectTransform,39,194+descriptionExtra,42,20);
+                At(costIcons[1].rectTransform,89,194+descriptionExtra,19,19);
                 // Unity native 42835121287 proved that the canonical 300
                 // stone cost wrapped to 40u in its 33u-wide slot; the
                 // screenshot falsely appeared to cost only 30. Never hide
                 // or truncate a real price. Use the remaining true 43u
                 // before the card's bronze rim, not a painted overlay.
-                At(costQuantities[1].rectTransform,114,194,pw-119,20);
+                At(costQuantities[1].rectTransform,114,194+descriptionExtra,pw-119,20);
                 costQuantities[0].fontSize=14;
                 costQuantities[1].fontSize=14;
-                At(buildingState.rectTransform,16,220,pw-32,17);
+                At(buildingState.rectTransform,16,220+descriptionExtra,pw-32,17);
                 // The full live Spanish action is 95px wide at 12pt: retain a
                 // 32.5% hammer well AND widen the actual painted action, rather
                 // than shrinking the gameplay text below legibility.
@@ -1367,31 +1196,15 @@ namespace Eldoria.BreachWatch
             }
             else
             {
-                At(identity,margin,11,234,66);
-                // The single profile illustration already contains its lion.
-                // Native 1600x900 proves the name draws in the first row.
-                // The power must remain >= 11.75 physical pixels even in
-                // 844x390 (.86 scale), therefore 14pt is mandatory; reserve
-                // its full Legacy Text line height without another panel.
-                At(identityName.rectTransform,59,12,166,25);
-                At(identityPower.rectTransform,59,39,165,21);
-                identityName.fontSize=17;
-                identityPower.fontSize=14;
-
                 float chip=visibleResources==2
                     ?Mathf.Min(124f,Mathf.Max(94f,(w*.28f-7f)/2f))
                     :Mathf.Min(100f,Mathf.Max(82f,(w*.28f-12f)/3f));
                 float resourcesWidth=visibleResources*chip+7f*(visibleResources-1);
-                At(resourceRow,w-margin-resourcesWidth,16,resourcesWidth,43);
-                for(int i=0;i<3;i++)
-                {
-                    resourceChips[i].gameObject.SetActive(i<visibleResources);
-                    if(i>=visibleResources)continue;
-                    At(resourceChips[i],i*(chip+7),0,chip,41);
-                    LayoutResourceContents(i,chip,41f,23f);
-                    resourceAmounts[i].fontSize=16;
-                }
-                At(centerMark,w*.49f-60,18,120,28);
+                bool tallLandscape=h>=530f;
+                coronaHeader.Layout(new UnityEngine.Rect(margin,11f,234f,66f),
+                    new UnityEngine.Rect(w-margin-resourcesWidth,16f,resourcesWidth,43f),
+                    chip,41f,7f,visibleResources,tallLandscape?15:14,tallLandscape?12:14,16,23f,
+                    true);
                 // On the real 844x390 Unity capture, the previous 61+19
                 // progress position left only 2.6 physical pixels above
                 // the bottom bevel. Keep true text visibly inside the stone.
@@ -1408,6 +1221,18 @@ namespace Eldoria.BreachWatch
                 // in the SAME approved plate; preserve title and text data.
                 At(chapterObjective.rectTransform,66,42,176,fullObjective?50:19);
                 At(chapterProgress.rectTransform,66,fullObjective?93:65,176,18);
+                // The collapsed first objective fits the shallow original tablet.
+                // Keep its entire live text and the world-label projection clear.
+                if(!tallLandscape && !fullObjective && (snapshot==null || snapshot.BastionLevel==1))
+                {
+                    At(objective,margin,82f,200f,80f);
+                    // Native 844x390: 152u wraps the unchanged 14u title
+                    // into 32.6u of ink. Give it the full safe inner row,
+                    // without changing the plate, raycast or neighbouring rows.
+                    At(chapterName.rectTransform,16f,8f,168f,20f);
+                    At(chapterObjective.rectTransform,24f,30f,152f,20f);
+                    At(chapterProgress.rectTransform,24f,53f,152f,18f);
+                }
                 // 844x390 actual native pixels: 13 at scale .86 gives only
                 // 11.18px. Enlarge the live caption rather than weaken QA.
                 chapterName.fontSize=14;
@@ -1441,7 +1266,6 @@ namespace Eldoria.BreachWatch
                 float navTop=h-(compactLandscape?88f:78f);
                 At(buttonRow,(w-navWidth)*.5f,navTop,navWidth,
                     compactLandscape?85f:69f);
-                navFiligree.Configure(navSize+navGap,navSize,visibleNav);
                 int navColumn=0;
                 for(int i=0;i<5;i++)
                 {
@@ -1449,8 +1273,6 @@ namespace Eldoria.BreachWatch
                     navButtons[i].gameObject.SetActive(visible);
                     if(visible)
                     {
-                        Fill(navPlates[i].rectTransform,compactLandscape?4f:6f);
-                        navPlates[i].VisualScale=compactLandscape?.92f:.86f;
                         At((RectTransform)navButtons[i].transform,
                             navColumn++*(navSize+navGap),3,navSize,navSize);
                     }
@@ -1461,8 +1283,11 @@ namespace Eldoria.BreachWatch
                 // miniature. Add only 24u on short screens: this preserves
                 // over 75% of the actual playable city while giving the
                 // narrative, full authentic action and resources room.
-                float pw=h<530f?234f:220f;
-                float ph=Mathf.Min(330,h-174f);
+                // Compact landscape has no vertical space below the panel.
+                // Only the three long Bastion cards gain 24u of text-column width.
+                bool compactFirst=compactLandscape && firstBastion;
+                float pw=compactFirst?208f:h<530f?(longBastion?258f:234f):220f;
+                float ph=compactFirst?232f:Mathf.Min(330,h-174f);
                 float top=h<530f?75f:118f;
                 At(panel,w-margin-pw,top,pw,ph);
                 At(buildingName.rectTransform,60,h<530f?12f:22f,pw-121,h<530f?27f:22f);
@@ -1472,7 +1297,31 @@ namespace Eldoria.BreachWatch
                 buildingNameMinFont=16;
                 buildingName.fontSize=buildingNameMaxFont;
                 buildingLevel.fontSize=15;
-                if(ph<305)
+                if(compactFirst)
+                {
+                    // Measured on the real 844x390 capture: remove unused
+                    // vertical space in the first Bastion's short description,
+                    // retaining the same live image, costs, state and controls.
+                    At(buildingName.rectTransform,24f,8f,pw-85f,22f);
+                    At(buildingLevel.rectTransform,24f,31f,pw-85f,19f);
+                    At(portraitFrame,12f,53f,84f,62f);
+                    At(buildingFunction.rectTransform,102f,54f,pw-114f,60f);
+                    descriptionDivider.gameObject.SetActive(false);
+                    At(costHeader.rectTransform,12f,116f,pw-24f,18f);
+                    At(buildingCosts.rectTransform,12f,135f,pw-24f,23f);
+                    At(costIcons[0].rectTransform,14f,135f,24f,24f);
+                    At(costQuantities[0].rectTransform,42f,135f,46f,24f);
+                    At(costIcons[1].rectTransform,99f,135f,24f,24f);
+                    At(costQuantities[1].rectTransform,127f,135f,pw-139f,24f);
+                    At(buildingState.rectTransform,12f,160f,pw-24f,18f);
+                    At(((RectTransform)actionButton.transform),12f,ph-53f,pw-24f,53f);
+                    buildingFunction.fontSize=14;
+                    buildingCosts.fontSize=14;
+                    buildingState.fontSize=14;
+                    costHeader.fontSize=14;
+                    actionLabel.fontSize=15;
+                }
+                else if(ph<305)
                 {
                     // Tight landscape phones: separate image and text columns
                     // followed by an independent full-width action row.
@@ -1502,7 +1351,7 @@ namespace Eldoria.BreachWatch
                     // between the portrait and resource costs. Compact this
                     // as an intentional illustrated information hierarchy.
                     At(portraitFrame,12,61,pw-24,93);
-                    At(buildingFunction.rectTransform,13,157,pw-26,40);
+                    At(buildingFunction.rectTransform,13,157,pw-26,longBastion?44f:40f);
                     // The complete source card already paints its gold rule.
                     descriptionDivider.gameObject.SetActive(false);
                     At(descriptionDivider,14,197,pw-28,9);
@@ -1515,7 +1364,9 @@ namespace Eldoria.BreachWatch
                     At(costQuantities[1].rectTransform,153,227,pw-162,30);
                     At(buildingState.rectTransform,13,261,pw-26,19);
                     At(((RectTransform)actionButton.transform),12,ph-48,pw-24,45);
-                    buildingFunction.fontSize=15;
+                    // Keep the entire canonical description inside its existing desktop
+                    // card without increasing the selected-panel coverage.
+                    buildingFunction.fontSize=longBastion?12:15;
                     buildingCosts.fontSize=15;
                     buildingState.fontSize=14;
                     actionLabel.fontSize=16;
@@ -1526,57 +1377,55 @@ namespace Eldoria.BreachWatch
                 feedback.fontSize=14;
             }
 
+            // Later objectives such as the Bastion V stone reserve wrap onto
+            // two lines on a phone. Keep their live progress in a separate row
+            // within the existing painted tablet and its existing hit rectangle.
+            lastLaterChapter=snapshot!=null && snapshot.BastionLevel>1;
+            laterLandscapeChapterInk=lastLaterChapter&&!portrait;
+            if(lastLaterChapter && chapterObjective && chapterProgress)
+            {
+                bool narrowPortrait=portrait && pixelWidth<600;
+                float inset=portrait?(narrowPortrait?20f:15f):25f;
+                float width=objective.rect.width-2f*inset;
+                float headingTop=portrait?(narrowPortrait?11f:7f):15f;
+                float bodyTop=portrait?(narrowPortrait?28f:21f):37f;
+                float progressTop=objective.rect.height-(portrait?(narrowPortrait?24f:18f):31f);
+                At(chapterName.rectTransform,inset,headingTop,width,portrait?(narrowPortrait?17f:15f):18f);
+                At(chapterObjective.rectTransform,inset,bodyTop,width,progressTop-bodyTop-2f);
+                At(chapterProgress.rectTransform,inset,progressTop,width,portrait?(narrowPortrait?18f:14f):18f);
+                if(laterLandscapeChapterInk) LayoutLaterLandscapeChapterInk();
+            }
+
             // BestFit limits set during construction otherwise override each
             // layout's fontSize, and survive orientation changes. Use the
             // measured fixed size for this short inscription in every layout.
             costHeader.resizeTextForBestFit=false;
             FitBuildingName();
 
-            // A real set of crossed hammers is engraved at the LEFT of the
-            // authored burgundy artwork. Keep the live Cormorant/Baskerville
-            // caption strictly to its right: earlier native screenshots showed
-            // the hammers cutting through "MEJORAR" despite a technically
-            // valid clickable Button.
+            // Fit the live caption inside the original Corona action plate.
             if(actionLabel && actionButton)
             {
                 var plate=(RectTransform)actionButton.transform;
-                // One original source sprite contains the left-side
-                // hammered ornament. Leave its width entirely clear for
-                // the dynamic upgrade label, no procedural icon overlay.
                 var illustration=(RectTransform)actionPlate.transform;
-                // Render the owner's SINGLE source 246x60 burgundy asset
-                // at its exact natural aspect while filling the button's
-                // available WIDTH. A constant 36u height caused letterboxing
-                // on large landscape screens: the word "II" escaped the
-                // PAINTED red geometry even when all touch and text-Rect
-                // bounds technically passed. Source-image proportions are
-                // never distorted, and no second hammer layer is introduced.
                 float artAspect=actionPlate.sprite
                     ?actionPlate.sprite.rect.width/
                         Mathf.Max(1f,actionPlate.sprite.rect.height)
                     :246f/60f;
-                // The NEW independent 2K painting is 3.45:1 instead of the
-                // old 246:60 sprite. Contain it in BOTH dimensions so its
-                // real source gold border cannot protrude into the timer.
                 float paintedHeight=Mathf.Min(plate.rect.height-4f,
                     plate.rect.width/Mathf.Max(1f,artAspect));
                 float paintedWidth=paintedHeight*artAspect;
                 float paintedLeft=(plate.rect.width-paintedWidth)*.5f;
                 float paintedTop=(plate.rect.height-paintedHeight)*.5f;
                 At(illustration,paintedLeft,paintedTop,paintedWidth,paintedHeight);
-                // Caption is anchored to PAINTED pixels, not the larger
-                // invisible accessible touch target. Hammers occupy ~28%.
-                // Extra clearance after native GPU test showed the new 2K hammer
-                // relief extends beyond 28% of the painted button.
-                float captionLeft=paintedLeft+paintedWidth*.30f;
-                // Keep eight source units clear of the right gilded edge.
-                // The prior fourteen-unit inset truncated Bastion II with the
-                // production font despite spare painted space on its right.
-                float captionRight=paintedLeft+paintedWidth-8f;
+                float captionLeft=paintedLeft+paintedWidth*.10f;
+                float captionRight=paintedLeft+paintedWidth*.90f;
+                // The exact donor face is very wide and shallow. Keep the
+                // entire live caption inside that face, with usable vertical
+                // room instead of an artificial minimum that crosses its rim.
                 At(actionLabel.rectTransform,captionLeft,
-                    paintedTop+3f,
-                    Mathf.Max(20f,captionRight-captionLeft),
-                    Mathf.Max(18f,paintedHeight-6f));
+                    paintedTop+1.5f,
+                    Mathf.Max(1f,captionRight-captionLeft),
+                    Mathf.Max(1f,paintedHeight-3f));
             }
 
             if(closePainted && closeButton)
@@ -1585,6 +1434,11 @@ namespace Eldoria.BreachWatch
                 float disk=Mathf.Min(30f,full.rect.width-16f);
                 At(closePainted,(full.rect.width-disk)*.5f,
                     (full.rect.height-disk)*.5f,disk,disk);
+                if(closeGlyph)
+                {
+                    closeGlyph.rectTransform.ForceUpdateRectTransforms();
+                    FitLiveCaption(closeGlyph,24,14);
+                }
             }
 
             // The viewport matches the single illustration well painted into
@@ -1593,6 +1447,8 @@ namespace Eldoria.BreachWatch
             if(portraitView && portraitFrame)
                 Fill(portraitView.rectTransform,2f);
             lastPortrait=portrait;
+            lastLongBastionDescription=longBastion;
+            lastCompactFirstBastion=firstBastion;
             lastNavigationMask=navigationMask;
             lastResourceCount=visibleResources;
             UpdateMailSeal();
@@ -1609,6 +1465,17 @@ namespace Eldoria.BreachWatch
         void CropPortraitToTrueGeometry()
         {
             if(!portraitView || !portraitView.texture || !buildingPortrait)return;
+            if(destinationPainting)
+            {
+                var aperture=portraitFrame.rect;
+                float scale=Mathf.Min((aperture.width-4f)/destinationPainting.width,
+                    (aperture.height-4f)/destinationPainting.height);
+                if(scale<=0f)return;
+                float w=destinationPainting.width*scale, h=destinationPainting.height*scale;
+                At(portraitView.rectTransform,(aperture.width-w)*.5f,(aperture.height-h)*.5f,w,h);
+                portraitView.uvRect=new Rect(0f,0f,1f,1f);
+                return;
+            }
             var bounds=buildingPortrait.LastGeometryUvBounds;
             if(bounds.width<.02f || bounds.height<.02f)return;
             var shown=portraitView.rectTransform.rect;
@@ -1640,19 +1507,59 @@ namespace Eldoria.BreachWatch
             portraitView.uvRect=new Rect(x,y,cropWidth,cropHeight);
         }
 
-        void LayoutResourceContents(int index,float chipWidth,float chipHeight,float iconSize)
+        // Measure the actual uGUI font in both dimensions. Preferred width
+        // alone can fit while the glyph line is vertically truncated to zero.
+        static bool FitLiveCaption(Text label,int maxSize,int minSize)
         {
-            // The authored capsule badge is centred at x=423/2593, not at
-            // the centre of an arbitrary icon slot. Its centre lies inside
-            // the unscaled left nine-slice border: 423px / (2200/100).
-            const float badgeCenterX=423f/22f;
-            float badgeCenterY=chipHeight*.49f;
-            At(resourceIllustrations[index].rectTransform,
-                badgeCenterX-iconSize*.5f,badgeCenterY-iconSize*.5f,
-                iconSize,iconSize);
-            float amountLeft=badgeCenterX+iconSize*.5f+4f;
-            At(resourceAmounts[index].rectTransform,amountLeft,3f,
-                chipWidth-amountLeft-3f,chipHeight-6f);
+            label.resizeTextForBestFit=false;
+            label.horizontalOverflow=HorizontalWrapMode.Wrap;
+            label.verticalOverflow=VerticalWrapMode.Truncate;
+            var bounds=label.rectTransform.rect;
+            float legalWidth=Mathf.Max(1f,bounds.width-2.5f);
+            float legalHeight=Mathf.Max(1f,bounds.height-2f);
+            for(int size=maxSize;size>=minSize;size--)
+            {
+                label.fontSize=size;
+                if(label.preferredWidth<=legalWidth &&
+                   label.preferredHeight<=legalHeight)return true;
+            }
+            return false;
+        }
+
+        // Keep the existing objective plate/hit area. The variable later-chapter
+        // title can occupy two lines at the already approved 14u landscape size.
+        // Measure the real font and only borrow spare interior height from the
+        // three rows; do not lower the font floor or change the narrative string.
+        void LayoutLaterLandscapeChapterInk()
+        {
+            if(!laterLandscapeChapterInk || !chapterName || !chapterObjective || !chapterProgress) return;
+            float width=objective.rect.width-50f;
+            if(width<=0f)return;
+            chapterName.resizeTextForBestFit=false;
+            chapterName.fontSize=14;
+            chapterName.rectTransform.ForceUpdateRectTransforms();
+            chapterObjective.rectTransform.ForceUpdateRectTransforms();
+            float titleH=Mathf.Max(18f,Mathf.Ceil(chapterName.preferredHeight+2f));
+            float titleTop=15f,bodyTop=37f,progressTop=objective.rect.height-31f;
+            if(titleH>18f)
+            {
+                titleTop=8f;
+                bodyTop=titleTop+titleH+2f;
+                float bodyNeed=Mathf.Max(19f,Mathf.Ceil(chapterObjective.preferredHeight+2f));
+                float latestProgress=objective.rect.height-24f;
+                // Keep all three existing rows and leave the lower bevel clear.
+                // If actual text still exceeds the available plate, the native
+                // readability gate must reject it; do not conceal it by shrinking.
+                progressTop=Mathf.Min(latestProgress,Mathf.Max(progressTop,bodyTop+bodyNeed+2f));
+                if(bodyTop+2f>progressTop)
+                {
+                    titleTop=15f;titleH=18f;bodyTop=37f;
+                    progressTop=objective.rect.height-31f;
+                }
+            }
+            At(chapterName.rectTransform,25f,titleTop,width,titleH);
+            At(chapterObjective.rectTransform,25f,bodyTop,width,progressTop-bodyTop-2f);
+            At(chapterProgress.rectTransform,25f,progressTop,width,18f);
         }
 
         public void RenderNow()
@@ -1663,11 +1570,14 @@ namespace Eldoria.BreachWatch
                 snapshot=host.Read(selected,host.English);
                 // Re-layout only at a genuine unlock boundary. Do not leave a
                 // grey ghost medallion or empty food capsule on the first screen.
-                if(lastNavigationMask!=NavigationMask() ||
-                   lastResourceCount!=(snapshot.ShowFood?3:2))
+                if(lastNavigationMask!=NavigationMask() || lastLaterChapter!=(snapshot.BastionLevel>1) ||
+                   lastResourceCount!=(snapshot.ShowFood?3:2) ||
+                   lastLongBastionDescription!=LongBastionDescription() ||
+                   lastCompactFirstBastion!=CompactFirstBastionCard())
                     Reflow(lastWidth>0?lastWidth:Screen.width,
                            lastHeight>0?lastHeight:Screen.height);
-                var realName=host.City.Gateway.Snapshot().PlayerName;
+                var playerState=host.City.Gateway.Snapshot();
+                var realName=playerState.PlayerName;
                 identityName.text=string.IsNullOrWhiteSpace(realName)?"VALORIA":realName;
                 identityPower.text="PODER  "+RoyalFormatting.Amount(snapshot.Power);
                 // The ornate objective tablet already bears the Breach seal.
@@ -1679,17 +1589,22 @@ namespace Eldoria.BreachWatch
                 // Later bastions retain their real chapter string unchanged.
                 var realChapter=snapshot.Chapter??"";
                 bool chapterOne=host.City.Gateway.Snapshot().BastionLevel==1;
-                chapterName.text=chapterOne && realChapter.Length>0
+                string chapterInk=chapterOne && realChapter.Length>0
                     ? realChapter.ToUpperInvariant()+" / "+(host.English?"THE BREACH":"LA BRECHA")
                     : realChapter;
+                bool chapterInkChanged=chapterName.text!=chapterInk ||
+                    chapterObjective.text!=snapshot.Objective ||
+                    chapterProgress.text!=snapshot.ObjectiveProgress;
+                chapterName.text=chapterInk;
                 // The approved first-chapter lettering fits the authored
                 // bronze well at its fixed source-measured size. Unity 6000.3
                 // BestFit silently painted font 12 in 844x390 despite nominal
                 // size 14 and min/max 14. Do not use BestFit on Chapter I;
                 // later variable chapter names may still fit dynamically.
-                chapterName.resizeTextForBestFit=!chapterOne;
+                chapterName.resizeTextForBestFit=!chapterOne&&!laterLandscapeChapterInk;
                 chapterObjective.text=snapshot.Objective;
                 chapterProgress.text=snapshot.ObjectiveProgress;
+                if(chapterInkChanged && laterLandscapeChapterInk) LayoutLaterLandscapeChapterInk();
                 resourceAmounts[0].text=RoyalFormatting.Amount(snapshot.Wood);
                 resourceAmounts[1].text=RoyalFormatting.Amount(snapshot.Stone);
                 resourceAmounts[2].text=snapshot.ShowFood?RoyalFormatting.Amount(snapshot.Food):"—";
@@ -1703,10 +1618,21 @@ namespace Eldoria.BreachWatch
                 {
                     buildingName.text=b.Name;
                     FitBuildingName();
-                    buildingLevel.text="NIVEL "+b.Level;
+                    buildingLevel.text=(host.English?"LEVEL ":"NIVEL ")+b.Level;
                     if(buildingPortrait)
                     {
-                        buildingPortrait.Show(ActualBuildingModel(b.Id),host.PlayerCamera,
+                        if(host.InWorld && !worldPortraits)
+                            worldPortraits=Resources.Load<ValoriaWorldPortraits>("World4X/ValoriaWorldPortraits");
+                        var painting=host.InWorld && worldPortraits
+                            ? worldPortraits.ForDestination(b.Id,playerState) : null;
+                        if(destinationPainting && !painting)Fill(portraitView.rectTransform,2f);
+                        destinationPainting=painting;
+                        if(painting)
+                        {
+                            portraitView.texture=painting;
+                            portraitView.enabled=true;
+                        }
+                        else buildingPortrait.Show(ActualBuildingModel(b.Id),host.PlayerCamera,
                             b.Id+"/"+b.Level);
                         CropPortraitToTrueGeometry();
                     }
@@ -1771,46 +1697,26 @@ namespace Eldoria.BreachWatch
                             :(fullUpgradeCaption?"Mejorar a Bastión II":"Mejorar a II");
                     }
                     actionLabel.text=actionCaption;
-                    // Fit the ACTUAL Unity font's preferred width into the
-                    // carved red field before letting uGUI render it. Unity's
-                    // BestFit+Overflow had passed CI while visibly painting
-                    // "II" outside the medal on a 900x1600 phone.
-                    actionLabel.resizeTextForBestFit=false;
-                    actionLabel.horizontalOverflow=HorizontalWrapMode.Wrap;
-                    actionLabel.verticalOverflow=VerticalWrapMode.Truncate;
-                    float legalWidth=Mathf.Max(16f,
-                        actionLabel.rectTransform.rect.width-2.5f);
-                    for(int size=lastPortrait?14:15;size>=11;size--)
+                    // Use the same live caption and command; if the full
+                    // initial upgrade wording cannot fit, use its existing
+                    // truthful compact equivalent, never a blank button.
+                    if(!FitLiveCaption(actionLabel,lastPortrait?14:15,11) &&
+                       b.Action!=null && b.Id=="bastion" && b.Level==1 &&
+                       b.Action.Kind=="AdvanceBastion")
                     {
-                        actionLabel.fontSize=size;
-                        if(actionLabel.preferredWidth<=legalWidth)break;
+                        actionLabel.text=host.English?"Upgrade II":"Mejorar a II";
+                        FitLiveCaption(actionLabel,lastPortrait?14:15,11);
                     }
                     actionLabel.color=can?TextIvory:new Color(.91f,.85f,.72f,1f);
                 }
-                // Accurate labels, artwork and routes: realm/castle, resource/sack,
-                // army/swords, world/raven and heroes/helm. Only the genuine
-                // first-screen routes are enabled; we never dispatch old panels.
-                int activeTab=Mathf.Clamp(host.InWorld?3:selectedTab,0,navButtons.Length-1);
-                for(int i=0;i<5;i++)
+                int activeTab=host.InWorld?3:selectedTab;
+                int visibleTabs=NavigationMask();
+                for(int i=0;i<navButtons.Length;i++)
                 {
-                    navPlates[i].Type=i==(host.InWorld?3:selectedTab)
-                        ?BreachWatchPlate.PlateType.Selected
-                        :BreachWatchPlate.PlateType.Navigation;
-                    bool allowed=(NavigationMask() & (1<<i))!=0;
-                    navButtons[i].interactable=allowed;
-                    // The single painted medallion is already the whole icon.
-                    // An unavailable destination is absent, not a tappable or
-                    // faded promise of a screen that does not yet exist.
-                    var p=navPlates[i];
-                    // Keep the authored relief visible after every data refresh.
-                    // Reflow previously used .86-.92, then RenderNow silently
-                    // shrank the same artwork to .70-.76 in the next frame.
-                    if(p)p.VisualScale=i==activeTab?.92f:.88f;
-                    if(p)p.color=allowed
-                        ? i==(host.InWorld?3:selectedTab)
-                            ?new Color(1f,.97f,.87f,1f):Color.white
-                        :new Color(.70f,.68f,.65f,.88f);
+                    navButtons[i].interactable=(visibleTabs & (1<<i))!=0;
+                    navFaces[i].color=i==activeTab?new Color(1f,.97f,.87f):Color.white;
                 }
+                UpdateFirstBuildGuide(playerState);
                 UpdateMailSeal();
                 if(resourceBagBridge)resourceBagBridge.Synchronize();
             }
@@ -1819,6 +1725,50 @@ namespace Eldoria.BreachWatch
                 SetFeedback("Error en datos reales: "+e.GetType().Name);
                 Debug.LogException(e);throw;
             }
+        }
+        void UpdateFirstBuildGuide(Eldoria.Domain.PlayerState state)
+        {
+            RectTransform target=null;
+            if(productionPresentation && state.BastionLevel==1 && state.SawmillLevel==0 &&
+               !string.IsNullOrEmpty(state.PlayerName) && string.IsNullOrEmpty(state.BuildingTaskId) &&
+               !host.InWorld && !host.Hud.NarrativeOpen &&
+               !(host.Hud.Modal && host.Hud.Modal.gameObject.activeSelf))
+            {
+                if(selected=="sawmill" && actionButton.interactable) target=(RectTransform)actionButton.transform;
+                else if(string.IsNullOrEmpty(selected))
+                {
+                    if(!firstBuildParcel) firstBuildParcel=transform.Find("World and construction labels/Guidance sawmill") as RectTransform;
+                    if(firstBuildParcel && firstBuildParcel.gameObject.activeInHierarchy) target=firstBuildParcel;
+                }
+            }
+            if(!target)
+            {
+                if(firstBuildGuide) firstBuildGuide.gameObject.SetActive(false);
+                return;
+            }
+            if(!firstBuildGuide)
+            {
+                firstBuildGuide=Rect("Guía de la primera obra",target);
+                var hand=firstBuildGuide.gameObject.AddComponent<Image>();
+                hand.sprite=Resources.Load<Sprite>("ValoriaModular25D/UI/CoronaBrecha/guante_guia");
+                if(!hand.sprite)throw new InvalidOperationException("Missing first construction guide artwork");
+                hand.preserveAspect=true;
+                hand.raycastTarget=false;
+                firstBuildGuide.pivot=new Vector2(.21f,.86f);
+                firstBuildGuide.sizeDelta=new Vector2(74f,74f);
+                var edge=hand.gameObject.AddComponent<Shadow>();
+                edge.effectColor=new Color(.085f,.06f,.055f,.9f);
+                edge.effectDistance=new Vector2(1.7f,-2.1f);
+            }
+            if(firstBuildGuide.parent!=target) firstBuildGuide.SetParent(target,false);
+            bool parcel=target==firstBuildParcel;
+            Vector2 westTip=RectTransformUtility.WorldToScreenPoint(canvas.worldCamera,
+                target.TransformPoint(new Vector2(target.rect.xMin+target.rect.width*.24f,target.rect.yMax)));
+            bool fromWest=parcel && westTip.x-Screen.safeArea.xMin>=firstBuildGuide.rect.width*canvas.scaleFactor;
+            firstBuildGuide.anchorMin=firstBuildGuide.anchorMax=parcel?new Vector2(fromWest?.24f:.76f,.86f):new Vector2(.68f,.18f);
+            firstBuildGuide.localScale=new Vector3(fromWest?-1f:1f,1f,1f);
+            firstBuildGuide.localRotation=parcel?Quaternion.Euler(0f,0f,fromWest?-85f:85f):Quaternion.identity;
+            firstBuildGuide.gameObject.SetActive(true);
         }
         void FitBuildingName()
         {
@@ -1883,25 +1833,21 @@ namespace Eldoria.BreachWatch
 
         GameObject ActualBuildingModel(string id)
         {
-            if(!host || !host.City) return null;
-            if(id=="bastion")
-            {
-                var level=host.City.Gateway.Snapshot().BastionLevel;
-                if(level>=2 && host.City.BastionTwo &&
-                    host.City.BastionTwo.activeInHierarchy) return host.City.BastionTwo;
-                return host.City.BastionOne;
-            }
-            if(!host.City.Parcels) return null;
-            if(id=="sawmill") return host.City.Parcels.LeftBuilt;
-            if(id=="barracks" || id=="upgrade-barracks")
-                return host.City.Parcels.RightBuilt;
-            return null; // Never invent an illustration for other sites.
+            if(!host || !host.Hud) return null;
+            var cityHud=host.Hud.GetComponent<Eldoria.UI.RoyalGold.V2.RoyalGoldV2Hud>();
+            var model=cityHud ? cityHud.BuildingModelFor?.Invoke(id) : null;
+            if(model && model.activeInHierarchy) return model;
+            // Earlier granary and quarry tiers expose a prefab through the preview binding.
+            // The cartouche renders the active painted instance at the selected site.
+            if(id!="granary" && id!="stoneworks") return null;
+            var site=host.FindTarget(id);
+            var painted=site ? site.GetComponentInChildren<ValoriaPaintedBuilding>() : null;
+            return painted ? painted.gameObject : null;
         }
 
         void OnDestroy()
         {
             if(resourceBagBridge)resourceBagBridge.Restore();
-            if(singleCrestPaletteMaterial)Destroy(singleCrestPaletteMaterial);
             if(host && host.Hud)host.Hud.SelectionChanged-=OnCanonicalSelection;
             foreach(var entry in originalCameraMasks)
                 if(entry.Key && (entry.Value & (1<<5))==0)
@@ -1911,6 +1857,170 @@ namespace Eldoria.BreachWatch
             if(legacyCanvas)legacyCanvas.enabled=!productionPresentation && originalCanvas;
             if(legacyRaycaster)legacyRaycaster.enabled=!productionPresentation && originalRaycaster;
             if(legacyGroup){legacyGroup.alpha=productionPresentation?0:originalAlpha;legacyGroup.blocksRaycasts=!productionPresentation && originalBlocks;legacyGroup.interactable=!productionPresentation && originalInteractable;}
+        }
+    }
+    internal sealed class ValoriaCoronaHudComposition
+    {
+        const string Prefix = "ValoriaModular25D/UI/";
+        static readonly Color32 WarmWhite = new Color32(248,238,220,255);
+        static readonly Color32 PaleGold = new Color32(245,213,156,255);
+        readonly RectTransform ribbon, identity, ring, face, resourceRow;
+        readonly RectTransform[] chips = new RectTransform[3];
+        readonly Image[] resourceIcons = new Image[3];
+        readonly Text[] values = new Text[3];
+        readonly Text title, power;
+        readonly Sprite wallet;
+        public RectTransform Identity => identity;
+        public RectTransform ResourceRow => resourceRow;
+        public RectTransform[] ResourceChips => chips;
+        public Image[] ResourceIllustrations => resourceIcons;
+        public Text IdentityName => title;
+        public Text IdentityPower => power;
+        public Text[] ResourceAmounts => values;
+
+        // Create INSTEAD OF the old profile, crest material and resource stones.
+        // Existing HUD controls continue to own their original positions.
+        // Inputs are checked before any scene object is created.
+        public ValoriaCoronaHudComposition(RectTransform parent, Font font,
+            Sprite wood, Sprite stone, Sprite food)
+        {
+            if (!parent || !font || !wood || !stone || !food)
+                throw new ArgumentException("Missing pinned HUD dependency");
+            // Unity Transform.Find interprets '/' as a path separator, not
+            // as part of a literal Main GameObject name. Compare children.
+            foreach (Transform child in parent)
+                if (child.name=="Shared player and resource ribbon" ||
+                    child.name=="Identity / basalt crest" ||
+                    child.name=="Separate resource stones" ||
+                    child.name=="Valoria identity" || child.name=="Independent resources")
+                    throw new InvalidOperationException("HUD already built; replace at origin");
+            var velvet = Need(Prefix+"CoronaBrecha/top_velvet_ribbon");
+            wallet = Need(Prefix+"CoronaBrecha/wallet_inset");
+            var bezel = Need(Prefix+"CoronaBrecha/portrait_ring");
+            var avatar = Need(Prefix+"UmbralII/aldric_avatar");
+            ribbon = Art("Shared player and resource ribbon",parent,velvet,false);
+            identity = Art("Valoria identity",parent,null,true);
+            ring = Art("Sir Aldric portrait bezel",identity,bezel,true);
+            face = Art("Authentic Sir Aldric character portrait",ring,avatar,true);
+            title = Ink("Player name",identity,font,WarmWhite,TextAnchor.MiddleLeft);
+            power = Ink("Realm power",identity,font,PaleGold,TextAnchor.MiddleLeft);
+            resourceRow = RectNode("Independent resources",parent);
+            Sprite[] symbols={wood,stone,food};
+            string[] names={"MADERA","PIEDRA","COMIDA"};
+            for (int i=0;i<3;i++)
+            {
+                chips[i]=Art("Resource "+names[i],resourceRow,wallet,true);
+                var plate=chips[i].GetComponent<Image>();
+                plate.color=new Color(.83f,.83f,.87f,.52f);
+                plate.raycastTarget=true; // same shield extent as the old Main chip
+                var symbol=Art(names[i]+" original resource art",chips[i],symbols[i],true);
+                resourceIcons[i]=symbol.GetComponent<Image>();
+                values[i]=Ink("Actual quantity",chips[i],font,WarmWhite,TextAnchor.MiddleRight);
+                var shadow=values[i].gameObject.AddComponent<Shadow>();
+                shadow.effectColor=new Color(.07f,.03f,.13f,.9f);
+                shadow.effectDistance=new Vector2(1f,-1f);
+            }
+            identity.GetComponent<Image>().raycastTarget=true; // Main shield, not an action
+        }
+
+        // All rectangles use Main's existing top-left local coordinates.
+        // Layout is presentation-only; the existing Reflow still determines
+        // the identity and chip hit bounds and the visible-resource count.
+        public void Layout(Rect identityBounds, Rect rowBounds, float chipWidth, float chipHeight, float chipGap, int count,
+            int nameSize, int powerSize, int amountSize, float symbolSize, bool compactRibbon=false)
+        {
+            if ((count!=2 && count!=3))
+                throw new ArgumentException("Exact Main wallet contract required");
+            if(identityBounds.width<=0 || identityBounds.height<=0 ||
+                rowBounds.width<=0 || rowBounds.height<=0)
+                throw new ArgumentException("Invalid Main bounds");
+            float left=Mathf.Min(identityBounds.xMin,rowBounds.xMin);
+            float top=Mathf.Min(identityBounds.yMin,rowBounds.yMin);
+            float right=Mathf.Max(identityBounds.xMax,rowBounds.xMax);
+            float bottom=Mathf.Max(identityBounds.yMax,rowBounds.yMax);
+            // The Experimental velvet strip is 46 points high. Keep the existing
+            // identity and wallet hit rectangles when its painted strip is compact.
+            float ribbonTop=compactRibbon?rowBounds.yMin:top;
+            float ribbonHeight=compactRibbon?46f:bottom-top;
+            Put(ribbon,new Rect(left,ribbonTop,right-left,ribbonHeight));
+            float identityCenter=compactRibbon?ribbonTop-identityBounds.yMin+ribbonHeight*.5f:
+                identityBounds.height*.5f;
+            Put(identity,identityBounds);
+            Put(resourceRow,rowBounds);
+            float diameter=Mathf.Min(35f,identityBounds.height-4f);
+            float cy=identityCenter-diameter*.5f;
+            Put(ring,new Rect(2f,cy,diameter,diameter));
+            float avatarSize=diameter*.8f;
+            float offset=(diameter-avatarSize)*.5f;
+            Put(face,new Rect(offset,offset,avatarSize,avatarSize));
+            float textX=diameter+6f;
+            float textWidth=Mathf.Max(1f,identityBounds.width-textX-4f);
+            // Keep both lines together inside the donor ribbon's gilded trim.
+            // These are text boxes only; the original identity hit area retains its bounds.
+            float nameHeight=Mathf.Ceil(nameSize*1.25f);
+            float powerHeight=Mathf.Ceil(powerSize*1.25f);
+            const float lineGap=1f;
+            float textTop=identityCenter-(nameHeight+lineGap+powerHeight)*.5f;
+            Put(title.rectTransform,new Rect(textX,textTop,textWidth,nameHeight));
+            Put(power.rectTransform,new Rect(textX,textTop+nameHeight+lineGap,textWidth,powerHeight));
+            Fit(title,nameSize,10); Fit(power,powerSize,10);
+            for(int i=0;i<3;i++)
+            {
+                chips[i].gameObject.SetActive(i<count);
+                if(i>=count)continue;
+                Put(chips[i],new Rect(i*(chipWidth+chipGap),0f,chipWidth,chipHeight));
+                float w=chipWidth,h=chipHeight;
+                float d=Mathf.Min(symbolSize,Mathf.Min(w*.30f,h-4f));
+                Put(resourceIcons[i].rectTransform,new Rect(5f,(h-d)*.5f,d,d));
+                float amountX=5f+d+4f;
+                Put(values[i].rectTransform,new Rect(amountX,0f,
+                    Mathf.Max(1f,w-amountX-5f),h));
+                Fit(values[i],amountSize,10);
+            }
+        }
+
+        static Sprite Need(string key)
+        {
+            var s=Resources.Load<Sprite>(key);
+            if(!s)throw new InvalidOperationException("Missing original donor: "+key);
+            return s;
+        }
+        static RectTransform RectNode(string name,Transform parent)
+        {
+            var g=new GameObject(name,typeof(RectTransform));
+            g.layer=parent.gameObject.layer;
+            g.transform.SetParent(parent,false);
+            return (RectTransform)g.transform;
+        }
+        static RectTransform Art(string name,Transform parent,Sprite skin,bool aspect)
+        {
+            var r=RectNode(name,parent);
+            var image=r.gameObject.AddComponent<Image>();
+            image.sprite=skin; image.type=Image.Type.Simple;
+            image.color=skin?Color.white:Color.clear;
+            image.preserveAspect=aspect; image.raycastTarget=false;
+            return r;
+        }
+        static Text Ink(string name,Transform parent,Font font,Color color,TextAnchor align)
+        {
+            var r=RectNode(name,parent);
+            var label=r.gameObject.AddComponent<Text>();
+            label.font=font; label.color=color; label.alignment=align;
+            label.horizontalOverflow=HorizontalWrapMode.Wrap;
+            label.verticalOverflow=VerticalWrapMode.Overflow;
+            label.raycastTarget=false;
+            return label;
+        }
+        static void Fit(Text t,int max,int min)
+        {
+            t.fontSize=max; t.resizeTextForBestFit=true;
+            t.resizeTextMinSize=Mathf.Min(min,max); t.resizeTextMaxSize=max;
+        }
+        static void Put(RectTransform r,Rect bounds)
+        {
+            r.anchorMin=r.anchorMax=r.pivot=new Vector2(0f,1f);
+            r.anchoredPosition=new Vector2(bounds.x,-bounds.y);
+            r.sizeDelta=new Vector2(bounds.width,bounds.height);
         }
     }
 }

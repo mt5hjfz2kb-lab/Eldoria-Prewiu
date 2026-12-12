@@ -1,0 +1,553 @@
+{
+  "regionalFault": {
+    "layoutMainAndDonorIdentical": "3437879d85d923a948a0f0c3a9cf6344bff4408c",
+    "faultSegments": 11,
+    "opaqueSourceTexels": 136094,
+    "maximumDistanceToMainSegmentInLocalRadii": 0.7687499999999999,
+    "percentile99DistanceInLocalRadii": 0.6512662243878171,
+    "fullDonorRGBAPreserved": "dd7bcd3c7c9e70f4181fb4703f9d13f57f9ae2c5",
+    "retiredThreeChannelMask": "be0c981a79cd09d0717663b48644d2affe65c9e2",
+    "native": false,
+    "geometryChange": false,
+    "sameTextureSlot": true,
+    "sameUnityGuid": true,
+    "vertexDisplacementImported": false
+  },
+  "regionalRelief": {
+    "originalDonor": "6057c2604de84ae27f47ede44eafa294c96bcd24",
+    "regionColourBlob": "9aa4b8096802e1ba46147bcfd1bec0040b956b25",
+    "sourceSize": [
+      456,
+      901
+    ],
+    "lookup": [
+      128,
+      256
+    ],
+    "RGBSourceTexels": 410856,
+    "lightFactorErrorsOrderedMeanP99Maximum": {
+      "linear": [
+        0.0011264469556491181,
+        0.008698191203201547,
+        0.027742524107814744
+      ],
+      "gamma": [
+        0.0013326778552439724,
+        0.010179388235294122,
+        0.029041694117647055
+      ]
+    },
+    "projection": "existing world metres XZ with origin WorldHome, same 1820x3600 region as donor",
+    "vertexSamplerCountAddedForward": 1,
+    "fragmentSamplerCountAdded": 0,
+    "shadowLookupsAdded": 0,
+    "meshEdits": 0,
+    "nativeCompiled": false
+  },
+  "terrainForest": {
+    "base": "e8ece088b560dc97cf6843fca879f9d27e5a1e0b",
+    "worldBakedLandscape": "9b276dd984d67c6dbc0abba4dd0db00316e56e8e",
+    "donor": "6057c2604de84ae27f47ede44eafa294c96bcd24",
+    "paths": 16,
+    "texturesCopiedWithImporter": 7,
+    "broadleafRenderersAcrossExistingLODs": 4964,
+    "distinctBroadleafSites": 2482,
+    "broadleafMeshes": 2,
+    "maximumSharedBroadleafMaterials": 6,
+    "nativeBuildOrVisualTest": false
+  },
+  "quarryAndTowers": {
+    "base": "e8ece088b560dc97cf6843fca879f9d27e5a1e0b",
+    "donor": "6057c2604de84ae27f47ede44eafa294c96bcd24",
+    "originalMain": "d74f1a29d5472e9037d8534142768d4c13667ddd",
+    "static": {
+      "atlasBeforeSize": [
+        2172,
+        724
+      ],
+      "atlasAfterSize": [
+        2172,
+        724
+      ],
+      "sourcePixelsIdentical": [
+        "Quarry",
+        "Ruin"
+      ],
+      "cityFallbackUnchangedPixels": 524176,
+      "unchanged": "existing culling bounds, draw count, materials, colliders, scene topology, gates, refresh, focus, LOD and all after BuildWoodGrove",
+      "newRenderers": 0,
+      "newTextures": 0
+    },
+    "native": "not run"
+  },
+  "fissure": {
+    "main": "d74f1a29d5472e9037d8534142768d4c13667ddd",
+    "base": "e8ece088b560dc97cf6843fca879f9d27e5a1e0b",
+    "donor": "6057c2604de84ae27f47ede44eafa294c96bcd24",
+    "blender": "4.3.2 actual export",
+    "originalGLB": "6ea400c5f8bb86c99fdc637802279af3269648e5",
+    "candidateGLB": "845c29e31c8db355565553b4548cc810105ab614",
+    "originalMeshes": 15,
+    "candidateMeshes": 1,
+    "originalOpenCameraBoxes": 15,
+    "candidateOpenCameraBoxes": 15,
+    "originalClosingCameraBoxes": 12,
+    "candidateClosingCameraBoxes": 12,
+    "bitwiseFloat32Bounds": [
+      {
+        "name": "Broken loam shoulders -1 0",
+        "openOnly": false,
+        "min": [
+          -3.299999952316284,
+          0.00800000037997961,
+          -0.0658171996474266
+        ],
+        "max": [
+          2.933333396911621,
+          0.00800000037997961,
+          0.8128750324249268
+        ]
+      },
+      {
+        "name": "Broken loam shoulders -1 1",
+        "openOnly": false,
+        "min": [
+          -3.116666555404663,
+          0.00800000037997961,
+          -0.0901934877038002
+        ],
+        "max": [
+          2.566666603088379,
+          0.00800000037997961,
+          0.8301715850830078
+        ]
+      },
+      {
+        "name": "Broken loam shoulders -1 2",
+        "openOnly": false,
+        "min": [
+          -2.933333396911621,
+          0.00800000037997961,
+          -0.05042002350091934
+        ],
+        "max": [
+          2.75,
+          0.00800000037997961,
+          0.8301715850830078
+        ]
+      },
+      {
+        "name": "Broken loam shoulders 1 0",
+        "openOnly": false,
+        "min": [
+          -2.200000047683716,
+          0.00800000037997961,
+          -0.5830160975456238
+        ],
+        "max": [
+          3.4833333492279053,
+          0.00800000037997961,
+          -0.024135975167155266
+        ]
+      },
+      {
+        "name": "Broken loam shoulders 1 1",
+        "openOnly": false,
+        "min": [
+          -2.566666603088379,
+          0.00800000037997961,
+          -0.6431538462638855
+        ],
+        "max": [
+          3.116666555404663,
+          0.00800000037997961,
+          -0.060174159705638885
+        ]
+      },
+      {
+        "name": "Broken loam shoulders 1 2",
+        "openOnly": false,
+        "min": [
+          -2.933333396911621,
+          0.00800000037997961,
+          -0.6431538462638855
+        ],
+        "max": [
+          3.299999952316284,
+          0.00800000037997961,
+          -0.06846990436315536
+        ]
+      },
+      {
+        "name": "Dark split floor",
+        "openOnly": true,
+        "min": [
+          -3.8499999046325684,
+          0.006000000052154064,
+          -0.3409583866596222
+        ],
+        "max": [
+          3.8499999046325684,
+          0.006000000052154064,
+          0.41161975264549255
+        ]
+      },
+      {
+        "name": "Detached slate fragments -1 0",
+        "openOnly": false,
+        "min": [
+          -3.4833333492279053,
+          0.012000000104308128,
+          -0.21258506178855896
+        ],
+        "max": [
+          3.299999952316284,
+          0.012000000104308128,
+          0.5525819659233093
+        ]
+      },
+      {
+        "name": "Detached slate fragments -1 1",
+        "openOnly": false,
+        "min": [
+          -2.933333396911621,
+          0.012000000104308128,
+          -0.1527424305677414
+        ],
+        "max": [
+          3.116666555404663,
+          0.012000000104308128,
+          0.5525819659233093
+        ]
+      },
+      {
+        "name": "Detached slate fragments 1 0",
+        "openOnly": false,
+        "min": [
+          -3.4833333492279053,
+          0.012000000104308128,
+          -0.39073634147644043
+        ],
+        "max": [
+          3.299999952316284,
+          0.012000000104308128,
+          0.08613021671772003
+        ]
+      },
+      {
+        "name": "Detached slate fragments 1 1",
+        "openOnly": false,
+        "min": [
+          -2.933333396911621,
+          0.012000000104308128,
+          -0.39073634147644043
+        ],
+        "max": [
+          3.116666555404663,
+          0.012000000104308128,
+          0.08613021671772003
+        ]
+      },
+      {
+        "name": "Earth-embedded stone chips -1",
+        "openOnly": false,
+        "min": [
+          -3.3644955158233643,
+          0.012000000104308128,
+          -0.15853209793567657
+        ],
+        "max": [
+          3.2118523120880127,
+          0.03400000184774399,
+          0.5456272959709167
+        ]
+      },
+      {
+        "name": "Earth-embedded stone chips 1",
+        "openOnly": false,
+        "min": [
+          -3.3644955158233643,
+          0.012000000104308128,
+          -0.5117053389549255
+        ],
+        "max": [
+          3.2118523120880127,
+          0.03400000184774399,
+          -0.10157201439142227
+        ]
+      },
+      {
+        "name": "Faint isolated ether vein 10",
+        "openOnly": true,
+        "min": [
+          -2.0166666507720947,
+          0.017999999225139618,
+          -0.08408908545970917
+        ],
+        "max": [
+          -1.649999976158142,
+          0.017999999225139618,
+          -0.04229668527841568
+        ]
+      },
+      {
+        "name": "Faint isolated ether vein 29",
+        "openOnly": true,
+        "min": [
+          1.4666666984558105,
+          0.017999999225139618,
+          -0.024681366980075836
+        ],
+        "max": [
+          1.8333333730697632,
+          0.017999999225139618,
+          0.12070875614881516
+        ]
+      }
+    ],
+    "originalColourMaterials": 7,
+    "includedOriginalMaterials": 0,
+    "nativeUnityVerified": false
+  },
+  "wolf": {
+    "base": "e8ece088b560dc97cf6843fca879f9d27e5a1e0b",
+    "main": "d74f1a29d5472e9037d8534142768d4c13667ddd",
+    "donor": "6057c2604de84ae27f47ede44eafa294c96bcd24",
+    "dependency": "fissure/entries.json for BastionIIIWorldPresentation.cs",
+    "originalGeometryAndAnimationBytes": 1492016,
+    "unchangedBinaryPrefixSHA256": "ae08a2face33fc110b6c4652d2e1a2ca90b403f91d75a1c1be889c58c007629e",
+    "unchangedGltfNodes": 57,
+    "unchangedAnimationClips": [
+      "Attack",
+      "Death",
+      "Eating",
+      "Gallop",
+      "Gallop_Jump",
+      "Idle",
+      "Idle_2",
+      "Idle_2_HeadLow",
+      "Idle_HitReact1",
+      "Idle_HitReact2",
+      "Jump_ToIdle",
+      "Walk"
+    ],
+    "unchangedSkinnedMeshes": 4,
+    "oldMaterialsRetired": 4,
+    "embeddedMaterials": 1,
+    "stalkerSharedVariant": 1,
+    "opaqueOriginalWolfPixelsVerified": 95078,
+    "wolfDonor": "d34357a3a61691062d85a444efec5e823d7620e3",
+    "stalkerDonor": "5233c47bfab4200b654be2db6b56909bd0d170c2",
+    "stalkerAdaptation": "scientific piecewise affine registration from same anatomical landmarks to attached rig UV and extension of nearest opaque fur at its edge",
+    "preview": "offline.jpg: unlit rest pose CPU projection, two angles; not Unity or acceptance evidence",
+    "native": false
+  },
+  "margin": {
+    "main": "56b812b530d3f0b8f27e7cd80ce3ddbd972755a2",
+    "base": "9b276dd984d67c6dbc0abba4dd0db00316e56e8e",
+    "final": "1a6e50315aa4c912d30c191828a580a01196deec",
+    "indicesPositionsNormalsOfOriginalMainTerrain": "aa1aee9a89181338092cf236b4b7cdbdc98ed357bd8f3db6f187f26b47d76f63",
+    "sourceNodesUnchanged": 11227,
+    "existingAccessorsByteIdentical": 361,
+    "originalMeshCount": 64,
+    "addedMeshes": 0,
+    "addedMaterials": 0,
+    "newUVSetsOnExistingPrimitives": 11,
+    "exposedCragInstances": 162,
+    "shoreSlateInstances": 14,
+    "physicalAlbedoToCanonicalRenderer": "RegionOneLookDevelopment.ApplyMaterials reads glTFast baseColorTexture into _BaseMap",
+    "stats": {
+      "baseline": "9b276dd984d67c6dbc0abba4dd0db00316e56e8e",
+      "candidate": "1a6e50315aa4c912d30c191828a580a01196deec",
+      "materials": {
+        "0": "AB sandstone warm upper facets",
+        "1": "AB grey moss-streaked stone flanks",
+        "2": "Warm grey stone",
+        "23": "Near grass shade",
+        "24": "Near meadow dry grass",
+        "25": "Near bank soft olive",
+        "26": "Near underbrush deep fir",
+        "27": "Near riverbank living shrubs",
+        "28": "Near dry scrub silver olive",
+        "40": "J weathered shore rock",
+        "41": "Z woodland understory 0",
+        "42": "Z woodland understory 1",
+        "43": "Z woodland understory 2"
+      },
+      "features": {
+        "AB authored ridge rock shelves": {
+          "connectedFeatures": 14
+        },
+        "BLD_NearMeadowHabitat": {
+          "blades": 2295,
+          "cataloguedTufts": 765
+        },
+        "BLD_NearUndergrowth": {
+          "connectedFeatures": 231
+        },
+        "Z retained-sector woodland understory": {
+          "connectedFeatures": 1205
+        }
+      },
+      "water": {
+        "E_river_depth_and_current": {
+          "pixels": [
+            2048,
+            384
+          ],
+          "retired": "ee299415162a3638eb9fc9204db6afae361d2617",
+          "replacement": "62d8d459b450b6a48364565932e420aa37a96a77"
+        },
+        "Eastern shelf water pigment": {
+          "pixels": [
+            512,
+            1024
+          ],
+          "retired": "3ee3dd2054c5cb5af3e2aa722e1e7d1a529c4215",
+          "replacement": "3be65c65a4b4013c27a12d06003d91cf854e9e6f"
+        }
+      }
+    },
+    "nativeUnity": false
+  },
+  "reserve": {
+    "base": "e8ece088b560dc97cf6843fca879f9d27e5a1e0b",
+    "donor": "6057c2604de84ae27f47ede44eafa294c96bcd24",
+    "after": "wolf/entries.json",
+    "originalMainNative": {
+      "source": "d74f1a29d5472e9037d8534142768d4c13667ddd",
+      "evidence": "46192543201: advanced/real-unity-world-preset-2-390x844.inventory.json",
+      "hotspots": 1,
+      "active_renderers": [
+        "Valoria_City_World_UI/Zone 1 / retained authored world[28]/meat-valoria[23]/RockBoarNear[0]",
+        "Valoria_City_World_UI/Zone 1 / retained authored world[28]/meat-valoria[23]/RockBoarNear[1]"
+      ]
+    },
+    "candidateSource": {
+      "paintedRacks": 1,
+      "renderedBoarsForFood": 0,
+      "cameraSupports": 2,
+      "untouched": "node placement, stock, visibility condition, hotspot and BoxCollider, harvest commands, ordinary boar hunt size and tempo",
+      "tests": 48,
+      "numericalMaxCornerErrorMetres": 2.2737367544323206e-13,
+      "originalBoarMinimum": [
+        -0.5004197359085083,
+        -0.2866186797618866,
+        -0.16455337405204773
+      ],
+      "originalBoarMaximum": [
+        0.4997921586036682,
+        0.28684648871421814,
+        0.1646265834569931
+      ]
+    },
+    "nativeCandidate": false
+  },
+  "paving": {
+    "scene": "3bd403fb8377e57b55fa5d8e9141162b1ccc5197",
+    "checked": {
+      "718051767": [
+        "Outer_Road",
+        "OrganicCobbleRoad"
+      ],
+      "2081606698": [
+        "Axial_Paving",
+        "DistrictPaving"
+      ],
+      "1279767840": [
+        "Bridge_Paving",
+        "DistrictPaving"
+      ]
+    },
+    "changed": 4,
+    "addedAssets": 0,
+    "renderersAdded": 0,
+    "newTextures": 0,
+    "unityRun": false,
+    "offlineTextureStandardDeviation": [
+      0.12502318226411843,
+      0.1276727558877692
+    ]
+  },
+  "saveQaWorkflow": {
+    "workflowYaml": "parsed",
+    "phase": "integration/WebGL",
+    "candidateBuildCalls": 1,
+    "tokenLimitedToDownloadStep": true,
+    "crossHostRedirectSentCredential": false,
+    "receiptOnlyExported": true,
+    "testedOnWindows": false
+  },
+  "saveQaControl": [
+    "fixture inventory accepted",
+    "untrusted manifest rejected",
+    "other candidate source rejected",
+    "wrong file size rejected",
+    "changed player bytes rejected"
+  ],
+  "coldUnityStaging": {
+    "originalJob": 46256975976,
+    "source": "e1635a50fae0ef01da7f54db0f0e7c128051dd22",
+    "originalArchiveSha256": "d420dfc1f8bbe970e6b75c65a318e7bd4f4413e9007e7d0a596df26bbc11a87a",
+    "oldReader": "Temp/ValoriaCreatureBake/",
+    "newReader": "../.valoria-world-bake-hulls/",
+    "verifiedAfterFreshTemp": {
+      "RockBoarNear.json": "5038c0b3e937edd10f39ff6e745d2d4d4c0ddc230d16a7f7b09852afb8e9c10f",
+      "SpawnlingNear.json": "a067ef2f5cea861e12258cf6dbdcb39d866e5d8308a8c56d5dd3395107fb7df7",
+      "RockBoarFar.json": "c80d02768ffb4a9b408327952d104aea88b0f54037390690798107b83774e329",
+      "SpawnlingFar.json": "60b2ad7a63b7d7600dccc7597dd65d6c3ca1f333ce2475ec7ebe28d7bebdf883"
+    },
+    "cleaned": 7,
+    "unity": false
+  },
+  "originalGltfHullKeys": {
+    "RockBoarNear": {
+      "sourceVertices": 34125,
+      "hullVertices": 246,
+      "missingSourceCoordinateKeys": 0,
+      "testedYawHeadings": 360,
+      "sourceMeshGroups": 1,
+      "maximumAabbCornerError": 0.0,
+      "maximumWidthError": 0.0
+    },
+    "RockBoarFar": {
+      "sourceVertices": 5641,
+      "hullVertices": 110,
+      "missingSourceCoordinateKeys": 0,
+      "testedYawHeadings": 360,
+      "sourceMeshGroups": 1,
+      "maximumAabbCornerError": 0.0,
+      "maximumWidthError": 0.0
+    },
+    "SpawnlingNear": {
+      "sourceVertices": 9863,
+      "hullVertices": 182,
+      "missingSourceCoordinateKeys": 0,
+      "testedYawHeadings": 360,
+      "sourceMeshGroups": 3,
+      "maximumAabbCornerError": 0.0,
+      "maximumWidthError": 0.0
+    },
+    "SpawnlingFar": {
+      "sourceVertices": 3028,
+      "hullVertices": 110,
+      "missingSourceCoordinateKeys": 0,
+      "testedYawHeadings": 360,
+      "sourceMeshGroups": 1,
+      "maximumAabbCornerError": 0.0,
+      "maximumWidthError": 0.0
+    }
+  },
+  "metadata": {
+    "metadataValidated": 16,
+    "guidMatchesAtIntendedBasePathsOnly": [
+      "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/CoronaFaultPigment.png.meta"
+    ],
+    "noNewGUIDCollisionWithBase": true,
+    "bothBroadleafMeshesAreSingleNondegeneratePaintedQuads": [
+      "Player directed rounded broadleaf / shared far",
+      "Player directed rounded broadleaf / shared near"
+    ],
+    "pending": "native candidate compile, screenshots, residency, GPU/performance and player tests"
+  }
+}

@@ -1,0 +1,42 @@
+name: Transfer the verified Valoria world art product
+on:
+  push:
+    branches: [integration/valoria-main-art-20261128]
+    paths: [.github/workflows/valoria-world-product-transfer.yml]
+permissions: {}
+jobs:
+  transfer:
+    if: github.repository == 'mt5hjfz2kb-lab/Eldoria-Prewiu' && github.event.before == '8fb2bba92bf79a5ed2699b78969d42f8284c424c'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: write
+      actions: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+          sparse-checkout: tools/valoria-main-art-migration/world
+      - name: Verify native assets and transfer two audited trees by fast-forward
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_PARENT: 8fb2bba92bf79a5ed2699b78969d42f8284c424c
+          AUDITED_MAIN: 36e0c2efc48af42ed9d8d0fe09f3d077fce1f9ef
+          REGISTRY_BLOB: 7fa4d423fbdadba203215c20596b3e4919f210e9
+          AUDITED_PEERS: '{"127":"3a27851755b9a000ef4b177e3360d6cbfddf3713","128":"8ad1db01cfece64f69ca5095faf10df5900b7365","151":"f4ddc09dbbf325c467aee660420c8510a4914d7c","152":"0486ea21e585841d3bd3944bf20ee194b50bbf5d","184":"50d234ac4f989b1189924a02f9672b89c90dc068","189":"6c2357c943c247510eea18d84c2b8908ef7f8456","190":"ea47ee0cb9034d78f4f0d4ad8da4517b51154a5a","194":"af7e81629f81ecff2f702bfe6671a4945f129a8d","195":"e1d3b9892e1a75a9e7bfbafd0db225de7aacba74","196":"46fda1af77d1dbfa0dba80aaf0c7984260697ab7","197":"1bb85bbef9baf8a687700994b070c3524d04611c","198":"c9aa6957790856eaa249fe2d421d70c79eb4c083","202":"0e648caac31f272e9b09b385839f847f3581a9ac"}'
+          GIT_CONFIG_COUNT: 2
+          GIT_CONFIG_KEY_0: credential.helper
+          GIT_CONFIG_VALUE_0: ''
+          GIT_CONFIG_KEY_1: credential.helper
+          GIT_CONFIG_VALUE_1: '!gh auth git-credential'
+        run: python tools/valoria-main-art-migration/world/git_pack_transfer.py
+      - name: Preserve the transfer receipt
+        uses: actions/upload-artifact@v4
+        with:
+          name: valoria-world-pack-transfer-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/world-pack-transfer.json
+          if-no-files-found: error
+          retention-days: 30

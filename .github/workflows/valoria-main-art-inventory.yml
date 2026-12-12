@@ -1,0 +1,809 @@
+name: Valoria native art inventory
+on:
+  push:
+    branches: [integration/valoria-main-art-20261128]
+    paths: [docs/valoria-main-art-migration/qa/native-request.json]
+permissions:
+  contents: read
+concurrency:
+  group: valoria-main-art-native-inventory
+  cancel-in-progress: false
+jobs:
+  verify:
+    permissions:
+      actions: read
+      contents: read
+      statuses: write
+
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      source: ${{ steps.guard.outputs.source }}
+      reference_source: ${{ steps.guard.outputs.reference_source }}
+      target: ${{ steps.guard.outputs.target }}
+      resume: ${{ steps.guard.outputs.resume }}
+      phases: ${{ steps.phases.outputs.phases }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /docs/valoria-main-art-migration/qa/
+            /tools/valoria-main-art-migration/city/
+            /tools/eldoria-private-beta/deduplicate_exact_textures.py
+            /Unity/Assets/Eldoria/BreachWatch/Editor/BreachWatchDestinationNativeEvidence.cs
+      - name: Test viewport evidence parser before reserving Unity
+        run: python -B docs/valoria-main-art-migration/qa/native/city-contract/test_transition_trace.py
+      - name: Record the private request run URL
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const url = `${process.env.GITHUB_SERVER_URL}/${process.env.GITHUB_REPOSITORY}/actions/runs/${context.runId}`;
+            await github.rest.repos.createCommitStatus({...context.repo, sha: context.sha, state: "success", context: "Valoria / request recorded", description: "Request received; native test results are recorded in the linked run.", target_url: url});
+      - id: guard
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const qa = './docs/valoria-main-art-migration/qa/';
+            await require(qa+'guard-native.cjs')({github,context,core},qa+'native-request.json');
+      - name: Check competing Windows jobs for the private continuation
+        if: steps.guard.outputs.resume_run == '46273369162' || steps.guard.outputs.resume_run == '46284645647' || steps.guard.outputs.resume_run == '46290583737'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const pending = new Map();
+            for (const status of ["requested", "pending", "queued", "waiting", "in_progress"]) {
+              const runs = await github.paginate(github.rest.actions.listWorkflowRunsForRepo, {...context.repo, status, per_page: 100});
+              for (const run of runs) if (String(run.id) !== String(context.runId)) pending.set(run.id, run);
+            }
+            for (const run of pending.values()) {
+              const jobs = await github.paginate(github.rest.actions.listJobsForWorkflowRun, {...context.repo, run_id: run.id, per_page: 100});
+              if (jobs.length && jobs.every(j => j.status === 'completed')) continue;
+              if (!jobs.length && [37642384303, 37642364289].includes(run.id)) continue;
+              const path = run.path;
+              if (!/^\.github\/workflows\/[\w.-]+\.ya?ml$/.test(path)) throw Error("Unclassified active workflow " + run.id);
+              const res = await github.rest.repos.getContent({...context.repo, ref: run.head_sha, path});
+              if (typeof res.data.content !== "string") throw Error("Cannot classify active workflow " + run.id);
+              const yaml = Buffer.from(res.data.content, "base64").toString("utf8");
+              const labels = Array.from(yaml.matchAll(/^\s*runs-on:\s*(.+?)\s*$/gm), m => m[1]);
+              const reusable = /^\s*uses:\s*["\']?(?:\.\/|[\w.-]+\/[\w.-]+\/)[.]github\/workflows\//m.test(yaml);
+              if (!labels.length || reusable || !labels.every(v => /^ubuntu-(latest|2[02468]\.04)$/.test(v))) throw Error("Concurrent native or unclassified job " + run.id);
+            }
+      - id: phases
+        shell: bash
+        run: |
+          set -euo pipefail
+          request=docs/valoria-main-art-migration/qa/native-request.json
+          target=$(jq -r .target "$request")
+          suite=$(jq -r '.suite // "inventory"' "$request")
+          case "$target/$suite" in
+            main/certify|integration/certify) phases='["inventory","advanced","city-contract","regression","WebGL","Android"]' ;;
+            integration/repair-check) phases='["gpu-only","city-contract"]' ;;
+            integration/city-paired) phases='["city-contract-main-reference","city-contract","council-check"]' ;;
+            integration/gpu-only) phases='["gpu-only"]' ;;
+            council/council-player) phases='["council-player"]' ;;
+            council/council-check|main/council-check|integration/council-check) phases='["council-check"]' ;;
+            main/reference) phases='["regression","WebGL","Android"]' ;;
+            main/viewport-player|integration/viewport-player) phases='["WebGL"]' ;;
+            main/city-contract|integration/city-contract) phases='["city-contract"]' ;;
+            main/advanced|integration/advanced) phases='["advanced"]' ;;
+            integration/world-bake) phases='["world-bake"]' ;;
+            integration/city-bake) phases='["city-bake"]' ;;
+            donor/region) phases='["region"]' ;;
+            donor/inventory|main/inventory|integration/inventory) phases='["inventory"]' ;;
+            *) exit 1 ;;
+          esac
+          if [[ "$target/$suite" == integration/city-paired && "$(jq -r '.reference_main.source_commit // empty' "$request")" == "" ]]; then
+            echo 'Paired city diagnostic requires a verified Main reference' >&2; exit 1
+          fi
+          if [[ "$target/$suite" == integration/certify && "$(jq -r '.reference_main.source_commit // empty' "$request")" != "" ]]; then
+            phases=$(jq -cn --argjson phases "$phases" '["advanced-main-reference","city-contract-main-reference"] + $phases')
+          fi
+          echo "phases=$phases" >> "$GITHUB_OUTPUT"
+      - name: Authenticate the prior private Council observations
+        id: prior
+        if: steps.guard.outputs.resume == 'true'
+        shell: bash
+        env:
+          READ_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 docs/valoria-main-art-migration/qa/build/private_archive.py "${{ steps.guard.outputs.resume_kind }}" "$RUNNER_TEMP/council-input/previous.zip"
+      - name: Retrieve original members if the signed archive is unavailable
+        if: steps.guard.outputs.resume == 'true' && steps.prior.outputs.raw == 'false'
+        uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          run-id: ${{ steps.guard.outputs.resume_run }}
+          artifact-ids: ${{ steps.guard.outputs.resume_artifact }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/council-input/members
+      - name: Verify the complete Council evidence before starting Windows
+        if: steps.guard.outputs.resume == 'true'
+        env:
+          PRIOR_RUN: ${{ steps.guard.outputs.resume_run }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          PYTHONPATH=docs/valoria-main-art-migration/qa/build python3 -B - <<'PYTHON'
+          import ast, os
+          from pathlib import Path
+          from resume_receipts import authenticated_archive
+          for script in Path("docs/valoria-main-art-migration/qa/build").glob("*.py"):
+              ast.parse(script.read_text(encoding="utf-8-sig"), filename=script.name)
+          root=Path(os.environ['RUNNER_TEMP'])/'council-input'
+          paths=list(root.iterdir())
+          if len(paths)!=1 or paths[0].name not in ('previous.zip','members'):
+              raise ValueError('Unexpected private evidence layout')
+          run=int(os.environ["PRIOR_RUN"])
+          with authenticated_archive(paths[0], run) as archive:
+              if run == 46290583737:
+                  from resume_final import verify_archive
+                  verify_archive(archive)
+              elif run == 46284645647:
+                  from resume_v import verify_archive
+                  verify_archive(archive)
+              elif run == 46273369162:
+                  import json
+                  from resume_receipts import RUN, member_map, verify_browser, verify_inherited
+                  trace=[json.loads(line) for line in archive.read("ordinary-journey/events.ndjson").splitlines()]
+                  receipt=json.loads(archive.read("ordinary-journey/receipt.json"))
+                  last=ast.literal_eval(receipt["error"].removeprefix("return to city "))
+                  observed={"ordinary-journey/events.ndjson"}
+                  observed.update("ordinary-journey/"+e["payload"]["image"] for e in trace if e["kind"]=="evidence")
+                  for folder,engine in (("browser","chromium"),("webkit","webkit")):
+                      observed.update(verify_browser(archive,folder,engine,830229000)[0])
+                  verify_inherited(archive,last,receipt,trace,observed,member_map(RUN))
+              print("Authenticated private observations and predecessor chain")
+          PYTHON
+      - name: Transfer verified observation receipts to this attempt
+        if: steps.guard.outputs.resume == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: authenticated-council-input-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/council-input/
+          if-no-files-found: error
+          retention-days: 1
+      - name: Validate diagnostic drivers without Unity
+        shell: bash
+        run: |
+          set -euo pipefail
+          qa=docs/valoria-main-art-migration/qa
+          python3 -B "$qa/native/advanced/test_real_pointer.py"
+          python3 -B "$qa/build/test_stock_return.py"
+          python3 -B "$qa/build/test_viewport_contract.py"
+          python3 -B - <<'PYTHON'
+          import ast
+          from pathlib import Path
+          for script in Path("docs/valoria-main-art-migration/qa").rglob("*.py"):
+              ast.parse(script.read_text(encoding="utf-8-sig"), filename=str(script))
+          print("Diagnostic Python syntax verified")
+          PYTHON
+      - name: Package pinned measurement tools
+        shell: bash
+        env:
+          TARGET: ${{ steps.guard.outputs.target }}
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/kit"
+          qa=docs/valoria-main-art-migration/qa
+          cp "$qa/guard-native.cjs" "$qa/native-request.json" "$RUNNER_TEMP/kit/"
+          if [[ "$TARGET" == donor && "$(jq -r '.suite // empty' "$qa/native-request.json")" == region ]]; then
+            cp -r "$qa/donor" "$RUNNER_TEMP/kit/"
+          elif [[ "$TARGET" != donor ]]; then
+            cp "$qa/ValoriaLiveInventory.cs" "$qa/native/"{run.py,ValoriaMigrationCapture.cs,EldoriaCityBaselineSnapshot.cs} "$RUNNER_TEMP/kit/"
+            cp -r "$qa/native/"{advanced,city-contract} "$RUNNER_TEMP/kit/"
+            cp tools/valoria-main-art-migration/city/{CityPortraitEvidence.cs,compare_focus.py,compare_portraits.py,compare_city_contract.py} "$RUNNER_TEMP/kit/city-contract/"
+            cp -r "$qa/build" "$qa/tests" "$RUNNER_TEMP/kit/"
+            if [[ '${{ steps.guard.outputs.resume_run }}' == '46273369162' ]]; then
+              (cd "$RUNNER_TEMP/kit/build" && echo 'e088d28c7796cd91519ef90a1175f6f4da122dd84a0f03d3f9d36bc5acf238d4  previous-closed-copy.json' | sha256sum -c -)
+            fi
+            git show HEAD:tools/eldoria-private-beta/deduplicate_exact_textures.py > "$RUNNER_TEMP/kit/build/deduplicate_exact_textures.py"
+            (cd "$RUNNER_TEMP/kit/build" && echo '3cd73786ecb0a1f6fd6fdff2942d561902cfc156a7309c3c53993549ab6a5a9e  deduplicate_exact_textures.py' | sha256sum -c -)
+          fi
+          (cd "$RUNNER_TEMP/kit" && find . -type f -printf '%P\n' | sort | xargs -d '\n' sha256sum > "$RUNNER_TEMP/kit.sha256")
+          if grep -Ev '^[0-9a-f]{64}  ((advanced|city-contract|donor|tests|build)/)?[A-Za-z0-9._-]+$' "$RUNNER_TEMP/kit.sha256"; then
+            echo 'Unexpected measurement kit member' >&2
+            exit 1
+          fi
+          cp "$RUNNER_TEMP/kit.sha256" "$RUNNER_TEMP/kit/"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-kit-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/kit/
+          retention-days: 3
+          if-no-files-found: error
+  capture:
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      artifact_id: ${{ steps.native_artifact.outputs.artifact-id }}
+      artifact_digest: ${{ steps.native_artifact.outputs.artifact-digest }}
+    name: capture ${{ matrix.phase }}
+    strategy:
+      max-parallel: 1
+      fail-fast: false
+      matrix:
+        phase: ${{ fromJSON(needs.verify.outputs.phases) }}
+    needs: verify
+    runs-on: [self-hosted, windows, unity-6000-3-23f1]
+    timeout-minutes: 300
+    env:
+      PHASE: ${{ matrix.phase == 'advanced-main-reference' && 'advanced' || matrix.phase == 'city-contract-main-reference' && 'city-contract' || matrix.phase }}
+      SOURCE: ${{ endsWith(matrix.phase, '-main-reference') && needs.verify.outputs.reference_source || needs.verify.outputs.source }}
+      TARGET: ${{ endsWith(matrix.phase, '-main-reference') && 'main' || needs.verify.outputs.target }}
+    steps:
+      - name: Reserve fresh private directories and inspect processes
+        shell: powershell
+        run: |
+          $ErrorActionPreference='Stop'
+          if (@(Get-Process Unity,UnityShaderCompiler,UnityPackageManager,blender,bee_backend -ErrorAction SilentlyContinue).Count) {
+            throw 'Native process already active; leaving it alone'
+          }
+          if (-not (Test-Path -LiteralPath $env:UNITY_EDITOR_PATH -PathType Leaf)) { throw 'Missing Unity editor' }
+          $root=Join-Path $env:RUNNER_TEMP ('vm-art-'+$env:GITHUB_RUN_ID+'-'+$env:GITHUB_RUN_ATTEMPT)
+          # A complete Unity import also creates Library and render evidence.
+          if ((Get-Item -LiteralPath $env:RUNNER_TEMP).PSDrive.Free -lt 12GB) { throw 'Less than 12 GiB free for isolated checkout and import' }
+          New-Item -Type Directory -Path $root -ErrorAction Stop | Out-Null
+          [IO.File]::WriteAllText((Join-Path $root 'owned-by-run'), "$env:GITHUB_RUN_ID/$env:GITHUB_RUN_ATTEMPT")
+          "VM_ROOT=$root" | Out-File $env:GITHUB_ENV -Append -Encoding utf8
+          $git=Get-Command git.exe -ErrorAction SilentlyContinue
+          if (-not $git) {
+            $git=Get-ChildItem "$env:LOCALAPPDATA/GitHubDesktop/app-*/resources/app/git/cmd/git.exe" | Sort-Object FullName -Descending | Select-Object -First 1
+            if (-not $git) { throw 'Git unavailable' }
+            $git.DirectoryName | Out-File $env:GITHUB_PATH -Append -Encoding utf8
+          }
+      - uses: actions/download-artifact@v4
+        with:
+          name: native-kit-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ env.VM_ROOT }}/kit
+      - name: Recheck live authorization before checkout
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const path = require('node:path');
+            const kit = path.join(process.env.VM_ROOT, 'kit');
+            await require(path.join(kit,'guard-native.cjs'))({github,context,core},path.join(kit,'native-request.json'));
+      - name: Materialize the entire Unity project from the exact source SHA
+        if: needs.verify.outputs.resume != 'true'
+        shell: powershell
+        env:
+          READ_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference='Stop'
+          $tree=Join-Path $env:VM_ROOT 'source'
+          $env:GIT_CONFIG_COUNT='1'
+          $env:GIT_CONFIG_KEY_0='http.https://github.com/.extraheader'
+          $env:GIT_CONFIG_VALUE_0='AUTHORIZATION: basic '+[Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes("x-access-token:$env:READ_TOKEN"))
+          git init -q $tree
+          if ($LASTEXITCODE) { throw 'git init failed' }
+          git -C $tree remote add origin "https://github.com/$env:GITHUB_REPOSITORY.git"
+          if ($LASTEXITCODE) { throw 'remote setup failed' }
+          # Non-cone patterns avoid including thousands of unrelated root files.
+          git -C $tree config core.longpaths true
+          if ($LASTEXITCODE) { throw 'long-path setup failed' }
+          git -C $tree config core.autocrlf false
+          if ($LASTEXITCODE) { throw 'line-ending setup failed' }
+          # This disposable tree must reproduce even historical CRLF blobs byte for byte.
+          Set-Content -LiteralPath (Join-Path $tree '.git/info/attributes') -Value '* -text -eol' -Encoding ascii
+          $inputs=@('/Unity/')
+          $request=Get-Content (Join-Path $env:VM_ROOT 'kit/native-request.json') -Raw | ConvertFrom-Json
+          if (($env:PHASE -in @('advanced','city-contract','council-check','council-player','city-bake','WebGL','Android','regression','gpu-only')) -or ($env:TARGET -eq 'integration' -and $env:PHASE -eq 'inventory')) { $inputs+='/tools/bastion-iii/author-frontier.py' }
+          if ($env:PHASE -eq 'world-bake') { $inputs+='/tools/valoria-main-art-migration/world/' }
+          if ($env:PHASE -eq 'city-bake') { $inputs+='/tools/valoria-main-art-migration/city/' }
+          if ($env:PHASE -eq 'Android') { $inputs+=@('/tools/valoria-reference-clean/request.json','/docs/evidence/valoria-reference-clean/android-existing-key-check.json') }
+          if ($env:PHASE -eq 'regression') {
+            $inputs+=@('/docs/evidence/world4x-canon-20261022/authoring/matched-canon-camera-controls.json',
+              '/docs/evidence/valoria-layered-construction-20261016/playable-entry-v2/complete-playerstate-before-reset.json',
+              '/docs/evidence/valoria-layered-construction-20261016/playable-entry-v3/complete-playerstate-before-reset.json')
+          }
+          if ($env:TARGET -eq 'donor') {
+            if ($request.suite -eq 'region') {
+              $inputs+=@('/tools/valoria-modular25d/','/tools/bastion-iii/author-frontier.py')
+            }
+            $inputs+='/docs/evidence/valoria-layered-construction-20261016/playable-entry-v3/complete-playerstate-before-reset.json'
+          }
+          git -C $tree sparse-checkout set --no-cone @inputs
+          if ($LASTEXITCODE) { throw 'sparse checkout setup failed' }
+          git -C $tree config http.version HTTP/1.1
+          if ($LASTEXITCODE) { throw 'HTTP setup failed' }
+          git -C $tree fetch --filter=blob:none --no-tags --depth=1 origin $env:SOURCE
+          if ($LASTEXITCODE) { throw 'source fetch failed' }
+          $restored=$false
+          for ($attempt=1; $attempt -le 3; $attempt++) {
+            git -C $tree checkout -q --detach $env:SOURCE
+            if ($LASTEXITCODE -eq 0) { $restored=$true;break }
+            if ($attempt -lt 3) { Start-Sleep -Seconds (3*$attempt) }
+          }
+          if (-not $restored -or (git -C $tree rev-parse HEAD) -ne $env:SOURCE) { throw 'source checkout did not match' }
+          if (($env:PHASE -eq 'gpu-only') -or ($env:TARGET -eq 'integration' -and $env:PHASE -eq 'inventory')) {
+            $recipe=Join-Path $tree 'tools/bastion-iii/author-frontier.py'
+            if (-not (Test-Path -LiteralPath $recipe -PathType Leaf)) { throw 'Chapter III authoring recipe absent from sparse checkout' }
+            $actual=git -C $tree hash-object $recipe
+            if ($LASTEXITCODE -or $actual -ne (git -C $tree rev-parse 'HEAD:tools/bastion-iii/author-frontier.py')) { throw 'Chapter III recipe differs from exact source' }
+          }
+          if (git -C $tree ls-files -t -- Unity | Select-String '^S ') { throw 'Some Unity inputs were omitted' }
+          if ($LASTEXITCODE) { throw 'Unable to verify full Unity index' }
+          if ($env:TARGET -eq 'donor') {
+            $fixture=Join-Path $tree 'docs/evidence/valoria-layered-construction-20261016/playable-entry-v3/complete-playerstate-before-reset.json'
+            if ((git -C $tree hash-object $fixture) -ne 'dc314fc65a58d1e8da6ab5aa2c53943266ea93fd') { throw 'Missing exact historical save required by donor Capture' }
+          }
+          if ((Get-Item -LiteralPath $tree).PSDrive.Free -lt 7GB) { throw 'Less than 7 GiB left for Unity import and captures' }
+          if ((git -C $tree status --porcelain) -or $LASTEXITCODE) { throw 'source did not materialize cleanly' }
+          if ((Get-Content "$tree/Unity/ProjectSettings/ProjectVersion.txt" -Raw) -notmatch 'm_EditorVersion: 6000\.3\.23f1\s') {
+            throw 'Source does not match the Unity editor version'
+          }
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Recheck lease and immutable branch tip at execution time
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const path = require('node:path');
+            const kit = path.join(process.env.VM_ROOT, 'kit');
+            await require(path.join(kit,'guard-native.cjs'))({github,context,core},path.join(kit,'native-request.json'));
+      - name: Authenticate the archived original for the integration WebGL save test
+        id: original
+        continue-on-error: true
+        if: needs.verify.outputs.target == 'integration' && matrix.phase == 'WebGL'
+        shell: powershell
+        env:
+          READ_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference='Stop'
+          $prior=Join-Path $env:LOCALAPPDATA 'Eldoria/PrivateQA/PR201/4bc0b5535caaaacdea57b2fd098ef5315e885954/WebGL/46529020948-1-delivery'
+          if (Test-Path -LiteralPath (Join-Path $prior 'manifest.json') -PathType Leaf) {
+            "VALORIA_PRIOR_DELIVERY=$prior" | Out-File $env:GITHUB_ENV -Append -Encoding utf8
+            'raw=local' | Out-File $env:GITHUB_OUTPUT -Append -Encoding utf8
+            exit 0
+          }
+          python "$env:VM_ROOT/kit/build/private_archive.py" original "$env:VM_ROOT/authenticated-original.zip"
+          if ($LASTEXITCODE) { throw 'Historical original artifact identity unavailable' }
+      - name: Retrieve the complete original if the signed archive is unavailable
+        continue-on-error: true
+        if: needs.verify.outputs.target == 'integration' && matrix.phase == 'WebGL' && steps.original.outputs.raw == 'false'
+        uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          run-id: 43428539668
+          artifact-ids: 14041881312
+          merge-multiple: true
+          path: ${{ env.VM_ROOT }}/authenticated-original-members
+      - name: Retrieve the authenticated Council evidence for this attempt
+        if: needs.verify.outputs.resume == 'true' && matrix.phase == 'council-player'
+        uses: actions/download-artifact@v4
+        with:
+          name: authenticated-council-input-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ env.VM_ROOT }}/council-input
+      - name: Capture the native source
+        shell: powershell
+        run: |
+          $ErrorActionPreference='Stop'
+          if (@(Get-Process Unity,UnityShaderCompiler,UnityPackageManager,blender,bee_backend -ErrorAction SilentlyContinue).Count) {
+            throw 'Occupied Windows machine; no editor started'
+          }
+          $tree=Join-Path $env:VM_ROOT 'source'
+          $kit=Join-Path $env:VM_ROOT 'kit'
+          $out=Join-Path $env:VM_ROOT 'evidence'
+          foreach ($line in Get-Content "$kit/kit.sha256") {
+            if ($line -notmatch '^([0-9a-f]{64})  ((?:(?:advanced|city-contract|donor|tests|build)/)?[A-Za-z0-9._-]+)$') { throw 'Invalid kit manifest' }
+            if ((Get-FileHash (Join-Path $kit $Matches[2])).Hash -ne $Matches[1]) { throw 'Measurement kit mismatch' }
+          }
+          $request=Get-Content "$kit/native-request.json" -Raw | ConvertFrom-Json
+          if ($request.resume -in @(46259971429,46273369162,46284645647,46290583737)) {
+            & "$kit/build/resume-local.ps1" -Kit $kit -Evidence $out
+          } elseif ($env:PHASE -in @('regression','gpu-only','Android','WebGL','council-check','council-player')) {
+            $blender=(Get-Command blender.exe -ErrorAction SilentlyContinue).Source
+            if (!$blender) { $blender=Get-ChildItem 'C:\Program Files\Blender Foundation' -Recurse -Filter blender.exe | Sort-Object FullName -Descending | Select-Object -First 1 -ExpandProperty FullName }
+            if (!$blender) { throw 'Blender unavailable for canonical source generation' }
+            if ($env:PHASE -eq 'council-check') {
+              python "$kit/tests/council_check.py" --checkout $tree --source $env:SOURCE --output $out --unity $env:UNITY_EDITOR_PATH --blender $blender
+              if ($LASTEXITCODE) { throw 'Live council PlayMode verification failed. See council-result.json and PlayMode.xml.' }
+            } elseif ($env:PHASE -in @('regression','gpu-only')) {
+              $extra=@()
+              if ($env:PHASE -eq 'gpu-only') { $extra+=@('--gpu-only') }
+              python "$kit/tests/run.py" --checkout $tree --source $env:SOURCE --output $out --unity $env:UNITY_EDITOR_PATH --blender $blender @extra
+              if ($LASTEXITCODE) { throw 'Requested regression or GPU diagnostic incomplete or failed' }
+            } else {
+              $platform=if ($env:PHASE -eq 'council-player') { 'WebGL' } else { $env:PHASE }
+              & "$kit/build/package-local.ps1" -Kit $kit -Tree $tree -Evidence $out -Blender $blender -Platform $platform
+            }
+          } elseif ($env:PHASE -eq 'world-bake') {
+            $world=Join-Path $tree 'tools/valoria-main-art-migration/world'
+            & "$world/bake.ps1" -Checkout $tree -Evidence $out -Fauna "$world/fauna.tgz" -Nodes "$world/nodes.tgz" -SourceCommit $env:SOURCE
+          } elseif ($env:PHASE -eq 'city-bake') {
+            Push-Location $tree
+            try { & "$tree/tools/valoria-main-art-migration/city/bake.ps1" -Evidence $out } finally { Pop-Location }
+          } elseif ($env:TARGET -eq 'donor' -and $request.suite -eq 'region') {
+            & "$kit/donor/capture.ps1" -Kit $kit -Tree $tree -Evidence $out
+          } elseif ($env:TARGET -ne 'donor') {
+            $env:ISSUE186_VIGILIA_SOURCE=$env:SOURCE
+            $driver=if ($env:PHASE -eq 'advanced') { "$kit/advanced/run.py" } else { "$kit/run.py" }
+            if ($env:PHASE -eq 'city-contract') { $driver="$kit/city-contract/run.py" }
+            $extra=@()
+            if (($env:PHASE -in @('advanced','city-contract')) -or ($env:TARGET -eq 'integration' -and $env:PHASE -eq 'inventory')) {
+              $blender=(Get-Command blender.exe -ErrorAction SilentlyContinue).Source
+              if (!$blender) { $blender=Get-ChildItem 'C:\Program Files\Blender Foundation' -Recurse -Filter blender.exe | Sort-Object FullName -Descending | Select-Object -First 1 -ExpandProperty FullName }
+              if (!$blender) { throw 'Blender missing for canonical chapter III source generation' }
+              $extra+=@('--blender',$blender)
+            }
+            python "$driver" --checkout "$tree" --unity "$env:UNITY_EDITOR_PATH" --output "$out" --probe "$kit/ValoriaLiveInventory.cs" @extra
+            if ($LASTEXITCODE) { throw 'Main-side capture driver failed' }
+            $report=Get-Content "$out/manifest.json" -Raw | ConvertFrom-Json
+            if ($report.status -ne 'CAPTURED') { throw 'Native inventory incomplete' }
+          } else {
+            New-Item -Type Directory -Path $out | Out-Null
+            $project=Join-Path $tree 'Unity'
+            $native=Join-Path $project 'Artifacts/ValoriaModular25D/Native'
+            if (Test-Path $native) { throw 'Historical donor evidence found in destination; refuse reuse' }
+            $env:GITHUB_SHA=$env:SOURCE
+            $env:GITHUB_REF_NAME='experiment/valoria-ciudad-region-unificada-20261121'
+            $log=Join-Path $out 'unity.log'
+            $args=@('-batchmode','-quit','-force-d3d11','-projectPath',('"{0}"' -f $project),'-executeMethod','Eldoria.Experimentos.ValoriaModular25D.Editor.Modular25DNativeCapture.Capture','-logFile',('"{0}"' -f $log))
+            $p=Start-Process $env:UNITY_EDITOR_PATH -ArgumentList $args -PassThru -Wait
+            if ($p.ExitCode -ne 0) { throw "Donor Unity exited $($p.ExitCode)" }
+            $report=Get-Content "$native/evidence.json" -Raw | ConvertFrom-Json
+            if ($report.engineVersion -ne '6000.3.23f1' -or $report.sourceSha -ne $env:SOURCE -or -not $report.nativeWorldRender -or @($report.frames).Count -lt 42) {
+              throw 'Donor manifest did not match source or required frames'
+            }
+            foreach ($frame in $report.frames) {
+              $file=Join-Path $native $frame.file
+              if ((Get-Item $file).Length -lt 5000 -or (Get-FileHash $file).Hash -ne $frame.sha256) { throw 'Missing or changed donor frame' }
+            }
+            Copy-Item -Recurse -LiteralPath $native -Destination (Join-Path $out 'donor')
+          }
+          $provenance=@{ source=$env:SOURCE; requestCommit='${{ github.sha }}'; target=$env:TARGET; run=$env:GITHUB_RUN_ID; attempt=$env:GITHUB_RUN_ATTEMPT }
+          if ($env:TARGET -eq 'main' -and $request.repair_pr) { $provenance.verifiedMainRepairPR=[int]$request.repair_pr }
+          if ($env:TARGET -eq 'main' -and $request.reference_main -and $env:SOURCE -eq $request.reference_main.source_commit) { $provenance.verifiedMainRepairPR=[int]$request.reference_main.repair_pr }
+          $provenance | ConvertTo-Json | Set-Content (Join-Path $out 'capture-source.json') -Encoding UTF8
+      - id: native_artifact
+        if: always() && env.VM_ROOT != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: valoria-inventory-${{ env.TARGET }}-${{ env.PHASE }}-${{ env.SOURCE }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ env.VM_ROOT }}/evidence/
+            !${{ env.VM_ROOT }}/evidence/**/private-player/**
+            !${{ env.VM_ROOT }}/evidence/**/terrain.bytes
+          retention-days: 30
+          if-no-files-found: warn
+      - name: Release only this attempt's private scratch directory
+        if: always() && env.VM_ROOT != ''
+        shell: powershell
+        run: |
+          $ErrorActionPreference='Stop'
+          $expected=Join-Path $env:RUNNER_TEMP ('vm-art-'+$env:GITHUB_RUN_ID+'-'+$env:GITHUB_RUN_ATTEMPT)
+          $resolved=(Resolve-Path -LiteralPath $env:VM_ROOT).Path
+          if ($resolved -ne [IO.Path]::GetFullPath($expected) -or
+              [IO.File]::ReadAllText((Join-Path $resolved 'owned-by-run')) -ne "$env:GITHUB_RUN_ID/$env:GITHUB_RUN_ATTEMPT") {
+            throw 'Unowned cleanup path; preserving it'
+          }
+          if (@(Get-Process Unity,UnityShaderCompiler,UnityPackageManager,blender,bee_backend -ErrorAction SilentlyContinue).Count) {
+            throw 'Native process active; preserving scratch'
+          }
+          & cmd.exe /d /c ('rd /s /q "' + $resolved + '"')
+          if (Test-Path -LiteralPath $resolved) { throw 'Owned scratch cleanup incomplete' }
+
+  store-world-blobs:
+    needs: [verify, capture]
+    if: >-
+      ${{ success() && github.event_name == 'push' && github.repository == 'mt5hjfz2kb-lab/Eldoria-Prewiu' &&
+          github.ref == 'refs/heads/integration/valoria-main-art-20261128' &&
+          needs.verify.outputs.target == 'integration' && needs.verify.outputs.source == github.sha &&
+          needs.verify.outputs.phases == '["world-bake"]' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      actions: read
+      contents: write
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout: tools/valoria-main-art-migration/world
+      - name: Verify exact world product and store immutable Git blobs
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARCHIVE_ID: ${{ needs.capture.outputs.artifact_id }}
+          ARCHIVE_DIGEST: ${{ needs.capture.outputs.artifact_digest }}
+        run: |
+          set -euo pipefail
+          [[ "$ARCHIVE_ID" =~ ^[1-9][0-9]*$ && "$ARCHIVE_DIGEST" =~ ^[a-f0-9]{64}$ ]]
+          tool=tools/valoria-main-art-migration/world
+          root="$RUNNER_TEMP/world-objects"
+          mkdir "$root"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$ARCHIVE_ID" > "$root/artifact.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$ARCHIVE_ID/zip" > "$root/artifact.zip"
+          python "$tool/world_transfer.py" "$root"
+          donor=$(jq -r '.donor' "$tool/contract.json")
+          [[ "$donor" == "6057c2604de84ae27f47ede44eafa294c96bcd24" ]]
+          git -c credential.helper= -c 'credential.helper=!gh auth git-credential' fetch --quiet --depth=1 --no-tags --filter=blob:none origin "$donor"
+          # The verifier may request lazy blobs from the pinned candidate and donor.
+          export GIT_CONFIG_COUNT=2 GIT_CONFIG_KEY_0=credential.helper GIT_CONFIG_VALUE_0=''
+          export GIT_CONFIG_KEY_1=credential.helper GIT_CONFIG_VALUE_1='!gh auth git-credential'
+          GITHUB_TOKEN="$GH_TOKEN" python "$tool/store_blobs.py" --checkout "$GITHUB_WORKSPACE" --evidence "$root" --sha "$GITHUB_SHA"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: valoria-world-object-receipt-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/world-objects/world-immutable-objects.json
+          retention-days: 30
+          if-no-files-found: error
+
+  compare-city-contract:
+    needs: [verify, capture]
+    if: >-
+      ${{ always() && needs.verify.result == 'success' &&
+          needs.verify.outputs.target == 'integration' &&
+          needs.verify.outputs.reference_source != '' &&
+          contains(fromJSON(needs.verify.outputs.phases), 'city-contract') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          sparse-checkout: tools/valoria-main-art-migration/city
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install Pillow==11.3.0
+      - uses: actions/download-artifact@v4
+        if: contains(fromJSON(needs.verify.outputs.phases), 'city-contract-main-reference')
+        with:
+          name: valoria-inventory-main-city-contract-${{ needs.verify.outputs.reference_source }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/city-comparison/main
+      - uses: actions/download-artifact@v4
+        if: contains(fromJSON(needs.verify.outputs.phases), 'gpu-only')
+        with:
+          repository: ${{ github.repository }}
+          github-token: ${{ github.token }}
+          run-id: 46529020948
+          artifact-ids: 15435350165
+          merge-multiple: true
+          path: ${{ runner.temp }}/city-comparison/main
+      - uses: actions/download-artifact@v4
+        with:
+          name: valoria-inventory-integration-city-contract-${{ needs.verify.outputs.source }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/city-comparison/candidate
+      - name: Compare exact matched city contracts without suppressing differences
+        shell: bash
+        env:
+          BASELINE: ${{ needs.verify.outputs.reference_source }}
+          CANDIDATE: ${{ needs.verify.outputs.source }}
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/city-comparison"
+          mkdir "$root/result"
+          python - "$root" "$BASELINE" "$CANDIDATE" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" <<'PY'
+          import json, sys
+          from pathlib import Path
+          root,base,candidate,run,attempt=sys.argv[1:]
+          root=Path(root)
+          read=lambda p: json.loads(p.read_text(encoding="utf-8-sig"))
+          a,b=(read(root/name/"capture-source.json") for name in ("main","candidate"))
+          assert a["source"]==base and a["target"]=="main" and a["verifiedMainRepairPR"]==202
+          assert b["source"]==b["requestCommit"]==candidate and b["target"]=="integration"
+          assert str(b["run"])==run and str(b["attempt"])==attempt
+          if str(a["run"])!=run:
+              assert (str(a["run"]),str(a["attempt"]),a["requestCommit"])==("46529020948","1","4bc0b5535caaaacdea57b2fd098ef5315e885954")
+          else:
+              assert a["requestCommit"]==candidate and str(a["attempt"])==attempt
+          PY
+          python tools/valoria-main-art-migration/city/compare_city_contract.py \
+            "$root/main" "$root/candidate" "$root/result/city-comparison.json" \
+            "$CANDIDATE" --baseline-sha "$BASELINE" --focus-output "$root/result/focus-only.json" 2>&1 | tee "$root/result/comparison.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: valoria-city-contract-comparison-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/city-comparison/result/
+          if-no-files-found: warn
+          retention-days: 30
+
+  compare-advanced-contract:
+    needs: [verify, capture]
+    if: >-
+      ${{ always() && needs.verify.result == 'success' &&
+          needs.verify.outputs.target == 'integration' &&
+          needs.verify.outputs.reference_source != '' &&
+          contains(fromJSON(needs.verify.outputs.phases), 'advanced-main-reference') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          sparse-checkout: docs/valoria-main-art-migration/qa
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: valoria-inventory-main-advanced-${{ needs.verify.outputs.reference_source }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/advanced-comparison/main
+      - uses: actions/download-artifact@v4
+        with:
+          name: valoria-inventory-integration-advanced-${{ needs.verify.outputs.source }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/advanced-comparison/candidate
+      - name: Require exact hotspot, pick ownership and march route parity
+        shell: bash
+        env:
+          BASELINE: ${{ needs.verify.outputs.reference_source }}
+          CANDIDATE: ${{ needs.verify.outputs.source }}
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/advanced-comparison"
+          mkdir "$root/result"
+          # Both independent gates must run, even if the first finds drift.
+          # Reuse the same authenticated captures; preserve both exit codes.
+          status=0
+          python docs/valoria-main-art-migration/qa/compare_advanced_contract.py \
+            "$root/main" "$root/candidate" "$root/result/report.json" \
+            "$BASELINE" "$CANDIDATE" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" \
+            2>&1 | tee "$root/result/comparison.log" || status=1
+          python docs/valoria-main-art-migration/qa/compare_advanced.py \
+            "$root/main" "$root/candidate" "$root/result/advanced-comparison.json" \
+            --baseline-sha "$BASELINE" --candidate-sha "$CANDIDATE" \
+            2>&1 | tee "$root/result/advanced-comparison.log" || status=1
+          exit "$status"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: valoria-advanced-contract-comparison-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/advanced-comparison/result/
+          if-no-files-found: warn
+          retention-days: 30
+
+  release-focused-gpu-lease:
+    needs: [verify, capture]
+    if: >-
+      ${{ always() && needs.verify.result == 'success' &&
+          needs.verify.outputs.target == 'integration' &&
+          needs.verify.outputs.phases == '["gpu-only"]' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - name: Release only the completed GPU request to shared scheduling
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const id='valoria-main-art-substitution-20261128';
+            const resource='windows-runner-heavy';
+            const request='pr201-focused-gpu-check-recipe-restored';
+            const jobs=await github.paginate(github.rest.actions.listJobsForWorkflowRunAttempt,
+              {...context.repo,run_id:context.runId,attempt_number:Number(process.env.GITHUB_RUN_ATTEMPT),per_page:100});
+            const native=jobs.filter(j=>j.name.startsWith('capture '));
+            if(native.length!==1 || native[0].name!=='capture gpu-only' ||
+               native[0].status!=='completed' ||
+               !native[0].steps.some(s=>s.name==='Release only this attempt\'s private scratch directory'&&s.conclusion==='success'))
+              throw Error('Cannot prove native scratch cleanup; preserve lease');
+            const {data:branch}=await github.rest.git.getRef({...context.repo,ref:'heads/integration/valoria-main-art-20261128'});
+            if(branch.object.sha!==context.sha)throw Error('Integration moved; do not release another request');
+            const {data:main}=await github.rest.git.getRef({...context.repo,ref:'heads/main'});
+            const {data:entry}=await github.rest.repos.getContent({...context.repo,ref:main.object.sha,path:'pipeline/active-workstreams.json'});
+            const {data:blob}=await github.rest.git.getBlob({...context.repo,file_sha:entry.sha});
+            if(blob.sha!==entry.sha || blob.encoding!=='base64')throw Error('Registry identity unavailable');
+            const raw=Buffer.from(blob.content,'base64').toString('utf8');
+            const reg=JSON.parse(raw);
+            const rotation=reg.resource_rotation;
+            if(rotation.current_workstream===null && !reg.active.some(x=>(x.resources||[]).includes(resource))) {
+              core.info('Already shared and unclaimed; nothing to change');return;
+            }
+            const holders=reg.active.filter(x=>(x.resources||[]).includes(resource));
+            if(holders.length!==1 || holders[0].id!==id || holders[0].owner!=='codex-valoria-main-art-20261128' ||
+               holders[0].ownership_revision!==50 || holders[0].resources.length!==1 ||
+               rotation.current_workstream!==id || rotation.request_id!==request ||
+               (rotation.current_run_id!==null && String(rotation.current_run_id)!==String(context.runId)))
+              throw Error('Registry now belongs to another request; no release');
+            const anchor=raw.indexOf('"id": "'+id+'"');
+            const index=raw.indexOf('\n      "resources": ["windows-runner-heavy"],',anchor);
+            const split=raw.lastIndexOf('\n  "resource_rotation":');
+            if(anchor<0||index<0||index>split)throw Error('Unexpected registry structure');
+            holders[0].resources=[];
+            reg.resource_rotation={...rotation,current_workstream:null,current_run_id:null,next_workstream:null,return_to:null,
+              status:'shared_available_after_pr201_gpu_probe',authorized_by:'Owner direction: native GPU request terminal, private scratch cleanup succeeded; no automatic Corona handoff.',
+              previous_completed_run:context.runId};
+            const before=raw.slice(0,split);
+            const patched=before.slice(0,index)+before.slice(index).replace('\n      "resources": ["windows-runner-heavy"],','\n      "resources": [],')+
+              '\n  "resource_rotation": '+JSON.stringify(reg.resource_rotation,null,2).split('\n').map((line,i)=>i?'  '+line:line).join('\n')+'\n}\n';
+            if(JSON.stringify(JSON.parse(patched))!==JSON.stringify(reg))throw Error('Unexpected registry delta');
+            const {data:commit}=await github.rest.git.getCommit({...context.repo,commit_sha:main.object.sha});
+            const {data:tree}=await github.rest.git.createTree({...context.repo,base_tree:commit.tree.sha,
+              tree:[{path:'pipeline/active-workstreams.json',mode:'100644',type:'blob',content:patched}]});
+            const {data:next}=await github.rest.git.createCommit({...context.repo,message:'Release shared PC after focused PR201 GPU probe',tree:tree.sha,parents:[main.object.sha]});
+            await github.rest.git.updateRef({...context.repo,ref:'heads/main',sha:next.sha,force:false});
+            core.info('Shared PC lease released, without assigning another holder: '+next.sha);
+
+  release-focused-city-lease:
+    needs: [verify, capture]
+    if: ${{ always() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - name: Release only this single real WebGL candidate request after terminal cleanup
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const id='valoria-main-art-substitution-20261128', resource='windows-runner-heavy';
+            const requestId='pr201-webgl-viewport-candidate-20261202', owner='chatgpt-eldoria-pr201-20261202', revision=56;
+            const branch='integration/valoria-main-art-20261128';
+            const requestPath='docs/valoria-main-art-migration/qa/native-request.json';
+            const {data:entryRequest}=await github.rest.repos.getContent({...context.repo,ref:context.sha,path:requestPath});
+            const request=JSON.parse(Buffer.from(entryRequest.content,'base64').toString('utf8'));
+            if(request.request_id!==requestId || request.target!=='integration' || request.suite!=='viewport-player' || request.ownership_revision!==revision ||
+               Object.keys(request).sort().join(',')!=='ownership_revision,request_id,suite,target') {
+              core.info('Not this focused request'); return;
+            }
+            const jobs=await github.paginate(github.rest.actions.listJobsForWorkflowRunAttempt,
+              {...context.repo,run_id:context.runId,attempt_number:Number(process.env.GITHUB_RUN_ATTEMPT),per_page:100});
+            const native=jobs.filter(j=>j.name.startsWith('capture '));
+            const verify=jobs.find(j=>j.name==='verify');
+            if(!verify || verify.status!=='completed' ||
+               native.some(j=>j.status!=='completed')) throw Error('Native jobs not terminal');
+            if(verify.conclusion==='success' &&
+               (native.length!==1 || native[0].name!=='capture WebGL'))
+              throw Error('Missing expected native job');
+            for(const job of native) {
+              const reserve=job.steps.find(s=>s.name==='Reserve fresh private directories and inspect processes');
+              const capture=job.steps.find(s=>s.name==='Capture the native source');
+              const cleanup=job.steps.find(s=>s.name==="Release only this attempt's private scratch directory");
+              if(cleanup?.conclusion==='success') continue;
+              if((!reserve || reserve.conclusion!=='success') && (!capture || capture.conclusion==='skipped')) continue;
+              throw Error('Cannot prove scratch cleanup for '+job.name);
+            }
+            const {data:tip}=await github.rest.git.getRef({...context.repo,ref:'heads/'+branch});
+            if(tip.object.sha!==context.sha) throw Error('Integration moved; preserve another request');
+            const {data:main}=await github.rest.git.getRef({...context.repo,ref:'heads/main'});
+            const {data:entry}=await github.rest.repos.getContent({...context.repo,ref:main.object.sha,path:'pipeline/active-workstreams.json'});
+            const {data:blob}=await github.rest.git.getBlob({...context.repo,file_sha:entry.sha});
+            if(blob.sha!==entry.sha || blob.encoding!=='base64') throw Error('Registry identity unavailable');
+            const raw=Buffer.from(blob.content,'base64').toString('utf8'), reg=JSON.parse(raw);
+            const rotation=reg.resource_rotation, holders=reg.active.filter(x=>(x.resources||[]).includes(resource));
+            if(rotation.current_workstream===null && holders.length===0){core.info('Already shared');return;}
+            if(holders.length!==1 || holders[0].id!==id || holders[0].owner!==owner ||
+               holders[0].ownership_revision!==revision || holders[0].resources.length!==1 ||
+               rotation.current_workstream!==id || rotation.request_id!==requestId ||
+               (rotation.current_run_id!==null && String(rotation.current_run_id)!==String(context.runId)))
+              throw Error('Lease belongs to another request');
+            const anchor=raw.indexOf('"id": "'+id+'"');
+            const marker='\n      "resources": ["windows-runner-heavy"],';
+            const index=raw.indexOf(marker,anchor), split=raw.lastIndexOf('\n  "resource_rotation":');
+            if(anchor<0||index<0||index>split)throw Error('Unexpected registry structure');
+            holders[0].resources=[];
+            reg.resource_rotation={...rotation,current_workstream:null,current_run_id:null,next_workstream:null,return_to:null,
+              status:'shared_available_after_pr201_webgl_candidate',authorized_by:'Owner direction: release after terminal candidate WebGL viewport, ordinary journey and save checks; no Corona transfer.',
+              previous_completed_run:context.runId};
+            const before=raw.slice(0,split);
+            const patched=before.slice(0,index)+before.slice(index).replace(marker,'\n      "resources": [],')+
+              '\n  "resource_rotation": '+JSON.stringify(reg.resource_rotation,null,2).split('\n').map((line,i)=>i?'  '+line:line).join('\n')+'\n}\n';
+            if(JSON.stringify(JSON.parse(patched))!==JSON.stringify(reg))throw Error('Unexpected registry delta');
+            const {data:commit}=await github.rest.git.getCommit({...context.repo,commit_sha:main.object.sha});
+            const {data:tree}=await github.rest.git.createTree({...context.repo,base_tree:commit.tree.sha,
+              tree:[{path:'pipeline/active-workstreams.json',mode:'100644',type:'blob',content:patched}]});
+            const {data:next}=await github.rest.git.createCommit({...context.repo,message:'Release shared PC after single PR201 candidate WebGL viewport build',tree:tree.sha,parents:[main.object.sha]});
+            await github.rest.git.updateRef({...context.repo,ref:'heads/main',sha:next.sha,force:false});
+            core.info('Shared PC released: '+next.sha);

@@ -1,0 +1,129 @@
+{
+  "base_commit": "d74f1a29d5472e9037d8534142768d4c13667ddd",
+  "donor_commit": "6057c2604de84ae27f47ede44eafa294c96bcd24",
+  "candidate_tree": "7e3632d0bc429de848458c21614243dec47d1d51",
+  "changed_only": [
+    "Unity/Assets/Eldoria/World4XCanon/RegionOneLookDevelopment.cs",
+    "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/CoronaFaultPigment.png",
+    "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/CoronaFaultPigment.png.meta",
+    "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/RegionOneAuthoredSurface.shader"
+  ],
+  "geo_blob": "3437879d85d923a948a0f0c3a9cf6344bff4408c",
+  "production_geography_byte_identity": true,
+  "vertex_shader_identical": true,
+  "depth_and_shadow_tail_identical": true,
+  "alpha_cutout_expressions_identical": true,
+  "dimensions": [
+    288,
+    320,
+    3
+  ],
+  "texture_pixel_components_compared": 276480,
+  "max_component_delta": 0,
+  "scanned_nonzero_pixels": 23682,
+  "all_4_edges_black": true,
+  "fault_segment_sampling": [
+    {
+      "x": -365.0,
+      "z": 239.0,
+      "center_pixel_RGB": [
+        240,
+        248,
+        77
+      ]
+    },
+    {
+      "x": -326.5,
+      "z": 212.0,
+      "center_pixel_RGB": [
+        238,
+        247,
+        75
+      ]
+    },
+    {
+      "x": -294.0,
+      "z": 185.5,
+      "center_pixel_RGB": [
+        246,
+        251,
+        201
+      ]
+    },
+    {
+      "x": -270.0,
+      "z": 157.5,
+      "center_pixel_RGB": [
+        248,
+        252,
+        86
+      ]
+    },
+    {
+      "x": -241.0,
+      "z": 143.5,
+      "center_pixel_RGB": [
+        251,
+        253,
+        225
+      ]
+    },
+    {
+      "x": -208.5,
+      "z": 111.5,
+      "center_pixel_RGB": [
+        255,
+        255,
+        246
+      ]
+    },
+    {
+      "x": -165.0,
+      "z": 63.0,
+      "center_pixel_RGB": [
+        252,
+        254,
+        195
+      ]
+    },
+    {
+      "x": -329.0,
+      "z": 173.0,
+      "center_pixel_RGB": [
+        236,
+        246,
+        76
+      ]
+    },
+    {
+      "x": -357.5,
+      "z": 125.0,
+      "center_pixel_RGB": [
+        249,
+        252,
+        89
+      ]
+    },
+    {
+      "x": -198.5,
+      "z": 162.0,
+      "center_pixel_RGB": [
+        248,
+        252,
+        89
+      ]
+    },
+    {
+      "x": -162.5,
+      "z": 208.5,
+      "center_pixel_RGB": [
+        255,
+        255,
+        166
+      ]
+    }
+  ],
+  "engine_compile": false,
+  "visual_runtime_test": false,
+  "full_world_art_transfer": false
+}

@@ -24,31 +24,18 @@ namespace Eldoria.BreachWatch
         RectTransform destinationRoot;
         Transform originalParent;
         int originalSibling;
-        BreachWatchSharedTheme theme;
-        BreachWatchTrainingComposition cinematicTraining;
         BreachWatchMarchComposition cinematicMarch;
 
         public bool IsShowing => destinationRoot &&
             destinationRoot.gameObject.activeInHierarchy &&
             destinationRoot.parent==vigilia.transform;
-        public bool HasApprovedTheme => theme && theme.Installed &&
-            theme.RestyledPanels==4 && theme.RestyledButtons>0 &&
-            theme.NoLegacyBluePaintingVisible;
-        public bool RealMarchFullWidthScorecard => cinematicMarch &&
-            cinematicMarch.UsesFullWidthMetrics;
-        public bool RealMarchThreeSpaceRoster => cinematicMarch &&
-            cinematicMarch.UsesThreeHeroSpaces;
-        public bool RealTrainingCinematic => cinematicTraining &&
-            cinematicTraining.IsCinematicPortrait;
-        public string NativeTrainingLayoutDiagnostic => cinematicTraining
-            ?cinematicTraining.NativeLayoutDiagnostic:"training-component=null";
-        public string NativeThemeDiagnostic => theme
-            ? "installed="+theme.Installed+
-              " panels="+theme.RestyledPanels+
-              " buttons="+theme.RestyledButtons+
-              " replaced="+theme.ReplacedLegacyGraphics+
-              " firstOld="+theme.FirstVisibleOldPainting
-            : "theme=null";
+        // These diagnostics belong to the historical Vigilia overlay.
+        public bool HasApprovedTheme => false;
+        public bool RealMarchFullWidthScorecard => false;
+        public bool RealMarchThreeSpaceRoster => false;
+        public bool RealTrainingCinematic => false;
+        public string NativeTrainingLayoutDiagnostic => "Canonical training controller owns the layout";
+        public string NativeThemeDiagnostic => "Canonical military controller owns the layout";
 
         public void Initialize(ValoriaIntegratedWorld source, Canvas canvas)
         {
@@ -88,17 +75,9 @@ namespace Eldoria.BreachWatch
 
             originalParent=root.parent;
             originalSibling=root.GetSiblingIndex();
-            theme=root.GetComponent<BreachWatchSharedTheme>();
-            if(!theme)theme=root.gameObject.AddComponent<BreachWatchSharedTheme>();
-            if(!theme.Apply(root) || !theme.NoLegacyBluePaintingVisible)
-            {
-                management.Close();
-                Restore();
-                return false;
-            }
-
             destinationRoot=root;
             root.SetParent(vigilia.transform,false);
+            ValoriaControllerArtwork.Mark(root);
             root.anchorMin=Vector2.zero;
             root.anchorMax=Vector2.one;
             root.offsetMin=Vector2.zero;
@@ -106,31 +85,27 @@ namespace Eldoria.BreachWatch
             root.SetAsLastSibling();
             Canvas.ForceUpdateCanvases();
             management.SynchronizeLayout();
-            // Source controller recalculates and may re-enable its original
-            // blue paintings. Turn those OFF again after the real reflow.
-            theme.ReassertSinglePainting();
-            cinematicTraining=root.GetComponent<BreachWatchTrainingComposition>();
-            if(!cinematicTraining)
-                cinematicTraining=root.gameObject.AddComponent<BreachWatchTrainingComposition>();
-            cinematicTraining.Initialize(management);
-            cinematicTraining.RefreshPortrait();
             cinematicMarch=root.GetComponent<BreachWatchMarchComposition>();
             if(!cinematicMarch)
                 cinematicMarch=root.gameObject.AddComponent<BreachWatchMarchComposition>();
             cinematicMarch.Initialize(management);
-            cinematicMarch.RefreshScorecard();
-            return theme.NoLegacyBluePaintingVisible;
+            if(cinematicMarch.RefreshDonorInformationOnly())
+            {
+                management.SynchronizeMarchModeCaption();
+                return true;
+            }
+            management.Close();
+            Restore();
+            return false;
         }
 
-        // Native offscreen capture changes render-target orientation without
-        // a normal Unity LateUpdate frame. Apply exactly the same post-Reflow
-        // visual contract as the live scene, or screenshots misrepresent it.
         public void SynchronizeVisual()
         {
-            if(!IsShowing)return;
-            if(theme)theme.ReassertSinglePainting();
-            if(cinematicTraining)cinematicTraining.RefreshPortrait();
-            if(cinematicMarch)cinematicMarch.RefreshScorecard();
+            if(IsShowing && cinematicMarch)
+            {
+                cinematicMarch.RefreshDonorInformationOnly();
+                management.SynchronizeMarchModeCaption();
+            }
         }
 
         void LateUpdate()
@@ -163,9 +138,7 @@ namespace Eldoria.BreachWatch
 
         void Restore()
         {
-            if(cinematicTraining)cinematicTraining.Restore();
             if(cinematicMarch)cinematicMarch.Restore();
-            if(theme)theme.Restore();
             if(destinationRoot && originalParent)
             {
                 destinationRoot.SetParent(originalParent,false);

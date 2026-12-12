@@ -24,6 +24,7 @@ namespace Eldoria.UI.RoyalGold.V2
         public RectTransform VisibleRoot => IsOpen ? root : null;
         public Button VisibleAction => IsOpen ? action : null;
         public Button VisibleBack => IsOpen ? back : null;
+        public Button VisibleSupportHero => IsOpen && CurrentDestination == Destination.March ? heroSlotButtons[1] : null;
         public int SelectedQuantity => selectedCount;
         public int SelectedTrainingSeconds => SliceRules.RecruitSecondsFor(selectedCount);
         public int SelectedTier => selectedTier;
@@ -47,19 +48,18 @@ namespace Eldoria.UI.RoyalGold.V2
         public Action HeroesRequested { get; set; }
         public Func<bool> CanOpenHeroes { get; set; }
         RoyalButton heroesButton;
-        Sprite trainingCardPortrait;
+        Sprite trainingCardPortrait, veteranCardPortrait, recruitArcher, veteranArcher;
+        RectTransform trainingContact, trainingSceneryWindow;
         readonly RoyalButton[] trainingTierChoices=new RoyalButton[2];
         readonly RoyalText[] trainingTierLabels=new RoyalText[2];
         readonly Image[] trainingTierPortraits=new Image[2];
         RectTransform root, layoutRoot, header, left, right, footer, quantityRow;
-        RectTransform trainingCostCard, trainingStatusCard, trainingIdentityCard, trainingQuantityCard, trainingOrderBoard;
+        RectTransform trainingIdentityCard, trainingOrderBoard;
         RoyalText trainingOrderChapter;
         readonly Image[] trainingTierMaterials=new Image[2];
         bool compactLandscape;
         struct TextDensity { public int Font; public Vector2 Size; public Vector3 Scale; }
         readonly Dictionary<RoyalText,TextDensity> textDensity=new Dictionary<RoyalText,TextDensity>();
-        RoyalGoldV3ManagementBackdropGraphic destinationArtwork, featuredUnitArtwork, statusArtwork;
-        RoyalGoldV3LayeredFinish militaryDepth;
         RectTransform trainingProgress;
         RectTransform trainingProgressFill;
         RoyalText heading, subheading, unitTitle, unitDetail, selectedText, summary, status, feedback;
@@ -78,6 +78,7 @@ namespace Eldoria.UI.RoyalGold.V2
         int selectedTier = 1, speedMinutes = 1;
         int maxCount;
         float nextRefresh, lastWidth = -1, lastHeight = -1, submitAfter;
+        bool marchInkLayoutDirty=true;
         string notice = "";
         string observedTask = "";
         int observedCount;
@@ -167,6 +168,7 @@ namespace Eldoria.UI.RoyalGold.V2
         void OnDestroy()
         {
             if(trainingCardPortrait)Destroy(trainingCardPortrait);
+            if(veteranCardPortrait)Destroy(veteranCardPortrait);
             if(Hud != null)
             {
                 Hud.SelectionChanged -= OnSelection;
@@ -211,21 +213,18 @@ namespace Eldoria.UI.RoyalGold.V2
             if(mailbox!=null)mailbox.Close();
             EnsureView();
             CurrentDestination = destination;
-            militaryDepth?.SetScene(destination==Destination.March?
-                RoyalGoldV3LayeredFinish.Scene.March:
-                RoyalGoldV3LayeredFinish.Scene.Training);
-            destinationArtwork.MarchTheme = destination == Destination.March;
-            destinationArtwork.SetVerticesDirty();
-            featuredUnitArtwork.MarchTheme = destination == Destination.March;
-            featuredUnitArtwork.SetVerticesDirty();
-            statusArtwork.MarchTheme = destination == Destination.March;
-            statusArtwork.SetVerticesDirty();
             submitAfter = 0f;
             selectedHero=s.MarchConfigured?s.PreparedHeroId:"aldric";
-            for(int i=0;i<3;i++)heroSlots[i]=s.PreparedHeroIds!=null&&
-                s.PreparedHeroIds.Count==3?s.PreparedHeroIds[i]:
-                i==0?(selectedHero=="lyra"?"lyra":"aldric"):
-                i==1&&selectedHero=="aldric+lyra"?"lyra":null;
+            for(int i=0;i<3;i++)
+            {
+                string savedSlot=s.PreparedHeroIds!=null&&s.PreparedHeroIds.Count==3?
+                    s.PreparedHeroIds[i]:i==0?(selectedHero=="lyra"?"lyra":"aldric"):
+                    i==1&&selectedHero=="aldric+lyra"?"lyra":null;
+                // JsonUtility-backed saves/fixtures can represent an empty slot as "".
+                // Keep one empty representation in this uncommitted UI draft, just
+                // as CycleHeroSlot does. Do not normalize the authoritative save.
+                heroSlots[i]=string.IsNullOrEmpty(savedSlot)?null:savedSlot;
+            }
             percentMode=false;
             int cap=MarchCapacityRules.Capacity(s,selectedHero);
             selectedT1=destination==Destination.March?
@@ -266,6 +265,10 @@ namespace Eldoria.UI.RoyalGold.V2
             Canvas.ForceUpdateCanvases();
             Reflow();
             Refresh();
+            // The adopted canvas can resolve a different text PPU/rect after
+            // the room reflow. Recheck the live ink, not the pre-layout estimate.
+            Canvas.ForceUpdateCanvases();
+            SynchronizeMarchModeCaption();
         }
 
         void Update()
@@ -298,6 +301,11 @@ namespace Eldoria.UI.RoyalGold.V2
         void EnsureView()
         {
             if (root != null) return;
+            // Fail before allocating the destination if a required donor source is missing.
+            foreach(var key in new[]{"patio_de_instruccion","wallet_inset","top_velvet_ribbon","panel_obsidian","action_arcane","arquera","arquera_veterana","icon_heroes"})
+                if(!RoyalGoldV41SourceArt.Get("ValoriaModular25D/UI/CoronaBrecha/"+key))
+                    throw new InvalidOperationException("Missing exact military donor: "+key);
+            MilitaryFont(true);MilitaryFont(false);
             var go = new GameObject("V3 / Management destination", typeof(RectTransform),
                 typeof(CanvasRenderer), typeof(Image));
             root = (RectTransform)go.transform;
@@ -308,68 +316,26 @@ namespace Eldoria.UI.RoyalGold.V2
             var bg = go.GetComponent<Image>();
             bg.color = new Color(.026f,.045f,.075f,1f);
             bg.raycastTarget = true;
-            var artwork=Rect("V3 / Royal military hall artwork",root);
-            artwork.anchorMin=Vector2.zero;
-            artwork.anchorMax=Vector2.one;
-            artwork.offsetMin=artwork.offsetMax=Vector2.zero;
-            artwork.gameObject.AddComponent<CanvasRenderer>();
-            var backdrop=artwork.gameObject.AddComponent<RoyalGoldV3ManagementBackdrop>();
-            backdrop.color=Color.white;
-            backdrop.raycastTarget=false;
-            var themeArt=Rect("V3 / Training bow and marching compass",root);
-            themeArt.anchorMin=Vector2.zero;
-            themeArt.anchorMax=Vector2.one;
-            themeArt.offsetMin=themeArt.offsetMax=Vector2.zero;
-            themeArt.gameObject.AddComponent<CanvasRenderer>();
-            destinationArtwork=themeArt.gameObject.AddComponent<RoyalGoldV3ManagementBackdropGraphic>();
-            destinationArtwork.color=Color.white;
-            destinationArtwork.raycastTarget=false;
-            // Military atmosphere is a separate low-cost mesh behind every
-            // genuine control rather than a second flat background image.
-            militaryDepth=RoyalGoldV3LayeredFinish.Install(root,
-                RoyalGoldV3LayeredFinish.Scene.Training,2);
-            trainingEnvironment=RoyalGoldV41SourceArt.Surface(root,"training-courtyard-layer-v1");
+            trainingEnvironment=MilitarySurface(root,"patio_de_instruccion");
+            trainingEnvironment.color=Color.white;
+            trainingSceneryWindow=Rect("Bounds of the training yard",root);
+            trainingSceneryWindow.gameObject.AddComponent<RectMask2D>();
+            trainingSceneryWindow.gameObject.SetActive(false);
             trainingEnvironment.rectTransform.SetAsLastSibling();
             var courtyardFit=trainingEnvironment.gameObject.AddComponent<AspectRatioFitter>();
             courtyardFit.aspectMode=AspectRatioFitter.AspectMode.EnvelopeParent;
-            courtyardFit.aspectRatio=1.5f;
-            marchEnvironment=RoyalGoldV41SourceArt.Surface(root,"training-courtyard-layer-v1");
+            courtyardFit.aspectRatio=trainingEnvironment.sprite.rect.width/trainingEnvironment.sprite.rect.height;
+            marchEnvironment=MilitarySurface(root,"wallet_inset");
             marchEnvironment.rectTransform.SetAsLastSibling();
             var marchFit=marchEnvironment.gameObject.AddComponent<AspectRatioFitter>();
             marchFit.aspectMode=AspectRatioFitter.AspectMode.EnvelopeParent;
             marchFit.aspectRatio=1.5f;
             marchEnvironment.gameObject.SetActive(false);
             layoutRoot=Rect("V3 / Responsive military layout",root);
-            header = Frame("V3 / Destination header",layoutRoot,false);
-            left = Frame("V3 / Featured military unit",layoutRoot,false);
-            right = Frame("V3 / Authoritative status and cost",layoutRoot,false);
-            footer = Frame("V3 / Destination actions",layoutRoot,false);
-            // The existing status panel was a large empty blue rectangle
-            // even while the real expedition/cost labels were visible.
-            // Reuse the APPROVED military ornament at subdued opacity,
-            // underneath the live counts and timers. Decorative only:
-            // never create a second button, canvas, or pointer target.
-            var statusDecoration=Rect("V3 / Subdued royal military status engraving",right);
-            statusDecoration.anchorMin=Vector2.zero;
-            statusDecoration.anchorMax=Vector2.one;
-            statusDecoration.offsetMin=statusDecoration.offsetMax=Vector2.zero;
-            statusDecoration.gameObject.AddComponent<CanvasRenderer>();
-            statusArtwork=statusDecoration.gameObject.AddComponent<RoyalGoldV3ManagementBackdropGraphic>();
-            statusArtwork.color=new Color(1f,1f,1f,.22f);
-            statusArtwork.raycastTarget=false;
-            statusDecoration.SetAsFirstSibling();
-            // The world-sized tapestry is obscured by opaque readable cards.
-            // Repeat its actual authored gold military heraldry INSIDE the
-            // unit card, behind real controls: no placeholder empty expanse,
-            // no new unit, external texture, canvas or paid image asset.
-            var featured=Rect("V3 / Large unit heraldry",left);
-            featured.anchorMin=Vector2.zero;
-            featured.anchorMax=Vector2.one;
-            featured.offsetMin=featured.offsetMax=Vector2.zero;
-            featured.gameObject.AddComponent<CanvasRenderer>();
-            featuredUnitArtwork=featured.gameObject.AddComponent<RoyalGoldV3ManagementBackdropGraphic>();
-            featuredUnitArtwork.color=Color.white;
-            featuredUnitArtwork.raycastTarget=false;
+            header = Rect("V3 / Destination header",layoutRoot);
+            left = Rect("V3 / Featured military unit",layoutRoot);
+            right = Rect("V3 / Authoritative status and cost",layoutRoot);
+            footer = Rect("V3 / Destination actions",layoutRoot);
             heroesButton=Button("Open canonical heroes",header,"HÉROES",()=>{if(CanOpenHeroes!=null&&!CanOpenHeroes())return;Close();HeroesRequested?.Invoke();},false,out _);
             heading = Text("Destination title",header,27,Gold,true);
             subheading = Text("Royal gold description",header,15,Muted);
@@ -378,15 +344,8 @@ namespace Eldoria.UI.RoyalGold.V2
             unitDetail = Text("Unit profile and composition",left,18,Muted);
             // The troop thumbnails must come from genuine isolated alpha art,
             // not the old archer-row screenshot with baked courtyard pixels.
-            var rosterSource=RoyalGoldV41SourceArt.Get("training-archer-isolated-v1");
-            if(rosterSource)
-            {
-                var area=rosterSource.rect;
-                trainingCardPortrait=Sprite.Create(rosterSource.texture,
-                    new Rect(area.x+area.width*.12f,area.y+area.height*.61f,
-                        area.width*.76f,area.height*.37f),
-                    new Vector2(.5f,.5f),100,0,SpriteMeshType.FullRect);
-            }
+            recruitArcher=RoyalGoldV41SourceArt.Get("ValoriaModular25D/UI/CoronaBrecha/arquera");
+            trainingCardPortrait=CropTrainingPortrait(recruitArcher);
             for(int i=0;i<2;i++)
             {
                 int tier=i+1;
@@ -396,11 +355,10 @@ namespace Eldoria.UI.RoyalGold.V2
                         (tier==2&&state.BarracksLevel<4))return;
                     selectedTier=tier;Refresh();
                 },false,out trainingTierLabels[i]);
-                trainingTierPortraits[i]=RoyalGoldV41SourceArt.Surface(
-                    (RectTransform)trainingTierChoices[i].transform,"training-archer-isolated-v1");
+                trainingTierPortraits[i]=MilitarySurface((RectTransform)trainingTierChoices[i].transform,"arquera");
                 trainingTierPortraits[i].sprite=trainingCardPortrait;
                 trainingTierPortraits[i].preserveAspect=true;
-                trainingTierChoices[i].GetComponent<RoyalGoldV2FrameGraphic>().color=new Color(1f,1f,1f,.07f);
+                trainingTierChoices[i].GetComponent<MilitaryFrameImage>().color=new Color(1f,1f,1f,.07f);
                 trainingTierMaterials[i]=TrainingPaper(
                     (RectTransform)trainingTierChoices[i].transform,
                     "Training / framed transparent bust T"+tier,.88f).GetComponent<Image>();
@@ -454,17 +412,14 @@ namespace Eldoria.UI.RoyalGold.V2
             progressInk.color=Gold; progressInk.raycastTarget=false;
             summary=Text("Training or expedition breakdown",right,20,Ivory);
             status=Text("Available and pending troops",right,16,Muted);
-            trainingCostCard=TrainingPaper(right,"Training / genuine costs",.91f);
-            trainingStatusCard=TrainingPaper(right,"Training / actual timer",.88f);
             trainingIdentityCard=TrainingPaper(left,"Training / unit manuscript",.77f);
-            trainingQuantityCard=TrainingPaper(right,"Training / live quantity instruments",.73f);
             trainingOrderBoard=TrainingPaper(right,"Training / one continuous military order",.95f);
             trainingOrderChapter=Text("Training / ordered command heading",right,19,Gold,true);
             trainingOrderChapter.Put("ORDEN DE ENTRENAMIENTO");
             trainingOrderChapter.alignment=TextAnchor.MiddleCenter;
             feedback=Text("Command feedback",footer,15,Gold);
             back=Button("Return to Valoria",footer,"VOLVER A LA CIUDAD",Close,false,out _);
-            action=Button("Confirm military command",footer,"CONFIRMAR",Confirm,true,out actionLabel);
+            action=Button("Confirm military command",footer,"CONFIRMAR",Confirm,true,out actionLabel,true);
             chapterAction=Button("Chapter III management",header,"MEJORAR CUARTEL",ChapterAction,false,out chapterActionLabel);
             switchDestination=Button("Switch destination",header,"MARCHAS",Switch,true,out switchLabel);
             for(int i=0;i<3;i++)
@@ -475,56 +430,37 @@ namespace Eldoria.UI.RoyalGold.V2
             }
             percentModeButton=Button("Edit march by percent",left,"CANTIDAD / %",TogglePercentMode,
                 false,out percentModeLabel);
-            // Restore the reusable, authored military-hall architecture,
-            // bow and compass BEHIND the approved manuscript textures.
-            // The old implementation disabled these entirely and flattened
-            // the whole room into four oversized rectangles.
-            backdrop.enabled=true;
-            destinationArtwork.enabled=true;
-            destinationArtwork.color=new Color(1f,1f,1f,.52f);
-            featuredUnitArtwork.enabled=true;
-            featuredUnitArtwork.color=new Color(1f,1f,1f,.12f);
-            statusArtwork.enabled=true;
-            statusArtwork.color=new Color(1f,1f,1f,.12f);
             foreach(var pane in new[]{header,left,right,footer})
             {
-                pane.GetComponent<RoyalGoldV2FrameGraphic>().enabled=false;
-                // Semi-opaque approved parchment admits only a restrained
-                // amount of scene depth; real numbers retain high contrast.
-                var paper=RoyalGoldV41SourceArt.Surface(pane,"blue-panel",14);
+                // One donor paint on a structural pane, no procedural frame.
+                var paper=MilitarySurface(pane,pane==header?"top_velvet_ribbon":"panel_obsidian");
                 paper.color=new Color(1f,1f,1f,.86f);
                 paneSurfaces[pane]=paper;
-                // Antique rim and candlelight are independent of the texture.
-                RoyalGoldV3LayeredFinish.Install(pane,
-                    RoyalGoldV3LayeredFinish.Scene.Panel,1);
             }
             marchHeadingSurface=Rect("March / hero section cartouche",left);
-            RoyalGoldV41SourceArt.Surface(marchHeadingSurface,"blue-panel",14);
+            MilitarySurface(marchHeadingSurface,"wallet_inset");
             marchHeadingSurface.SetAsFirstSibling();
             marchTroopSurface=Rect("March / live troop order cartouche",left);
-            RoyalGoldV41SourceArt.Surface(marchTroopSurface,"blue-panel",14);
+            MilitarySurface(marchTroopSurface,"wallet_inset");
             marchTroopSurface.SetAsFirstSibling();
-            RoyalGoldV41MarchArt.DressTroopSurface(marchTroopSurface);
             marchTroopChapter=Text("March / reference troop chapter",left,22,Gold,true);
             marchTroopChapter.Put("TROPAS");
             // Small opaque cartouches, not a second full-height blue pane:
             // live military text must remain legible against the stone courtyard.
-            marchSummaryBacking=Frame("March / statistics title cartouche",right,false);
-            var summaryPaper=RoyalGoldV41SourceArt.Surface(marchSummaryBacking,"blue-panel",14);
+            marchSummaryBacking=Rect("March / statistics title cartouche",right);
+            var summaryPaper=MilitarySurface(marchSummaryBacking,"wallet_inset");
             summaryPaper.color=new Color(.95f,.94f,.88f,.87f);
             summaryPaper.raycastTarget=false;
             summaryPaper.rectTransform.SetAsFirstSibling();
             marchSummaryBacking.SetAsFirstSibling();
-            RoyalGoldV41MarchArt.DressSummary(marchSummaryBacking);
             // This is environment illustration, not a simulated composition,
             // victory prediction, or newly actionable army preview.
-            marchReferenceSummaryPaper=RoyalGoldV41SourceArt.Surface(right,"blue-panel",14);
+            marchReferenceSummaryPaper=MilitarySurface(right,"wallet_inset");
             marchReferenceSummaryPaper.color=new Color(.85f,.90f,.92f,.88f);
             marchReferenceSummaryPaper.raycastTarget=false;
             marchReferenceSummaryPaper.gameObject.SetActive(false);
-            marchReferencePreview=Frame("March / reference scene inset",right,false);
-            marchReferenceScene=RoyalGoldV41SourceArt.Surface(
-                marchReferencePreview,"training-courtyard-layer-v1");
+            marchReferencePreview=Rect("March / reference scene inset",right);
+            marchReferenceScene=MilitarySurface(marchReferencePreview,"wallet_inset");
             marchReferenceScene.preserveAspect=true;
             marchReferenceScene.raycastTarget=false;
             marchReferenceCaption=Text("March / scene illustration disclosure",
@@ -532,8 +468,8 @@ namespace Eldoria.UI.RoyalGold.V2
             marchReferenceCaption.Put("VISTA DEL ENTORNO");
             marchReferenceCaption.alignment=TextAnchor.MiddleCenter;
             marchReferencePreview.gameObject.SetActive(false);
-            marchStatusBacking=Frame("March / status parchment cartouche",right,false);
-            var statusPaper=RoyalGoldV41SourceArt.Surface(marchStatusBacking,"blue-panel",14);
+            marchStatusBacking=Rect("March / status parchment cartouche",right);
+            var statusPaper=MilitarySurface(marchStatusBacking,"wallet_inset");
             statusPaper.color=new Color(.95f,.94f,.88f,.86f);
             statusPaper.raycastTarget=false;
             statusPaper.rectTransform.SetAsFirstSibling();
@@ -542,12 +478,8 @@ namespace Eldoria.UI.RoyalGold.V2
             // ornamental cards, not one oversized text-filled blue rectangle.
             for(int i=0;i<marchMetricCards.Length;i++)
             {
-                var tile=Frame("March / real metric card "+i,right,false);
-                var tileFrame=tile.GetComponent<RoyalGoldV2FrameGraphic>();
-                tileFrame.DecorativeCorners=true;
-                tileFrame.Primary=false;
-                tileFrame.color=new Color(.94f,.79f,.47f,.88f);
-                var surface=RoyalGoldV41SourceArt.Surface(tile,"blue-panel",14);
+                var tile=Rect("March / real metric card "+i,right);
+                var surface=MilitarySurface(tile,"wallet_inset");
                 // Small independent metric badges, rather than opaque slabs.
                 surface.color=new Color(.94f,.91f,.82f,.57f);
                 surface.raycastTarget=false;
@@ -561,7 +493,10 @@ namespace Eldoria.UI.RoyalGold.V2
                 label.alignment=TextAnchor.MiddleCenter;
                 marchMetricValues[i]=label;
             }
-            approvedArcher=RoyalGoldV41SourceArt.Surface(left,"training-archer-isolated-v1");
+            trainingContact=Rect("Courtyard contact at the archer's boots",left);
+            trainingContact.gameObject.AddComponent<CanvasRenderer>();
+            trainingContact.gameObject.AddComponent<TrainingGroundContact>().raycastTarget=false;
+            approvedArcher=MilitarySurface(left,"arquera");
             approvedArcher.preserveAspect=true;approvedArcher.rectTransform.SetAsLastSibling();
             approvedTroopRow=RoyalGoldV41SourceArt.Surface(left,"archer-row");
             approvedTroopRow.preserveAspect=true;approvedTroopRow.rectTransform.SetAsLastSibling();
@@ -569,16 +504,28 @@ namespace Eldoria.UI.RoyalGold.V2
             {
                 heroPortraitViewports[i]=Rect("Hero portrait viewport",heroSlotButtons[i].transform);
                 heroPortraitViewports[i].gameObject.AddComponent<RectMask2D>();
-                approvedHeroes[i]=RoyalGoldV41SourceArt.Surface(heroPortraitViewports[i],"aldric-face");
+                // The live Refresh binds the actual hero or locked slot. Do not load an obsolete Aldric placeholder for every slot.
+                var picture=Rect("Actual hero portrait",heroPortraitViewports[i]);
+                picture.anchorMin=Vector2.zero;picture.anchorMax=Vector2.one;
+                picture.offsetMin=picture.offsetMax=Vector2.zero;
+                picture.SetAsFirstSibling();
+                picture.gameObject.AddComponent<CanvasRenderer>();
+                approvedHeroes[i]=picture.gameObject.AddComponent<Image>();
+                approvedHeroes[i].raycastTarget=false;
                 approvedHeroes[i].preserveAspect=true;
-                RoyalGoldV41MarchArt.DressHeroCard(
-                    (RectTransform)heroSlotButtons[i].transform,
-                    heroPortraitViewports[i],heroSlotLabels[i]);
+                var captionSurface=MilitarySurface((RectTransform)heroSlotButtons[i].transform,"wallet_inset");
+                captionSurface.sprite=RoyalGoldV41SourceArt.CoronaPocket();
+                captionSurface.type=Image.Type.Sliced;
+                var band=captionSurface.rectTransform;
+                band.anchorMin=new Vector2(.035f,.02f);
+                band.anchorMax=new Vector2(.965f,.245f);
+                band.offsetMin=band.offsetMax=Vector2.zero;
+                var outline=heroSlotLabels[i].GetComponent<Outline>();
+                if(!outline)outline=heroSlotLabels[i].gameObject.AddComponent<Outline>();
+                outline.effectColor=new Color(.012f,.019f,.029f,.94f);
+                outline.effectDistance=new Vector2(1.4f,-1.4f);
             }
-            var goldAction=RoyalGoldV41SourceArt.Surface((RectTransform)action.transform,"gold-button",14);
-            action.GetComponent<RoyalGoldV2FrameGraphic>().enabled=false;
-            goldAction.raycastTarget=true;action.targetGraphic=goldAction;
-            actionLabel.color=new Color(.08f,.06f,.025f);
+            actionLabel.color=Ivory;
             root.gameObject.SetActive(false);
         }
 
@@ -645,6 +592,23 @@ namespace Eldoria.UI.RoyalGold.V2
             else SetFamilyCount(Mathf.Clamp(requested,0,maxCount));
             Refresh();
         }
+        void PlaceArcher(float x,float y,float w,float h)
+        {
+            Place(approvedArcher.rectTransform,x,y,w,h);
+            var sprite=approvedArcher.sprite;
+            float pixelRatio=sprite?sprite.rect.width/sprite.rect.height:w/h;
+            float width=Mathf.Min(w,h*pixelRatio);
+            float height=width/pixelRatio;
+            float px=x+(w-width)*.5f,py=y+(h-height)*.5f;
+            Place(trainingContact,px+width*.24f,py+height*.96f,width*.79f,height*.038f);
+        }
+        static Sprite CropTrainingPortrait(Sprite source)
+        {
+            if(!source)return null;
+            var area=source.rect;
+            return Sprite.Create(source.texture,new Rect(area.x+area.width*.12f,area.y+area.height*.61f,
+                area.width*.76f,area.height*.37f),new Vector2(.5f,.5f),100,0,SpriteMeshType.FullRect);
+        }
         void Refresh()
         {
             if (!IsOpen || gateway == null) return;
@@ -652,6 +616,8 @@ namespace Eldoria.UI.RoyalGold.V2
             if(s.BastionLevel<2 || s.BarracksLevel<1){Close();return;}
             bool training=CurrentDestination==Destination.Training;
             approvedArcher.gameObject.SetActive(training);
+            trainingContact.gameObject.SetActive(training);
+            if(!training)trainingSceneryWindow.gameObject.SetActive(false);
             bool trainingActive=training && s.RecruitmentCompletesUtcTicks>0;
             bool tier2Unlocked=s.BarracksLevel>=4 && (training || s.Available.ArcherT2>0);
             for(int i=0;i<2;i++)
@@ -673,6 +639,16 @@ namespace Eldoria.UI.RoyalGold.V2
             }
             if(!tier2Unlocked && selectedTier==2)selectedTier=1;
             if(trainingActive)selectedTier=s.PendingRecruitTier==2?2:1;
+            if(training)
+            {
+                if(tier2Unlocked && !veteranArcher)
+                {
+                    veteranArcher=RoyalGoldV41SourceArt.Get("ValoriaModular25D/UI/CoronaBrecha/arquera_veterana");
+                    veteranCardPortrait=CropTrainingPortrait(veteranArcher);
+                    trainingTierPortraits[1].sprite=veteranCardPortrait;
+                }
+                approvedArcher.sprite=selectedTier==2?veteranArcher:recruitArcher;
+            }
             int minutes=SpeedMinutes(s);
             tierButton.gameObject.SetActive(trainingActive?s.SpeedupOneMinute>0&&s.SpeedupFiveMinutes>0:tier2Unlocked);
             tierLabel.Put(trainingActive?minutes+" MIN · CAMBIAR":"ARQUEROS T"+selectedTier+" · CAMBIAR");
@@ -730,19 +706,23 @@ namespace Eldoria.UI.RoyalGold.V2
                 heroSlotButtons[i].interactable=i<2 &&
                     (i==0||s.ChapterThree.LyraRecruited);
                 approvedHeroes[i].sprite=string.IsNullOrEmpty(heroSlots[i])?
-                    RoyalGoldV41SourceArt.Get(i==2?"hero-locked":"hero-support"):
+                    RoyalGoldV41SourceArt.Get("ValoriaModular25D/UI/CoronaBrecha/icon_heroes"):
                     RoyalGoldV41SourceArt.HeroPortrait(heroSlots[i]);
                 if(!approvedHeroes[i].sprite)
                 {
                     // Honest transient loading state: never show a white Image or another hero.
-                    approvedHeroes[i].sprite=RoyalGoldV41SourceArt.Get("hero-support");
+                    approvedHeroes[i].sprite=RoyalGoldV41SourceArt.Get("ValoriaModular25D/UI/CoronaBrecha/icon_heroes");
                     heroSlotLabels[i].Put((i==0?"LÍDER · ":"APOYO · ")+HeroName(heroSlots[i])+" · CARGANDO RETRATO");
                 }
                 approvedHeroes[i].gameObject.SetActive(!training);
             }
             approvedTroopRow.gameObject.SetActive(!training);
             percentModeButton.gameObject.SetActive(!training);
-            percentModeLabel.Put(percentMode?"EDITAR POR %":"EDITAR CANTIDAD");
+            string modeCaption=percentMode?"EDITAR POR %":"EDITAR CANTIDAD";
+            bool modeInkChanged=percentModeLabel.text!=modeCaption;
+            percentModeLabel.Put(modeCaption);
+            if(!training && root.rect.width>root.rect.height && !compactLandscape &&
+               (marchInkLayoutDirty || modeInkChanged)) FitDesktopMarchModeCaption(true);
             unitDetail.Put(training?(selectedTier==2?"Desbloqueados por Cuartel IV":"Unidad inicial del reino"):
                 "ARQUEROS T"+selectedTier+" · DISPONIBLES "+selectedAvailable);
             switchLabel.Put(training?"PREPARAR MARCHA":"ENTRENAR TROPAS");
@@ -768,6 +748,13 @@ namespace Eldoria.UI.RoyalGold.V2
                     (s.RecruitmentCompletesUtcTicks-utcTicks())/(double)TimeSpan.TicksPerSecond)):0;
                 summary.Put(
                     "Madera "+wood+" · Piedra "+stone+"\nTiempo total  "+Clock(seconds));
+                if(root.rect.height>root.rect.width)
+                {
+                    summary.fontSize=30;
+                    while(summary.fontSize>26 &&
+                        summary.preferredHeight>summary.rectTransform.rect.height-2f)
+                        summary.fontSize--;
+                }
                 trainingProgress.gameObject.SetActive(busy);
                 if(busy)
                 {
@@ -800,7 +787,13 @@ namespace Eldoria.UI.RoyalGold.V2
                     "VIDA\n"+power.Health
                 };
                 for(int i=0;i<marchMetricValues.Length;i++)
-                    marchMetricValues[i].Put(liveMetric[i]);
+                {
+                    var metric=marchMetricValues[i];
+                    bool inkChanged=marchInkLayoutDirty || metric.text!=liveMetric[i];
+                    metric.Put(liveMetric[i]);
+                    if(inkChanged && root.rect.height>root.rect.width) FitPortraitMarchMetric(metric);
+                }
+                marchInkLayoutDirty=false;
                 int occupied=MarchCapacityRules.ActiveCount(s,utcTicks());
                 // Keep every authoritative value in compact landscape but
                 // condense the labels into three legible lines. The former
@@ -832,6 +825,60 @@ namespace Eldoria.UI.RoyalGold.V2
                 action.interactable=allowed && Time.unscaledTime>=submitAfter;
             }
             feedback.Put(notice);
+        }
+        // Use the real uGUI metrics after assigning the live two-line value.
+        // Preserve the established 26u portrait readability floor.
+        static void FitPortraitMarchMetric(RoyalText label)
+        {
+            if(!label)return;
+            label.resizeTextForBestFit=false;
+            var bounds=label.rectTransform.rect;
+            for(int size=31;size>=26;size--)
+            {
+                label.fontSize=size;
+                if(label.preferredWidth<=bounds.width-2f &&
+                   label.preferredHeight<=bounds.height-2f)return;
+            }
+        }
+        // The donor-only bridge never invokes the historical scorecard fitter.
+        // Fit the real controller's current caption AFTER assigning its live text.
+        // Native 1600x900: 24u ink needs 210.94x57.03 in a 194.32x39.84 box.
+        // Retain the donor font, complete caption, and all existing hit rectangles.
+        // The real destination bridge calls this after its live visual sync,
+        // including editor captures (which do not execute the normal LateUpdate).
+        // Do not resize a control or modify its action, text or interaction.
+        public void SynchronizeMarchModeCaption()
+        {
+            if(!IsOpen || CurrentDestination!=Destination.March ||
+                root.rect.width<=root.rect.height || !percentModeLabel ||
+                !percentModeLabel.isActiveAndEnabled)return;
+            FitDesktopMarchModeCaption(false);
+        }
+        void FitDesktopMarchModeCaption(bool resetAuthoredSize)
+        {
+            var label=percentModeLabel;
+            if(!label)return;
+            label.rectTransform.ForceUpdateRectTransforms();
+            var bounds=label.rectTransform.rect;
+            if(bounds.width<=0f || bounds.height<=0f)return;
+            // Keep the existing compact-phone density calculation: do not
+            // raise its already scaled caption to the desktop minimum.
+            if(!resetAuthoredSize && label.fontSize<20)return;
+            if(!resetAuthoredSize && label.preferredWidth<=bounds.width-2f &&
+                label.preferredHeight<=bounds.height-2f)return;
+            label.resizeTextForBestFit=false;
+            int start=resetAuthoredSize?24:Mathf.Min(24,label.fontSize);
+            for(int size=start;size>=20;size--)
+            {
+                label.fontSize=size;
+                // Font and pixelsPerUnit may have changed on canvas adoption.
+                // Discard the old layout measurement before evaluating this size.
+                label.cachedTextGeneratorForLayout.Invalidate();
+                if(label.preferredWidth<=bounds.width-2f &&
+                   label.preferredHeight<=bounds.height-2f)return;
+            }
+            // No hiding, ellipsis, smaller font or geometry change to manufacture a pass.
+            // The existing native gate still rejects insufficient room at the floor.
         }
         static string HeroName(string id)=>id=="lyra"?"LYRA":id=="aldric+lyra"?"SIR ALDRIC · LYRA":"SIR ALDRIC";
         void ChapterAction()
@@ -1065,6 +1112,7 @@ namespace Eldoria.UI.RoyalGold.V2
                     r.localScale/=roomScale;
                 }
             }
+            marchInkLayoutDirty=true;
 
         }
         // Reference-led composition: the character occupies the courtyard, while
@@ -1084,37 +1132,27 @@ namespace Eldoria.UI.RoyalGold.V2
             // The approved March header has no Training toggle. Retain that
             // existing destination in its canonical Training/UNIDADES route.
             switchDestination.gameObject.SetActive(training);
-            destinationArtwork.enabled=false;
-            featuredUnitArtwork.enabled=false;
-            statusArtwork.enabled=false;
-            militaryDepth.gameObject.SetActive(false);
             foreach(var pane in new[]{header,left,right,footer})
             {
                 paneSurfaces[pane].enabled=pane==header||pane==right;
-                pane.GetComponent<RoyalGoldV2FrameGraphic>().enabled=
-                    pane==header||pane==right;
-                foreach(var finish in pane.GetComponentsInChildren<RoyalGoldV3LayeredFinish>(true))
-                    finish.gameObject.SetActive(false);
             }
             // Structural finish: one integrated order rather than three
             // independently floating cards, all data remains live.
-            trainingCostCard.gameObject.SetActive(false);
-            trainingStatusCard.gameObject.SetActive(false);
-            trainingQuantityCard.gameObject.SetActive(false);
             trainingOrderBoard.gameObject.SetActive(training);
             trainingOrderChapter.gameObject.SetActive(training);
             trainingIdentityCard.gameObject.SetActive(training);
             var identityPaper=trainingIdentityCard.GetComponent<Image>();
-            if(identityPaper)identityPaper.color=new Color(.91f,.84f,.70f,.86f);
+            bool fieldCaption = training && true;
+            if(identityPaper)identityPaper.color=fieldCaption
+                ? new Color(.22f,.26f,.26f,.91f) : new Color(.91f,.84f,.70f,.86f);
             if(training)
             {
                 paneSurfaces[right].enabled=false;
-                right.GetComponent<RoyalGoldV2FrameGraphic>().enabled=false;
             }
             summary.color=Ivory;
             status.color=Muted;
-            unitTitle.color=training?new Color(.12f,.10f,.075f):Ivory;
-            unitDetail.color=training?new Color(.22f,.18f,.13f):Muted;
+            unitTitle.color=training && !fieldCaption?new Color(.12f,.10f,.075f):Ivory;
+            unitDetail.color=training && !fieldCaption?new Color(.22f,.18f,.13f):Muted;
             action.transform.SetParent(training?right:footer,false);
             for(int i=0;i<marchMetricCards.Length;i++)
                 marchMetricCards[i].gameObject.SetActive(!training);
@@ -1156,7 +1194,6 @@ namespace Eldoria.UI.RoyalGold.V2
                     Mathf.Max(24,rh-statusY-10));
                 status.fontSize=wide?16:18;
                 paneSurfaces[right].enabled=false; // no huge opaque blue backdrop
-                right.GetComponent<RoyalGoldV2FrameGraphic>().enabled=false;
                 return;
             }
             tierButton.transform.SetParent(right,false);
@@ -1169,12 +1206,23 @@ namespace Eldoria.UI.RoyalGold.V2
             Place(subheading.rectTransform,16,56,width*.48f,26);
             if(!wide)
             {
-                Place(heading.rectTransform,16,8,width-32,44);
-                Place(subheading.rectTransform,16,55,width-32,32);
+                float inset=28f;
+                float titleTop=20f;
+                Place(heading.rectTransform,inset,titleTop,width-2*inset,40);
+                Place(subheading.rectTransform,inset,59,width-2*inset,32);
                 float n=(width-48)/3;
-                Place(heroesButton.transform as RectTransform,12,99,n,76);
-                Place(switchDestination.transform as RectTransform,24+n,99,n,76);
-                Place(chapterAction.transform as RectTransform,36+2*n,99,n,76);
+                if(!heroesButton.gameObject.activeSelf)
+                {
+                    float pair=(width-3*inset)*.5f;
+                    Place(switchDestination.transform as RectTransform,inset,100f,pair,70f);
+                    Place(chapterAction.transform as RectTransform,2*inset+pair,100f,pair,70f);
+                }
+                else
+                {
+                    Place(heroesButton.transform as RectTransform,12,99,n,76);
+                    Place(switchDestination.transform as RectTransform,24+n,99,n,76);
+                    Place(chapterAction.transform as RectTransform,36+2*n,99,n,76);
+                }
             }
             // The approved composition places a full-height archer on the
             // courtyard floor and the order below the unit identity at right.
@@ -1182,23 +1230,26 @@ namespace Eldoria.UI.RoyalGold.V2
             float portraitOrderH=Mathf.Min(485f,bodyH*.47f);
             float artH=wide?bodyH:bodyH-portraitOrderH-12;
             Place(left,x,bodyY,wide?width*.54f:width,artH);
-            float archerH=Mathf.Min(artH, (wide?width*.51f:width*.65f)*1.5f);
+            float floorMargin=!wide ? artH*.095f : 0f;
+            float archerH=Mathf.Min(artH-floorMargin, (wide?width*.51f:width*.65f)*1.5f);
             float archerW=archerH/1.5f;
-            Place(approvedArcher.rectTransform,width*(wide?.10f:.04f),artH-archerH,archerW,archerH);
+            PlaceArcher(width*(wide?.10f:.09f),artH-archerH-floorMargin,archerW,archerH);
             float rosterW=wide?Mathf.Clamp(width*.15f,156f,180f):184f;
             float rosterH=wide?Mathf.Min(155f,artH*.30f):164f;
-            float rosterTop=artH*.15f;
+            bool sideRoster=!wide;
+            if(sideRoster){rosterW=width*.32f;rosterH=Mathf.Min(86f,artH*.17f);}
+            float rosterTop=sideRoster?artH*.37f:artH*.15f;
             for(int i=0;i<2;i++)
             {
                 Place((RectTransform)trainingTierChoices[i].transform,
-                    8,rosterTop+i*(rosterH+11f),rosterW,rosterH);
+                    sideRoster?width*.64f:8f,rosterTop+i*(rosterH+11f),rosterW,rosterH);
                 // Oversized, transparently clipped upper bust: no old
                 // screenshot pixels or dark box inside the aperture.
                 Place(trainingTierPortraits[i].rectTransform,
-                    -7f,-9f,rosterW+14f,rosterH-24f);
+                    -7f,-9f,sideRoster?Mathf.Min(rosterW*.29f,rosterH):rosterW+14f,rosterH-24f);
                 Place(trainingTierLabels[i].rectTransform,
-                    5f,rosterH-(wide?68f:100f),rosterW-10f,wide?64f:96f);
-                trainingTierLabels[i].fontSize=wide?17:18;
+                    5f,sideRoster?0f:rosterH-(wide?68f:100f),rosterW-10f,sideRoster?rosterH:wide?64f:96f);
+                trainingTierLabels[i].fontSize=sideRoster?24:wide?17:18;
             }
             // The label is a physically bounded parchment nameplate, not
             // dark letters placed on an unpredictable bright sky.
@@ -1211,9 +1262,12 @@ namespace Eldoria.UI.RoyalGold.V2
             float titleW=wide?width*(compactLandscape?.185f:.385f):
                 width*.38f;
             float titleY=wide?bodyY+11f:artH*.045f;
+            // Put the field note against the bottom of the yard. Keep the
+            // archery targets and the face unobstructed in portrait.
+            if (sideRoster) titleY=artH-143f;
             float titleHeight=wide?45f:52f;
             float detailY=titleY+titleHeight+5f;
-            float detailHeight=wide?(compactLandscape?91f:91f):104f;
+            float detailHeight=wide?91f:64f;
             Place(unitTitle.rectTransform,titleX,titleY,titleW,titleHeight);
             Place(unitDetail.rectTransform,titleX,detailY,titleW,detailHeight);
             Place(trainingIdentityCard,titleX-11f,titleY-10f,
@@ -1251,7 +1305,7 @@ namespace Eldoria.UI.RoyalGold.V2
             Place(trainingProgress,pad,trainingStatusY-11f,orderW-pad*2f,7f);
             Place(action.transform as RectTransform,pad,
                 actionY,orderW-pad*2f,wide?52f:78f);
-            summary.fontSize=wide?21:26;
+            summary.fontSize=wide?21:30;
             status.fontSize=wide?16:23;
             actionLabel.fontSize=wide?18:25;
             float qw=quantityRow.rect.width;
@@ -1266,20 +1320,25 @@ namespace Eldoria.UI.RoyalGold.V2
                 // The courtyard must share the character's viewport. Fitting it
                 // to the entire tall phone put its floor underneath the order,
                 // leaving the otherwise bottom-aligned character in the sky.
-                trainingEnvironment.rectTransform.SetParent(left,false);
-                // The integrated order geometry above is shared on every
-                // orientation; only the scenic courtyard stays inside LEFT.
+                trainingSceneryWindow.SetParent(left,false);
+                trainingSceneryWindow.anchorMin=Vector2.zero;
+                trainingSceneryWindow.anchorMax=Vector2.one;
+                trainingSceneryWindow.offsetMin=trainingSceneryWindow.offsetMax=Vector2.zero;
+                trainingSceneryWindow.gameObject.SetActive(true);
+                trainingEnvironment.rectTransform.SetParent(trainingSceneryWindow,false);
             }
             else
             {
                 trainingEnvironment.rectTransform.SetParent(root,false);
+                trainingSceneryWindow.gameObject.SetActive(false);
                 trainingEnvironment.rectTransform.SetSiblingIndex(Mathf.Max(0,layoutRoot.GetSiblingIndex()-1));
             }
             // Legacy floating boxes deliberately remain disabled. All
             // material is owned by the one continuous order board.
             // Explicit stacking retains live controls above source surfaces.
             approvedArcher.rectTransform.SetAsFirstSibling();
-            if(!wide)trainingEnvironment.rectTransform.SetAsFirstSibling();
+            trainingContact.SetAsFirstSibling();
+            if(!wide)trainingSceneryWindow.SetAsFirstSibling();
         }
 
 
@@ -1324,8 +1383,8 @@ namespace Eldoria.UI.RoyalGold.V2
 
             float leftW=wide?(width-gap)*.58f:width;
             float rightW=wide?width-leftW-gap:width;
-            float heroH=wide?bodyH*.53f:bodyH*.34f;
-            float troopH=wide?bodyH-heroH:bodyH*.28f;
+            float heroH=wide?bodyH*.53f:bodyH*.36f;
+            float troopH=wide?bodyH-heroH:bodyH*.30f;
             float summaryH=wide?bodyH:bodyH-heroH-troopH-gap;
             Place(left,x,bodyY,leftW,heroH+troopH);
             Place(right,wide?x+leftW+gap:x,
@@ -1335,7 +1394,7 @@ namespace Eldoria.UI.RoyalGold.V2
 
             // The owner's three vertical character cards own the top third;
             // they remain exactly three. The third stays narratively locked.
-            float heroTitleH=wide?56f:85f;
+            float heroTitleH=wide?56f:54f;
             Place(marchHeadingSurface,7f,2f,lw-14f,heroTitleH);
             Place(unitTitle.rectTransform,17f,5f,lw*.61f,heroTitleH-8f);
             unitTitle.fontSize=wide?23:30;
@@ -1348,11 +1407,41 @@ namespace Eldoria.UI.RoyalGold.V2
             float cardHeight=Mathf.Max(83f,heroH-cardTop-6f);
             float cardGap=Mathf.Clamp(lw*.010f,5f,11f);
             float cardW=(lw-24f-cardGap*2f)/3f;
+            bool commandRoster=!wide;
             for(int i=0;i<3;i++)
             {
                 var card=(RectTransform)heroSlotButtons[i].transform;
                 Place(card,12f+i*(cardW+cardGap),cardTop,cardW,cardHeight);
                 var source=approvedHeroes[i].sprite;
+                if(commandRoster)
+                {
+                    // The commander occupies the main card. Support and the locked
+                    // slot retain independent buttons on a two-row duty roster.
+                    float commandWidth=(lw-24f-cardGap)*.53f;
+                    bool leader=i==0;
+                    float supportHeight=(cardHeight-cardGap)*.5f;
+                    float slotWidth=leader?commandWidth:lw-24f-cardGap-commandWidth;
+                    float slotHeight=leader?cardHeight:supportHeight;
+                    Place(card,leader?12f:12f+commandWidth+cardGap,
+                        cardTop+(i==2?supportHeight+cardGap:0f),slotWidth,slotHeight);
+                    float labelH=leader?Mathf.Clamp(slotHeight*.18f,46f,65f):slotHeight-12f;
+                    float artW=leader?slotWidth-12f:Mathf.Min(slotHeight-14f,slotWidth*.41f);
+                    float artH=leader?slotHeight-labelH-8f:slotHeight-14f;
+                    Place(heroPortraitViewports[i],6f,6f,artW,artH);
+                    float aspect=source?source.rect.width/Mathf.Max(1f,source.rect.height):1f;
+                    float portraitWidth=leader?Mathf.Max(artW,artH*aspect):Mathf.Min(artW,artH*aspect);
+                    float portraitHeight=portraitWidth/aspect;
+                    // The leader fills the card. Crop the lower armour first so the brow
+                    // and crown remain visible, including on short portrait viewports.
+                    float portraitTop=leader?0f:(artH-portraitHeight)*.5f;
+                    Place(approvedHeroes[i].rectTransform,(artW-portraitWidth)*.5f,
+                        portraitTop,portraitWidth,portraitHeight);
+                    Place(heroSlotLabels[i].rectTransform,leader?6f:artW+12f,
+                        leader?slotHeight-labelH:6f,leader?slotWidth-12f:slotWidth-artW-18f,labelH);
+                    heroSlotLabels[i].fontSize=leader?30:24;
+                    heroSlotLabels[i].alignment=leader?TextAnchor.MiddleCenter:TextAnchor.MiddleLeft;
+                    continue;
+                }
                 float ratio=source?source.rect.width/Mathf.Max(1f,source.rect.height):.82f;
                 if(compact)
                 {
@@ -1371,13 +1460,13 @@ namespace Eldoria.UI.RoyalGold.V2
                 else
                 {
                     float nameH=wide?Mathf.Clamp(cardHeight*.23f,54f,68f):
-                        Mathf.Min(104f,Mathf.Max(88f,cardHeight*.32f));
+                        Mathf.Clamp(cardHeight*.24f,55f,78f);
                     float apH=cardHeight-nameH-12f,apW=cardW-12f;
                     Place(heroPortraitViewports[i],6f,5f,apW,apH);
-                    float imgW=Mathf.Min(apW-8f,apH*ratio);
+                    float imgW=!wide ? Mathf.Min(apW*1.17f,apH*ratio) : Mathf.Min(apW-8f,apH*ratio);
                     float imgH=imgW/Mathf.Max(.1f,ratio);
                     Place(approvedHeroes[i].rectTransform,(apW-imgW)*.5f,
-                        (apH-imgH)*.5f,imgW,imgH);
+                        (apH-imgH)*(wide?.5f:.25f),imgW,imgH);
                     Place(heroSlotLabels[i].rectTransform,6f,apH+7f,
                         cardW-12f,nameH);
                     heroSlotLabels[i].fontSize=wide?20:27;
@@ -1395,7 +1484,7 @@ namespace Eldoria.UI.RoyalGold.V2
                 lw-38f,wide?34f:43f);
             marchTroopChapter.fontSize=wide?22:29;
             marchTroopChapter.gameObject.SetActive(true);
-            float troopPicW=wide?lw*.25f:lw*.26f;
+            float troopPicW=wide?lw*.25f:lw*.30f;
             float picY=troopTop+(wide?46f:53f);
             float picH=Mathf.Max(55f,troopH-(wide?54f:62f));
             Place(approvedTroopRow.rectTransform,13f,picY,troopPicW,picH);
@@ -1410,18 +1499,30 @@ namespace Eldoria.UI.RoyalGold.V2
                 orderY+descH+4f,orderW,wide?36f:Mathf.Min(60f,orderH*.20f));
             float selectorsY=orderY+descH+4f+(wide?40f:Mathf.Min(64f,orderH*.20f))+5f;
             float selectorsH=Mathf.Clamp(orderH*.26f,wide?40f:56f,wide?54f:83f);
-            float quantityW=orderW*.53f;
+            // The live quantity owns more width than the mode switch in Corona portrait.
+            // Preserve the two existing actions and their relative order.
+            float quantityW=orderW*(wide?.53f:.58f);
             float percentW=orderW-quantityW-8f;
             Place(percentModeButton.transform as RectTransform,
                 orderX,selectorsY,percentW,selectorsH);
             Place(quantityRow,orderX+percentW+8f,selectorsY,quantityW,selectorsH);
             float buttonW=Mathf.Min(selectorsH*.85f,quantityW*.29f);
+            if(!wide)
+                buttonW=Mathf.Min(buttonW,Mathf.Max(1f,(quantityW-48f-6f)*.5f));
             Place(minus.transform as RectTransform,0f,0f,buttonW,selectorsH);
             Place(plus.transform as RectTransform,quantityW-buttonW,0f,buttonW,selectorsH);
             Place(selectedText.rectTransform,buttonW+3f,0f,
-                Mathf.Max(36f,quantityW-2f*buttonW-6f),selectorsH);
+                !wide?
+                    Mathf.Max(1f,quantityW-2f*buttonW-6f):
+                    Mathf.Max(36f,quantityW-2f*buttonW-6f),selectorsH);
             selectedText.fontSize=wide?21:27;
-            percentModeLabel.fontSize=wide?16:21;
+            percentModeLabel.fontSize=wide?16:25;
+            // Preserve the original interactive rectangles. Give the caption
+            // (which never receives raycasts) the available interior on roomy
+            // landscape only; restore the standard inset in all other rooms.
+            var modeInk=percentModeLabel.rectTransform;
+            modeInk.offsetMin=wide&&!compact?new Vector2(4f,0f):new Vector2(6f,3f);
+            modeInk.offsetMax=wide&&!compact?new Vector2(-4f,0f):new Vector2(-6f,-3f);
             float sliderY=selectorsY+selectorsH+(wide?8f:11f);
             Place(slider.transform as RectTransform,orderX+8f,sliderY,
                 orderW-16f,wide?16f:22f);
@@ -1431,6 +1532,9 @@ namespace Eldoria.UI.RoyalGold.V2
             // typographic scorecard with no duplicate information surfaces.
             float rw=right.rect.width,rh=right.rect.height;
             bool showInset=!wide && rw>=360f && rh>=165f;
+            // On a portrait handset leave the full manuscript width for six
+            // attribute values. The vignette repeats the selected formation.
+            if(!wide) showInset=false;
             float insetW=showInset?rw*.30f:0f;
             float statsW=showInset?rw-insetW-12f:rw;
             Place(marchSummaryBacking,5f,3f,statsW-10f,wide?43f:49f);
@@ -1445,32 +1549,42 @@ namespace Eldoria.UI.RoyalGold.V2
             }
             summary.alignment=TextAnchor.MiddleLeft;
             float tilesTop=wide?53f:59f;
-            float statusH=wide?Mathf.Max(78f,rh*.27f):Mathf.Max(135f,rh*.32f);
-            int cols=2,rows=3;
+            // Keep the six live values in the existing manuscript. On portrait,
+            // three columns give each two-line metric more vertical room.
+            int cols=!wide && statsW>=600f?3:2;
+            int rows=6/cols;
             float tileGap=wide?4f:6f;
-            float tileW=(statsW-22f-tileGap)/2f;
-            float tileH=Mathf.Max(24f,
+            float tileW=(statsW-22f-(cols-1)*tileGap)/cols;
+            // Preserve a separate bottom area for the canonical status (or its
+            // existing information action). Never let forced minimum tile
+            // heights run through that area's top edge.
+            float requestedStatusH=wide?Mathf.Max(78f,rh*.27f):Mathf.Max(135f,rh*.32f);
+            float minMetricRow=wide?34f:60f;
+            float availableStatusH=rh-tilesTop-11f-(rows-1)*tileGap-rows*minMetricRow;
+            float statusH=Mathf.Clamp(requestedStatusH,43f,Mathf.Max(43f,availableStatusH));
+            // Do not pretend a zero/negative label is a readable cell. The
+            // native viewport gate must still reject any geometry too short for
+            // the 26u portrait or existing landscape font floors.
+            float tileH=Mathf.Max(5f,
                 (rh-tilesTop-statusH-11f-(rows-1)*tileGap)/rows);
             for(int i=0;i<marchMetricCards.Length;i++)
             {
                 var card=marchMetricCards[i];
                 Place(card,10f+(i%cols)*(tileW+tileGap),
                     tilesTop+(i/cols)*(tileH+tileGap),tileW,tileH);
-                var frame=card.GetComponent<RoyalGoldV2FrameGraphic>();
-                if(frame)frame.enabled=false;
                 // Remove giant decorative dark boxes; retain the real texts.
                 var art=card.GetComponentsInChildren<Image>(true);
                 foreach(var img in art)if(img.name.StartsWith("Approved source /"))
                     img.enabled=false;
                 Place(marchMetricValues[i].rectTransform,5f,2f,tileW-10f,tileH-4f);
-                marchMetricValues[i].fontSize=wide?(compact?15:18):26;
+                marchMetricValues[i].fontSize=wide?(compact?15:18):31;
                 marchMetricValues[i].alignment=TextAnchor.MiddleLeft;
             }
             float statusY=rh-statusH;
             Place(marchStatusBacking,6f,statusY,statsW-12f,statusH-4f);
             Place(status.rectTransform,14f,statusY+4f,
                 statsW-28f,statusH-12f);
-            status.fontSize=wide?(compact?15:17):26;
+            status.fontSize=wide?(compact?15:17):29;
             status.alignment=TextAnchor.UpperLeft;
             if(marchReferencePreview)
             {
@@ -1491,8 +1605,9 @@ namespace Eldoria.UI.RoyalGold.V2
             Place(action.transform as RectTransform,width*.16f,
                 footerH*.15f,width*.68f,footerH*.75f);
             actionLabel.fontSize=wide?(compact?17:19):25;
-            Place(feedback.rectTransform,12f,
-                1f,width-24f,17f);
+            // Use the ten-unit gutter above the footer so the receipt
+            // clears the top edge of the confirmation button in both ratios.
+            Place(feedback.rectTransform,12f,footerH*.15f-19f,width-24f,17f);
             feedback.fontSize=wide?14:15;
         }
 
@@ -1514,7 +1629,7 @@ namespace Eldoria.UI.RoyalGold.V2
                     Place(left,x,y,width,artH);
                     Place(right,x,y+artH+gap,width,height-artH-gap);
                     float artW=Mathf.Min(width*.40f,artH*184f/476f);
-                    Place(approvedArcher.rectTransform,18,0,artW,artH);
+                    PlaceArcher(18,0,artW,artH);
                     unitTitle.rectTransform.SetParent(left,false);
                     unitDetail.rectTransform.SetParent(left,false);
                     tierButton.transform.SetParent(left,false);
@@ -1536,7 +1651,7 @@ namespace Eldoria.UI.RoyalGold.V2
                 Place(left,x,y,artWidth,height);
                 Place(right,x+artWidth+gap,y,width-artWidth-gap,height);
                 float portraitWidth=Mathf.Min(artWidth,height*184f/476f);
-                Place(approvedArcher.rectTransform,(artWidth-portraitWidth)*.5f,0,portraitWidth,height);
+                PlaceArcher((artWidth-portraitWidth)*.5f,0,portraitWidth,height);
                 float rw=right.rect.width;
                 Place(unitTitle.rectTransform,14,12,rw-28,34);
                 Place(unitDetail.rectTransform,14,50,rw-28,height*.18f);
@@ -1657,17 +1772,16 @@ namespace Eldoria.UI.RoyalGold.V2
             var paper=r.gameObject.AddComponent<Image>();
             paper.color=new Color(.048f,.075f,.099f,opacity);
             paper.raycastTarget=false;
-            var rim=RoyalGoldV41SourceArt.Surface(r,"HeroCardNineSliceGold",48);
-            if(rim.sprite)
-            {
-                rim.type=Image.Type.Sliced;
-                rim.fillCenter=false;
-                rim.pixelsPerUnitMultiplier=3.4f;
-                rim.color=new Color(.82f,.65f,.34f,.62f);
-                rim.rectTransform.offsetMin=new Vector2(2f,2f);
-                rim.rectTransform.offsetMax=new Vector2(-2f,-2f);
-            }
-            else rim.enabled=false;
+            // The chapter text, active tier tint and portrait stay on their original
+            // objects. Only the outside of the donated military frame is painted.
+            var edge=Rect("Military manuscript edge",r);
+            edge.anchorMin=Vector2.zero;
+            edge.anchorMax=Vector2.one;
+            edge.offsetMin=new Vector2(2f,2f);
+            edge.offsetMax=new Vector2(-2f,-2f);
+            var rim=edge.gameObject.AddComponent<MilitaryFrameImage>();
+            rim.Configure(false);
+            rim.fillCenter=false;
             rim.raycastTarget=false;
             r.SetAsFirstSibling();
             return r;
@@ -1683,19 +1797,44 @@ namespace Eldoria.UI.RoyalGold.V2
         {
             var r=Rect(name,parent);
             r.gameObject.AddComponent<CanvasRenderer>();
-            var graphic=r.gameObject.AddComponent<RoyalGoldV2FrameGraphic>();
-            graphic.DecorativeCorners=true;
-            graphic.Primary=primary;
+            var graphic=r.gameObject.AddComponent<MilitaryFrameImage>();
+            graphic.Configure(primary);
             graphic.color=Color.white;
             graphic.raycastTarget=false;
             return r;
+        }
+        static Image MilitarySurface(RectTransform parent,string key)
+        {
+            var surface=RoyalGoldV41SourceArt.Surface(parent,"ValoriaModular25D/UI/CoronaBrecha/"+key);
+            if(!surface.sprite)throw new InvalidOperationException("Missing military donor surface: "+key);
+            return surface;
+        }
+        static Font MilitaryFont(bool heading)
+        {
+            // Same original bytes as donor FontRoot, retained canonical resource path.
+            var font=Resources.Load<Font>("VigiliaArt/Fonts/"+(heading?"CormorantGaramond-SemiBold":"SourceSans3-Semibold"));
+            if(!font)throw new InvalidOperationException("Missing military donor font");
+            return font;
+        }
+        static void ApplyDonorFeedback(Selectable control)
+        {
+            // Exact donor CoronaPresentation.ButtonFeedback; no global Corona switch.
+            control.transition=Selectable.Transition.ColorTint;
+            var state=control.colors;
+            state.normalColor=Color.white;
+            state.highlightedColor=new Color32(250,239,213,255);
+            state.selectedColor=new Color(.90f,.96f,.93f);
+            state.pressedColor=new Color(.74f,.82f,.77f,1f);
+            state.disabledColor=new Color(.55f,.57f,.56f,.7f);
+            state.fadeDuration=.09f;
+            control.colors=state;
         }
         static RoyalText Text(string name,RectTransform parent,int size,Color color,bool bold=false)
         {
             var r=Rect(name,parent);
             r.gameObject.AddComponent<CanvasRenderer>();
             var t=r.gameObject.AddComponent<RoyalText>();
-            t.font=RoyalGoldV41SourceArt.Serif;
+            t.font=MilitaryFont(bold);
             t.fontSize=size;t.fontStyle=bold?FontStyle.Bold:FontStyle.Normal;
             t.color=color;t.raycastTarget=false;
             t.alignment=TextAnchor.UpperLeft;
@@ -1704,13 +1843,14 @@ namespace Eldoria.UI.RoyalGold.V2
             return t;
         }
         static RoyalButton Button(string name,RectTransform parent,string caption,
-            Action click,bool primary,out RoyalText text)
+            Action click,bool primary,out RoyalText text,bool paintedAction=false)
         {
-            var r=Frame(name,parent,primary);
-            var graphic=r.GetComponent<RoyalGoldV2FrameGraphic>();
+            var r=paintedAction?Rect(name,parent):Frame(name,parent,primary);
+            Graphic graphic=paintedAction?(Graphic)MilitarySurface(r,"action_arcane"):r.GetComponent<MilitaryFrameImage>();
             graphic.raycastTarget=true;
             var button=r.gameObject.AddComponent<RoyalButton>();
             button.targetGraphic=graphic;
+            ApplyDonorFeedback(button);
             text=Text("Button label",r,17,Ivory,true);
             text.Put(caption);text.alignment=TextAnchor.MiddleCenter;
             text.rectTransform.anchorMin=Vector2.zero;text.rectTransform.anchorMax=Vector2.one;

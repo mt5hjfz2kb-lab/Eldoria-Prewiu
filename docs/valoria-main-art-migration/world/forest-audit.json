@@ -1,0 +1,12 @@
+{
+  "all": 11018,
+  "paintedInstances": 5130,
+  "protectedPines": 924,
+  "boundsOnlyBroadleaf": 4964,
+  "nearQueryNodes": 5509,
+  "cellsCompared": 101025,
+  "forestBlockedCells": 7160,
+  "forestMaskSHA256": "a756328c1d4c1b4f008f74f2677751a57d995ff53ab5558994bc2723c23b9f3a",
+  "routesRuntimeVerified": false,
+  "allNonForestPrimitiveAttributeIndexPayloadsIdentical": true
+}

@@ -1,5 +1,5 @@
 Shader "Eldoria/ReferenceClean/River" {
- Properties { [MainColor] _BaseColor("Deep blue",Color)=(.012,.17,.31,1) _ShallowColor("Shore blue",Color)=(.055,.48,.65,1) _WaveNormal("Authored flow normal and height",2D)="gray"{} _RiverReflection("Baked river environment",Cube)="black"{} _RiverReflection_HDR("Reflection HDR decode",Vector)=(1,1,0,0) _ReflectionStrength("Environment reflection",Range(0,1))=0 }
+ Properties { [MainColor] _BaseColor("Deep blue",Color)=(.012,.17,.31,1) _ShallowColor("Shore blue",Color)=(.055,.48,.65,1) _WaterPaint("Original illustrated water",2D)="white"{} _WaveNormal("Authored flow normal and height",2D)="gray"{} _RiverReflection("Baked river environment",Cube)="black"{} _RiverReflection_HDR("Reflection HDR decode",Vector)=(1,1,0,0) _ReflectionStrength("Environment reflection",Range(0,1))=0 }
  SubShader {
   Tags {"RenderPipeline"="UniversalPipeline" "RenderType"="Transparent" "Queue"="Transparent-50"}
   Pass {
@@ -9,12 +9,15 @@ Shader "Eldoria/ReferenceClean/River" {
    HLSLPROGRAM
    #pragma vertex vert
    #pragma fragment frag
+   #pragma shader_feature_local_fragment _CITY_RIVER_PAINT
    #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
    #pragma multi_compile_fragment _ _SHADOWS_SOFT
    #pragma multi_compile_fragment _ _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
    #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+   #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Color.hlsl"
    #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
    #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
+   TEXTURE2D(_WaterPaint);SAMPLER(sampler_WaterPaint);
    TEXTURE2D(_WaveNormal);SAMPLER(sampler_WaveNormal);
    TEXTURECUBE(_RiverReflection);SAMPLER(sampler_RiverReflection);
    CBUFFER_START(UnityPerMaterial)
@@ -34,7 +37,24 @@ Shader "Eldoria/ReferenceClean/River" {
     #endif
     float sceneEye=lerp(_ProjectionParams.y,_ProjectionParams.z,depth01);if(unity_OrthoParams.w<.5)sceneEye=LinearEyeDepth(rawDepth,_ZBufferParams);
     float column=max(0,sceneEye+TransformWorldToView(i.world).z);float deep=smoothstep(.08,2.1,column);
+    #ifdef _CITY_RIVER_PAINT
+    // Close-region channel and shoal pigments from the donor, following the
+    // physical depth and movement of Main's existing river.
+    half3 currentPaint=SAMPLE_TEXTURE2D(_WaterPaint,sampler_WaterPaint,i.world.xz/14+float2(-t*.003,t*.002)).rgb;
+    #ifndef UNITY_COLORSPACE_GAMMA
+    currentPaint=LinearToSRGB(currentPaint);
+    #endif
+    half pigment=saturate((dot(currentPaint,half3(.24,.56,.20))-.16)*4);
+    half shoal=saturate(.5+.32*sin(i.world.x*.085+i.world.z*.062)+.18*(pigment-.5));
+    half3 channel=half3(.105,.286,.335)*(.77+pigment*.30+shoal*.15);
+    half3 shallows=half3(.25,.49,.50)*(.85+pigment*.32);
+    half3 c=lerp(channel,shallows,(1-deep)*.66)+half3(.064,.078,.073)*smoothstep(.36,.85,pigment);
+    #ifndef UNITY_COLORSPACE_GAMMA
+    c=SRGBToLinear(c);
+    #endif
+    #else
     half3 c=lerp(_ShallowColor.rgb,_BaseColor.rgb,deep);c*=.88+n*.17;
+    #endif
     float2 distortion=(float2(n0,n1)-.5)*.75;float2 wuv=i.world.xz*.17+distortion;half4 wa=SAMPLE_TEXTURE2D(_WaveNormal,sampler_WaveNormal,wuv+float2(-t*.025,t*.006));half4 wb=SAMPLE_TEXTURE2D(_WaveNormal,sampler_WaveNormal,wuv*1.73+float2(t*.018,-t*.012));float2 slope=((wa.rg*2-1)*.6+(wb.rg*2-1)*.4)*.65;float3 normal=normalize(float3(slope.x,1,slope.y));float3 view=GetWorldSpaceNormalizeViewDir(i.world);Light light=GetMainLight(TransformWorldToShadowCoord(i.world));
     float spec=pow(saturate(dot(normal,normalize(light.direction+view))),80);c+=light.color*spec*.22;
     float ridge=smoothstep(.82,.95,1-abs((wa.b+wb.b)*.5-.5)*2);c+=half3(.4,.7,.9)*ridge*.010*(1-deep);c*=lerp(.78,1,light.shadowAttenuation);

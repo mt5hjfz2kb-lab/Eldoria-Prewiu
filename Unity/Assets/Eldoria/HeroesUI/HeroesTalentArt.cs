@@ -396,8 +396,12 @@ namespace Eldoria.HeroesUI
                     Image("Talents / independent title medallion",track,
                         (trackW-51f)*.5f,4f,51f,51f,seals[path],
                         new Color(1f,1f,1f,.80f));
-                Text("Reserved path name",track,titles[path],4f,3f,
+                var caption=Text("Reserved path name",track,titles[path],4f,3f,
                     trackW-8f,headerH,font,Ivory);
+                // Fit a single line using the actual glyph advances of this locale.
+                while(caption.fontSize>9 && caption.preferredWidth>trackW-12f)
+                    caption.fontSize--;
+                caption.horizontalOverflow=HorizontalWrapMode.Overflow;
                 float top=headerH+(tiny?7f:Mathf.Clamp(trackH*.035f,9f,26f));
                 // A short landscape screen can never fit three premium
                 // medallions vertically. Lay them out across the broad branch

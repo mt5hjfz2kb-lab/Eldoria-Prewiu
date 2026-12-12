@@ -1,0 +1,594 @@
+{
+  "status": "DETACHED_SOURCE_PROPOSAL_NOT_COMPILED_NOT_ADOPTED",
+  "base": "7bb5336056fc8dfc7d39ad2ef15737841e9e52a9",
+  "donor": "6057c2604de84ae27f47ede44eafa294c96bcd24",
+  "parent": "b0754d4632a575b7dc3baa643bd7a7939c0646fc",
+  "source": {
+    "path": "Unity/Assets/Eldoria/Issue186Art/Runtime/Issue186BagOverlay.cs",
+    "base": "cf035fe816d650f3d607015abf8cff394d68f643",
+    "donor": "cd41f94838edbdffc41e638240b2ae2ea465ed62"
+  },
+  "referenceIndex": "436caca6ad7e697d33accde3b3e09b8e79bd9479",
+  "referenceRoute": "986621684db82fd335ca262391ae78c605647514",
+  "donorVisualHelper": "bd11edf583d728535f7961c9c3ca81b038820b14",
+  "artKitIdentical": "2424d8add662f13535b3ab1fe3921fd8635a0125",
+  "protectedExactBlocks": 4,
+  "protectedAnchorOccurrences": 58,
+  "protectedAnchorDistinct": 55,
+  "states": [
+    {
+      "screen": "bag",
+      "state": "real-vigilia-bag-actual-integrated-city-1600x900",
+      "main": {
+        "run": 46189973255,
+        "file": "bag/real-vigilia-bag-actual-integrated-city-1600x900.png",
+        "sha256": "a4b11101821ad86b270e5cbb958b08694c19732d037b3b6088a13117ce2a6a52",
+        "size": [
+          1600,
+          900
+        ]
+      },
+      "donor": null,
+      "donorEvidence": "no direct match identified",
+      "candidateEvidence": null,
+      "status": "PENDING",
+      "sameDimensions": false,
+      "note": "Reference alone does not establish exact packet state or draw; no resizing."
+    },
+    {
+      "screen": "bag",
+      "state": "real-vigilia-bag-actual-integrated-city-390x844",
+      "main": {
+        "run": 46189973255,
+        "file": "bag/real-vigilia-bag-actual-integrated-city-390x844.png",
+        "sha256": "19b21350ff29a1d2ab9ebb670796b0590dc924aa166ebd2cec98c6dafa5a6229",
+        "size": [
+          390,
+          844
+        ]
+      },
+      "donor": null,
+      "donorEvidence": "no direct match identified",
+      "candidateEvidence": null,
+      "status": "PENDING",
+      "sameDimensions": false,
+      "note": "Reference alone does not establish exact packet state or draw; no resizing."
+    },
+    {
+      "screen": "bag",
+      "state": "real-vigilia-bag-actual-integrated-city-844x390",
+      "main": {
+        "run": 46189973255,
+        "file": "bag/real-vigilia-bag-actual-integrated-city-844x390.png",
+        "sha256": "077f23af2a30349ee0b25d6ea602bc09249333b363c26290965418c0e0074722",
+        "size": [
+          844,
+          390
+        ]
+      },
+      "donor": null,
+      "donorEvidence": "no direct match identified",
+      "candidateEvidence": null,
+      "status": "PENDING",
+      "sameDimensions": false,
+      "note": "Reference alone does not establish exact packet state or draw; no resizing."
+    },
+    {
+      "screen": "bag",
+      "state": "real-vigilia-bag-actual-integrated-city-900x1600",
+      "main": {
+        "run": 46189973255,
+        "file": "bag/real-vigilia-bag-actual-integrated-city-900x1600.png",
+        "sha256": "bab58453302cdf5e9da010bc0375029eb0e39b5139b503d84620bb6553ac68ef",
+        "size": [
+          900,
+          1600
+        ]
+      },
+      "donor": null,
+      "donorEvidence": "no direct match identified",
+      "candidateEvidence": null,
+      "status": "PENDING",
+      "sameDimensions": false,
+      "note": "Reference alone does not establish exact packet state or draw; no resizing."
+    },
+    {
+      "screen": "bag",
+      "state": "real-vigilia-bag-mail-claimed-no-credit-1600x900",
+      "main": {
+        "run": 46189973255,
+        "file": "bag/real-vigilia-bag-mail-claimed-no-credit-1600x900.png",
+        "sha256": "7c10d442e5deb8ef122c2eb7753f4d2fd04bf6722bc39707a91c6f5d1434c579",
+        "size": [
+          1600,
+          900
+        ]
+      },
+      "donor": null,
+      "donorEvidence": "no direct match identified",
+      "contextDescription": "same room or system; donor does not establish this detail or substate",
+      "contextualDonor": {
+        "run": 46200165138,
+        "file": "screens/screens/sistema-mail-horizontal.png",
+        "size": [
+          844,
+          390
+        ],
+        "sha256": "a2439aaed2bc7b40821d188129ab7617a52e85da0c4cf38aa13bdd686f18295d"
+      },
+      "candidateEvidence": null,
+      "status": "PENDING",
+      "sameDimensions": false,
+      "note": "Reference alone does not establish exact packet state or draw; no resizing."
+    },
+    {
+      "screen": "bag",
+      "state": "real-vigilia-bag-mail-claimed-no-credit-390x844",
+      "main": {
+        "run": 46189973255,
+        "file": "bag/real-vigilia-bag-mail-claimed-no-credit-390x844.png",
+        "sha256": "b4a44744851485968d752731535b07a09e20f817feeb67824a2588ff47f8e72f",
+        "size": [
+          390,
+          844
+        ]
+      },
+      "donor": null,
+      "donorEvidence": "no direct match identified",
+      "contextDescription": "same room or system; donor does not establish this detail or substate",
+      "contextualDonor": {
+        "run": 46200165138,
+        "file": "screens/screens/sistema-mail.png",
+        "size": [
+          390,
+          844
+        ],
+        "sha256": "19037001e70607a098ce661e285b85c9fd98af9662ce8d33541b1d1214ca128e"
+      },
+      "candidateEvidence": null,
+      "status": "PENDING",
+      "sameDimensions": false,
+      "note": "Reference alone does not establish exact packet state or draw; no resizing."
+    },
+    {
+      "screen": "bag",
+      "state": "real-vigilia-bag-mail-claimed-no-credit-844x390",
+      "main": {
+        "run": 46189973255,
+        "file": "bag/real-vigilia-bag-mail-claimed-no-credit-844x390.png",
+        "sha256": "dbd7e9b50ad9a5c17beaa669ec2afbd97ea2ad8908594f142cb476e6b07466f4",
+        "size": [
+          844,
+          390
+        ]
+      },
+      "donor": null,
+      "donorEvidence": "no direct match identified",
+      "contextDescription": "same room or system; donor does not establish this detail or substate",
+      "contextualDonor": {
+        "run": 46200165138,
+        "file": "screens/screens/sistema-mail-horizontal.png",
+        "size": [
+          844,
+          390
+        ],
+        "sha256": "a2439aaed2bc7b40821d188129ab7617a52e85da0c4cf38aa13bdd686f18295d"
+      },
+      "candidateEvidence": null,
+      "status": "PENDING",
+      "sameDimensions": false,
+      "note": "Reference alone does not establish exact packet state or draw; no resizing."
+    },
+    {
+      "screen": "bag",
+      "state": "real-vigilia-bag-mail-claimed-no-credit-900x1600",
+      "main": {
+        "run": 46189973255,
+        "file": "bag/real-vigilia-bag-mail-claimed-no-credit-900x1600.png",
+        "sha256": "32b26fb77a4b16f62a4013c65452598a756faa5e54e9c1d08f3d34f275823d4f",
+        "size": [
+          900,
+          1600
+        ]
+      },
+      "donor": null,
+      "donorEvidence": "no direct match identified",
+      "contextDescription": "same room or system; donor does not establish this detail or substate",
+      "contextualDonor": {
+        "run": 46200165138,
+        "file": "screens/screens/sistema-mail.png",
+        "size": [
+          390,
+          844
+        ],
+        "sha256": "19037001e70607a098ce661e285b85c9fd98af9662ce8d33541b1d1214ca128e"
+      },
+      "candidateEvidence": null,
+      "status": "PENDING",
+      "sameDimensions": false,
+      "note": "Reference alone does not establish exact packet state or draw; no resizing."
+    },
+    {
+      "screen": "bag",
+      "state": "real-vigilia-bag-mail-read-unclaimed-1600x900",
+      "main": {
+        "run": 46189973255,
+        "file": "bag/real-vigilia-bag-mail-read-unclaimed-1600x900.png",
+        "sha256": "af65f54765decdf881bb5c1cdf141c7cc466bd7ba7557ee2878a2fb6e80e2f7b",
+        "size": [
+          1600,
+          900
+        ]
+      },
+      "donor": null,
+      "donorEvidence": "no direct match identified",
+      "contextDescription": "same room or system; donor does not establish this detail or substate",
+      "contextualDonor": {
+        "run": 46200165138,
+        "file": "screens/screens/sistema-mail-horizontal.png",
+        "size": [
+          844,
+          390
+        ],
+        "sha256": "a2439aaed2bc7b40821d188129ab7617a52e85da0c4cf38aa13bdd686f18295d"
+      },
+      "candidateEvidence": null,
+      "status": "PENDING",
+      "sameDimensions": false,
+      "note": "Reference alone does not establish exact packet state or draw; no resizing."
+    },
+    {
+      "screen": "bag",
+      "state": "real-vigilia-bag-mail-read-unclaimed-390x844",
+      "main": {
+        "run": 46189973255,
+        "file": "bag/real-vigilia-bag-mail-read-unclaimed-390x844.png",
+        "sha256": "f5fa296121544a2a37d7d4cddade6f6982f31ad478679a4e2259b3286244f42e",
+        "size": [
+          390,
+          844
+        ]
+      },
+      "donor": null,
+      "donorEvidence": "no direct match identified",
+      "contextDescription": "same room or system; donor does not establish this detail or substate",
+      "contextualDonor": {
+        "run": 46200165138,
+        "file": "screens/screens/sistema-mail.png",
+        "size": [
+          390,
+          844
+        ],
+        "sha256": "19037001e70607a098ce661e285b85c9fd98af9662ce8d33541b1d1214ca128e"
+      },
+      "candidateEvidence": null,
+      "status": "PENDING",
+      "sameDimensions": false,
+      "note": "Reference alone does not establish exact packet state or draw; no resizing."
+    },
+    {
+      "screen": "bag",
+      "state": "real-vigilia-bag-mail-read-unclaimed-844x390",
+      "main": {
+        "run": 46189973255,
+        "file": "bag/real-vigilia-bag-mail-read-unclaimed-844x390.png",
+        "sha256": "5b104a695f9c009bea0ee3c024befe3ba69898e850b3b3f191a194b49efc3e54",
+        "size": [
+          844,
+          390
+        ]
+      },
+      "donor": null,
+      "donorEvidence": "no direct match identified",
+      "contextDescription": "same room or system; donor does not establish this detail or substate",
+      "contextualDonor": {
+        "run": 46200165138,
+        "file": "screens/screens/sistema-mail-horizontal.png",
+        "size": [
+          844,
+          390
+        ],
+        "sha256": "a2439aaed2bc7b40821d188129ab7617a52e85da0c4cf38aa13bdd686f18295d"
+      },
+      "candidateEvidence": null,
+      "status": "PENDING",
+      "sameDimensions": false,
+      "note": "Reference alone does not establish exact packet state or draw; no resizing."
+    },
+    {
+      "screen": "bag",
+      "state": "real-vigilia-bag-mail-read-unclaimed-900x1600",
+      "main": {
+        "run": 46189973255,
+        "file": "bag/real-vigilia-bag-mail-read-unclaimed-900x1600.png",
+        "sha256": "ee94cdb9e1a8c3302930d9e7750267921891fb5ccdb2652dd82490f83b0f44d9",
+        "size": [
+          900,
+          1600
+        ]
+      },
+      "donor": null,
+      "donorEvidence": "no direct match identified",
+      "contextDescription": "same room or system; donor does not establish this detail or substate",
+      "contextualDonor": {
+        "run": 46200165138,
+        "file": "screens/screens/sistema-mail.png",
+        "size": [
+          390,
+          844
+        ],
+        "sha256": "19037001e70607a098ce661e285b85c9fd98af9662ce8d33541b1d1214ca128e"
+      },
+      "candidateEvidence": null,
+      "status": "PENDING",
+      "sameDimensions": false,
+      "note": "Reference alone does not establish exact packet state or draw; no resizing."
+    },
+    {
+      "screen": "bag",
+      "state": "real-vigilia-bag-new-1600x900",
+      "main": {
+        "run": 46189973255,
+        "file": "bag/real-vigilia-bag-new-1600x900.png",
+        "sha256": "79e59ca921186750a5af6d5ca2b52df76b22fe84d6ee86608d50aee125084408",
+        "size": [
+          1600,
+          900
+        ]
+      },
+      "donor": {
+        "run": 46200165138,
+        "file": "screens/screens/sistema-bag-horizontal.png",
+        "sha256": "f652ec1352ef3add83113b38059fd910e41114aed0531283094a0308c2a32a0f",
+        "size": [
+          844,
+          390
+        ]
+      },
+      "donorEvidence": "screen reference only; camera/progression may differ",
+      "candidateEvidence": null,
+      "status": "PENDING",
+      "sameDimensions": false,
+      "note": "Reference alone does not establish exact packet state or draw; no resizing."
+    },
+    {
+      "screen": "bag",
+      "state": "real-vigilia-bag-new-390x844",
+      "main": {
+        "run": 46189973255,
+        "file": "bag/real-vigilia-bag-new-390x844.png",
+        "sha256": "755a4e7e09d483465ecc4f94f56fccc2ce977afe1319452e535bd643dfcb5b27",
+        "size": [
+          390,
+          844
+        ]
+      },
+      "donor": {
+        "run": 46200165138,
+        "file": "screens/screens/sistema-bag.png",
+        "sha256": "6a4e9ce3b935835628544457acf23410c6a79aa71b70f4dc0495d83bec8d5d03",
+        "size": [
+          390,
+          844
+        ]
+      },
+      "donorEvidence": "screen reference only; camera/progression may differ",
+      "candidateEvidence": null,
+      "status": "PENDING",
+      "sameDimensions": true,
+      "note": "Reference alone does not establish exact packet state or draw; no resizing."
+    },
+    {
+      "screen": "bag",
+      "state": "real-vigilia-bag-new-844x390",
+      "main": {
+        "run": 46189973255,
+        "file": "bag/real-vigilia-bag-new-844x390.png",
+        "sha256": "68e66e36d43929ebe585281b6d465dfed64de8f474ec5e170e73efbddb18ae81",
+        "size": [
+          844,
+          390
+        ]
+      },
+      "donor": {
+        "run": 46200165138,
+        "file": "screens/screens/sistema-bag-horizontal.png",
+        "sha256": "f652ec1352ef3add83113b38059fd910e41114aed0531283094a0308c2a32a0f",
+        "size": [
+          844,
+          390
+        ]
+      },
+      "donorEvidence": "screen reference only; camera/progression may differ",
+      "candidateEvidence": null,
+      "status": "PENDING",
+      "sameDimensions": true,
+      "note": "Reference alone does not establish exact packet state or draw; no resizing."
+    },
+    {
+      "screen": "bag",
+      "state": "real-vigilia-bag-new-900x1600",
+      "main": {
+        "run": 46189973255,
+        "file": "bag/real-vigilia-bag-new-900x1600.png",
+        "sha256": "fef8b8182c149c015bf242dfb18ba29c492824530c87635a340a8ab5bcfaa844",
+        "size": [
+          900,
+          1600
+        ]
+      },
+      "donor": {
+        "run": 46200165138,
+        "file": "screens/screens/sistema-bag.png",
+        "sha256": "6a4e9ce3b935835628544457acf23410c6a79aa71b70f4dc0495d83bec8d5d03",
+        "size": [
+          390,
+          844
+        ]
+      },
+      "donorEvidence": "screen reference only; camera/progression may differ",
+      "candidateEvidence": null,
+      "status": "PENDING",
+      "sameDimensions": false,
+      "note": "Reference alone does not establish exact packet state or draw; no resizing."
+    },
+    {
+      "screen": "bag",
+      "state": "real-vigilia-bag-used-reloaded-1600x900",
+      "main": {
+        "run": 46189973255,
+        "file": "bag/real-vigilia-bag-used-reloaded-1600x900.png",
+        "sha256": "07ebd334cb2bbca91acc1933d0831351c8c3422a96c82a021ebe2a361e35e760",
+        "size": [
+          1600,
+          900
+        ]
+      },
+      "donor": null,
+      "donorEvidence": "no direct match identified",
+      "contextDescription": "same room or system; donor does not establish this detail or substate",
+      "contextualDonor": {
+        "run": 46200165138,
+        "file": "screens/screens/sistema-bag-horizontal.png",
+        "size": [
+          844,
+          390
+        ],
+        "sha256": "f652ec1352ef3add83113b38059fd910e41114aed0531283094a0308c2a32a0f"
+      },
+      "candidateEvidence": null,
+      "status": "PENDING",
+      "sameDimensions": false,
+      "note": "Reference alone does not establish exact packet state or draw; no resizing."
+    },
+    {
+      "screen": "bag",
+      "state": "real-vigilia-bag-used-reloaded-390x844",
+      "main": {
+        "run": 46189973255,
+        "file": "bag/real-vigilia-bag-used-reloaded-390x844.png",
+        "sha256": "63de9586b3727d470c203cf1406cf3c5f1359f88f7271adb3eb410398a281e8c",
+        "size": [
+          390,
+          844
+        ]
+      },
+      "donor": null,
+      "donorEvidence": "no direct match identified",
+      "contextDescription": "same room or system; donor does not establish this detail or substate",
+      "contextualDonor": {
+        "run": 46200165138,
+        "file": "screens/screens/sistema-bag.png",
+        "size": [
+          390,
+          844
+        ],
+        "sha256": "6a4e9ce3b935835628544457acf23410c6a79aa71b70f4dc0495d83bec8d5d03"
+      },
+      "candidateEvidence": null,
+      "status": "PENDING",
+      "sameDimensions": false,
+      "note": "Reference alone does not establish exact packet state or draw; no resizing."
+    },
+    {
+      "screen": "bag",
+      "state": "real-vigilia-bag-used-reloaded-844x390",
+      "main": {
+        "run": 46189973255,
+        "file": "bag/real-vigilia-bag-used-reloaded-844x390.png",
+        "sha256": "c7c790451521a5c11b2e28454477c810df4975f41a798fc048bc8619e6eddb2d",
+        "size": [
+          844,
+          390
+        ]
+      },
+      "donor": null,
+      "donorEvidence": "no direct match identified",
+      "contextDescription": "same room or system; donor does not establish this detail or substate",
+      "contextualDonor": {
+        "run": 46200165138,
+        "file": "screens/screens/sistema-bag-horizontal.png",
+        "size": [
+          844,
+          390
+        ],
+        "sha256": "f652ec1352ef3add83113b38059fd910e41114aed0531283094a0308c2a32a0f"
+      },
+      "candidateEvidence": null,
+      "status": "PENDING",
+      "sameDimensions": false,
+      "note": "Reference alone does not establish exact packet state or draw; no resizing."
+    },
+    {
+      "screen": "bag",
+      "state": "real-vigilia-bag-used-reloaded-900x1600",
+      "main": {
+        "run": 46189973255,
+        "file": "bag/real-vigilia-bag-used-reloaded-900x1600.png",
+        "sha256": "326aa2ee689c4ee0fb8a0b7e4a84a0c02d8cc961db74c85b56ddce72b633b631",
+        "size": [
+          900,
+          1600
+        ]
+      },
+      "donor": null,
+      "donorEvidence": "no direct match identified",
+      "contextDescription": "same room or system; donor does not establish this detail or substate",
+      "contextualDonor": {
+        "run": 46200165138,
+        "file": "screens/screens/sistema-bag.png",
+        "size": [
+          390,
+          844
+        ],
+        "sha256": "6a4e9ce3b935835628544457acf23410c6a79aa71b70f4dc0495d83bec8d5d03"
+      },
+      "candidateEvidence": null,
+      "status": "PENDING",
+      "sameDimensions": false,
+      "note": "Reference alone does not establish exact packet state or draw; no resizing."
+    }
+  ],
+  "visualPins": [
+    {
+      "name": "wallet_inset",
+      "png": "0cef6f0b239b049fd2d81c33c7c83de83817ca3c",
+      "meta": "7e779ee60e05460e47d72bcc295d134632f4dbe8"
+    },
+    {
+      "name": "panel_obsidian",
+      "png": "185f7690cc0ace59c662ed0e3036de819d4dfb2e",
+      "meta": "a9d6c78a731bb896be1b394280b666205ab5a5b3"
+    },
+    {
+      "name": "world_rune",
+      "png": "bd50c3b768e47faa9ff29b137b775973d0bbfa63",
+      "meta": "322d2b818a92f47fb1517b33c706de31588d261f"
+    },
+    {
+      "name": "top_velvet_ribbon",
+      "png": "bcdd6f0ba44b26334f6f6eb1dedb3db915a6d21e",
+      "meta": "edc7edbfd0fff446c28c1d6db000400009b7d7b0"
+    },
+    {
+      "name": "action_arcane",
+      "png": "51932925ee29793a67518f34521f349cafca63ad",
+      "meta": "3de1784423d6a481d268876e66479c2cddad74d1",
+      "priorReceipt": "daily-composition/dependencies.json"
+    }
+  ],
+  "fonts": {
+    "priorReceipt": "daily-composition/dependencies.json",
+    "note": "Exact donor font bytes at existing canonical Main paths; different import metadata; actual font selection and importer not yet certified."
+  },
+  "decisions": [
+    "Use source controller, not extra overlay. Retain the single authored donor procedural outer trim (present in donor Build); must prove it matches actual draw, not assume a retained Main border is acceptable.",
+    "Use donor local heading/body, wallet background Simple, rune/arcane buttons and feedback, obsidian cell, portrait layout and card label fitting; keep Main Open text and all authoritative logic byte-for-byte, including PresentedPacket across rotation. No global scene flag and no dormant legacy asset loads.",
+    "BreachWatchResourceBagBridge 9bcaf21b38e21dd4b49708151a11849335d2ad82 only adds real capsule buttons and attention indicators; no bag theme installation. Preserve its open/restore/refresh and badge semantics; no edit to held bridge. Check HUD capsule draw/badge/raycast in full candidate separately.",
+    "Per-page layout changes with orientation like donor; require actual receipt ID mapping and no unintended consume/credit. Keep fallback button only for missing art, not a PASS."
+  ],
+  "testsRequired": [
+    "20 original states, exactly matched evidence for each; four city states require donor HUD context. Read/claim/no-credit, marked seen, use with full capacity, empty, new badge, page/rotate/reload, voluntary tutorial dismiss, one actual Open on capsule, close/restore, no stale receipt or double grant, safe area and offscreen, no old art loaded/drawn.",
+    "No Unity, no compile, no physical device, no integration, no promotion. New matched capture set still required."
+  ]
+}

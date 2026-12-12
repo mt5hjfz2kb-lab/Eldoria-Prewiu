@@ -39,7 +39,7 @@ namespace Eldoria.DailyTreasures
         bool onVigiliaCanvas;
         public bool UsesVigiliaCanvas => onVigiliaCanvas;
         Button entryButton,claimButton,closeButton,skipButton;
-        Image entryArtwork,entryGlow,entryNotice;
+        Image entryMedal,entryArtwork,entryGlow,entryNotice;
         Text entryNoticeNumber;
         bool entryIsAvailable;
         Text header,subhead,claimCaption,resultText,entryCaption;
@@ -110,7 +110,7 @@ namespace Eldoria.DailyTreasures
         Image milestoneVignette;
         Image milestoneInsignia;
         // Separately painted alpha layers, behind official scene/hero identity.
-        Image milestoneStageArt,milestoneOrnament,bastionPerimeter;
+        Image milestoneStageArt,milestoneOrnament,bastionPerimeter,calendarChest;
         // The original EldoriaRetention atlas already represents four REAL
         // scout mission families. An earned discovery may paint the matching
         // actual persisted Kind on the existing blank parchment. Never use a
@@ -162,8 +162,76 @@ namespace Eldoria.DailyTreasures
         string ceremonialReceipt,ceremonialTitle;
         bool chestReward,chimePlayed;
         DailyTreasureCeremonyTier ceremonyTier=DailyTreasureCeremonyTier.Special;
+        const float TreasureVolume=.34f;
+#if UNITY_WEBGL && !UNITY_EDITOR
+        [System.Runtime.InteropServices.DllImport("__Internal")]
+        static extern int EldoriaTreasurePcmStore(int panel,int cue,
+            [System.Runtime.InteropServices.In] float[] pcm,int length,int rate);
+        [System.Runtime.InteropServices.DllImport("__Internal")]
+        static extern int EldoriaTreasurePcmPlay(int panel,int cue,float volume);
+        [System.Runtime.InteropServices.DllImport("__Internal")]
+        static extern void EldoriaTreasurePcmStop(int panel);
+        [System.Runtime.InteropServices.DllImport("__Internal")]
+        static extern void EldoriaTreasurePcmRelease(int panel);
+        readonly bool[] webFoleyStored=new bool[3];
+        int webFoleyPanel;
+#else
         AudioSource originalSfx;
         AudioClip chestKnock,chestChime,chestGrandChime;
+#endif
+        bool AllTreasureCuesReady
+        {
+            get
+            {
+#if UNITY_WEBGL && !UNITY_EDITOR
+                return webFoleyStored[0] && webFoleyStored[1] && webFoleyStored[2];
+#else
+                return originalSfx && chestKnock && chestChime && chestGrandChime;
+#endif
+            }
+        }
+#if UNITY_WEBGL && !UNITY_EDITOR
+        // Opt-in evidence only: browser playback requests and Unity load state
+        // are not proof that the listener actually heard the authored cue.
+        bool foleyTraceEnabled;
+        float nextFoleyTrace;
+        string foleyLatchState,foleyDiscoveryState,foleyGrandState;
+        static int FoleySlot(DailyTreasureFoleyCue cue) =>
+            cue==DailyTreasureFoleyCue.Latch ? 0 : cue==DailyTreasureFoleyCue.Discovery ? 1 : 2;
+        string FoleyLoadState(DailyTreasureFoleyCue cue) =>
+            webFoleyStored[FoleySlot(cue)] ? "Loaded" : "Missing";
+        void TraceFoleyLoad(DailyTreasureFoleyCue cue,ref string previous)
+        {
+            string observed=FoleyLoadState(cue);
+            if(observed==previous)return;
+            previous=observed;
+            Debug.Log("VALORIA_TREASURE_FOLEY phase=load-state cue="+cue+
+                " load="+observed+" frame="+Time.frameCount);
+        }
+        void TraceFoleyLoads()
+        {
+            if(!foleyTraceEnabled || Time.unscaledTime<nextFoleyTrace)return;
+            nextFoleyTrace=Time.unscaledTime+.25f;
+            TraceFoleyLoad(DailyTreasureFoleyCue.Latch,ref foleyLatchState);
+            TraceFoleyLoad(DailyTreasureFoleyCue.Discovery,ref foleyDiscoveryState);
+            TraceFoleyLoad(DailyTreasureFoleyCue.GrandDiscovery,ref foleyGrandState);
+        }
+        void TraceFoleyButtonRoute(string route)
+        {
+            if(foleyTraceEnabled)Debug.Log("VALORIA_TREASURE_FOLEY phase=button-route route="+
+                route+" frame="+Time.frameCount);
+        }
+        void TraceFoleyRequest(string phase,DailyTreasureFoleyCue cue,bool started)
+        {
+            if(!foleyTraceEnabled)return;
+            // A returned PlayOneShot call or isPlaying may not mean decoded,
+            // audible audio; correlate with the browser's real gesture trace.
+            Debug.Log("VALORIA_TREASURE_FOLEY phase="+phase+" cue="+cue+
+                " load="+FoleyLoadState(cue)+" stage="+currentStage+
+                " sourcePlaying="+started+
+                " frame="+Time.frameCount);
+        }
+#endif
         readonly DailyTreasureMilestoneQueue milestoneQueue=
             new DailyTreasureMilestoneQueue();
         float nextMilestonePoll;
@@ -192,6 +260,8 @@ namespace Eldoria.DailyTreasures
             }
         }
         public bool IsOpen => screen && screen.gameObject.activeSelf;
+        public Button VisibleEntryButton => entryRect && entryRect.gameObject.activeInHierarchy ? entryButton : null;
+        public Button VisibleCalendarClose => IsOpen && calendar && calendar.gameObject.activeInHierarchy ? closeButton : null;
         public static DailyTreasurePanel Install(RectTransform safe)
         {
             var host=NewRect("Tesoros de Valoria / independent UI",safe);
@@ -274,6 +344,14 @@ namespace Eldoria.DailyTreasures
         }
         static Sprite LoadUnifiedResourceEmblem(string fallback)
         {
+            // Reuse the exact donor Corona pixels already substituted in
+            // Main's canonical HUD resource assets. No duplicated catalogue
+            // and no Experimental scene-selection or reward logic.
+            string coronaKind=fallback=="resource_wood"?"wood":
+                fallback=="resource_stone"?"stone":fallback=="resource_food"?"food":null;
+            var corona=coronaKind==null?null:
+                Resources.Load<Sprite>("VigiliaArt/FreshArt/"+coronaKind);
+            if(corona)return corona;
             // Cropped historical 128px icons include HUD backdrops and
             // remnants of numeric labels. Prefer genuine standalone 256px
             // originals with clean transparent borders in both calendar and
@@ -293,10 +371,11 @@ namespace Eldoria.DailyTreasures
             return icon?icon:Resources.Load<Sprite>(
                 "DailyTreasureArt/"+fallback);
         }
-        static bool ApplyAuthoredFrame(RectTransform rect,string resource)
+        static bool ApplyAuthoredFrame(RectTransform rect,string resource,string preferred=null)
         {
             var shared=MatchingVigiliaSurface(resource);
-            var sprite=shared==null?null:Resources.Load<Sprite>(shared);
+            var sprite=string.IsNullOrEmpty(preferred)?null:Resources.Load<Sprite>(preferred);
+            if(!sprite) sprite=shared==null?null:Resources.Load<Sprite>(shared);
             if(!sprite)
                 sprite=Resources.Load<Sprite>("DailyTreasureArt/"+resource);
             if(!sprite)return false;
@@ -309,27 +388,34 @@ namespace Eldoria.DailyTreasures
             // Preserve the underlying action Button or modal's raycast target.
             return true;
         }
+        static Font DonorFont(bool heading)
+        {
+            // Same original bytes as Experimental; canonical retained resource path.
+            var font=Resources.Load<Font>("VigiliaArt/Fonts/"+(heading?"CormorantGaramond-SemiBold":"SourceSans3-Semibold"));
+            if(!font)throw new InvalidOperationException("Missing donor font");
+            return font;
+        }
+        static void DonorFeedback(Selectable control)
+        {
+            control.transition=Selectable.Transition.ColorTint;
+            var state=control.colors;
+            state.normalColor=Color.white;
+            state.highlightedColor=new Color32(250,239,213,255);
+            state.selectedColor=new Color(.90f,.96f,.93f);
+            state.pressedColor=new Color(.74f,.82f,.77f,1f);
+            state.disabledColor=new Color(.55f,.57f,.56f,.7f);
+            state.fadeDuration=.09f;
+            control.colors=state;
+        }
         static Text Label(Transform parent,string name,string value,
             int fontSize,Color tint,TextAnchor align)
         {
             var r=NewRect(name,parent);
             var t=r.gameObject.AddComponent<Text>();
-            t.font=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            // PR173 owns these licensed OFL typefaces. Reuse them only when
-            // Vigilia is present; do not copy font binaries into PR181 or
-            // introduce a second font package with conflicting licenses.
             bool display=name=="Reward heading" || name=="Day heading" ||
                 name=="Claim label" || name=="Confirmed received items" ||
                 name=="Real milestone category";
-            var referenceFont=Resources.Load<Font>(display
-                ? "VigiliaArt/Fonts/CormorantGaramond-SemiBold"
-                : "VigiliaArt/Fonts/LibreBaskerville-Regular");
-            if(referenceFont)t.font=referenceFont;
-            else if(display)
-            {
-                var fallback=Resources.Load<Font>("EldoriaRetention/reference-serif");
-                if(fallback)t.font=fallback;
-            }
+            t.font=DonorFont(display);
             t.fontSize=fontSize;t.color=tint;t.alignment=align;
             t.horizontalOverflow=HorizontalWrapMode.Wrap;
             t.verticalOverflow=VerticalWrapMode.Truncate;
@@ -347,27 +433,43 @@ namespace Eldoria.DailyTreasures
             colors.pressedColor=new Color(.68f,.60f,.54f,1f);
             colors.disabledColor=new Color(.47f,.43f,.40f,.55f);
             button.colors=colors;
+            DonorFeedback(button);
             button.onClick.AddListener(()=>action());
             return button;
         }
         void Build()
         {
+#if UNITY_WEBGL && !UNITY_EDITOR
+            webFoleyPanel=GetInstanceID();
+            StoreWebTreasureCue(DailyTreasureFoleyCue.Latch);
+            StoreWebTreasureCue(DailyTreasureFoleyCue.Discovery);
+            StoreWebTreasureCue(DailyTreasureFoleyCue.GrandDiscovery);
+            foleyTraceEnabled=(UnityEngine.Application.absoluteURL??"").Contains("eldoriaPlaytest=1");
+            TraceFoleyLoads();
+#else
             originalSfx=gameObject.AddComponent<AudioSource>();
             originalSfx.playOnAwake=false;originalSfx.spatialBlend=0f;
-            originalSfx.volume=.34f;
+            originalSfx.volume=TreasureVolume;
             chestKnock=CreateFoleyClip("Valoria / iron and oak latch",
                 DailyTreasureFoleyCue.Latch);
             chestChime=CreateFoleyClip("Valoria / bronze discovery",
                 DailyTreasureFoleyCue.Discovery);
             chestGrandChime=CreateFoleyClip("Valoria / grand bronze ceremony",
                 DailyTreasureFoleyCue.GrandDiscovery);
+#endif
             root=(RectTransform)transform;
             originalSafeArea=root.parent as RectTransform;
             // No second EventSystem, Canvas, save or navigation router.
             entryRect=NewRect("Daily reward / optional medallion",root);
-            entryButton=ActionButton(entryRect,Oak,OpenEntryOrDeferredMilestone);
-            if(!ApplyAuthoredFrame(entryRect,"valoria_frame_button_512x128"))
-                Relief(entryRect,false,true);
+            entryButton=ActionButton(entryRect,Color.clear,OpenEntryOrDeferredMilestone);
+            // The Main rectangle receives taps, including along the caption.
+            // Experimental's complete circular ornament is drawn at its own aspect.
+            var medal=NewRect("Corona daily tribute medallion",entryRect);
+            entryMedal=Plate(medal,Color.white,false);
+            entryMedal.sprite=Resources.Load<Sprite>("ValoriaModular25D/UI/CoronaBrecha/nav_medallion");
+            if(!entryMedal.sprite)throw new InvalidOperationException("Missing Corona tribute medallion");
+            entryMedal.preserveAspect=true;
+            entryButton.targetGraphic=entryMedal;
             // The owner-approved presentation identifies treasures by the
             // genuine illustrated coffer, never a rectangular text-only CTA.
             var halo=NewRect("Amber claimable glow / non-interactive",entryRect);
@@ -384,7 +486,12 @@ namespace Eldoria.DailyTreasures
             Stretch(entryNoticeNumber.rectTransform);
             entryCaption=Label(entryRect,"Daily available label",
                 "TESORO",12,Gold,TextAnchor.MiddleCenter);
-            var entryShadow=entryRect.gameObject.AddComponent<Shadow>();
+            entryCaption.resizeTextForBestFit=true;
+            entryCaption.resizeTextMinSize=10;
+            var captionOutline=entryCaption.gameObject.AddComponent<Outline>();
+            captionOutline.effectColor=new Color(.075f,.045f,.12f,.92f);
+            captionOutline.effectDistance=new Vector2(.65f,-.65f);
+            var entryShadow=entryMedal.gameObject.AddComponent<Shadow>();
             entryShadow.effectColor=new Color(.02f,.012f,.012f,.8f);
             entryShadow.effectDistance=new Vector2(2f,-3f);
 
@@ -455,19 +562,17 @@ namespace Eldoria.DailyTreasures
             var closeLabel=Label(closeButton.transform,"Accessible close","X",24,Ivory,TextAnchor.MiddleCenter);
             Stretch(closeLabel.rectTransform);
             calendar=NewRect("Seven genuine rewards",cardSurface);
+            calendarChest=Plate(NewRect("Daily coffer",calendar),Color.white,false);
+            calendarChest.sprite=entryArtwork.sprite;
+            calendarChest.preserveAspect=true;
             for(int i=0;i<7;i++)
             {
                 var day=NewRect("Day "+(i+1)+" / non-clickable informational card",calendar);
                 dayBack[i]=Plate(day,i==6?new Color(.27f,.20f,.11f,1f):Oak,false);
-                if(!ApplyAuthoredFrame(day,"valoria_frame_card_256"))
+                // The weekly chest has a forged surround. Ordinary days share
+                // the continuous surface and use light to mark today's reward.
+                if(i==6 && !ApplyAuthoredFrame(day,"valoria_frame_card_256"))
                     Relief(day);
-                var emblem=NewRect("Recognizable actual reward icon",day);
-                dayGlyph[i]=emblem.gameObject.AddComponent<DailyTreasureRewardGlyph>();
-                dayGlyph[i].Kind=i==0||i==3?DailyTreasureGlyphKind.Wood:
-                    i==1?DailyTreasureGlyphKind.Stone:
-                    i==5?DailyTreasureGlyphKind.Food:
-                    i==6?DailyTreasureGlyphKind.Chest:DailyTreasureGlyphKind.Time;
-                dayGlyph[i].raycastTarget=false;
                 var iconSprite=LoadUnifiedResourceEmblem(DayIllustrations[i]);
                 if(iconSprite)
                 {
@@ -477,7 +582,16 @@ namespace Eldoria.DailyTreasures
                     icon.preserveAspect=true;
                     icon.raycastTarget=false;
                     dayArtwork[i]=icon;
-                    dayGlyph[i].gameObject.SetActive(false);
+                }
+                else
+                {
+                    var emblem=NewRect("Recognizable actual reward icon",day);
+                    dayGlyph[i]=emblem.gameObject.AddComponent<DailyTreasureRewardGlyph>();
+                    dayGlyph[i].Kind=i==0||i==3?DailyTreasureGlyphKind.Wood:
+                        i==1?DailyTreasureGlyphKind.Stone:
+                        i==5?DailyTreasureGlyphKind.Food:
+                        i==6?DailyTreasureGlyphKind.Chest:DailyTreasureGlyphKind.Time;
+                    dayGlyph[i].raycastTarget=false;
                 }
                 dayHead[i]=Label(day,"Day heading","DÍA "+(i+1),17,Gold,TextAnchor.MiddleCenter);
                 dayBody[i]=Label(day,"Actual reward contents","",15,Ivory,TextAnchor.MiddleCenter);
@@ -487,7 +601,7 @@ namespace Eldoria.DailyTreasures
             }
             claimButton=ActionButton(NewRect("Claim exact daily reward",cardSurface),Oak,OnPrimaryPressed);
             if(!ApplyAuthoredFrame((RectTransform)claimButton.transform,
-                "valoria_frame_button_512x128"))
+                "valoria_frame_button_512x128","ValoriaModular25D/UI/CoronaBrecha/action_arcane"))
                 Relief((RectTransform)claimButton.transform,false,true);
             claimCaption=Label(claimButton.transform,"Claim label","RECLAMAR TRIBUTO",19,Ivory,TextAnchor.MiddleCenter);
             Stretch(claimCaption.rectTransform);
@@ -692,6 +806,11 @@ namespace Eldoria.DailyTreasures
             // The entry medallion is the ONLY control visible before the
             // calendar opens. It must have live geometry immediately.
             Layout();
+#if UNITY_WEBGL && !UNITY_EDITOR
+            if((UnityEngine.Application.absoluteURL??"").Contains("eldoriaPlaytest=1") &&
+               entryButton && entryButton.targetGraphic && AllTreasureCuesReady)
+                Debug.Log("VALORIA_TREASURE_ENTRY_BUILT cues=Latch,Discovery,GrandDiscovery");
+#endif
         }
         static Image CreateIllustratedChest(Transform parent,string name,Sprite art)
         {
@@ -703,6 +822,25 @@ namespace Eldoria.DailyTreasures
             visual.color=Color.white;
             return visual;
         }
+#if UNITY_WEBGL && !UNITY_EDITOR
+        void StoreWebTreasureCue(DailyTreasureFoleyCue cue)
+        {
+            // Same authored waveform as native. Copy once out of the Wasm heap,
+            // bypassing browser decoding of the Unity/FMOD bank for these three cues.
+            const int rate=DailyTreasureFoley.SampleRate;
+            var pcm=DailyTreasureFoley.Render(cue,rate);
+            int slot=FoleySlot(cue);
+            webFoleyStored[slot]=EldoriaTreasurePcmStore(webFoleyPanel,slot,pcm,pcm.Length,rate)==1;
+        }
+        void PlayWebTreasureCue(DailyTreasureFoleyCue cue)
+        {
+            if(AudioListener.pause || !webFoleyStored[FoleySlot(cue)])return;
+            TraceFoleyRequest("request-before",cue,false);
+            int outcome=EldoriaTreasurePcmPlay(webFoleyPanel,FoleySlot(cue),
+                TreasureVolume*Mathf.Clamp01(AudioListener.volume));
+            TraceFoleyRequest("request-returned",cue,outcome==1);
+        }
+#else
         static AudioClip CreateFoleyClip(string name,DailyTreasureFoleyCue cue)
         {
             // Original authored one-shot SFX, never music or externally copied
@@ -717,6 +855,15 @@ namespace Eldoria.DailyTreasures
                 return null;
             }
             return clip;
+        }
+#endif
+        void StopTreasureCue()
+        {
+#if UNITY_WEBGL && !UNITY_EDITOR
+            EldoriaTreasurePcmStop(webFoleyPanel);
+#else
+            if(originalSfx && originalSfx.isPlaying)originalSfx.Stop();
+#endif
         }
         void CreateGlow()
         {
@@ -760,9 +907,14 @@ namespace Eldoria.DailyTreasures
             }
             DestroyOwned(glowSprite);
             DestroyOwned(glowTexture);
+#if UNITY_WEBGL && !UNITY_EDITOR
+            EldoriaTreasurePcmRelease(webFoleyPanel);
+#else
+            // These clips are owned by this panel only when synthesized at runtime.
             DestroyOwned(chestKnock);
             DestroyOwned(chestChime);
             DestroyOwned(chestGrandChime);
+#endif
             DestroyOwned(ownedScoutInkMaterial);
             DestroyOwned(ownedCinematicBackdropMaterial);
             DestroyOwned(ownedVigilantsReliefMaterial);
@@ -782,6 +934,9 @@ namespace Eldoria.DailyTreasures
 
         void OpenEntryOrDeferredMilestone()
         {
+#if UNITY_WEBGL && !UNITY_EDITOR
+            TraceFoleyButtonRoute("entry");
+#endif
             if(suppressed || gateway==null || now==null ||
                HasVisibleCanonicalHeroRoom() ||
                HasVisibleVigiliaBuildingPanel())return;
@@ -830,7 +985,7 @@ namespace Eldoria.DailyTreasures
             // Leaving the ceremonial scene (or a tutorial taking focus) must
             // stop any half-played latch/chime. The reward is already saved;
             // no audio continues over the actual city or another room.
-            if(originalSfx && originalSfx.isPlaying)originalSfx.Stop();
+            StopTreasureCue();
             if(screen)screen.gameObject.SetActive(false);
             if(entryRect)entryRect.gameObject.SetActive(!suppressed &&
                 !HasVisibleCanonicalHeroRoom() &&
@@ -935,15 +1090,16 @@ namespace Eldoria.DailyTreasures
                 bool newCycle=daily.CycleDay==7 && upcoming==1 && reward.IsValid;
                 bool collected=!newCycle && daily.CycleDay>0 && i+1<=daily.CycleDay;
                 dayHead[i].text="DÍA "+(i+1)+(collected?"  OK":next?"  HOY":"");
-                dayHead[i].color=next?Ivory:Gold;
+                dayHead[i].color=next?Ivory:collected?Muted:Gold;
                 if(dayBack[i].sprite)
                     dayBack[i].color=next?Color.white:
                         collected?new Color(.62f,.62f,.59f,1f):
-                        new Color(.83f,.80f,.75f,1f);
+                        new Color(.60f,.65f,.68f,1f);
                 else
                     dayBack[i].color=next?new Color(.42f,.29f,.16f,1f):
-                        collected?new Color(.15f,.18f,.15f,1f):
-                        i==6?new Color(.28f,.20f,.11f,1f):Oak;
+                        collected?new Color(.13f,.16f,.14f,.83f):
+                        i==6?new Color(.28f,.20f,.11f,1f):
+                        new Color(.105f,.11f,.12f,.72f);
                 dayBody[i].text=ShortReward(item);
                 dayBody[i].color=collected?Muted:Ivory;
                 if(dayArtwork[i])
@@ -997,6 +1153,9 @@ namespace Eldoria.DailyTreasures
         }
         void OnPrimaryPressed()
         {
+#if UNITY_WEBGL && !UNITY_EDITOR
+            TraceFoleyButtonRoute("primary");
+#endif
             if(ceremony && ceremony.gameObject.activeSelf){Close();return;}
             Claim();
         }
@@ -1035,7 +1194,7 @@ namespace Eldoria.DailyTreasures
         {
             // Skip means skip the presentation, including its remaining audio,
             // NEVER skip, re-award or reverse the already persisted items.
-            if(originalSfx && originalSfx.isPlaying)originalSfx.Stop();
+            StopTreasureCue();
             ShowResult(true);
         }
         void PaintEarnedCards()
@@ -1215,11 +1374,16 @@ namespace Eldoria.DailyTreasures
             prizeShelf.gameObject.SetActive(false);
             rays.SetIntensity(0f);
             chimePlayed=false;
+#if UNITY_WEBGL && !UNITY_EDITOR
+            if(UnityEngine.Application.isPlaying && dailyCoffer)
+                PlayWebTreasureCue(DailyTreasureFoleyCue.Latch);
+#else
             if(UnityEngine.Application.isPlaying && originalSfx && chestKnock && dailyCoffer)
             {
                 if(originalSfx.isPlaying)originalSfx.Stop();
                 originalSfx.PlayOneShot(chestKnock);
             }
+#endif
             startTime=Time.unscaledTime;
             chest.gameObject.SetActive(dailyCoffer && !hasAuthoredChestArt);
             chest.SetOpening(0f);
@@ -1759,17 +1923,19 @@ namespace Eldoria.DailyTreasures
             float entryY=onVigiliaCanvas?(portrait?103f:168f):
                 (portrait?100f:83f);
             Place(entryRect,0f,0f,0f,0f,entryX,entryY,80f,72f);
+            Place(entryMedal.rectTransform,.5f,.5f,.5f,.5f,
+                0f,9f,55f,55f);
             Place(entryGlow.rectTransform,.5f,.5f,.5f,.5f,
-                0f,10f,83f,73f);
+                0f,9f,55f,55f);
             Place(entryArtwork.rectTransform,.5f,.5f,.5f,.5f,
-                0f,10f,68f,58f);
+                0f,12f,39f,39f);
             Place(entryNotice.rectTransform,1f,1f,.5f,.5f,
                 -1f,-2f,24f,24f);
             // The new landscape Canvas scales this medallion to 0.86x.
             // Twelve source points became 10.32 pixels on an 844x390 view.
-            entryCaption.fontSize=onVigiliaCanvas?14:12;
+            entryCaption.resizeTextMaxSize=entryCaption.fontSize=onVigiliaCanvas?14:12;
             Place(entryCaption.rectTransform,.5f,0f,.5f,0f,
-                0f,3f,72f,18f);
+                0f,0f,74f,18f);
             // The approved authored chest looked small inside a 740x370
             // rectangle. Use a purposeful, responsive theatrical composition
             // while the chest opens, then a slightly wider compact receipt
@@ -2151,12 +2317,22 @@ namespace Eldoria.DailyTreasures
             Place((RectTransform)closeButton.transform,1f,1f,1f,1f,-8f,-8f,48f,48f);
             int cols=portrait?2:4,rows=portrait?4:2;
             float left=15f,gap=7f;
-            float gridTop=82f,gridBottom=83f;
+            // Enlarge the genuine coffer in the spare vertical space of tall calendars.
+            // Keep the compact layout for short screens and reserve all four reward rows.
+            float cofferH=portrait && panelH>=570f
+                ?Mathf.Min(178f,panelH*.19f+Mathf.Max(0f,panelH-590f)*.20f):0f;
+            float gridTop=82f+cofferH,gridBottom=83f;
             float gridHeight=panelH-gridTop-gridBottom;
             float cellW=(panelW-2f*left-gap*(cols-1))/cols;
             float cellH=(gridHeight-gap*(rows-1))/rows;
             Place(calendar,.5f,.5f,.5f,.5f,0f,
                 (-gridTop+gridBottom)*.5f,panelW,gridHeight);
+            calendarChest.gameObject.SetActive(cofferH>0f);
+            // Enlarge only non-interactive art in tall Corona panels. Keep its
+            // bottom fixed at the grid edge so the reward rows remain intact.
+            float cofferArtH=cofferH*(portrait &&
+                panelH>=620f?1.10f:1f);
+            Place(calendarChest.rectTransform,.5f,1f,.5f,0f,0f,0f,cofferArtH*1.6f,cofferArtH);
             for(int i=0;i<7;i++)
             {
                 int column=i%cols,row=i/cols;
@@ -2172,7 +2348,7 @@ namespace Eldoria.DailyTreasures
                 dayHead[i].fontSize=roomy?18:17;
                 if(i==6)
                 {
-                    Place(dayGlyph[i].rectTransform,.5f,.5f,.5f,.5f,
+                    if(dayGlyph[i])Place(dayGlyph[i].rectTransform,.5f,.5f,.5f,.5f,
                         -width*.5f+48f,-11f,
                         roomy?80f:73f,roomy?72f:57f);
                     if(dayArtwork[i])Place(dayArtwork[i].rectTransform,
@@ -2194,6 +2370,24 @@ namespace Eldoria.DailyTreasures
                     // Short 667x375 landscapes still need separate text/icon
                     // space; make small, bounded adjustments rather than shrink
                     // the entire Canvas or blur all text by scaling transforms.
+                    if (portrait && cofferH > 0f)
+                    {
+                        // Each tribute has a readable icon beside its actual payout.
+                        // Keep the entire lower band for the two-resource days.
+                        float iconSide = Mathf.Min(cellW*.30f,cellH*.56f);
+                        float itemY = -cellH*.09f;
+                        float iconX = -cellW*.5f + iconSide*.5f + 10f;
+                        if(dayGlyph[i])Place(dayGlyph[i].rectTransform,.5f,.5f,.5f,.5f,iconX,itemY,iconSide,iconSide);
+                        if (dayArtwork[i]) Place(dayArtwork[i].rectTransform,.5f,.5f,.5f,.5f,
+                            iconX,itemY,iconSide,iconSide);
+                        float textWidth = cellW-iconSide-26f;
+                        Place(dayBody[i].rectTransform,.5f,.5f,.5f,.5f,
+                            (iconSide+10f)*.5f,itemY,textWidth,cellH*.64f);
+                        dayBody[i].alignment=TextAnchor.MiddleLeft;
+                        dayBody[i].fontSize=roomy?17:15;
+                        continue;
+                    }
+                    dayBody[i].alignment=TextAnchor.MiddleCenter;
                     bool tiny=cellH<96f;
                     // Real Unity 1600x900 screenshots showed Day 4 and Day 6
                     // two-line labels painted onto the bottom bronze border.
@@ -2210,7 +2404,7 @@ namespace Eldoria.DailyTreasures
                         0f,-5f,cellW-6f,24f);
                     float iconY=roomy?10f:
                         compactDouble?3f:twoResources?4f:tiny?2f:3f;
-                    Place(dayGlyph[i].rectTransform,.5f,.5f,.5f,.5f,
+                    if(dayGlyph[i])Place(dayGlyph[i].rectTransform,.5f,.5f,.5f,.5f,
                         0f,iconY,roomy?56f:48f,
                         roomy?38f:compactDouble?23f:tiny?24f:28f);
                     if(dayArtwork[i])Place(dayArtwork[i].rectTransform,
@@ -2444,6 +2638,10 @@ namespace Eldoria.DailyTreasures
             if(eventStage && stage.SideBySide)
                 Place((RectTransform)skipButton.transform,
                     .5f,1f,.5f,1f,stage.SceneX,-66f,100f,45f);
+            else if(portrait && chestReward && !eventStage)
+                // The close action occupies the upper right throughout the reveal.
+                Place((RectTransform)skipButton.transform,
+                    0f,1f,0f,1f,12f,-12f,100f,45f);
             else
                 Place((RectTransform)skipButton.transform,
                     1f,1f,1f,1f,-10f,-60f,100f,45f);
@@ -2643,6 +2841,9 @@ namespace Eldoria.DailyTreasures
         {
             if(!root)return;
             SynchronizePresentationCanvas();
+#if UNITY_WEBGL && !UNITY_EDITOR
+            TraceFoleyLoads();
+#endif
             // The selected-building context must outrank a reward even if it
             // opened AFTER an already-paid ceremony; close only UI/Foley,
             // never the authoritative item or its mailbox receipt.
@@ -2767,12 +2968,18 @@ namespace Eldoria.DailyTreasures
             if(elapsed>=DailyTreasureRevealTimeline.RevealPeakSeconds && !chimePlayed)
             {
                 chimePlayed=true;
+#if UNITY_WEBGL && !UNITY_EDITOR
+                if(UnityEngine.Application.isPlaying)
+                    PlayWebTreasureCue(ceremonyTier==DailyTreasureCeremonyTier.Legendary?
+                        DailyTreasureFoleyCue.GrandDiscovery:DailyTreasureFoleyCue.Discovery);
+#else
                 if(UnityEngine.Application.isPlaying && originalSfx)
                 {
                     var cue=ceremonyTier==DailyTreasureCeremonyTier.Legendary?
                         chestGrandChime:chestChime;
                     if(cue)originalSfx.PlayOneShot(cue);
                 }
+#endif
             }
             var frame=PaintCeremonyFrame(elapsed);
             if(frame.Finished)ShowResult();
@@ -2829,7 +3036,7 @@ namespace Eldoria.DailyTreasures
                 var skipRect=(RectTransform)skipButton.transform;
                 skipRect.anchoredPosition=new Vector2(
                     skipRect.anchoredPosition.x,
-                    -60f+(openingH-sceneH)*.5f);
+                    (portrait?-12f:-60f)+(openingH-sceneH)*.5f);
             }
             bool compactLandscape=!portrait && paidH<365f;
             float y=Mathf.Lerp(portrait?64f:42f,

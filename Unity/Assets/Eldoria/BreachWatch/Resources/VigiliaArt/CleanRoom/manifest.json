@@ -1,7 +1,7 @@
 {
-  "pipeline": "cleanroom-new-asset-generation-v1",
+  "pipeline": "vigilia-ui-with-approved-valoria-art",
   "created_utc": "2026-11-10T11:49:56.537407+00:00",
-  "reference_pixels_reused": false,
+  "reference_pixels_reused": true,
   "legacy_hud_asset_reused": false,
   "output_count": 10,
   "source_count": 6,
@@ -10,31 +10,37 @@
       "asset": "panel",
       "width": 965,
       "height": 1630,
-      "sha256": "d7556228f58cc7ae4930a684f2b108246fe9c9c4178096cade9fe8c267c8627b",
-      "source_sha256": "d7556228f58cc7ae4930a684f2b108246fe9c9c4178096cade9fe8c267c8627b",
-      "source_task": "exec-3536b403-4d3f-4906-b6ce-9df2e0169301",
-      "origin": "builtin-imagegen-reference-guided-20261110",
-      "derived_from": "new_generation_only"
+      "sha256": "913022dae9c1e8013201d0aa2cfa988a6ac79e57ad802112285ad8311dec7b34",
+      "source_sha256": "dc314949536adb212d5787950b91ca327a2d551898fa351a0462251a80aba043",
+      "source_task": "approved-valoria-6057c260",
+      "origin": "donor-adaptation",
+      "derived_from": [
+        "Unity/Assets/Experimentos/ValoriaModular25D/Resources/ValoriaModular25D/UI/CoronaBrecha/panel_obsidian.png"
+      ]
     },
     {
       "asset": "mission",
       "width": 2172,
       "height": 724,
-      "sha256": "bd5e03343cfe6460e553293e80c8b1b0ec491eef463982f114f65ce93e439380",
-      "source_sha256": "bd5e03343cfe6460e553293e80c8b1b0ec491eef463982f114f65ce93e439380",
-      "source_task": "exec-edf93a35-57e7-4545-98a8-bcd5e6a22865",
-      "origin": "builtin-imagegen-reference-guided-20261110",
-      "derived_from": "new_generation_only"
+      "sha256": "aa5c7b267683fa490d70c6bcae8fd4fa3461d4780f74a5a264ef1b8b686a3f22",
+      "source_sha256": "7a3c9fba8373443d22e75352769171c31bf35456a25ccaf2e175a6222dca52e7",
+      "source_task": "approved-valoria-6057c260",
+      "origin": "donor-adaptation",
+      "derived_from": [
+        "Unity/Assets/Experimentos/ValoriaModular25D/Resources/ValoriaModular25D/UI/CoronaBrecha/objective_rune.png"
+      ]
     },
     {
       "asset": "nav_castle",
       "width": 674,
       "height": 667,
-      "sha256": "95c15f566e7de854314dc9d481d95bab7b5008668b2bb1a61b90d16819773456",
-      "source_sha256": "db8cd231875f63c5b64d66cd88a7b9e729a3f78cf8b136009cdae32a92162b5f",
-      "source_task": "c1eb2893-47e3-4b82-9810-33b0745f2bb7",
-      "origin": "medals",
-      "derived_from": "new_generation_only"
+      "sha256": "aa44f4a9c2e4307a61221ffc518a0a9fba9b43f0ebd6f7659a59df7c923f3f2c",
+      "source_sha256": "85c986e59e8c58639c26e23a9608c2de76cd03f0f90f2b117f50435bbb369023",
+      "source_task": "approved-valoria-6057c260",
+      "origin": "donor-adaptation",
+      "derived_from": [
+        "Unity/Assets/Experimentos/ValoriaModular25D/Resources/ValoriaModular25D/UI/CoronaBrecha/icon_city.png"
+      ]
     },
     {
       "asset": "nav_provisions",
@@ -60,11 +66,13 @@
       "asset": "nav_raven",
       "width": 667,
       "height": 674,
-      "sha256": "63c24a67ce0ea75058e9759efe18cfa77cb0b148e773a9651ae2ba1baa35e6d0",
-      "source_sha256": "db8cd231875f63c5b64d66cd88a7b9e729a3f78cf8b136009cdae32a92162b5f",
-      "source_task": "c1eb2893-47e3-4b82-9810-33b0745f2bb7",
-      "origin": "medals",
-      "derived_from": "new_generation_only"
+      "sha256": "79d3425ad13f4eac072d1d86aa45a7fa4f081f3af38e14134a205aa33e254847",
+      "source_sha256": "b6120797742b196e9ac7ed75a54bf6a785698f1d96db2948f607cc8deb6c92a9",
+      "source_task": "approved-valoria-6057c260",
+      "origin": "donor-adaptation",
+      "derived_from": [
+        "Unity/Assets/Experimentos/ValoriaModular25D/Resources/ValoriaModular25D/UI/CoronaBrecha/icon_world.png"
+      ]
     },
     {
       "asset": "nav_helm",
@@ -90,21 +98,26 @@
       "asset": "resource",
       "width": 2593,
       "height": 651,
-      "sha256": "f16faacbba20137b9a96b02dd2a613d323a1e14c339d6df9c5ac6e240e0fb60b",
-      "source_sha256": "805835ea73ce1b24162626302fc17164e3bdca7608924b46a791355def2fa8db",
-      "source_task": "c3e689a2-1065-4f27-9415-fa9fc4996f87",
-      "origin": "resource",
-      "derived_from": "new_generation_only"
+      "sha256": "760d77c32b050f7f3f251679397470154663e24f2c03150a5c76ff688f60f512",
+      "source_sha256": "a315e3fed479c6fd895ba70086f5d39c6374c435b301c2da63bdd6c6edc54eec",
+      "source_task": "approved-valoria-6057c260",
+      "origin": "donor-adaptation",
+      "derived_from": [
+        "Unity/Assets/Experimentos/ValoriaModular25D/Resources/ValoriaModular25D/UI/CoronaBrecha/resource_siglet.png"
+      ]
     },
     {
       "asset": "upgrade",
       "width": 2322,
       "height": 494,
-      "sha256": "0b52838109a550b7074fdea148b6d58941653a7a6c2fefbfae866d33fb236706",
-      "source_sha256": "6d95f83a9d4ffd83a41d9dd8c80ffcfa9297335ef500288f38503239fbf19ab9",
-      "source_task": "ba5008e3-0109-4de2-a1b5-a796983c867b",
-      "origin": "upgrade",
-      "derived_from": "new_generation_only"
+      "sha256": "dd8331a0062d3cdcf99bd1d66c915c498c38ffd7052f15c0e39c19a807d743c4",
+      "source_sha256": "7eba7e2318bed1a3ee2825860ac65e3946b406aa47811e447c596ebdf2ded5c3",
+      "source_task": "approved-valoria-6057c260",
+      "origin": "donor-adaptation",
+      "derived_from": [
+        "Unity/Assets/Experimentos/ValoriaModular25D/Resources/ValoriaModular25D/UI/CoronaBrecha/action_arcane.png",
+        "Unity/Assets/Experimentos/ValoriaModular25D/Resources/ValoriaModular25D/UI/CoronaBrecha/icon_hammer.png"
+      ]
     }
   ],
   "art_approved": false,

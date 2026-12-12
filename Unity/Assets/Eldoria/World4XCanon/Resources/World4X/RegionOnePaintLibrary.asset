@@ -1,0 +1,51 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 889aa7bdca6f4863ae81828fb0ffa5b6, type: 3}
+  m_Name: RegionOnePaintLibrary
+  m_EditorClassIdentifier:
+  paintings:
+  - key: ValoriaModular25D/BastionMeadow
+    texture: {fileID: 2800000, guid: a02ba53366a244ceabb6c5a905837b5c, type: 3}
+    sprite: {fileID: 0}
+  - key: ValoriaModular25D/HaulersEarth
+    texture: {fileID: 2800000, guid: b226650166c149e18575251914c3a680, type: 3}
+    sprite: {fileID: 0}
+  - key: ValoriaModular25D/OrganicCobbleRoad
+    texture: {fileID: 2800000, guid: 1a70b59fc9a14c689016de9e1c536a29, type: 3}
+    sprite: {fileID: 0}
+  - key: ValoriaModular25D/Progression/bastion_2
+    texture: {fileID: 2800000, guid: fb5d580eeac057f0b39d157241c13055, type: 3}
+    sprite: {fileID: 21300000, guid: fb5d580eeac057f0b39d157241c13055, type: 3}
+  - key: ValoriaModular25D/Progression/bastion_3
+    texture: {fileID: 2800000, guid: 66c54e6513c359628a9345991f3f5ae0, type: 3}
+    sprite: {fileID: 21300000, guid: 66c54e6513c359628a9345991f3f5ae0, type: 3}
+  - key: ValoriaModular25D/Progression/bastion_4
+    texture: {fileID: 2800000, guid: 16654e42b8b459bdacf9b93ecb6de754, type: 3}
+    sprite: {fileID: 21300000, guid: 16654e42b8b459bdacf9b93ecb6de754, type: 3}
+  - key: ValoriaModular25D/Progression/bastion_5
+    texture: {fileID: 2800000, guid: 3a9c96160aac5a6fa1b6f9609922e590, type: 3}
+    sprite: {fileID: 21300000, guid: 3a9c96160aac5a6fa1b6f9609922e590, type: 3}
+  - key: ValoriaModular25D/bastion_i_hd
+    texture: {fileID: 2800000, guid: c2aecccf5ac14725980519996db9f024, type: 3}
+    sprite: {fileID: 21300000, guid: c2aecccf5ac14725980519996db9f024, type: 3}
+  - key: World4X/Illustrated/Boar
+    texture: {fileID: 2800000, guid: 9e994ab32cea58cd81ce568e6a6f6666, type: 3}
+    sprite: {fileID: 21300000, guid: 9e994ab32cea58cd81ce568e6a6f6666, type: 3}
+  - key: World4X/Illustrated/Quarry
+    texture: {fileID: 2800000, guid: 360c6902347b5140a488ec23e5abb9ef, type: 3}
+    sprite: {fileID: 21300000, guid: 360c6902347b5140a488ec23e5abb9ef, type: 3}
+  - key: World4X/Illustrated/Spawn
+    texture: {fileID: 2800000, guid: a56aae95cd9f51118e6e4aa2794bd61d, type: 3}
+    sprite: {fileID: 21300000, guid: a56aae95cd9f51118e6e4aa2794bd61d, type: 3}
+  - key: World4X/Illustrated/Timber
+    texture: {fileID: 2800000, guid: cdc817f27a0157d992aa9ef37f8d7b57, type: 3}
+    sprite: {fileID: 21300000, guid: cdc817f27a0157d992aa9ef37f8d7b57, type: 3}

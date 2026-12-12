@@ -1,0 +1,13 @@
+{
+  "regionalDeckVerticesWithPainting": {
+    "-550": 176,
+    "450": 176
+  },
+  "unchangedPrimitiveIndexPayloads": 118,
+  "allOtherPrimitiveAttributesIdentical": true,
+  "removedRemoteRailMeshes": 2,
+  "centralCrossingUVsUnchanged": true,
+  "geometryNodesAndTransformsPreserved": 11227,
+  "bytesBefore": 49912632,
+  "bytesAfter": 49704928
+}
