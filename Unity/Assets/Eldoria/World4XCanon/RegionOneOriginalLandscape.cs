@@ -268,6 +268,13 @@ namespace Eldoria.World4XCanon
                     // compressed groups into rows of identical miniature silhouettes.
                     float breadth=family=="CityGrove" || family=="PaintedForestGrove" ? 1.75f : 1.14f;
                     float crown=tree.y*breadth*Mathf.Lerp(.62f,1.41f,core)*Mathf.Lerp(.9f,1.1f,stand);
+                    // Blend the retained AF/AG grove scale into the adjacent continental
+                    // painting without changing planted feet, families or stand density.
+                    // Limit the treatment to this sector and a short transition strip.
+                    float seamX=Mathf.Max(0f,Mathf.Abs(px)-96f);
+                    float seamZ=Mathf.Max(0f,Mathf.Max(-78f-pz,pz-270f));
+                    float seamDistance=Mathf.Sqrt(seamX*seamX+seamZ*seamZ);
+                    crown*=Mathf.Lerp(1.20f,1f,Mathf.SmoothStep(0f,1f,Mathf.Clamp01(seamDistance/24f)));
                     cityTrees[foot]=crown;
                     if(!exterior)
                         AccumulateCover(canopyCover,coverWidth,coverHeight,px,pz,crown);

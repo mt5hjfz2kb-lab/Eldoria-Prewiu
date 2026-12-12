@@ -41,10 +41,11 @@ def run(command,env=None,timeout=40,strict=True):
     return result
 
 
-def inspect(unity):
+def inspect(unity,extra=None):
     roots=[unity.parent/"Data/PlaybackEngines/AndroidPlayer/SDK"]
     roots.extend(Path(os.environ[k]) for k in ("ANDROID_HOME","ANDROID_SDK_ROOT") if os.environ.get(k))
     if os.environ.get("LOCALAPPDATA"):roots.append(Path(os.environ["LOCALAPPDATA"])/"Android/Sdk")
+    if extra:roots.insert(0,extra)
     roots=list(dict.fromkeys(p.resolve() for p in roots if p.is_dir()))
     exe=".exe" if os.name=="nt" else ""
     def first(pattern):
@@ -234,6 +235,44 @@ def exercise(tools,image,apk,meta,out,attempt):
                 daemon.wait(12)
 
 
+def temporary_sdk(unity,directory,report):
+    """Use only the editor's SDK manager and licenses already accepted there."""
+    import shutil
+    player=unity.parent/"Data/PlaybackEngines/AndroidPlayer"
+    sdk=player/"SDK"
+    exe="sdkmanager.bat" if os.name=="nt" else "sdkmanager"
+    managers=sorted(sdk.glob("cmdline-tools/*/bin/"+exe),reverse=True)
+    managers.extend([sdk/"cmdline-tools/bin"/exe,sdk/"tools/bin"/exe])
+    manager=next((x for x in managers if x.is_file()),None)
+    if not manager:raise Unavailable("Unity SDK manager unavailable")
+    if not (sdk/"licenses/android-sdk-license").is_file():
+        raise Unavailable("No existing Android SDK license; no terms accepted by QA")
+    if shutil.disk_usage(directory).free<15*1024**3:
+        raise Unavailable("Less than 15 GiB free for disposable Android runtime")
+    if platform.machine().lower() not in ("amd64","x86_64"):
+        raise Unavailable("Disposable SDK requires x86_64 host")
+    root=directory/"sdk";root.mkdir()
+    licenses=root/"licenses";licenses.mkdir()
+    for f in (sdk/"licenses").iterdir():
+        if f.is_file() and not f.is_symlink() and f.name.startswith("android-"):
+            shutil.copyfile(f,licenses/f.name)
+    env=dict(os.environ,ANDROID_HOME=str(root),ANDROID_SDK_ROOT=str(root),
+             ANDROID_USER_HOME=str(directory/"prefs"))
+    if (player/"OpenJDK").is_dir():env["JAVA_HOME"]=str(player/"OpenJDK")
+    packages=["emulator","platform-tools","system-images;android-34;google_apis;x86_64"]
+    report["temporarySdk"]={"packages":packages,"acceptedNewLicenses":False}
+    # stdin remains closed. A new license or unavailable package must fail.
+    try:
+        result=run([manager,"--sdk_root="+str(root),"--channel=0","--install",*packages],
+                   env,timeout=900,strict=False)
+    except subprocess.TimeoutExpired as e:
+        raise Unavailable("Temporary Android SDK install timed out") from e
+    report["temporarySdk"]["exit"]=result.returncode
+    if result.returncode or not (root/"system-images/android-34/google_apis/x86_64/system.img").is_file():
+        raise Unavailable("Official SDK failed to supply the temporary emulator image")
+    return root
+
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--unity",type=Path,required=True);p.add_argument("--package",type=Path,required=True)
@@ -241,8 +280,18 @@ def main():
     p.add_argument("--mode",choices=("preflight","smoke"),default="smoke");a=p.parse_args()
     a.output.mkdir(parents=True,exist_ok=False)
     r=dict(source=a.source,mode=a.mode,status="PENDING",physicalAndroidTest=False,attempts=[])
+    with tempfile.TemporaryDirectory(prefix="eldoria-android-tools-") as directory:
+        return check_runtime(a,r,Path(directory))
+
+
+def check_runtime(a,r,directory):
     try:
         tools,images=inspect(a.unity)
+        if a.mode=="smoke" and (not tools["emulator"] or not images):
+            r["initialSdk"]={"emulator":bool(tools["emulator"]),"imageCount":len(images)}
+            if not tools["aapt"]:raise Unavailable("Missing aapt for APK verification")
+            _,r["apk"]=package_metadata(a.package,a.source,tools["aapt"])
+            tools,images=inspect(a.unity,temporary_sdk(a.unity,directory,r))
         r.update(sdkTools={k:str(v) if v else None for k,v in tools.items()},installedImages=images,
                  hostArchitecture=platform.machine(),driverSha256=sha(Path(__file__)))
         missing=[k for k,v in tools.items() if not v]
@@ -268,6 +317,7 @@ def main():
     except Unavailable as e:r.update(status="ANDROID_RUNTIME_UNAVAILABLE",reason=str(e))
     except Exception as e:r.update(status="ANDROID_RUNTIME_FAILED",reason=str(e))
     finally:(a.output/"android-runtime.json").write_text(json.dumps(r,ensure_ascii=False,indent=2),encoding="utf-8")
+    if a.mode=="smoke" and r["status"]!="ANDROID_AVD_ACTIVITY_SURFACE_OBSERVED":return 1
     return 1 if r["status"]=="ANDROID_RUNTIME_FAILED" else 0
 
 

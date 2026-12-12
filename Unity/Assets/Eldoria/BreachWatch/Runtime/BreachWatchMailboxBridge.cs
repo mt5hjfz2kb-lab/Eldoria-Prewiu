@@ -67,6 +67,12 @@ namespace Eldoria.BreachWatch
             window=real;
             window.SetParent(vigilia.transform,false);
             ValoriaControllerArtwork.Mark(window);
+            var letter=window.GetComponentInChildren<BreachWatchMailboxEmptyArtwork>(true);
+            if(!letter){
+                letter=BreachWatchMailboxEmptyArtwork.Install(window);
+                letter.FitContentRect=true;
+            }
+            mailbox.BindEmptyIllustration(letter);
             window.anchorMin=Vector2.zero;
             window.anchorMax=Vector2.one;
             window.offsetMin=Vector2.zero;

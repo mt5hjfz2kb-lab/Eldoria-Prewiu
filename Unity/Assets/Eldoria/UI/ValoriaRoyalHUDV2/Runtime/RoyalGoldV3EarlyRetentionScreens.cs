@@ -27,6 +27,48 @@ namespace Eldoria.UI.RoyalGold.V2
         public RoyalButton ScoutsShortcut => scoutsShortcut;
         public GameObject VisibleScreen => IsOpen?screen:null;
 
+        public bool HasCoronaRoom {
+            get {
+                if(!IsOpen || !panelRoot || !back)return false;
+                var panel=panelRoot.GetComponent<Image>();
+                var face=back.targetGraphic as Image;
+                var expected=Resources.Load<Sprite>("ValoriaModular25D/UI/CoronaBrecha/activity_panel_wide");
+                return expected && panel && panel.isActiveAndEnabled && panel.sprite==expected &&
+                    face && face.isActiveAndEnabled && face.sprite==expected && face.raycastTarget;
+            }
+        }
+        public int VisiblePaintingCount {
+            get {
+                if(!IsOpen || !paintedScene || !paintedScene.isActiveAndEnabled || !paintedScene.texture ||
+                   paintedScene.raycastTarget || sceneArtwork.isActiveAndEnabled)return 0;
+                if(OpenDestination==Destination.Scouts)
+                    return paintedScene.texture==paintedScouts && paintedScouts.name=="scouts-painterly-v2" &&
+                        !vigilantsParallax.gameObject.activeInHierarchy ? 1:0;
+                return paintedScene.texture==paintedVigilantsClean && vigilantsParallax.HasStructuralB11
+                    ? 1+vigilantsParallax.VisibleStructuralPlanes:0;
+            }
+        }
+        public bool OwnsLivePainting(Graphic g) {
+            if(!g || g.raycastTarget || !IsOpen || !g.transform.IsChildOf(screenRect))return false;
+            if(g==paintedScene)return VisiblePaintingCount==(OpenDestination==Destination.Scouts?1:7);
+            if(OpenDestination==Destination.Vigilants){
+                if(g==chapterTrail)return true;
+                if(g==guardianBanner)return guardianBannerTexture && guardianBanner.texture==guardianBannerTexture;
+                if(vigilantsParallax && vigilantsParallax.HasStructuralB11)
+                    for(int i=0;i<6;i++)if(g==vigilantsParallax.StructuralPlane(i))return true;
+                return false;
+            }
+            if(g==discoverySeals)return discoverySeals.mainTexture==Resources.Load<Texture2D>("EldoriaRetention/scout-medallions-v5");
+            for(int i=0;i<3;i++){
+                if(g==scoutSheets[i])return scoutParchment && scoutSheets[i].sprite==scoutParchmentSprite &&
+                    scoutParchmentSprite && scoutParchmentSprite.texture==scoutParchment;
+                if(g==scoutArt[i])return scoutArt[i].EmblemOnly &&
+                    g.mainTexture==Resources.Load<Texture2D>("EldoriaRetention/scout-medallions-v5");
+                if(g==scoutContact[i])return scoutContact[i].Role==RoyalGoldV3ScoutPaperDepth.MaterialLayer.DeskContact;
+            }
+            return false;
+        }
+
         ICommandGateway gateway;
         Func<long> now;
         Action refreshed;
@@ -66,7 +108,7 @@ namespace Eldoria.UI.RoyalGold.V2
         RoyalGoldV3EarlyRetentionArtwork sceneArtwork;
         RoyalGoldV3ScoutDiscoverySeals discoverySeals;
         RoyalGoldV3StageTrailGraphic chapterTrail;
-        RoyalIconGraphic battleSwords;
+        Image battleSwords;
         readonly RoyalText[] bossMilestoneLabels=new RoyalText[5];
         RoyalText currentMilestoneLabel;
         // A small heraldic annotation layer above the SAME approved painting.
@@ -78,15 +120,13 @@ namespace Eldoria.UI.RoyalGold.V2
         // Two original zero-cost painterly environments, with the hand-built
         // vector renderer as the graceful fallback in older installations.
         RawImage paintedScene;
-        RoyalGoldV3LayeredFinish scenicDepth;
         RoyalGoldV3VigilantsParallax vigilantsParallax;
         RoyalGoldV3VigilantsTerrainOcclusion nearTerrain;
         RoyalGoldV3VigilantsWorldLight landscapeLight;
         RoyalGoldV3VigilantsRoadFoundation pathFoundation;
         RoyalGoldV3GuardianReliefGraphic guardianRelief;
         Texture2D paintedVigilants, paintedVigilantsClean, paintedScouts, scoutParchment;
-        Sprite scoutParchmentSprite, encounterSkinSprite;
-        Image encounterSkin;
+        Sprite scoutParchmentSprite;
         GameObject screen;
         float width=-1,height=-1,nextUpdate;
         float lastSafeWidth=-1,lastSafeHeight=-1;
@@ -158,7 +198,6 @@ namespace Eldoria.UI.RoyalGold.V2
             if(Hud){Hud.NarrativeOpening-=Close;Hud.SelectionChanged-=SelectionChanged;}
             if(engendroCutout)Destroy(engendroCutout);
             if(scoutParchmentSprite)Destroy(scoutParchmentSprite);
-            if(encounterSkinSprite)Destroy(encounterSkinSprite);
         }
         // The reused Bastion-II render has a neutral studio backdrop.
         // Remove only bright low-chroma backdrop pixels ONCE, retaining the
@@ -296,8 +335,10 @@ namespace Eldoria.UI.RoyalGold.V2
         {
             var r=Rect(name,parent);
             r.gameObject.AddComponent<CanvasRenderer>();
-            var plate=r.gameObject.AddComponent<RoyalGoldV2FrameGraphic>();
-            plate.Primary=false;plate.DecorativeCorners=true;
+            var plate=r.gameObject.AddComponent<Image>();
+            plate.sprite=Resources.Load<Sprite>("ValoriaModular25D/UI/CoronaBrecha/activity_panel_wide");
+            if(!plate.sprite)throw new InvalidOperationException("Retention panel art missing");
+            plate.type=plate.sprite.border==Vector4.zero?Image.Type.Simple:Image.Type.Sliced;
             plate.raycastTarget=catches;
             return r;
         }
@@ -312,26 +353,11 @@ namespace Eldoria.UI.RoyalGold.V2
             Graphic surface;
             var corona=Resources.Load<Sprite>(
                 "ValoriaModular25D/UI/CoronaBrecha/"+(primary || battleStyle==true ? "action_arcane" : "activity_panel_wide"));
-            if(corona)
-            {
-                var image=r.gameObject.AddComponent<Image>();
-                image.sprite=corona;
-                image.type=corona.border==Vector4.zero ? Image.Type.Simple : Image.Type.Sliced;
-                surface=image;
-            }
-            else if(battleStyle.HasValue)
-            {
-                var plate=r.gameObject.AddComponent<RoyalGoldV3RetentionActionGraphic>();
-                plate.Battle=battleStyle.Value;
-                surface=plate;
-            }
-            else
-            {
-                var plate=r.gameObject.AddComponent<RoyalGoldV2FrameGraphic>();
-                plate.Primary=primary;
-                plate.DecorativeCorners=false;
-                surface=plate;
-            }
+            if(!corona)throw new InvalidOperationException("Retention action art missing");
+            var image=r.gameObject.AddComponent<Image>();
+            image.sprite=corona;
+            image.type=corona.border==Vector4.zero?Image.Type.Simple:Image.Type.Sliced;
+            surface=image;
             surface.raycastTarget=true;
             var b=r.gameObject.AddComponent<RoyalButton>();
             b.targetGraphic=surface;
@@ -433,14 +459,9 @@ namespace Eldoria.UI.RoyalGold.V2
             if(!paintedScouts)paintedScouts=
                 Resources.Load<Texture2D>("EldoriaRetention/scouts-illustration");
             paintedScene.enabled=paintedVigilants!=null;
-            // A distinct, transparent foreground of fog, raking light and
-            // parchment depth: the photographed environment stays behind it,
-            // while all real route nodes and touch targets remain above it.
-            scenicDepth=RoyalGoldV3LayeredFinish.Install(art,
-                RoyalGoldV3LayeredFinish.Scene.Vigilants,2);
-            // Reuse the SAME approved painting in four feathered perspective
-            // planes. Its original pixel-space crop stays authoritative.
-            // Draw above the painting but below mist, markers and buttons.
+            // The six authored planes share one cleaned background.
+            sceneArtwork.enabled=false;
+            ((RoyalGoldV3VigilantsLivingLandscape)paintedScene).SetUnshadedPainting(true);
             vigilantsParallax=RoyalGoldV3VigilantsParallax.Install(art,2);
             var seals=Rect("Actual discovered expedition families",art);
             seals.gameObject.AddComponent<CanvasRenderer>();
@@ -556,8 +577,8 @@ namespace Eldoria.UI.RoyalGold.V2
                 heroScene,chapterTrail.transform.GetSiblingIndex());
             creature.gameObject.SetActive(false);
             victoryBanner=Panel(heroScene,"Crónica Real / combat outcome gilded announcement");
-            var victoryPlate=victoryBanner.GetComponent<RoyalGoldV2FrameGraphic>();
-            victoryPlate.Primary=true;
+            var victoryPlate=victoryBanner.GetComponent<Image>();
+            victoryPlate.sprite=Resources.Load<Sprite>("ValoriaModular25D/UI/CoronaBrecha/action_arcane");
             victoryPlate.raycastTarget=false;
             victoryTitle=Text(victoryBanner,"Original victory heading",25,Gold,true);
             victoryTitle.alignment=TextAnchor.MiddleCenter;
@@ -569,24 +590,6 @@ namespace Eldoria.UI.RoyalGold.V2
             victoryGroup.interactable=false;
             victoryBanner.SetAsLastSibling();
             infoCard=Panel(panel,"Progression and expedition information");
-            var encounterTexture=Resources.Load<Texture2D>("EldoriaRetention/encounter-panel-v3");
-            if(encounterTexture)
-            {
-                // Crop only the source's transparent outer margin. Original
-                // PNG bytes and actual gold corner artwork remain intact.
-                encounterSkinSprite=Sprite.Create(encounterTexture,
-                    new Rect(42f,130f,1690f,627f),new Vector2(.5f,.5f),
-                    100f,0,SpriteMeshType.FullRect,new Vector4(128f,128f,128f,128f));
-                var skin=Rect("Reference encounter skin / visual only",infoCard);
-                skin.gameObject.AddComponent<CanvasRenderer>();
-                encounterSkin=skin.gameObject.AddComponent<Image>();
-                encounterSkin.sprite=encounterSkinSprite;
-                encounterSkin.type=Image.Type.Sliced;
-                encounterSkin.fillCenter=true;
-                encounterSkin.pixelsPerUnitMultiplier=2.5f;
-                encounterSkin.raycastTarget=false;
-                Stretch(skin);
-            }
             // The authentic stage-15 creature remains in the world. Other
             // actual canonical adversaries get an engraved, deeply integrated
             // heraldic presence inside the manuscript, NOT a photo crop.
@@ -626,8 +629,9 @@ namespace Eldoria.UI.RoyalGold.V2
                 "Combatir",ExecuteStage,out mainActionLabel,true,true);
             var swords=Rect("Combatir / original crossed swords",mainAction.transform);
             swords.gameObject.AddComponent<CanvasRenderer>();
-            battleSwords=swords.gameObject.AddComponent<RoyalIconGraphic>();
-            battleSwords.Icon=5;battleSwords.color=Ivory;battleSwords.raycastTarget=false;
+            battleSwords=swords.gameObject.AddComponent<Image>();
+            battleSwords.sprite=Resources.Load<Sprite>("ValoriaModular25D/UI/CoronaBrecha/icon_army");
+            battleSwords.preserveAspect=true;battleSwords.raycastTarget=false;
             claimXp=Button(infoCard,"Claim earned hero experience",
                 "RECOGER EXPERIENCIA",CollectXp,out xpLabel);
             scoutParchment=Resources.Load<Texture2D>("EldoriaRetention/scout-parchment-v3");
@@ -663,7 +667,7 @@ namespace Eldoria.UI.RoyalGold.V2
                     var paperImage=paper.gameObject.AddComponent<Image>();
                     paperImage.sprite=scoutParchmentSprite;
                     scoutSheets[i]=paperImage;
-                    paperImage.color=new Color(.24f,.27f,.25f);
+                    paperImage.color=new Color(.96f,.91f,.81f);
                     paperImage.type=Image.Type.Sliced;
                     paperImage.fillCenter=true;
                     // Source margins/curls are in pixels. Keep them compact
@@ -700,7 +704,7 @@ namespace Eldoria.UI.RoyalGold.V2
                 scoutContact[i].transform.SetSiblingIndex(0);
                 if(scoutParchment)
                 {
-                    var sheet=cell.Find("Reference parchment / visual only");
+                    var sheet=scoutSheets[i].rectTransform;
                     if(sheet)sheet.SetSiblingIndex(1);
                 }
                 if(scoutParchment)
@@ -721,8 +725,8 @@ namespace Eldoria.UI.RoyalGold.V2
                     // One inked sheet and its real mission vignette. The large
                     // raised paper border and double gilt thumbnail mounts
                     // compete with the illustrated table at phone scale.
-                    scoutTitles[i].color=Ivory;
-                    scoutCards[i].color=DonorIvory;
+                    scoutTitles[i].color=Ink;
+                    scoutCards[i].color=Ink;
                 }
                 cell.name="Scout / live contract "+(i+1);
             }
@@ -769,9 +773,6 @@ namespace Eldoria.UI.RoyalGold.V2
             if(dailyTreasures!=null && dailyTreasures.IsOpen)
                 dailyTreasures.Close();
             OpenDestination=destination;
-            scenicDepth?.SetScene(destination==Destination.Scouts?
-                RoyalGoldV3LayeredFinish.Scene.Scouts:
-                RoyalGoldV3LayeredFinish.Scene.Vigilants);
             notice="";
             victoryUntil=0f;
             if(victoryGroup)victoryGroup.alpha=0f;
@@ -1451,9 +1452,14 @@ namespace Eldoria.UI.RoyalGold.V2
             var firstUse=vig?EarlyRetentionFirstUseTutorial.Vigilants(s):
                 EarlyRetentionFirstUseTutorial.Explorers(s);
             if(guardianBanner)guardianBanner.gameObject.SetActive(false);
-            var boardBacking=infoCard.GetComponent<RoyalGoldV2FrameGraphic>();
-            if(boardBacking)boardBacking.enabled=vig&&!encounterSkin;
-            if(encounterSkin)encounterSkin.gameObject.SetActive(vig);
+            infoCard.GetComponent<Image>().enabled=vig;
+            // These legacy renderers do not own input. Keep the plane container
+            // active so its real, individually registered B11 children render.
+            if(vigilantsParallax)vigilantsParallax.enabled=false;
+            if(nearTerrain)nearTerrain.enabled=false;
+            if(landscapeLight)landscapeLight.enabled=false;
+            if(pathFoundation)pathFoundation.enabled=false;
+            if(guardianRelief)guardianRelief.enabled=false;
             sceneArtwork.Scouts=!vig;
             sceneArtwork.Chapter=Math.Max(1,(p.LastClearedStage/25)+1);
             if(paintedScene)
@@ -1782,7 +1788,7 @@ namespace Eldoria.UI.RoyalGold.V2
                         scoutTitles[i].Put("SIN ENCARGOS NUEVOS");
                         t.Put("Vuelve a consultar la mesa más tarde.");
                         if(scoutSheets[i])
-                            t.color=DonorMuted;
+                            t.color=Ink;
                         a.interactable=false;label.Put("ESPERAR");scoutIds[i]="";
                         continue;
                     }
@@ -1821,8 +1827,8 @@ namespace Eldoria.UI.RoyalGold.V2
                         bool completed=order.StartedUtcTicks>0&&order.EndsUtcTicks<=now();
                         bool underway=order.StartedUtcTicks>0&&!completed;
                         if(scoutSheets[i])
-                            scoutSheets[i].color=completed?new Color(.38f,.34f,.23f):
-                                underway?new Color(.22f,.31f,.34f):new Color(.24f,.27f,.25f);
+                            scoutSheets[i].color=completed?new Color(1f,.94f,.74f):
+                                underway?new Color(.85f,.94f,.96f):new Color(.96f,.91f,.81f);
                         // All three layers inherit the genuine persisted
                         // order's kind and state. No fake or derived missions.
                         scoutContact[i]?.SetLiveState(order.Kind,underway,completed);
@@ -1852,8 +1858,8 @@ namespace Eldoria.UI.RoyalGold.V2
                     scoutTitles[i].Put(EarlyRetentionRules.ScoutTitle(order.Kind));
                     t.Put(EarlyRetentionRules.ScoutRewardText(order.Kind)+"\n"+state);
                     if(scoutSheets[i])
-                        t.color=order.StartedUtcTicks==0?DonorIvory:
-                            order.EndsUtcTicks<=now()?DonorStatusGold:DonorInProgress;
+                        t.color=order.StartedUtcTicks==0?Ink:
+                            order.EndsUtcTicks<=now()?new Color(.32f,.17f,.04f):new Color(.06f,.21f,.27f);
                     bool hasParty=MarchCapacityRules.Fits(party,s.Available,capacity)&&
                         (route==0||party.Total>=required);
                     bool hasSlot=MarchCapacityRules.CanStart(s,now());

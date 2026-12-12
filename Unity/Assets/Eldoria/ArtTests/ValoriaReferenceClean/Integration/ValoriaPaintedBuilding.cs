@@ -72,15 +72,25 @@ namespace Eldoria.ReferenceClean {
             }
         }
 
+        static Bounds WorldBox(SourceBox part) {
+            // Transform each original renderer box once. Repeatedly expanding a
+            // running float centre around every single corner accumulates a
+            // different rounding error at the two granary fit passes.
+            var matrix=part.owner.localToWorldMatrix;
+            var e=part.local.extents;
+            var result=new Bounds(matrix.MultiplyPoint3x4(part.local.center),Vector3.zero);
+            result.extents=new Vector3(
+                Mathf.Abs(matrix.m00)*e.x+Mathf.Abs(matrix.m01)*e.y+Mathf.Abs(matrix.m02)*e.z,
+                Mathf.Abs(matrix.m10)*e.x+Mathf.Abs(matrix.m11)*e.y+Mathf.Abs(matrix.m12)*e.z,
+                Mathf.Abs(matrix.m20)*e.x+Mathf.Abs(matrix.m21)*e.y+Mathf.Abs(matrix.m22)*e.z);
+            return result;
+        }
+
         public Bounds OriginalBounds() {
-            var bounds = new Bounds(source[0].owner.TransformPoint(source[0].local.center), Vector3.zero);
-            foreach(var part in source) {
-                var low = part.local.min;
-                var high = part.local.max;
-                for(int i=0; i<8; i++)
-                    bounds.Encapsulate(part.owner.TransformPoint(new Vector3((i&1)==0?low.x:high.x,
-                        (i&2)==0?low.y:high.y,(i&4)==0?low.z:high.z)));
-            }
+            // Keep the order of the original Renderer[] aggregation, including
+            // its first Encapsulate, for both width and ground registration.
+            var bounds=WorldBox(source[0]);
+            foreach(var part in source)bounds.Encapsulate(WorldBox(part));
             return bounds;
         }
     }

@@ -103,9 +103,26 @@ def native_viewports(raw):
                 or int(row["stable"]) < 3 or int(row["attempts"]) < int(row["stable"])):
             raise ValueError("City display and production camera disagree: " + line)
         rows.append(row)
-    if [row["requested"] for row in rows] != list(sizes) * 2:
+    if [row["requested"] for row in rows] != list(sizes) * 3:
         raise ValueError("Missing or repeated native city backbuffer measurements")
     return rows
+
+def entry_proofs(raw):
+    # The second pair of returns is the Bastion II fixture. Require the
+    # actual down/up selection receipt immediately after each of those returns.
+    entry=b"VALORIA_CITY_ENTRY_OK viewport="
+    touch=b"VALORIA_BARRACKS_DIRECT_TOUCH_OK viewport="
+    events=[]
+    for line in raw.splitlines():
+        for prefix in (entry,touch):
+            if line.startswith(prefix):
+                events.append((prefix,line[len(prefix):].split(b" ",1)[0].decode("ascii")))
+    expected=[(entry,size) for size in sizes]
+    for size in sizes:
+        expected.extend([(entry,size),(touch,size)])
+    if events!=expected:
+        raise ValueError("Incomplete or reordered city return and direct touch evidence: "+str(events))
+    return [size for kind,size in events if kind==entry]
 
 def transition_trace(raw):
     """Require the real selected rotation and every closure/reload to be observed."""
@@ -196,10 +213,8 @@ def validate(folder,name,sha,version):
     result["focusTrace"]={"logSha256":native.sha256(raw),"lines":len(trace),"fixturePhases":sorted(fixture_phases)}
     result["nativeViewports"]=native_viewports(raw)
     result["transitionTrace"]=transition_trace(raw)
-    entries=[line.removeprefix(b"VALORIA_CITY_ENTRY_OK viewport=").decode("ascii")
-             for line in raw.splitlines() if line.startswith(b"VALORIA_CITY_ENTRY_OK viewport=")]
-    if sorted(entries)!=sorted(sizes):raise ValueError("Missing or repeated native city entry proof: "+str(entries))
-    result["cityEntryViewports"]=entries
+    result["cityEntryViewports"]=entry_proofs(raw)
+    result["directBarracksViewports"]=list(sizes)
     result["measurementInputs"]={p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in (HERE/"run.py",HERE/"CityFrames.cs.inc",HERE/"CityPortraitEvidence.cs",advanced)}
     return result
 native.stage=staged

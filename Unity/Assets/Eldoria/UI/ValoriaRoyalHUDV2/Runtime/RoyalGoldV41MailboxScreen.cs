@@ -37,7 +37,7 @@ namespace Eldoria.UI.RoyalGold.V2
         RoyalText attachmentsHeading;
         int attachmentCount;
         public int VisibleRewardAttachments=>rewardAttachments.Count(a=>a.Root&&a.Root.gameObject.activeInHierarchy);
-        RoyalGoldV41ReportArtwork reportArtwork;
+        RectTransform reportHeader;
         RawImage scoutVignette;
         Texture2D scoutVignettesAtlas;
         int scoutFamily=-1;
@@ -48,7 +48,6 @@ namespace Eldoria.UI.RoyalGold.V2
         Button reportToggle;
         bool reportExpanded=true;
         int reportMetricCount;
-        RoyalGoldV41ReportArtwork.Motif reportMotif;
         readonly RoyalText[] resourceAmounts=new RoyalText[3];
         readonly Graphic[] resourceIcons=new Graphic[3];
         readonly List<Image> messageIcons=new List<Image>();
@@ -63,7 +62,14 @@ namespace Eldoria.UI.RoyalGold.V2
         readonly List<RoyalText> messageArrows=new List<RoyalText>();
         RectTransform listBoard,detailBoard,detailViewport;
         RoyalText emptyState,listSummary;
-        Image watermark;
+        Graphic emptyIllustration;
+        public void BindEmptyIllustration(Graphic art)
+        {
+            if(!art || art.transform.parent!=window || art.raycastTarget ||
+                (emptyIllustration && emptyIllustration!=art))
+                throw new InvalidOperationException("Invalid mailbox illustration owner");
+            emptyIllustration=art;
+        }
         ScrollRect detailScroll;
         int visibleRowCount=-1;
         int currentPageSize=5;
@@ -224,9 +230,10 @@ namespace Eldoria.UI.RoyalGold.V2
             }
             else
             {
-                // This frame is present, byte-identical, in the donor itself.
-                var frame=rect.gameObject.AddComponent<RoyalGoldV2FrameGraphic>();
-                frame.DecorativeCorners=true;frame.Primary=false;graphic=frame;
+                var frame=rect.gameObject.AddComponent<Image>();
+                frame.sprite=MailboxCoronaSprite("world_rune");
+                frame.type=Image.Type.Sliced;
+                graphic=frame;
             }
             graphic.raycastTarget=true;graphic.color=Color.white;
             var button=rect.gameObject.AddComponent<Button>();
@@ -258,7 +265,7 @@ namespace Eldoria.UI.RoyalGold.V2
             foreach(var kind in new[]{"wood","stone","food"})
                 if(!Resources.Load<Sprite>("VigiliaArt/FreshArt/"+kind))
                     throw new InvalidOperationException("Missing donor mailbox resource: "+kind);
-            if(!RoyalGoldV41SourceArt.Get("mail-card",20))
+            if(!RoyalGoldV41SourceArt.CoronaPocket())
                 throw new InvalidOperationException("Missing donor mailbox row face");
             RoyalText buttonCaption;
             var btn=MakeButton("V41 / Buzón shortcut",hud.transform,"CORREO",Open,out buttonCaption);
@@ -268,26 +275,17 @@ namespace Eldoria.UI.RoyalGold.V2
             w.offsetMin=w.offsetMax=Vector2.zero;
             w.gameObject.AddComponent<CanvasRenderer>();
             var bg=w.gameObject.AddComponent<Image>();bg.color=Night;bg.raycastTarget=true;
-            // Full-scene painted vellum and brass underlay replaces the blank
-            // black screen; it never owns interaction or game state.
-            var scenery=Node("Mailbox / illustrated matte background",w);
-            scenery.anchorMin=Vector2.zero;scenery.anchorMax=Vector2.one;
-            scenery.offsetMin=scenery.offsetMax=Vector2.zero;
-            scenery.gameObject.AddComponent<CanvasRenderer>();
-            var matte=scenery.gameObject.AddComponent<RoyalGoldV41MailboxBackdrop>();
-            matte.color=Color.white;matte.raycastTarget=false;
+            // Replace the former procedural matte on the existing modal
+            // background, using the same imported donor folio as the mailbox
+            // theme. No second graphic, new hit target or altered callbacks.
+            bg.sprite=MailboxCoronaSprite("activity_panel_wide");
+            bg.type=Image.Type.Sliced;
+            bg.color=Color.white;
             listBoard=PaperFrame("Mailbox / adaptive collection frame",w,
                 new Color(.19f,.155f,.115f,.95f),.68f);
             detailBoard=PaperFrame("Mailbox / report document",w,
                 new Color(.925f,.865f,.752f,.99f),.86f);
             detailBoard.gameObject.SetActive(false);
-            watermark=RoyalGoldV41SourceArt.Surface(w,"mail-narrative");
-            watermark.name="Mailbox / passive manuscript watermark";
-            watermark.color=new Color(.84f,.70f,.43f,.28f);
-            watermark.raycastTarget=false;
-            // Above the matte but behind the manuscript: a decorative
-            // source icon, never a fabricated message or input.
-            watermark.rectTransform.SetSiblingIndex(1);
             emptyState=Label("Mailbox / genuine empty state",w,24,true);
             emptyState.color=new Color(.93f,.83f,.64f);
             emptyState.alignment=TextAnchor.MiddleCenter;
@@ -331,9 +329,11 @@ namespace Eldoria.UI.RoyalGold.V2
             {
                 int slot=i;
                 var button=MakeButton("Buzón / mensaje "+i,w,"",()=>SelectRow(slot),out var label,
-                    "mail-card",20);
+                    "ValoriaModular25D/UI/CoronaBrecha/wallet_inset");
                 messageButtons.Add(button);messageLabels.Add(label);
                 var surface=(Image)button.targetGraphic;
+                surface.sprite=RoyalGoldV41SourceArt.CoronaPocket();
+                surface.type=Image.Type.Sliced;
                 messageSurfaces.Add(surface);
                 label.color=new Color(.08f,.07f,.05f);label.alignment=TextAnchor.MiddleLeft;
                 var unread=RoyalGoldV41SourceArt.Surface((RectTransform)button.transform,"unread-dot");
@@ -363,8 +363,13 @@ namespace Eldoria.UI.RoyalGold.V2
             detailScroll.viewport=detailViewport;
             detailSheet=Node("Mailbox / scrollable assembled report",detailViewport);
             detailSheet.gameObject.AddComponent<CanvasRenderer>();
-            reportArtwork=detailSheet.gameObject.AddComponent<RoyalGoldV41ReportArtwork>();
-            reportArtwork.raycastTarget=false;
+            // The document stays on the existing pale detail board. The dark
+            // heading scrolls with the saved report, including multiline titles.
+            reportHeader=Node("Corona / report heading",detailSheet);
+            var headingFace=reportHeader.gameObject.AddComponent<Image>();
+            headingFace.sprite=MailboxCoronaSprite("panel_obsidian");
+            headingFace.type=Image.Type.Sliced;
+            headingFace.raycastTarget=false;
             // Exactly the same four real-source vignette quadrants as the
             // Explorers table. Every detail reads its persisted Kind; no new
             // map coordinates, unseen enemy or fabricated expedition exists.
@@ -412,7 +417,8 @@ namespace Eldoria.UI.RoyalGold.V2
             rect.gameObject.AddComponent<CanvasRenderer>();
             var back=rect.gameObject.AddComponent<Image>();
             back.color=color;back.raycastTarget=false;
-            var edge=RoyalGoldV41SourceArt.Surface(rect,"HeroCardNineSliceGold",48);
+            var edge=RoyalGoldV41SourceArt.Surface(rect,"ValoriaModular25D/UI/CoronaBrecha/wallet_inset");
+            edge.sprite=RoyalGoldV41SourceArt.CoronaPocket();
             edge.name=name+" / independent metal nine-slice";
             if(edge.sprite)
             {
@@ -536,23 +542,28 @@ namespace Eldoria.UI.RoyalGold.V2
             listBoard.gameObject.SetActive(!selected);
             Position(detailBoard,left,contentTop,usable,available);
             detailBoard.gameObject.SetActive(selected);
-            float lowerStart=bodyY+bodyHeight+Mathf.Min(30f,h*.035f);
-            float lowerEnd=h-bottom-navH;
-            float lowerRoom=Mathf.Max(0f,lowerEnd-lowerStart);
-            float watermarkSize=Mathf.Min(usable*.55f,
-                Mathf.Clamp(lowerRoom*.65f,105f,460f));
-            Position(watermark.rectTransform,
-                left+(usable-watermarkSize)*.5f,
-                lowerStart+Mathf.Max(0f,(lowerRoom-watermarkSize)*.5f),
-                watermarkSize,watermarkSize);
-            watermark.gameObject.SetActive(!selected && count<=1);
+            bool empty=!selected && count==0;
+            bool showLetter=empty && emptyIllustration &&
+                ((!wide && w>=285f && h>=530f) || (wide && w>=1100f && h>=650f));
+            if(emptyIllustration)emptyIllustration.gameObject.SetActive(showLetter);
+            if(showLetter)
+            {
+                // Keep the entire art between the tabs and caption. The caption
+                // and page navigation retain separate rows on the smallest phone.
+                float letterBottom=Mathf.Min(contentTop+available-60f,h*.69f);
+                Position(emptyIllustration.rectTransform,left,contentTop,usable,
+                    Mathf.Max(1f,letterBottom-contentTop));
+                Position(emptyState.rectTransform,left+12f,letterBottom+4f,usable-24f,
+                    Mathf.Max(36f,Mathf.Min(82f,contentTop+available-letterBottom-4f)));
+                listBoard.gameObject.SetActive(false);
+            }
+            else Position(emptyState.rectTransform,left+30f,bodyY+42f,
+                usable-60f,Mathf.Max(65f,bodyHeight-86f));
             Position(listSummary.rectTransform,left+18f,
                 bodyY+bodyHeight-33f,usable-36f,27f);
-            listSummary.gameObject.SetActive(!selected);
-            Position(emptyState.rectTransform,left+30f,bodyY+42f,
-                usable-60f,Mathf.Max(65f,bodyHeight-86f));
+            listSummary.gameObject.SetActive(!selected && !showLetter);
             emptyState.fontSize=Pixels(Mathf.Clamp(Mathf.RoundToInt(23f*fontScale),19,28));
-            emptyState.gameObject.SetActive(!selected && count==0);
+            emptyState.gameObject.SetActive(empty);
             float rowPad=wide?12f:11f;
             float innerW=usable-2f*rowPad;
             for(int i=0;i<messageButtons.Count;i++)
@@ -634,8 +645,9 @@ namespace Eldoria.UI.RoyalGold.V2
                         var a=new RewardAttachment();
                         a.Root=Node("Mailbox / genuine reward attachment "+i,detailSheet);
                         a.Root.gameObject.AddComponent<CanvasRenderer>();
-                        var frame=a.Root.gameObject.AddComponent<RoyalGoldV2FrameGraphic>();
-                        frame.DecorativeCorners=true;frame.Primary=false;frame.raycastTarget=false;
+                        var frame=a.Root.gameObject.AddComponent<Image>();
+                        frame.sprite=RoyalGoldV41SourceArt.CoronaPocket();
+                        frame.type=Image.Type.Sliced;frame.raycastTarget=false;
                         a.Icon=Node("Mailbox / original resource packet "+i,a.Root).gameObject.AddComponent<Image>();
                         a.Icon.preserveAspect=true;a.Icon.raycastTarget=false;
                         a.Amount=Label("Mailbox / saved attachment amount "+i,a.Root,19,true);
@@ -764,7 +776,6 @@ namespace Eldoria.UI.RoyalGold.V2
                     width-60f,compositionH);
             }
             float storyTop=compositionTop+compositionH+16f;
-            Rect artPicture=Rect.zero;
             if(scoutVignette!=null && scoutVignette.gameObject.activeSelf &&
                 scoutVignette.texture!=null)
             {
@@ -791,7 +802,6 @@ namespace Eldoria.UI.RoyalGold.V2
                 }
                 scoutVignette.uvRect=new Rect(tile.center.x-cropW*.5f,
                     tile.center.y-cropH*.5f,cropW,cropH);
-                artPicture=new Rect(imageX,imageY,imageWidth,imageHeight);
                 storyTop=imageY+imageHeight+29f;
             }
             bool hasBody=!string.IsNullOrWhiteSpace(detail.text);
@@ -831,8 +841,7 @@ namespace Eldoria.UI.RoyalGold.V2
             Position(detailSheet,0f,0f,width,totalHeight);
             detailSheet.anchoredPosition=new Vector2(0f,
                 Mathf.Clamp(readingOffset,0f,Mathf.Max(0f,(totalHeight-viewportHeight)*layoutUnit)));
-            reportArtwork.Configure(reportMotif,reportMetricCount,cols,metricTop,
-                cardH,storyTop,storyHeight,footerTop+footerH,artPicture,layoutUnit);
+            Position(reportHeader,4f,0f,width-8f,headerH+6f);
         }
         void SetCategory(string value){category=value;offset=0;selectedId=null;reportExpanded=true;Refresh();}
         void Page(int delta)
@@ -983,12 +992,6 @@ namespace Eldoria.UI.RoyalGold.V2
             if(scoutVignette!=null)
                 scoutVignette.gameObject.SetActive(hasNarrative&&scoutFamily>=0&&
                     scoutFamily<=3&&scoutVignette.texture!=null);
-            reportMotif=battle!=null?(battle.EffectiveOutcome=="draw"?RoyalGoldV41ReportArtwork.Motif.Archive:battle.EffectiveOutcome=="victory"?
-                RoyalGoldV41ReportArtwork.Motif.BattleVictory:
-                RoyalGoldV41ReportArtwork.Motif.BattleDefeat):
-                hasNarrative&&selected.DiscoveryKind>=0&&selected.DiscoveryKind<=3?
-                (RoyalGoldV41ReportArtwork.Motif)((int)RoyalGoldV41ReportArtwork.Motif.Frontier+
-                    selected.DiscoveryKind):RoyalGoldV41ReportArtwork.Motif.Archive;
             bool compact=detailViewport!=null&&detailViewport.rect.width<580f;
             reportKicker.Put(battle!=null?(compact?"CRÓNICA DEL CAMINO":
                 "CRÓNICA DEL CAMINO · INFORME AUTÉNTICO"):
@@ -1121,14 +1124,7 @@ namespace Eldoria.UI.RoyalGold.V2
 #else
                     messageUnreadDots[i].gameObject.SetActive(!msg.Read);
 #endif
-                    messageSurfaces[i].color=msg.Read?
-                        new Color(.84f,.84f,.83f,.92f):Color.white;
-                    // Ink belongs on the pale parchment; the inherited ivory
-                    // made both subtitles and timestamps nearly invisible.
-                    messageSubtitles[i].color=msg.Read?
-                        new Color(.38f,.33f,.29f):new Color(.28f,.22f,.16f);
-                    messageDates[i].color=new Color(.38f,.31f,.24f);
-                    messageSurfaces[i].color=msg.Read?new Color(.23f,.27f,.28f):new Color(.27f,.33f,.36f);
+                    messageSurfaces[i].color=msg.Read?new Color(.78f,.81f,.82f):Color.white;
                     messageLabels[i].color=msg.Read?MailboxMuted:MailboxIvory;
                     messageSubtitles[i].color=MailboxMuted;
                     messageDates[i].color=MailboxStatusGold;

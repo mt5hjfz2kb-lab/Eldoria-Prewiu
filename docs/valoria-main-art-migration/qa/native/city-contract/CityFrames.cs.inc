@@ -209,6 +209,14 @@
             Need(hits.Count>0,"No pointer hit at the city label");
             var first=hits[0].gameObject;
             var owner=button.gameObject;
+            foreach(var hit in hits.Take(6)){
+                var clicked=ExecuteEvents.GetEventHandler<IPointerClickHandler>(hit.gameObject);
+                var ancestor=hit.gameObject.GetComponentInParent<BuildingLabel>();
+                Debug.Log("VALORIA_ENTRY_HIT level="+host.City.Gateway.Snapshot().BastionLevel+
+                    " viewport="+size+" point="+point+" object="+hit.gameObject.name+
+                    " label="+(ancestor?ancestor.name:"-")+" handler="+(clicked?clicked.name:"-")+
+                    " expected="+(clicked==owner)+" depth="+hit.depth);
+            }
             Need(ExecuteEvents.GetEventHandler<IPointerClickHandler>(first)==owner &&
                 ExecuteEvents.GetEventHandler<IPointerDownHandler>(first)==owner &&
                 ExecuteEvents.GetEventHandler<IPointerUpHandler>(first)==owner,

@@ -89,6 +89,11 @@ namespace Eldoria.BreachWatch
                 label.Label.font=font;
                 label.Label.color=new Color32(248,238,220,255);
             }
+            // Clamped projections can stack in portrait. Keep the return label
+            // above sibling world labels only, below the HUD and modal stack.
+            // Retain every original button, projected rect and event handler.
+            var city=layer.Find("Guidance valoria-map-city");
+            if(city)city.SetAsLastSibling();
         }
         // Enumerate decorative donors only. Real heroes, troops, nodes and
         // mission illustrations remain the same authoritative game content.
@@ -113,6 +118,9 @@ namespace Eldoria.BreachWatch
             // illustration/material nodes qualify. Old painters stay retired.
             var recovered=graphic.GetComponentInParent<BreachWatchRecoveredRetentionArt>();
             if(recovered && recovered.Owns(graphic))return false;
+            // Only exact, non-interactive controller-owned paintings qualify.
+            // A second copy of the texture or a namesake remains retired.
+            if(ValoriaControllerArtwork.OwnsRetentionPainting(graphic))return false;
             if(graphic.name.StartsWith("Vigilants / original paint plane / "))return true;
             if(graphic.name.StartsWith("March art / "))return true;
             string type=graphic.GetType().Name;

@@ -1347,11 +1347,12 @@ namespace Eldoria.HeroesUI
                         illustratedDesktop?
                             "Aquí residen los héroes de Valoria.\nReclútalos, fortalécelos y lidera con ellos.":
                             "Aquí residen los héroes de Valoria. Reclútalos, fortalécelos y lidera con ellos.",
-                    titleX,illustratedDesktop?143f:92f,
+                    titleX,illustratedDesktop?135f:92f,
                     illustratedDesktop?Mathf.Min(referenceStageWidth*.87f,900f):
                         Mathf.Min(w*.65f,900f),
-                    illustratedDesktop?77f:portraitLayout?25f:40f,
-                    illustratedDesktop?24:portraitLayout?17:21,TextAnchor.MiddleLeft);
+                    illustratedDesktop?Mathf.Min(77f,headerH-70f-135f-18f):portraitLayout?25f:40f,
+                    illustratedDesktop?24:portraitLayout?17:21,
+                    illustratedDesktop?TextAnchor.UpperLeft:TextAnchor.MiddleLeft);
             // The reference contains four category tabs; only TODOS has a
             // backing game-state contract. Future categories are visibly
             // reserved, not fake functional filters or touch targets.
@@ -1468,8 +1469,11 @@ namespace Eldoria.HeroesUI
                 // This makes the physical card a layered object in the hall,
                 // rather than a flat rectangle over a photograph. It cannot
                 // intercept input and never owns state.
-                RoyalGoldV3LayeredFinish.Install(card,
-                    RoyalGoldV3LayeredFinish.Scene.Panel,card.childCount);
+                // The donor card already owns its single authored inset; do not
+                // instantiate the retired procedural foreground in Corona mode.
+                if(!coronaTypography)
+                    RoyalGoldV3LayeredFinish.Install(card,
+                        RoyalGoldV3LayeredFinish.Scene.Panel,card.childCount);
                 // A freestanding engraved frame, not an opaque UI rectangle
                 // flattened into the architectural background.
                 Surface("Hall / card inner bronze bevel",card,4f,4f,cardW-8f,2f,

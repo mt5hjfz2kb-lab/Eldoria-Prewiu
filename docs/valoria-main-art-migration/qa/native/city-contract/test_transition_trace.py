@@ -1,6 +1,6 @@
 """Trace parser tests; no Unity or external service required."""
 import unittest
-from run import native_viewports, transition_trace
+from run import native_viewports, transition_trace, entry_proofs
 
 
 def fixture():
@@ -25,9 +25,9 @@ def raw(rows):
 class TraceTests(unittest.TestCase):
     def test_actual_backbuffer(self):
         rows = [f"VALORIA_CITY_NATIVE_VIEW requested={size} selected={size} screen={size} display={size} camera={size} stable=3 attempts=4"
-                for size in ("390x844", "844x390") * 2]
+                for size in ("390x844", "844x390") * 3]
         raw = "\n".join(rows).encode()
-        self.assertEqual(len(native_viewports(raw)), 4)
+        self.assertEqual(len(native_viewports(raw)), 6)
         for key in ("selected", "screen", "display", "camera"):
             with self.subTest(key=key), self.assertRaises(ValueError):
                 native_viewports(raw.replace((key + "=390x844").encode(), (key + "=640x480").encode(), 1))
@@ -35,7 +35,16 @@ class TraceTests(unittest.TestCase):
             with self.subTest(bad=bad), self.assertRaises(ValueError):
                 native_viewports(raw.replace(b"stable=3", bad, 1))
         with self.assertRaises(ValueError):
-            native_viewports("\n".join(rows[:3]).encode())
+            native_viewports("\n".join(rows[:5]).encode())
+    def test_direct_entry_sequence(self):
+        def raw_log(events):return bytes([10]).join(e.encode() for e in events)
+        a,b=["VALORIA_CITY_ENTRY_OK viewport="+size for size in ("390x844","844x390")]
+        c,d=[row.replace("CITY_ENTRY","BARRACKS_DIRECT_TOUCH")+" frame=99" for row in (a,b)]
+        events=[a,b,a,c,b,d]
+        self.assertEqual(entry_proofs(raw_log(events)),["390x844","844x390"]*2)
+        for bad in (events[:2],events[:-1],events+[d],[a,b,a,b,c,d],[a,b,a,d,b,c]):
+            with self.assertRaises(ValueError):
+                entry_proofs(raw_log(bad))
     def test_valid(self):
         self.assertEqual(len(transition_trace(raw(fixture()))),46)
     def test_fake(self):

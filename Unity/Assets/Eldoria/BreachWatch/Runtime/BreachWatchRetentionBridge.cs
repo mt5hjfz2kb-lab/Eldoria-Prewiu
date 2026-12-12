@@ -31,10 +31,20 @@ namespace Eldoria.BreachWatch
         bool viewportRedirected;
         public bool IsShowing => retention && retention.IsOpen &&
             root && root.parent==canvas.transform;
-        public bool ReplacedOldChrome => false;
+        public bool ReplacedOldChrome {
+            get {
+                if(!IsShowing || !retention.HasCoronaRoom)return false;
+                foreach(var graphic in root.GetComponentsInChildren<Graphic>(false))
+                    if(graphic.isActiveAndEnabled && BreachWatchProductionPresentation.IsRetiredPainter(graphic))
+                        return false;
+                return true;
+            }
+        }
         public RectTransform LiveScreenRect => IsShowing?root:null;
-        public bool HasSingleRestoredScoutsPainting => false;
-        public int RestoredPlaneCount => 0;
+        public bool HasSingleRestoredScoutsPainting => IsShowing &&
+            retention.OpenDestination==RoyalGoldV3EarlyRetentionScreens.Destination.Scouts &&
+            retention.VisiblePaintingCount==1;
+        public int RestoredPlaneCount => IsShowing?retention.VisiblePaintingCount:0;
         public bool OwnsActualSafeViewport => viewportRedirected &&
             actualSafeField!=null && retention &&
             ReferenceEquals(actualSafeField.GetValue(retention),root);
@@ -65,7 +75,7 @@ namespace Eldoria.BreachWatch
             parent=rect.parent;sibling=rect.GetSiblingIndex();
             root=rect;
             root.SetParent(canvas.transform,false);
-            ValoriaControllerArtwork.Mark(root);
+            ValoriaControllerArtwork.MarkRetention(root,retention);
             root.anchorMin=Vector2.zero;root.anchorMax=Vector2.one;
             root.offsetMin=Vector2.zero;root.offsetMax=Vector2.zero;
             root.SetAsLastSibling();

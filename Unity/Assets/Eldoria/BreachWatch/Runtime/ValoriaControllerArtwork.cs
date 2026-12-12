@@ -10,6 +10,22 @@ namespace Eldoria.BreachWatch
     {
         Eldoria.HeroesUI.HeroesApprovedDestination heroes;
 
+        Eldoria.UI.RoyalGold.V2.RoyalGoldV3EarlyRetentionScreens retention;
+
+        public static void MarkRetention(RectTransform root,Eldoria.UI.RoyalGold.V2.RoyalGoldV3EarlyRetentionScreens controller)
+        {
+            if(!controller || controller.VisibleScreen!=root.gameObject)return;
+            Mark(root);
+            root.GetComponent<ValoriaControllerArtwork>().retention=controller;
+        }
+
+        public static bool OwnsRetentionPainting(Graphic graphic)
+        {
+            var marker=graphic.GetComponentInParent<ValoriaControllerArtwork>(true);
+            return marker && marker.retention && marker.retention.VisibleScreen==marker.gameObject &&
+                marker.retention.OwnsLivePainting(graphic);
+        }
+
         public static void MarkHeroes(RectTransform root,Eldoria.HeroesUI.HeroesApprovedDestination owner)
         {
             if(!owner || owner.VisibleRoot!=root)return;

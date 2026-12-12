@@ -160,8 +160,11 @@ namespace Eldoria.World4XCanon
             site.transform.SetParent(parent,false);
             var anchor=site.transform.position;
             bool wood=id=="forest-valoria" || id.StartsWith("region1:wood:",StringComparison.Ordinal);
-            AddYard(site.transform,wood?34f:39f);
-            Place(site.transform,wood?"Timber":"Quarry",wood?25f:27.5f,anchor);
+            // Keep the entire worksite footprint and its illustrated silhouette at the
+            // existing near-resource contract; the logical target is independent.
+            float width=RegionOneReferenceNodes.BastionOneVisualWidth*RegionOneResourceModels.NearCityWidthRatio;
+            AddYard(site.transform,width);
+            Place(site.transform,wood?"Timber":"Quarry",width,anchor);
             return site;
         }
         void OnDestroy()
