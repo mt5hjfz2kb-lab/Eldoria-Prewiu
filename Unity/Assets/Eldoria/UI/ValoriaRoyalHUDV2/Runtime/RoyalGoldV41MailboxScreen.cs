@@ -681,7 +681,7 @@ namespace Eldoria.UI.RoyalGold.V2
             if(!attachmentsHeading)
             {
                 attachmentsHeading=Label("Mailbox / genuine attached rewards heading",detailSheet,17,true);
-                attachmentsHeading.color=new Color(.94f,.80f,.54f);
+                attachmentsHeading.color=new Color(.35f,.225f,.105f);
             }
             attachmentsHeading.Put("OBJETOS ADJUNTOS");
             attachmentsHeading.gameObject.SetActive(attachmentCount>0);
