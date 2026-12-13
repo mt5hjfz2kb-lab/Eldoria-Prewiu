@@ -59,12 +59,15 @@ namespace Eldoria.BreachWatch
                 root.anchorMin=Vector2.zero;root.anchorMax=Vector2.one;
                 root.offsetMin=root.offsetMax=Vector2.zero;
             }
+            Canvas.preWillRenderCanvases+=FitRegionalInk;
             Canvas.willRenderCanvases+=Enforce;
             Enforce();
         }
         // Experimental's projected city and world controls share one rune face.
         // Leave Main's projection, collider, Button and event handlers in place.
-        static void InstallJourneyNameplates(RectTransform layer)
+        readonly List<ValoriaNameplateInk> regionalInk=new List<ValoriaNameplateInk>();
+        RectTransform cartouche;
+        void InstallJourneyNameplates(RectTransform layer)
         {
             var rune=Resources.Load<Sprite>("ValoriaModular25D/UI/CoronaBrecha/world_rune");
             var font=Resources.Load<Font>("VigiliaArt/Fonts/SourceSans3-Semibold");
@@ -86,12 +89,19 @@ namespace Eldoria.BreachWatch
                 image.raycastTarget=old.raycastTarget;
                 old.enabled=false;
                 label.Select.targetGraphic=image;
+                if(label.name!="Guidance sawmill" && label.name!="Guidance barracks" && label.name!="Guidance granary")
+                {
+                    var ink=plate.AddComponent<ValoriaNameplateInk>();
+                    ink.Bind(label);
+                    regionalInk.Add(ink);
+                }
                 label.Label.font=font;
                 label.Label.color=new Color32(248,238,220,255);
             }
             // Clamped projections can stack in portrait. Keep the return label
             // above sibling world labels only, below the HUD and modal stack.
             // Retain every original button, projected rect and event handler.
+            cartouche=GetComponent<BreachWatchHud>().BuildingPanel;
             var city=layer.Find("Guidance valoria-map-city");
             if(city)city.SetAsLastSibling();
         }
@@ -135,6 +145,12 @@ namespace Eldoria.BreachWatch
             if(graphic is Image image)return IsRetiredTexture(image.sprite?image.sprite.texture:null);
             if(graphic is RawImage raw)return IsRetiredTexture(raw.texture);
             return false;
+        }
+        void FitRegionalInk()
+        {
+            // BuildingLabel projects in LateUpdate. Fit before Unity rebuilds meshes,
+            // including synchronous Canvas.ForceUpdateCanvases on rotation.
+            foreach(var ink in regionalInk)if(ink)ink.Fit(cartouche);
         }
         public void Enforce()
         {
@@ -331,6 +347,10 @@ namespace Eldoria.BreachWatch
                     return graphic.name+" / "+graphic.GetType().Name;
             return "";
         }
-        void OnDestroy(){Canvas.willRenderCanvases-=Enforce;}
+        void OnDestroy()
+        {
+            Canvas.preWillRenderCanvases-=FitRegionalInk;
+            Canvas.willRenderCanvases-=Enforce;
+        }
     }
 }

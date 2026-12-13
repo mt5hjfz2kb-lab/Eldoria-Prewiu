@@ -884,13 +884,15 @@ namespace Eldoria.BreachWatch
             // When the canonical world map returns to city it resets the
             // city camera. Restore the approved playable Bastion/bridge
             // composition exactly once, without stealing pan/zoom afterward.
-            if(lastWorldMode && !host.InWorld && cityComposition)
+            bool returning=lastWorldMode && !host.InWorld && cityComposition;
+            if(returning)
                 cityComposition.OnCityReentered(Screen.width,Screen.height);
             lastWorldMode=host.InWorld;
             SyncLiveCamera();
             if(lastWidth!=Screen.width||lastHeight!=Screen.height||
                lastSafeArea!=Screen.safeArea)
                 Reflow(Screen.width,Screen.height);
+            if(returning)cityComposition.FitBarracksOnReturn();
             if(firstBuildGuide && firstBuildGuide.gameObject.activeInHierarchy)
             {
                 bool parcel=firstBuildGuide.parent==firstBuildParcel;

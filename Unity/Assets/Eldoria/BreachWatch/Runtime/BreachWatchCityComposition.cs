@@ -222,38 +222,26 @@ namespace Eldoria.BreachWatch
             originalZoom=cityCamera.orthographicSize;
             originalPosition=cityCamera.transform.position;
             Layout(pixelWidth,pixelHeight);
-            FitBarracksOnReturn();
         }
 
-        // Retain Main's rotation, zoom, terrain clamp and Bastion/bridge view.
-        // On narrow phones the right parcel can project past the screen edge.
-        // Fit it once on return, before input. Never refocus while the player pans.
-        void FitBarracksOnReturn()
+        // Called only on the world-to-city transition, after both HUDs have
+        // switched to the city camera. Main already knows how to project the
+        // parcel and keep it clear of the HUD. Do not select or dispatch input.
+        public void FitBarracksOnReturn()
         {
-            if(!cityCamera.orthographic || host.City.Gateway==null ||
+            if(!host || !host.Ready || host.InWorld || !cityCamera ||
                host.City.Gateway.Snapshot().BastionLevel!=2)return;
             var target=host.FindTarget("barracks");
             if(!target || !target.isActiveAndEnabled)return;
-            if(host.IsTargetFramed(target.gameObject,out var bounds,out var safe))return;
-            const float margin=.012f;
-            if(bounds.width<=0f || bounds.height<=0f ||
-               bounds.width+2f*margin>safe.width || bounds.height+2f*margin>safe.height)return;
-            var centre=bounds.center;
-            var desired=new Vector2(
-                Mathf.Clamp(centre.x,safe.xMin+margin+bounds.width*.5f,safe.xMax-margin-bounds.width*.5f),
-                Mathf.Clamp(centre.y,safe.yMin+margin+bounds.height*.5f,safe.yMax-margin-bounds.height*.5f));
-            var cameraTransform=cityCamera.transform;
-            var forward=cameraTransform.forward;
-            if(Mathf.Abs(forward.y)<.04f)return;
-            float span=2f*cityCamera.orthographicSize;
-            var delta=cameraTransform.right*((centre.x-desired.x)*span*cityCamera.aspect)+
-                cameraTransform.up*((centre.y-desired.y)*span);
-            delta-=forward*(delta.y/forward.y);
-            var prior=cameraTransform.position;
-            cameraTransform.position+=delta;
-            host.City.Controls.FitToTerrain();
-            host.IsTargetFramed(target.gameObject,out var adjusted,out var visible);
-            if(!visible.Contains(adjusted.center))cameraTransform.position=prior;
+            Canvas.ForceUpdateCanvases();
+            var model=target.gameObject;
+            bool framed=host.IsTargetFramed(model,out var before,out var safe);
+            if(!framed)host.Focus(model);
+            bool after=host.IsTargetFramed(model,out var result,out var visible);
+#if UNITY_EDITOR
+            Debug.Log("VALORIA_RETURN_II before="+before+" safe="+safe+" after="+result+
+                " visible="+visible+" framed="+after+" zoom="+cityCamera.orthographicSize);
+#endif
         }
 
         public void Layout(int pixelWidth,int pixelHeight)
