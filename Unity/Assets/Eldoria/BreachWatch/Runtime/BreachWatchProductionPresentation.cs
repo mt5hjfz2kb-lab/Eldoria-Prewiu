@@ -70,8 +70,7 @@ namespace Eldoria.BreachWatch
         void InstallJourneyNameplates(RectTransform layer)
         {
             var rune=Resources.Load<Sprite>("ValoriaModular25D/UI/CoronaBrecha/world_rune");
-            var font=Resources.Load<Font>("VigiliaArt/Fonts/SourceSans3-Semibold");
-            if(!rune || !font)throw new InvalidOperationException("Experimental journey nameplate assets missing");
+            if(!rune)throw new InvalidOperationException("Experimental journey nameplate assets missing");
             foreach(var label in layer.GetComponentsInChildren<Eldoria.UI.RoyalGold.BuildingLabel>(true))
             {
                 if(!label.Select || !label.Label || !label.Select.targetGraphic)continue;
@@ -95,7 +94,7 @@ namespace Eldoria.BreachWatch
                     ink.Bind(label);
                     regionalInk.Add(ink);
                 }
-                label.Label.font=font;
+                // BuildingLabel.Compact sizes the raycast rect from the Main font.
                 label.Label.color=new Color32(248,238,220,255);
             }
             // Clamped projections can stack in portrait. Keep the return label

@@ -10,7 +10,7 @@ namespace Eldoria.World4XCanon
     [DefaultExecutionOrder(1400)]
     public sealed class RegionOneResourceModels : MonoBehaviour
     {
-        sealed class Node { public string Id; public Vector3 SiteFoot; public bool SiteGrounded; public float NearPaintScale; public GameObject WorkSite; public Transform Logical; public GameObject Visual; public Renderer[] Renderers; public Renderer Impostor; public MeshFilter[] Parts; public Vector3[] BasePositions; public Mesh[] SourceMeshes; public Vector3 LastPosition; public bool Grounded; public bool AnchorCached; public Vector3 VisualAnchorOffset; public Collider Hit; public bool PickCached; public Vector3 HitCenter,HitSize; public float HitRadius; public bool LastPickRegional; public float LastPickScale=-1; public Vector3 LastPickPosition; public Quaternion LastPickRotation; }
+        sealed class Node { public string Id; public string PickModel; public Bounds PickBounds; public Vector3 PickSite; public bool HasPickBounds; public Vector3 SiteFoot; public bool SiteGrounded; public float NearPaintScale; public GameObject WorkSite; public Transform Logical; public GameObject Visual; public Renderer[] Renderers; public Renderer Impostor; public MeshFilter[] Parts; public Vector3[] BasePositions; public Mesh[] SourceMeshes; public Vector3 LastPosition; public bool Grounded; public bool AnchorCached; public Vector3 VisualAnchorOffset; public Collider Hit; public bool PickCached; public Vector3 HitCenter,HitSize; public float HitRadius; public bool LastPickRegional; public float LastPickScale=-1; public Vector3 LastPickPosition; public Quaternion LastPickRotation; }
         readonly List<Node> nodes=new List<Node>();
         Renderer[] retiredResourceMarkers;
         float lastImpostorScale=-1;
@@ -145,6 +145,46 @@ namespace Eldoria.World4XCanon
             }
             node.LastPosition=position;node.Grounded=true;
         }
+        // Main grounds model parts independently at each saved location before
+        // measuring its touch box. Reuse one non-drawing measurement rig per
+        // variant, and cache only the resulting local bounds per logical site.
+        readonly Dictionary<string,Node> measuring=new Dictionary<string,Node>();
+        static Bounds ModelBounds(Transform logical,Renderer[] parts)
+        {
+            var bounds=new Bounds(logical.InverseTransformPoint(parts[0].bounds.center),Vector3.zero);
+            foreach(var renderer in parts){
+                var b=renderer.bounds;
+                for(int k=0;k<8;k++)bounds.Encapsulate(logical.InverseTransformPoint(b.center+
+                    Vector3.Scale(b.extents,new Vector3((k&1)==0?-1:1,(k&2)==0?-1:1,(k&4)==0?-1:1))));
+            }
+            return bounds;
+        }
+
+        Bounds MainPickBounds(Node site,Vector3 position)
+        {
+            if(site.HasPickBounds && (site.PickSite-position).sqrMagnitude<.000001f)return site.PickBounds;
+            if(!measuring.TryGetValue(site.PickModel,out var rig)){
+                var source=library.GetComponentsInChildren<Transform>(true).Single(t=>t.name==site.PickModel);
+                var model=Instantiate(source.gameObject,transform);
+                model.name="Resource pick measurements "+site.PickModel;
+                var parts=model.GetComponentsInChildren<Renderer>(true);
+                foreach(var part in parts){part.forceRenderingOff=true;part.enabled=false;}
+                model.transform.localScale=Vector3.one*(site.PickModel.Contains("_Wood_")?1.55f:1.35f);
+                model.transform.rotation=Quaternion.Euler(0,180,0);
+                FitNearWidth(model,RegionOneReferenceNodes.BastionOneVisualWidth*NearCityWidthRatio);
+                var envelope=parts[0].bounds;
+                for(int i=1;i<parts.Length;i++)envelope.Encapsulate(parts[i].bounds);
+                var delta=model.transform.position-envelope.center;
+                rig=new Node{Visual=model,Renderers=parts,VisualAnchorOffset=new Vector3(delta.x,0f,delta.z)};
+                measuring.Add(site.PickModel,rig);
+            }
+            rig.Visual.transform.position=position+rig.VisualAnchorOffset;
+            GroundParts(rig,position);
+            site.PickBounds=ModelBounds(site.Logical,rig.Renderers);
+            site.PickSite=position;site.HasPickBounds=true;
+            return site.PickBounds;
+        }
+
         void FitRegionalPicking(Node node,Vector3 position,float scale,bool regional)
         {
             if(!node.PickCached){
@@ -158,36 +198,7 @@ namespace Eldoria.World4XCanon
                 (node.LastPickPosition-position).sqrMagnitude<.000001f&&Quaternion.Angle(node.LastPickRotation,rotation)<.001f)return;
             node.LastPickRegional=regional;node.LastPickScale=scale;node.LastPickPosition=position;node.LastPickRotation=rotation;
             if(!regional){
-                if(modularArt){
-                    // Hit volumes follow the actual authored 2.5D worksite
-                    // rather than the gigantic synthetic bounds of hidden GLB
-                    // meshes. Only the existing canonical collider is resized.
-                    bool timber=node.Id=="forest-valoria"||node.Id.StartsWith("region1:wood:",StringComparison.Ordinal);
-                    float width=timber?25f:27.5f;
-                    float height=width*(timber?1.05f:.95f);
-                    var paintedBounds=new Bounds(node.Logical.InverseTransformPoint(position),Vector3.zero);
-                    var paintedRight=host.WorldCamera.transform.right;
-                    var paintedUp=host.WorldCamera.transform.up;
-                    for(int corner=0;corner<4;corner++){
-                        float x=(corner&1)==0?-width*.5f:width*.5f;
-                        float y=(corner&2)==0?-1f:height;
-                        paintedBounds.Encapsulate(node.Logical.InverseTransformPoint(position+paintedRight*x+paintedUp*y));
-                    }
-                    if(node.Hit is BoxCollider paintedBox){
-                        paintedBox.center=paintedBounds.center;
-                        paintedBox.size=Vector3.Max(paintedBounds.size+Vector3.one*.5f,node.HitSize);
-                    } else if(node.Hit is SphereCollider paintedSphere){
-                        paintedSphere.center=paintedBounds.center;
-                        paintedSphere.radius=Mathf.Max(node.HitRadius,paintedBounds.extents.magnitude);
-                    }
-                    return;
-                }
-                var nearBounds=new Bounds(node.Logical.InverseTransformPoint(node.Renderers[0].bounds.center),Vector3.zero);
-                foreach(var renderer in node.Renderers){
-                    var b=renderer.bounds;
-                    for(int k=0;k<8;k++)nearBounds.Encapsulate(node.Logical.InverseTransformPoint(b.center+
-                        Vector3.Scale(b.extents,new Vector3((k&1)==0?-1:1,(k&2)==0?-1:1,(k&4)==0?-1:1))));
-                }
+                var nearBounds=modularArt?MainPickBounds(node,position):ModelBounds(node.Logical,node.Renderers);
                 if(node.Hit is BoxCollider box){box.center=nearBounds.center;box.size=Vector3.Max(nearBounds.size+Vector3.one*.3f,node.HitSize);}
                 else if(node.Hit is SphereCollider sphere){sphere.center=nearBounds.center;sphere.radius=Mathf.Max(node.HitRadius,nearBounds.extents.magnitude);}
                 return;
@@ -222,13 +233,14 @@ namespace Eldoria.World4XCanon
         }
         void OnDestroy()
         {
+            foreach(var rig in measuring.Values)if(rig.Visual)Destroy(rig.Visual);
             if(impostorMaterial)Destroy(impostorMaterial);
             foreach(var mesh in impostorMeshes)if(mesh)Destroy(mesh);
             foreach(var copy in authoredContactCopies)if(copy)Destroy(copy);
         }
 
 
-        Node CreatePaintedNode(string id,Transform logical,Transform parent)
+        Node CreatePaintedNode(string id,Transform logical,Transform parent,string pickModel)
         {
             var visual=new GameObject("Production resource visual "+id);
             visual.transform.SetParent(parent,false);
@@ -246,7 +258,7 @@ namespace Eldoria.World4XCanon
                 RegionOneModularArt.InkBounds(impostor).width;
             return new Node {
                 NearPaintScale=nearPaintScale,
-                Id=id,Logical=logical,Visual=visual,
+                Id=id,PickModel=pickModel,Logical=logical,Visual=visual,
                 WorkSite=workSite,
                 Renderers=workSite.GetComponentsInChildren<Renderer>(true),
                 Impostor=impostor
@@ -256,11 +268,9 @@ namespace Eldoria.World4XCanon
         public static void Install(Transform parent,ValoriaIntegratedWorld host)
         {
             var modular=parent.GetComponentInChildren<RegionOneModularArt>();
-            // The 2.5D world does not even load or instantiate the retired
-            // resource GLB library. Its canonical targets, colliders and saved
-            // positions are independent of those discarded visual meshes.
-            var library=modular?null:Resources.Load<GameObject>("World4X/Blender/RegionOneResources");
-            if(!library&&!modular)return;
+            // The original geometry defines interaction extents, independent of the artwork.
+            var library=Resources.Load<GameObject>("World4X/Blender/RegionOneResources");
+            if(!library)throw new InvalidOperationException("Missing Main resource selection geometry");
             var service=parent.gameObject.AddComponent<RegionOneResourceModels>();
             service.retiredResourceMarkers=parent.GetComponentsInChildren<Renderer>(true)
                 .Where(r=>r.name=="Reference existing quarry"||r.name=="Reference existing wood grove").ToArray();
@@ -276,7 +286,7 @@ namespace Eldoria.World4XCanon
                 var logical=host.FindTarget(pair.Item1);
                 if(modular){
                     if(!logical)throw new InvalidOperationException("Missing canonical resource target "+pair.Item1);
-                    service.nodes.Add(service.CreatePaintedNode(pair.Item1,logical.transform,parent));
+                    service.nodes.Add(service.CreatePaintedNode(pair.Item1,logical.transform,parent,pair.Item2));
                     continue;
                 }
                 var source=library.GetComponentsInChildren<Transform>(true).Single(x=>x.name==pair.Item2);
@@ -299,7 +309,8 @@ namespace Eldoria.World4XCanon
                 if(!item.TargetId.StartsWith("region1:",StringComparison.Ordinal)||item.Generation<=0||nodes.Any(x=>x.Id==item.TargetId))continue;
                 var logical=host.FindTarget(item.TargetId);if(!logical)continue;
                 if(modularArt){
-                    nodes.Add(CreatePaintedNode(item.TargetId,logical.transform,transform));
+                    nodes.Add(CreatePaintedNode(item.TargetId,logical.transform,transform,
+                        "Resource_"+(item.ResourceKind=="wood"?"Wood":"Stone")+"_"+(nodes.Count%3)));
                     continue;
                 }
                 string family=item.ResourceKind=="wood"?"Wood":"Stone";
