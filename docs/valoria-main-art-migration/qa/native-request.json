@@ -1,6 +1,10 @@
 {
-  "request_id": "pr201-art-city-rev59-20261213-work-07",
+  "request_id": "pr201-art-certify-rev59-20261213-work-08",
   "target": "integration",
-  "suite": "city-contract",
-  "ownership_revision": 59
+  "suite": "certify",
+  "ownership_revision": 59,
+  "reference_main": {
+    "repair_pr": 202,
+    "source_commit": "bc4c367300dfec18661887ece3fc5796dfe6b2af"
+  }
 }

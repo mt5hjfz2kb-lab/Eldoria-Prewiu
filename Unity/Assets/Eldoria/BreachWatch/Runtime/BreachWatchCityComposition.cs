@@ -95,7 +95,6 @@ namespace Eldoria.BreachWatch
                 privateTerrainData=ownData;
                 privateGroundLayer=ownLayer;
                 terrain.terrainData=ownData;
-                ExtendMeadow(terrain,ownLayer);
                 Debug.Log("VIGILIA_ACTUAL_GROUND_LAYER0_TRIAL "+
                     "original="+layers[0].name+
                     " sourceWeight="+sample[0,0,0].ToString("F3")+
@@ -105,63 +104,8 @@ namespace Eldoria.BreachWatch
             }
             Debug.Log("VIGILIA_ACTUAL_GROUND_PALETTE_SKIPPED_UNEXPECTED_LAYERS");
         }
-        GameObject meadow;
-        Mesh meadowMesh;
-        Material meadowMaterial;
-
-        // A wide landscape view can see beyond the sculpted edge during a
-        // building focus. Continue only the painted grass outside the map.
-        // No collider, Terrain instance or camera clamp is added.
-        void ExtendMeadow(Terrain terrain,TerrainLayer layer)
-        {
-            var shader=Shader.Find("Universal Render Pipeline/Lit");
-            if(!shader || !layer.diffuseTexture)return;
-            var data=terrain.terrainData;
-            var size=data.size;
-            int samples=Mathf.Min(data.heightmapResolution-1,512);
-            int count=4*samples;
-            var vertices=new Vector3[count*2];
-            var uv=new Vector2[vertices.Length];
-            var triangles=new int[count*6];
-            for(int i=0;i<count;i++)
-            {
-                float t=i%samples/(float)samples;
-                int edge=i/samples;
-                float u=edge==0?0:edge==1?t:edge==2?1:1-t;
-                float v=edge==0?t:edge==1?1:edge==2?1-t:0;
-                float y=data.GetInterpolatedHeight(u,v);
-                for(int ring=0;ring<2;ring++)
-                {
-                    float x=u*size.x+(2*u-1)*ring*400f;
-                    float z=v*size.z+(2*v-1)*ring*400f;
-                    vertices[2*i+ring]=new Vector3(x,y,z);
-                    uv[2*i+ring]=new Vector2((x+layer.tileOffset.x)/layer.tileSize.x,
-                        (z+layer.tileOffset.y)/layer.tileSize.y);
-                }
-                int a=2*i,b=2*((i+1)%count),k=6*i;
-                triangles[k]=a;triangles[k+1]=a+1;triangles[k+2]=b;
-                triangles[k+3]=b;triangles[k+4]=a+1;triangles[k+5]=b+1;
-            }
-            meadowMesh=new Mesh{name="Valoria meadow perimeter",vertices=vertices,uv=uv,triangles=triangles};
-            meadowMesh.RecalculateNormals();
-            meadowMaterial=new Material(shader);
-            meadowMaterial.SetTexture("_BaseMap",layer.diffuseTexture);
-            var tint=layer.diffuseRemapMax;
-            meadowMaterial.SetColor("_BaseColor",new Color(tint.x,tint.y,tint.z,1f));
-            meadowMaterial.SetFloat("_Smoothness",layer.smoothness);
-            meadow=new GameObject("Valoria meadow perimeter",typeof(MeshFilter),typeof(MeshRenderer));
-            meadow.layer=terrain.gameObject.layer;
-            meadow.transform.SetParent(terrain.transform,false);
-            meadow.GetComponent<MeshFilter>().sharedMesh=meadowMesh;
-            var face=meadow.GetComponent<MeshRenderer>();
-            face.sharedMaterial=meadowMaterial;
-            face.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
-        }
         void RestoreReferenceGroundPalette()
         {
-            if(meadow)Destroy(meadow);
-            if(meadowMesh)Destroy(meadowMesh);
-            if(meadowMaterial)Destroy(meadowMaterial);
             if(paletteTerrain && originalTerrainData)
                 paletteTerrain.terrainData=originalTerrainData;
             if(privateTerrainData)Destroy(privateTerrainData);
