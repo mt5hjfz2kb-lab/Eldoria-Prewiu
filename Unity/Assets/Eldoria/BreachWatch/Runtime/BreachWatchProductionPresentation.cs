@@ -146,6 +146,69 @@ namespace Eldoria.BreachWatch
             if(graphic is RawImage raw)return IsRetiredTexture(raw.texture);
             return false;
         }
+        RectTransform tierLayer;
+        readonly List<Rect> reserved=new List<Rect>(24);
+        readonly Vector3[] tierCorners=new Vector3[4];
+
+        Rect TierBounds(RectTransform item)
+        {
+            item.GetWorldCorners(tierCorners);
+            Vector2 lo=tierLayer.InverseTransformPoint(tierCorners[0]);
+            Vector2 hi=tierLayer.InverseTransformPoint(tierCorners[2]);
+            return Rect.MinMaxRect(lo.x,lo.y,hi.x,hi.y);
+        }
+
+        bool Available(Rect box)
+        {
+            var bounds=tierLayer.rect;
+            if(box.xMin<bounds.xMin || box.yMin<bounds.yMin ||
+               box.xMax>bounds.xMax || box.yMax>bounds.yMax)return false;
+            box.xMin-=2f;box.yMin-=2f;box.xMax+=2f;box.yMax+=2f;
+            foreach(var obstacle in reserved)if(box.Overlaps(obstacle))return false;
+            return true;
+        }
+
+        // PlayerClarityRuntime projects these non-interactive badges afresh
+        // on every render. Only move their artwork, never the projected buttons.
+        void SeparateTiers()
+        {
+            if(!tierLayer || !tierLayer.gameObject.activeInHierarchy)return;
+            reserved.Clear();
+            foreach(var ink in regionalInk)
+                if(ink && ink.isActiveAndEnabled)reserved.Add(TierBounds((RectTransform)ink.transform));
+            if(reserved.Count==0)return;
+            if(cartouche && cartouche.gameObject.activeInHierarchy)reserved.Add(TierBounds(cartouche));
+            for(int i=0;i<tierLayer.childCount;i++)
+            {
+                var badge=tierLayer.GetChild(i) as RectTransform;
+                if(!badge || !badge.gameObject.activeInHierarchy ||
+                   !badge.TryGetComponent<Image>(out var face) || face.raycastTarget)continue;
+                var box=TierBounds(badge);
+                if(!Available(box))
+                {
+                    var best=box;
+                    float distance=float.PositiveInfinity;
+                    foreach(var obstacle in reserved)
+                    {
+                        for(int side=0;side<4;side++)
+                        {
+                            var candidate=box;
+                            if(side==0)candidate.y=obstacle.yMax+4f;
+                            if(side==1)candidate.y=obstacle.yMin-box.height-4f;
+                            if(side==2)candidate.x=obstacle.xMax+4f;
+                            if(side==3)candidate.x=obstacle.xMin-box.width-4f;
+                            float delta=(candidate.center-box.center).sqrMagnitude;
+                            if(delta>=distance || !Available(candidate))continue;
+                            distance=delta;best=candidate;
+                        }
+                    }
+                    badge.anchoredPosition+=best.center-box.center;
+                    box=best;
+                }
+                reserved.Add(box);
+            }
+        }
+
         void FitRegionalInk()
         {
             // BuildingLabel projects in LateUpdate. Fit before Unity rebuilds meshes,
@@ -165,6 +228,9 @@ namespace Eldoria.BreachWatch
                 {
                     var clarity=retired.transform.GetChild(i) as RectTransform;
                     if(!clarity || clarity.name!="Player clarity / non-interactive projected labels")continue;
+                    tierLayer=clarity;
+                    Canvas.willRenderCanvases-=SeparateTiers;
+                    Canvas.willRenderCanvases+=SeparateTiers;
                     clarity.SetParent(transform,false);clarity.SetAsFirstSibling();
                     clarity.anchorMin=Vector2.zero;clarity.anchorMax=Vector2.one;
                     clarity.offsetMin=clarity.offsetMax=Vector2.zero;
@@ -350,6 +416,7 @@ namespace Eldoria.BreachWatch
         void OnDestroy()
         {
             Canvas.preWillRenderCanvases-=FitRegionalInk;
+            Canvas.willRenderCanvases-=SeparateTiers;
             Canvas.willRenderCanvases-=Enforce;
         }
     }

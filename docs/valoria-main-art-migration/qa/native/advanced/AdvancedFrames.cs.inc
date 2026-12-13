@@ -298,6 +298,23 @@
                     && x.Select && x.Select.isActiveAndEnabled && x.Select.IsInteractable()).ToArray();
             Need(titles.Any(x=>x.name=="Guidance valoria-map-city"),
                 "Regional capture lacks the original clickable city nameplate.");
+            if(requiresExperimentalArt)
+            {
+                var obstacles=titles.Select(label=>(RectTransform)label.Select.transform).ToList();
+                var layer=ui.NativeCanvas.GetComponentsInChildren<RectTransform>(false)
+                    .FirstOrDefault(t=>t.name=="Player clarity / non-interactive projected labels");
+                if(layer)foreach(RectTransform tier in layer)
+                {
+                    if(!tier.gameObject.activeInHierarchy)continue;
+                    var rect=RectTransformUtility.CalculateRelativeRectTransformBounds(layer,tier);
+                    foreach(var block in obstacles)
+                    {
+                        var bounds=RectTransformUtility.CalculateRelativeRectTransformBounds(layer,block);
+                        Need(!rect.Intersects(bounds),"Projected tier overlaps "+block.name+" / "+tier.name);
+                    }
+                    obstacles.Add(tier);
+                }
+            }
             foreach(var label in titles)
             {
                 var face=label.Select.targetGraphic as Image;
