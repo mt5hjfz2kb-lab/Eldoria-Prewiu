@@ -423,7 +423,11 @@ namespace Eldoria.World4XCanon
                     // shares that SAME anchor at every zoom and camera aspect.
                     // No per-frame bounds calculation or logical site relocation.
                     var footPosition=modularArt?node.WorkSite.transform.position:p;
-                    node.Impostor.transform.position=footPosition;
+                    // Match the grounded illustration at the near handover and
+                    // return to Main's exact picking anchor at regional scale.
+                    // Keep the original collider and saved location independent.
+                    node.Impostor.transform.position=regionalBlend>=1f?p:
+                        Vector3.Lerp(footPosition,p,regionalBlend);
                     float cullingScale=screenScale;
                     if(modularArt && regional){
                         float artScale=Mathf.Lerp(node.NearPaintScale,.92f,regionalBlend)*distantPaintFactor;
