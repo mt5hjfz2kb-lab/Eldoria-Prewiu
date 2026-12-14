@@ -185,6 +185,43 @@ namespace Eldoria.World4XCanon
             return site.PickBounds;
         }
 
+        // A flat illustrated yard can straddle a slope below the first
+        // selectable part of the original 3D model. Choose the closest patch
+        // of actual soil within that unchanged box. Both LODs share its foot.
+        Vector3 YardFoot(Node site,Vector3 position)
+        {
+            if(!(site.Logical.GetComponent<Collider>() is BoxCollider box))return position;
+            var model=MainPickBounds(site,position);
+            var pick=new Bounds(model.center,Vector3.Max(model.size+Vector3.one*.3f,
+                site.PickCached?site.HitSize:box.size));
+            var pad=site.WorkSite.transform.Find("Ground at site");
+            var vertices=pad.GetComponent<MeshFilter>().sharedMesh.vertices;
+            bool Fits(Vector3 foot)
+            {
+                float low=SoilAt(foot),high=low;
+                foreach(var vertex in vertices)
+                {
+                    float y=SoilAt(foot+new Vector3(vertex.x,0f,vertex.z));
+                    low=Mathf.Min(low,y);high=Mathf.Max(high,y);
+                }
+                foot.y=(low+high)*.5f+.08f;
+                return pick.Contains(site.Logical.InverseTransformPoint(foot));
+            }
+            if(Fits(position))return position;
+            for(int step=1;step<=20;step++)
+            {
+                float distance=step*.5f;
+                for(int direction=0;direction<16;direction++)
+                {
+                    float angle=direction*Mathf.PI/8f;
+                    Vector3 foot=position+new Vector3(Mathf.Cos(angle),0f,Mathf.Sin(angle))*distance;
+                    if(Fits(foot))return foot;
+                }
+            }
+            Debug.LogWarning("No grounded yard centre within the Main pick box for "+site.Id+" "+pick);
+            return position;
+        }
+
         void FitRegionalPicking(Node node,Vector3 position,float scale,bool regional)
         {
             if(!node.PickCached){
@@ -367,7 +404,7 @@ namespace Eldoria.World4XCanon
                 foreach(var renderer in node.Renderers)if(renderer.enabled!=drawMesh)renderer.enabled=drawMesh;
                 if(node.WorkSite){
                     if(!node.SiteGrounded || (node.SiteFoot-p).sqrMagnitude>.000001f){
-                        node.WorkSite.transform.position=p;
+                        node.WorkSite.transform.position=modularArt?YardFoot(node,p):p;
                         foreach(Transform piece in node.WorkSite.transform){
                             var foot=piece.position;
                             foot.y=SoilAt(foot)+.08f;
@@ -385,7 +422,8 @@ namespace Eldoria.World4XCanon
                     // coincides with the saved logical site. The regional image
                     // shares that SAME anchor at every zoom and camera aspect.
                     // No per-frame bounds calculation or logical site relocation.
-                    node.Impostor.transform.position=p;
+                    var footPosition=modularArt?node.WorkSite.transform.position:p;
+                    node.Impostor.transform.position=footPosition;
                     float cullingScale=screenScale;
                     if(modularArt && regional){
                         float artScale=Mathf.Lerp(node.NearPaintScale,.92f,regionalBlend)*distantPaintFactor;

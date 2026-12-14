@@ -49,6 +49,7 @@ namespace Eldoria.BreachWatch
         int buildingNameMaxFont=18,buildingNameMinFont=16;
         Text[] resourceAmounts = new Text[3];
         Image[] resourceIllustrations = new Image[3];
+        RectTransform chapterPainting;
         Text buildingName, buildingLevel, buildingFunction, buildingCosts, buildingState, actionLabel, feedback, costHeader;
         readonly Image[] costIcons = new Image[2];
         readonly Text[] costQuantities = new Text[2];
@@ -137,7 +138,7 @@ namespace Eldoria.BreachWatch
         {
             get
             {
-                var tablet=objective?objective.GetComponent<BreachWatchPlate>():null;
+                var tablet=chapterPainting?chapterPainting.GetComponent<BreachWatchPlate>():null;
                 return tablet && tablet.sprite &&
                     tablet.sprite.name=="mission" &&
                     tablet.type==Image.Type.Sliced &&
@@ -457,7 +458,14 @@ namespace Eldoria.BreachWatch
             identityName=coronaHeader.IdentityName;
             identityPower=coronaHeader.IdentityPower;
             objective=Rect("Chapter side tablet",uiRoot);
-            var chapterStone=Plate(objective,BreachWatchPlate.PlateType.Basalt);
+            // Keep Main's entire interactive area while the engraved surface
+            // can be more compact than the touch target on narrow screens.
+            var chapterHit=objective.gameObject.AddComponent<Image>();
+            chapterHit.color=Color.clear;
+            chapterHit.raycastTarget=true;
+            chapterPainting=Rect("Chapter side tablet",objective);
+            Stretch(chapterPainting);
+            var chapterStone=Plate(chapterPainting,BreachWatchPlate.PlateType.Basalt);
             var angledPlate=Resources.Load<Sprite>(
                 "ValoriaModular25D/UI/CoronaBrecha/activity_panel_wide");
             if(!angledPlate)throw new InvalidOperationException(
@@ -486,9 +494,9 @@ namespace Eldoria.BreachWatch
             // one legible line and no overlap with the next real row.
             chapterObjective.verticalOverflow=VerticalWrapMode.Overflow;
             chapterProgress.verticalOverflow=VerticalWrapMode.Overflow;
-            var questPlate=objective.GetComponent<BreachWatchPlate>();questPlate.raycastTarget=true;
+            chapterStone.raycastTarget=false;
             var questHit=Button(objective,OpenChapterObjective);
-            questHit.targetGraphic=questPlate;
+            questHit.targetGraphic=chapterHit;
             questHit.interactable=true;
             utilityRail=Rect("Mailbox controls",uiRoot);
             utilityRail.gameObject.SetActive(false);
@@ -916,6 +924,7 @@ namespace Eldoria.BreachWatch
             if(!canvas || !uiRoot)return;
             pixelWidth=Mathf.Max(320,pixelWidth);
             pixelHeight=Mathf.Max(300,pixelHeight);
+            if(chapterPainting)Stretch(chapterPainting);
             lastWidth=pixelWidth;
             lastHeight=pixelHeight;
             // On real phones, notches, system gestures and immersive mode
@@ -1219,13 +1228,13 @@ namespace Eldoria.BreachWatch
                 // Keep its entire live text and the world-label projection clear.
                 if(!tallLandscape && !fullObjective && (snapshot==null || snapshot.BastionLevel==1))
                 {
-                    // Keep the full Main objective target and inset the ink.
+                    At(chapterPainting,0f,0f,200f,80f);
                     // Native 844x390: 152u wraps the unchanged 14u title
                     // into 32.6u of ink. Give it the full safe inner row,
                     // without changing the plate, raycast or neighbouring rows.
-                    At(chapterName.rectTransform,24f,14f,208f,20f);
-                    At(chapterObjective.rectTransform,24f,39f,208f,22f);
-                    At(chapterProgress.rectTransform,24f,68f,208f,18f);
+                    At(chapterName.rectTransform,16f,8f,168f,20f);
+                    At(chapterObjective.rectTransform,24f,30f,152f,20f);
+                    At(chapterProgress.rectTransform,24f,53f,152f,18f);
                 }
                 // 844x390 actual native pixels: 13 at scale .86 gives only
                 // 11.18px. Enlarge the live caption rather than weaken QA.
@@ -1910,7 +1919,10 @@ namespace Eldoria.BreachWatch
             // identity and wallet hit rectangles when its painted strip is compact.
             float ribbonTop=compactRibbon?rowBounds.yMin:top;
             float ribbonHeight=compactRibbon?46f:bottom-top;
-            Put(ribbon,new Rect(left,ribbonTop,right-left,ribbonHeight));
+            // In phone landscape the wallet already has its own dark stone.
+            // End the ribbon after the name so the centre stays clear.
+            bool shortLandscape=compactRibbon && identityBounds.height==66f && right-left<1200f;
+            Put(ribbon,new Rect(left,ribbonTop,shortLandscape?identityBounds.width:right-left,ribbonHeight));
             float identityCenter=compactRibbon?ribbonTop-identityBounds.yMin+ribbonHeight*.5f:
                 identityBounds.height*.5f;
             Put(identity,identityBounds);
@@ -1937,6 +1949,7 @@ namespace Eldoria.BreachWatch
                 chips[i].gameObject.SetActive(i<count);
                 if(i>=count)continue;
                 Put(chips[i],new Rect(i*(chipWidth+chipGap),0f,chipWidth,chipHeight));
+                chips[i].GetComponent<Image>().color=shortLandscape?Color.white:new Color(.83f,.83f,.87f,.52f);
                 float w=chipWidth,h=chipHeight;
                 float d=Mathf.Min(symbolSize,Mathf.Min(w*.30f,h-4f));
                 Put(resourceIcons[i].rectTransform,new Rect(5f,(h-d)*.5f,d,d));
