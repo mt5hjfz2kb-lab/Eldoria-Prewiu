@@ -21,7 +21,13 @@ try {
     python "$Kit/build/private_build.py" --checkout $Tree --source $env:SOURCE --unity $env:UNITY_EDITOR_PATH --blender $Blender --target $Platform --output $local
     if ($LASTEXITCODE) { throw "$Platform private build failed" }
   }
-  if ($Platform -eq 'Android') {
+  if ($Platform -eq 'Android' -and $env:TARGET -eq 'integration' -and $request.suite -eq 'certify') {
+    # The required private-android job verifies this exact signed package in the same run.
+    $sealed=Join-Path $env:VM_ROOT 'sealed'
+    New-Item -ItemType Directory -Path $sealed | Out-Null
+    node "$Kit/build/transfer.cjs" seal $local $sealed "$env:VM_ROOT/exchange/guest.crt"
+    if ($LASTEXITCODE) { throw 'APK sealing failed' }
+  } elseif ($Platform -eq 'Android') {
     $mode=if ($env:VALORIA_ANDROID_RUNTIME_MODE -eq 'preflight') { 'preflight' } else { 'smoke' }
     python "$Kit/build/android_runtime.py" --unity $env:UNITY_EDITOR_PATH --package $local --source $env:SOURCE --output (Join-Path $Evidence 'android-runtime') --mode $mode
     if ($LASTEXITCODE) { throw 'Android runtime failed. Inspect android-runtime/android-runtime.json' }
@@ -116,6 +122,10 @@ try {
       }
       if ($chromiumExit -or $webkitExit -or $journeyExit -or $saveExit -or $referenceChromiumExit -or $referenceWebkitExit) {
         throw "Private WebGL QA incomplete (Chromium $chromiumExit, WebKit $webkitExit, journey $journeyExit, existing save $saveExit, Main comparisons $referenceChromiumExit/$referenceWebkitExit). Inspect each independent receipt."
+      }
+      if ($integrationSave -and $request.suite -eq 'certify' -and $request.request_id -eq 'pr201-art-certify-rev59-20261215-work-18') {
+        node "$Kit/build/owner.cjs" $local $Evidence "$env:VM_ROOT/owner-review"
+        if ($LASTEXITCODE) { throw 'Exact private review packing failed' }
       }
       if ($councilPlayer) {
         & $python "$Kit/build/council_player.py" --package $local --source $env:SOURCE --evidence $Evidence --request "$Kit/native-request.json"

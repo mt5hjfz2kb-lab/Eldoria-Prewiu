@@ -93,7 +93,7 @@ public static class ValoriaReferenceCleanAndroidBuild {
    PlayerSettings.companyName="Eldoria";PlayerSettings.productName="Eldoria Valoria V5 Test";
    PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android,result.package_id);
    PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android,ScriptingImplementation.IL2CPP);
-   PlayerSettings.Android.targetArchitectures=AndroidArchitecture.ARM64;
+   PlayerSettings.Android.targetArchitectures=AndroidArchitecture.ARM64 | AndroidArchitecture.X86_64;
    PlayerSettings.Android.minSdkVersion=AndroidSdkVersions.AndroidApiLevel29;
    PlayerSettings.Android.targetSdkVersion=AndroidSdkVersions.AndroidApiLevelAuto;
    var keys=JsonUtility.FromJson<KeyReport>(File.ReadAllText("../docs/evidence/valoria-reference-clean/android-existing-key-check.json").TrimStart('\uFEFF'));
