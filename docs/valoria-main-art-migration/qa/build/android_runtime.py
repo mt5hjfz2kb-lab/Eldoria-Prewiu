@@ -186,16 +186,25 @@ def exercise(tools,image,apk,meta,out,attempt):
                         with socket.create_connection(("127.0.0.1",server),.2):break
                     except OSError:time.sleep(.15)
                 else:raise Unavailable("Private ADB server did not start")
-                flags=[tools["emulator"],"-avd",name,"-ports",f"{port},{port+1}","-no-snapshot","-no-window","-no-audio","-no-boot-anim"]
-                with (out/"emulator.log").open("wb") as emulog:
+                accel=run([tools["emulator"],"-accel-check"],env,strict=False)
+                software=accel.returncode!=0 or "not installed" in accel.stdout.lower()
+                attempt["cpuMode"]="software" if software else "auto"
+                flags=[tools["emulator"],"-avd",name,"-ports",f"{port},{port+1}","-no-snapshot","-no-window","-no-audio","-no-boot-anim","-no-metrics"]
+                if software:
+                    env["ANDROID_I_WANT_MY_TCG"]="yes"
+                    flags.extend(["-accel","off","-gpu","host"])
+                with (tmp/"emulator.log").open("wb") as emulog:
                     emu=subprocess.Popen(flags,env=env,stdin=subprocess.DEVNULL,stdout=emulog,stderr=subprocess.STDOUT)
                     try:
-                        deadline=time.monotonic()+210
+                        deadline=time.monotonic()+(1800 if software else 210)
                         while time.monotonic()<deadline:
                             if emu.poll() is not None:raise Unavailable("Private AVD failed to boot. Inspect emulator.log.")
-                            if shell("getprop","sys.boot_completed",strict=False,timeout=8)=="1":break
-                            time.sleep(1)
-                        else:raise Unavailable("Guest did not finish booting in 210 seconds")
+                            try:
+                                if shell("getprop","sys.boot_completed",strict=False,timeout=15)=="1":break
+                            except subprocess.TimeoutExpired:
+                                pass
+                            time.sleep(4 if software else 1)
+                        else:raise Unavailable("Guest did not finish booting before deadline")
                         owned()
                         abis=shell("getprop","ro.product.cpu.abilist").split(",")
                         attempt.update(guestABIs=abis,guestSdk=shell("getprop","ro.build.version.sdk"),
@@ -284,6 +293,10 @@ def exercise(tools,image,apk,meta,out,attempt):
                                 else:emu.terminate()
                                 emu.wait(20)
             finally:
+                if (tmp/"emulator.log").is_file():
+                    lines=(tmp/"emulator.log").read_text(errors="replace").splitlines()
+                    (out/"emulator.log").write_text("\n".join(line for line in lines if not
+                        re.search(r"IPv[46]|auth_token|jwt|token=|password|grpc.*key",line,re.I))[-9000:],encoding="utf-8")
                 if daemon.poll() is None:daemon.terminate()
                 daemon.wait(12)
 
