@@ -256,6 +256,8 @@ jobs:
             for(let i=0;i<100;i++){
               const r=await github.rest.actions.listWorkflowRunArtifacts({...context.repo,run_id:context.runId});
               if(r.data.artifacts.some(a=>a.name===name&&!a.expired))return;
+              const jobs=await github.rest.actions.listJobsForWorkflowRun({...context.repo,run_id:context.runId});
+              if(jobs.data.jobs.some(j=>j.name==='capture android-recheck' && j.conclusion==='failure'))throw Error('APK provider failed');
               await new Promise(resolve=>setTimeout(resolve,9000));
             }
             throw Error('Missing sealed exchange: '+name);
@@ -268,9 +270,7 @@ jobs:
           set -eu
           cd "$RUNNER_TEMP"
           mkdir -m700 tested
-          for member in player.apk manifest.json android-build.json; do
-            openssl cms -decrypt -binary -inform DER -inkey guest.key -in "exchange/$member.cms" -out "tested/$member"
-          done
+          node kit/build/transfer.cjs open exchange tested guest.key
           echo "f73a31b8f307ec9b50982f03fec811280f1bf3ef9ac8d0676b6b31a21176c0b3  tested/player.apk" | sha256sum -c -
           python3 kit/build/android_runtime.py --unity "$RUNNER_TEMP/Unity" --source 64630a5021c2d590dd4f85cafe83a40be066d5e0 --package "$RUNNER_TEMP/tested" --output "$RUNNER_TEMP/android-runtime" --mode smoke
       - if: always()
@@ -462,6 +462,10 @@ jobs:
         with:
           name: guest-cert-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ env.VM_ROOT }}/exchange
+      - if: matrix.phase == 'android-recheck'
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
       - name: Capture the native source
         shell: powershell
         run: |
@@ -481,14 +485,10 @@ jobs:
             $tested='64630a5021c2d590dd4f85cafe83a40be066d5e0'
             $package=Join-Path $env:LOCALAPPDATA ("Eldoria/PrivateQA/PR201/"+$tested+"/Android/49368699400-1")
             if ((Get-FileHash -LiteralPath "$package/player.apk" -Algorithm SHA256).Hash -ne 'f73a31b8f307ec9b50982f03fec811280f1bf3ef9ac8d0676b6b31a21176c0b3') { throw 'Unexpected APK' }
-            $ssl=Join-Path (Split-Path (Get-Command git.exe).Source -Parent) '../usr/bin/openssl.exe'
-            if (!(Test-Path $ssl)) { $ssl=(Get-Command openssl.exe -ErrorAction Stop).Source }
             $sealed=Join-Path $env:VM_ROOT 'sealed'
             New-Item -ItemType Directory -Path $sealed | Out-Null
-            foreach ($member in @('player.apk','manifest.json','android-build.json')) {
-              & $ssl cms -encrypt -binary -aes-256-cbc -stream -outform DER -in "$package/$member" -out "$sealed/$member.cms" -recip "$env:VM_ROOT/exchange/guest.crt" -keyopt rsa_padding_mode:oaep -keyopt rsa_oaep_md:sha256
-              if ($LASTEXITCODE) { throw 'APK sealing failed' }
-            }
+            node "$kit/build/transfer.cjs" seal $package $sealed "$env:VM_ROOT/exchange/guest.crt"
+            if ($LASTEXITCODE) { throw 'APK sealing failed' }
           } elseif ($request.resume -in @(46259971429,46273369162,46284645647,46290583737)) {
             & "$kit/build/resume-local.ps1" -Kit $kit -Evidence $out
           } elseif ($env:PHASE -in @('regression','gpu-only','Android','WebGL','council-check','council-player')) {
@@ -559,7 +559,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: sealed-apk-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ env.VM_ROOT }}/sealed/*.cms
+          path: ${{ env.VM_ROOT }}/sealed/*.enc
           compression-level: 0
           retention-days: 1
           if-no-files-found: error
