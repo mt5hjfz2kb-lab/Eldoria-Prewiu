@@ -120,7 +120,7 @@ def rotation_probe(shell,owned,grab,pid,out):
     result={}
     def foreground():
         owned()
-        require(shell("pidof",PACKAGE)==pid,"Player restarted while rotating")
+        require(shell("pidof",PACKAGE,strict=False)==pid,"Player restarted while rotating")
         require(any(PACKAGE in line and "mCurrentFocus" in line for line in
                     shell("dumpsys","window").splitlines()),"Player lost input focus")
     for rotation,label in ((1,"landscape"),(0,"portrait")):
@@ -190,7 +190,7 @@ def exercise(tools,image,apk,meta,out,attempt):
                 software=accel.returncode!=0 or "not installed" in accel.stdout.lower()
                 attempt["cpuMode"]="software" if software else "auto"
                 flags=[tools["emulator"],"-avd",name,"-ports",f"{port},{port+1}","-no-snapshot","-no-window","-no-audio","-no-boot-anim","-no-metrics"]
-                if sys.platform=="linux":flags.extend(["-gpu","swiftshader_indirect","-no-snapshot-save"])
+                if sys.platform=="linux":flags.extend(["-gpu","swiftshader","-feature","-Vulkan","-no-snapshot-save"])
                 if software:
                     env["ANDROID_I_WANT_MY_TCG"]="yes"
                     flags.extend(["-accel","off","-gpu","host"])
@@ -254,12 +254,12 @@ def exercise(tools,image,apk,meta,out,attempt):
                             require("Status: ok" in start and "Error:" not in start,"Android activity failed to start: "+start)
                             phase_result={"activityStart":start,"activityWaitMs":round((time.monotonic()-stamp)*1000)}
                             attempt[phase]=phase_result
-                            pid=shell("pidof",PACKAGE).strip()
+                            pid=shell("pidof",PACKAGE,strict=False).strip()
                             require(pid.isdigit(),"Player process missing after launch")
                             layer=None
                             for _ in range(30):
                                 time.sleep(2)
-                                require(shell("pidof",PACKAGE)==pid,"Player died or restarted")
+                                require(shell("pidof",PACKAGE,strict=False)==pid,"Player died or restarted")
                                 lines=shell("dumpsys","SurfaceFlinger","--list").splitlines()
                                 layer=next((x for x in lines if PACKAGE in x and "SurfaceView" in x and "BLAST" in x),None)
                                 if not layer:layer=next((x for x in lines if PACKAGE in x and "SurfaceView" in x),None)
@@ -269,7 +269,7 @@ def exercise(tools,image,apk,meta,out,attempt):
                             phase_result["surfaceLayer"]=layer
                             # Main emits its named gameplay milestone only on WebGL. A SurfaceView is
                             # evidence of native startup; the actual game content is reviewed in the PNG.
-                            time.sleep(20);require(shell("pidof",PACKAGE)==pid,"Player died after first native surface")
+                            time.sleep(20);require(shell("pidof",PACKAGE,strict=False)==pid,"Player died after first native surface")
                             timing=shell("dumpsys","SurfaceFlinger","--latency",shlex.quote(layer),strict=False)
                             (out/(phase+"-surface-latency.txt")).write_text(timing,encoding="utf-8")
                             times=[]
@@ -298,6 +298,11 @@ def exercise(tools,image,apk,meta,out,attempt):
                         attempt["status"]="ANDROID_AVD_ACTIVITY_SURFACE_OBSERVED"
                     finally:
                         if emu.poll() is None:
+                            if attempt.get("installedSha256"):
+                                try:
+                                    lines=shell("logcat","-d","-t","3000","Unity:I","AndroidRuntime:E","libc:F","DEBUG:F","ActivityManager:W","lmkd:I","NativeBridge:W","'*:S'",strict=False,timeout=20)
+                                    (out/"player-diagnostic.log").write_text(lines[-32000:],encoding="utf-8")
+                                except Exception as error:attempt["logError"]=type(error).__name__
                             try:
                                 owned();client("emu","kill",strict=False,timeout=8);emu.wait(12)
                             except (RuntimeError,ValueError,subprocess.TimeoutExpired):
