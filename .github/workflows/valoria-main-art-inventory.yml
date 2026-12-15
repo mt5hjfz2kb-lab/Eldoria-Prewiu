@@ -482,6 +482,7 @@ jobs:
           }
           $request=Get-Content "$kit/native-request.json" -Raw | ConvertFrom-Json
           if ($env:PHASE -eq 'android-recheck') {
+            New-Item -ItemType Directory -Force -Path $out | Out-Null
             $tested='64630a5021c2d590dd4f85cafe83a40be066d5e0'
             $package=Join-Path $env:LOCALAPPDATA ("Eldoria/PrivateQA/PR201/"+$tested+"/Android/49368699400-1")
             if ((Get-FileHash -LiteralPath "$package/player.apk" -Algorithm SHA256).Hash -ne 'f73a31b8f307ec9b50982f03fec811280f1bf3ef9ac8d0676b6b31a21176c0b3') { throw 'Unexpected APK' }
