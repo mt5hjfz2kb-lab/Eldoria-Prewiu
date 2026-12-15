@@ -176,12 +176,12 @@ def exercise(tools,image,apk,meta,out,attempt):
             if name not in found.stdout.splitlines():raise Unavailable("Cannot verify private emulator AVD name")
             require(shell("getprop","ro.kernel.qemu")=="1" or shell("getprop","ro.boot.qemu")=="1","Target is not an emulator")
         # No USB transport will match this unique synthetic serial. Neither server uses port 5037.
-        cmd=[tools["adb"],"--one-device","NO_USB_"+name,"-L","tcp:127.0.0.1:"+str(server),"server","nodaemon"]
+        cmd=[tools["adb"],"--one-device","NO_USB_"+name,"-L","tcp:"+str(server),"server","nodaemon"]
         with (out/"adb-private.log").open("wb") as log:
             daemon=subprocess.Popen(cmd,env=env,stdin=subprocess.DEVNULL,stdout=log,stderr=subprocess.STDOUT)
             try:
                 for _ in range(50):
-                    if daemon.poll() is not None:raise Unavailable("ADB lacks support for the private USB-filtered server")
+                    if daemon.poll() is not None:raise Unavailable("Private ADB startup failed; see adb-private.log")
                     try:
                         with socket.create_connection(("127.0.0.1",server),.2):break
                     except OSError:time.sleep(.15)

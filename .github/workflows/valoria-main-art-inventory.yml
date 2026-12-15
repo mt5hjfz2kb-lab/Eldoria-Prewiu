@@ -270,7 +270,7 @@ jobs:
             const kit = path.join(process.env.VM_ROOT, 'kit');
             await require(path.join(kit,'guard-native.cjs'))({github,context,core},path.join(kit,'native-request.json'));
       - name: Materialize the entire Unity project from the exact source SHA
-        if: needs.verify.outputs.resume != 'true'
+        if: needs.verify.outputs.resume != 'true' && matrix.phase != 'android-recheck'
         shell: powershell
         env:
           READ_TOKEN: ${{ github.token }}
