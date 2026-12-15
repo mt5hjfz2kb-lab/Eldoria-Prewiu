@@ -217,6 +217,70 @@ jobs:
           path: ${{ runner.temp }}/kit/
           retention-days: 3
           if-no-files-found: error
+  private-android:
+    needs: verify
+    if: needs.verify.outputs.phases == '["android-recheck"]'
+    permissions:
+      actions: read
+      contents: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: native-kit-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/kit
+      - name: Prepare disposable Linux guest recipient
+        run: |
+          set -eu
+          test -c /dev/kvm
+          sudo setfacl -m "u:$(id -un):rw" /dev/kvm || sudo chown "$(id -un)" /dev/kvm
+          test -w /dev/kvm
+          umask 077
+          openssl req -new -x509 -nodes -newkey rsa:3072 -days 1 -subj '/CN=PR201 disposable AVD' -keyout "$RUNNER_TEMP/guest.key" -out "$RUNNER_TEMP/guest.crt"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: guest-cert-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/guest.crt
+          retention-days: 1
+      - name: Use the installed SDK with the stable Google API 34 image
+        run: |
+          set -eu
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'emulator' 'platform-tools' 'system-images;android-34;google_apis;x86_64' </dev/null
+          test -f "$ANDROID_HOME/system-images/android-34/google_apis/x86_64/system.img"
+          "$ANDROID_HOME/emulator/emulator" -accel-check
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const name='sealed-apk-'+context.runId+'-'+process.env.GITHUB_RUN_ATTEMPT;
+            for(let i=0;i<100;i++){
+              const r=await github.rest.actions.listWorkflowRunArtifacts({...context.repo,run_id:context.runId});
+              if(r.data.artifacts.some(a=>a.name===name&&!a.expired))return;
+              await new Promise(resolve=>setTimeout(resolve,9000));
+            }
+            throw Error('Missing sealed exchange: '+name);
+      - uses: actions/download-artifact@v4
+        with:
+          name: sealed-apk-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/exchange
+      - name: Authenticate the exact player and run the offline Android probes
+        run: |
+          set -eu
+          cd "$RUNNER_TEMP"
+          mkdir -m700 tested
+          for member in player.apk manifest.json android-build.json; do
+            openssl cms -decrypt -binary -inform DER -inkey guest.key -in "exchange/$member.cms" -out "tested/$member"
+          done
+          echo "f73a31b8f307ec9b50982f03fec811280f1bf3ef9ac8d0676b6b31a21176c0b3  tested/player.apk" | sha256sum -c -
+          python3 kit/build/android_runtime.py --unity "$RUNNER_TEMP/Unity" --source 64630a5021c2d590dd4f85cafe83a40be066d5e0 --package "$RUNNER_TEMP/tested" --output "$RUNNER_TEMP/android-runtime" --mode smoke
+      - if: always()
+        run: rm -f "$RUNNER_TEMP/guest.key" "$RUNNER_TEMP/tested/"{player.apk,manifest.json,android-build.json}
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-proof-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/android-runtime/
+          retention-days: 7
   capture:
     permissions:
       actions: read
@@ -382,6 +446,22 @@ jobs:
         with:
           name: authenticated-council-input-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ env.VM_ROOT }}/council-input
+      - if: matrix.phase == 'android-recheck'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const name='guest-cert-'+context.runId+'-'+process.env.GITHUB_RUN_ATTEMPT;
+            for(let i=0;i<100;i++){
+              const r=await github.rest.actions.listWorkflowRunArtifacts({...context.repo,run_id:context.runId});
+              if(r.data.artifacts.some(a=>a.name===name&&!a.expired))return;
+              await new Promise(resolve=>setTimeout(resolve,9000));
+            }
+            throw Error('Missing sealed exchange: '+name);
+      - if: matrix.phase == 'android-recheck'
+        uses: actions/download-artifact@v4
+        with:
+          name: guest-cert-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ env.VM_ROOT }}/exchange
       - name: Capture the native source
         shell: powershell
         run: |
@@ -401,8 +481,14 @@ jobs:
             $tested='64630a5021c2d590dd4f85cafe83a40be066d5e0'
             $package=Join-Path $env:LOCALAPPDATA ("Eldoria/PrivateQA/PR201/"+$tested+"/Android/49368699400-1")
             if ((Get-FileHash -LiteralPath "$package/player.apk" -Algorithm SHA256).Hash -ne 'f73a31b8f307ec9b50982f03fec811280f1bf3ef9ac8d0676b6b31a21176c0b3') { throw 'Unexpected APK' }
-            python "$kit/build/android_runtime.py" --unity $env:UNITY_EDITOR_PATH --package $package --source $tested --output (Join-Path $out 'android-runtime') --mode smoke
-            if ($LASTEXITCODE) { throw 'Original APK runtime verification incomplete' }
+            $ssl=Join-Path (Split-Path (Get-Command git.exe).Source -Parent) '../usr/bin/openssl.exe'
+            if (!(Test-Path $ssl)) { $ssl=(Get-Command openssl.exe -ErrorAction Stop).Source }
+            $sealed=Join-Path $env:VM_ROOT 'sealed'
+            New-Item -ItemType Directory -Path $sealed | Out-Null
+            foreach ($member in @('player.apk','manifest.json','android-build.json')) {
+              & $ssl cms -encrypt -binary -aes-256-cbc -stream -outform DER -in "$package/$member" -out "$sealed/$member.cms" -recip "$env:VM_ROOT/exchange/guest.crt" -keyopt rsa_padding_mode:oaep -keyopt rsa_oaep_md:sha256
+              if ($LASTEXITCODE) { throw 'APK sealing failed' }
+            }
           } elseif ($request.resume -in @(46259971429,46273369162,46284645647,46290583737)) {
             & "$kit/build/resume-local.ps1" -Kit $kit -Evidence $out
           } elseif ($env:PHASE -in @('regression','gpu-only','Android','WebGL','council-check','council-player')) {
@@ -469,6 +555,14 @@ jobs:
           if ($env:TARGET -eq 'main' -and $request.repair_pr) { $provenance.verifiedMainRepairPR=[int]$request.repair_pr }
           if ($env:TARGET -eq 'main' -and $request.reference_main -and $env:SOURCE -eq $request.reference_main.source_commit) { $provenance.verifiedMainRepairPR=[int]$request.reference_main.repair_pr }
           $provenance | ConvertTo-Json | Set-Content (Join-Path $out 'capture-source.json') -Encoding UTF8
+      - if: matrix.phase == 'android-recheck'
+        uses: actions/upload-artifact@v4
+        with:
+          name: sealed-apk-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ env.VM_ROOT }}/sealed/*.cms
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
       - id: native_artifact
         if: always() && env.VM_ROOT != ''
         uses: actions/upload-artifact@v4

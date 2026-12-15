@@ -190,14 +190,26 @@ def exercise(tools,image,apk,meta,out,attempt):
                 software=accel.returncode!=0 or "not installed" in accel.stdout.lower()
                 attempt["cpuMode"]="software" if software else "auto"
                 flags=[tools["emulator"],"-avd",name,"-ports",f"{port},{port+1}","-no-snapshot","-no-window","-no-audio","-no-boot-anim","-no-metrics"]
+                if sys.platform=="linux":flags.extend(["-gpu","swiftshader_indirect","-no-snapshot-save"])
                 if software:
                     env["ANDROID_I_WANT_MY_TCG"]="yes"
                     flags.extend(["-accel","off","-gpu","host"])
                 with (tmp/"emulator.log").open("wb") as emulog:
                     emu=subprocess.Popen(flags,env=env,stdin=subprocess.DEVNULL,stdout=emulog,stderr=subprocess.STDOUT)
                     try:
-                        deadline=time.monotonic()+(1800 if software else 210)
+                        deadline=time.monotonic()+(1800 if software else 420)
+                        # ADB's host:emulator service takes the odd ADB port.
+                        # Notify only our dedicated server, never the default endpoint.
+                        next_notify=0
                         while time.monotonic()<deadline:
+                            if time.monotonic()>next_notify:
+                                next_notify=time.monotonic()+15
+                                listed=run([tools["adb"],"-H","127.0.0.1","-P",server,"devices"],env,strict=False)
+                                if serial not in listed.stdout:
+                                    with socket.create_connection(("127.0.0.1",server),3) as sock:
+                                        msg=f"host:emulator:{port+1}".encode()
+                                        sock.sendall(f"{len(msg):04x}".encode()+msg)
+                                else:attempt["adbSerialObserved"]=True
                             if emu.poll() is not None:raise Unavailable("Private AVD failed to boot. Inspect emulator.log.")
                             try:
                                 if shell("getprop","sys.boot_completed",strict=False,timeout=15)=="1":break
