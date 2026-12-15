@@ -80,6 +80,7 @@ jobs:
           suite=$(jq -r '.suite // "inventory"' "$request")
           case "$target/$suite" in
             main/certify|integration/certify) phases='["inventory","advanced","city-contract","regression","WebGL","Android"]' ;;
+            integration/android-recheck) phases='["android-recheck"]' ;;
             integration/repair-check) phases='["gpu-only","city-contract"]' ;;
             integration/city-paired) phases='["city-contract-main-reference","city-contract","council-check"]' ;;
             integration/gpu-only) phases='["gpu-only"]' ;;
@@ -396,7 +397,13 @@ jobs:
             if ((Get-FileHash (Join-Path $kit $Matches[2])).Hash -ne $Matches[1]) { throw 'Measurement kit mismatch' }
           }
           $request=Get-Content "$kit/native-request.json" -Raw | ConvertFrom-Json
-          if ($request.resume -in @(46259971429,46273369162,46284645647,46290583737)) {
+          if ($env:PHASE -eq 'android-recheck') {
+            $tested='64630a5021c2d590dd4f85cafe83a40be066d5e0'
+            $package=Join-Path $env:LOCALAPPDATA ("Eldoria/PrivateQA/PR201/"+$tested+"/Android/49368699400-1")
+            if ((Get-FileHash -LiteralPath "$package/player.apk" -Algorithm SHA256).Hash -ne 'f73a31b8f307ec9b50982f03fec811280f1bf3ef9ac8d0676b6b31a21176c0b3') { throw 'Unexpected APK' }
+            python "$kit/build/android_runtime.py" --unity $env:UNITY_EDITOR_PATH --package $package --source $tested --output (Join-Path $out 'android-runtime') --mode smoke
+            if ($LASTEXITCODE) { throw 'Original APK runtime verification incomplete' }
+          } elseif ($request.resume -in @(46259971429,46273369162,46284645647,46290583737)) {
             & "$kit/build/resume-local.ps1" -Kit $kit -Evidence $out
           } elseif ($env:PHASE -in @('regression','gpu-only','Android','WebGL','council-check','council-player')) {
             $blender=(Get-Command blender.exe -ErrorAction SilentlyContinue).Source

@@ -289,7 +289,7 @@ def exercise(tools,image,apk,meta,out,attempt):
 
 
 def temporary_sdk(unity,directory,report):
-    """Use Unity's manager and only pre-existing terms from the runner's configured SDKs."""
+    """Use Unity's manager in a temporary SDK. Owner consent is limited to the approved APK."""
     import shutil
     player=unity.parent/"Data/PlaybackEngines/AndroidPlayer"
     sdk=player/"SDK"
@@ -303,15 +303,19 @@ def temporary_sdk(unity,directory,report):
                    if (root/"licenses/android-sdk-license").is_file() and
                    not (root/"licenses/android-sdk-license").is_symlink()),None)
     report["sdkDiscovery"]=dict(configuredRoots=len(configured),existingLicense=accepted is not None)
-    if not accepted:
-        raise Unavailable("No existing Android SDK license; no terms accepted by QA")
+    authorized=(report.get("source")=="64630a5021c2d590dd4f85cafe83a40be066d5e0" and
+                report.get("apk",{}).get("sha256")=="f73a31b8f307ec9b50982f03fec811280f1bf3ef9ac8d0676b6b31a21176c0b3" and
+                os.environ.get("GITHUB_REPOSITORY")=="mt5hjfz2kb-lab/Eldoria-Prewiu" and
+                os.environ.get("GITHUB_REF")=="refs/heads/integration/valoria-main-art-20261128")
+    if not accepted and not authorized:
+        raise Unavailable("SDK consent does not cover this build")
     if shutil.disk_usage(directory).free<15*1024**3:
         raise Unavailable("Less than 15 GiB free for disposable Android runtime")
     if platform.machine().lower() not in ("amd64","x86_64"):
         raise Unavailable("Disposable SDK requires x86_64 host")
     root=directory/"sdk";root.mkdir()
     licenses=root/"licenses";licenses.mkdir()
-    for f in accepted.iterdir():
+    for f in (accepted.iterdir() if accepted else []):
         if f.is_file() and not f.is_symlink() and f.name.startswith("android-"):
             shutil.copyfile(f,licenses/f.name)
     env=dict(os.environ,ANDROID_HOME=str(root),ANDROID_SDK_ROOT=str(root),
@@ -319,10 +323,20 @@ def temporary_sdk(unity,directory,report):
     if (player/"OpenJDK").is_dir():env["JAVA_HOME"]=str(player/"OpenJDK")
     packages=["emulator","platform-tools","system-images;android-34;google_apis;x86_64"]
     report["temporarySdk"]={"packages":packages,"acceptedNewLicenses":False}
-    # stdin remains closed. A new license or unavailable package must fail.
+    command=[str(manager),"--sdk_root="+str(root),"--channel=0","--install",*packages]
     try:
-        result=run([manager,"--sdk_root="+str(root),"--channel=0","--install",*packages],
-                   env,timeout=900,strict=False)
+        # Only the named stable packages, never sdkmanager --licenses.
+        # Inspect the request first and supply at most one affirmative response.
+        result=run(command,env,timeout=900,strict=False)
+        transcript=result.stdout+"\n"+result.stderr
+        prompts=re.findall(r"(?im)^\s*License\s+([\w.-]+)\s*:",transcript)
+        report["temporarySdk"]["requested"]=prompts
+        if authorized and prompts==["android-sdk-license"] and "Accept?" in transcript:
+            result=subprocess.run(command,input="y\n",env=env,timeout=1200,capture_output=True,
+                                  text=True,encoding="utf-8",errors="replace")
+            report["temporarySdk"]["acceptedNewLicenses"]=(licenses/"android-sdk-license").is_file()
+        report["temporarySdk"]["diagnostics"]=[line[-250:] for line in
+            (result.stdout+"\n"+result.stderr).splitlines() if re.search(r"Warning:|Error:|Exception:",line)][-5:]
     except subprocess.TimeoutExpired as e:
         raise Unavailable("Temporary Android SDK install timed out") from e
     report["temporarySdk"]["exit"]=result.returncode
