@@ -190,7 +190,7 @@ def exercise(tools,image,apk,meta,out,attempt):
                 software=accel.returncode!=0 or "not installed" in accel.stdout.lower()
                 attempt["cpuMode"]="software" if software else "auto"
                 flags=[tools["emulator"],"-avd",name,"-ports",f"{port},{port+1}","-no-snapshot","-no-window","-no-audio","-no-boot-anim","-no-metrics"]
-                if sys.platform=="linux":flags.extend(["-memory","8192","-gpu","swiftshader_indirect","-feature","-Vulkan","-no-snapshot-save"])
+                if sys.platform=="linux":flags.extend(["-memory","8192","-gpu","lavapipe","-no-snapshot-save"])
                 if software:
                     env["ANDROID_I_WANT_MY_TCG"]="yes"
                     flags.extend(["-accel","off","-gpu","host"])
@@ -256,7 +256,7 @@ def exercise(tools,image,apk,meta,out,attempt):
                                 try:
                                     status=client("shell","pidof",PACKAGE,strict=False,timeout=7)
                                     print("Live guest",i,status.returncode,status.stdout.strip(),status.stderr[:90],Path("/proc/meminfo").read_text().splitlines()[2],flush=True)
-                                except Exception as exc:print("Live error",type(exc).__name__,flush=True)
+                                except Exception as exc:print("Live error",type(exc).__name__,Path("/proc/meminfo").read_text().splitlines()[2],flush=True)
                                 time.sleep(6)
                         threading.Thread(target=observe,daemon=True).start()
                         trace=subprocess.Popen([str(tools["adb"]),"-H","127.0.0.1","-P",str(server),"-s",serial,"logcat","-T","1","Unity:I","libc:F","DEBUG:F","AndroidRuntime:E","lmkd:I","*:S"],env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,errors="replace")
