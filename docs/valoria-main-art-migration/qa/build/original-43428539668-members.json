@@ -1,0 +1,186 @@
+{
+  "Build/ValoriaWebPlaytest.framework.js.unityweb": [
+    89796,
+    "dcbc49c2770ee006dd9e4bd84bcc4b953d9b9aaab55fc82cbcfaf3987488d027"
+  ],
+  "Build/ValoriaWebPlaytest.loader.js": [
+    47867,
+    "8fa14db32dd0a6907a05d1f65b2463c7e54b2575d4ece496af255cc64c48586e"
+  ],
+  "Build/ValoriaWebPlaytest.wasm.unityweb": [
+    11377637,
+    "77633c067d36923049d8cca2d5fb0f6aade05adbe0e9ea67cff8b47f3c1437e5"
+  ],
+  "StreamingAssets/Eldoria/Aldric/SirAldric_Approved_RiggedAnimated_v1.glb": [
+    10140372,
+    "c28a65b6040225256ae047d8fd773849771895ac378041e0882f279517e78c8b"
+  ],
+  "TemplateData/webmemd-icon.png": [
+    1670,
+    "c56f5494640cedda273aad38d58e6ab9da625d5b3f4d875c0ff92c6192a569c2"
+  ],
+  "build-manifest.json": [
+    9188,
+    "3725896879ec81f653c4872a2c8f17c52daa34f11d9fefa09574910d2d566273"
+  ],
+  "city.png": [
+    2776267,
+    "0a9b861a266f87dc8d8d44541f22d8ed5ea8e386a8b7ad4eec8955839b814768"
+  ],
+  "exact-dedup-integrity.json": [
+    293326,
+    "88804951d4a9516ee3f3d813001d4421996143a36542da55118059c341d9df88"
+  ],
+  "index.html": [
+    1891,
+    "7ec85ac5ab530f1c6a872a53968db1df686921d66b0432479bcb9e41374b3e3f"
+  ],
+  "payload-decoded/integrated-mobile19-owner-qa-0.gz": [
+    15155249,
+    "b09229d8c95740d5f820c742a5c135009a760ab40d4ca2600e6d6615ce3a73cc"
+  ],
+  "payload-decoded/integrated-mobile19-owner-qa-1.gz": [
+    15876380,
+    "8c368a07231eef9db75bb058f84f563f5f642e2ffc15885756e50108b32133cb"
+  ],
+  "payload-decoded/integrated-mobile19-owner-qa-10.gz": [
+    14326890,
+    "e3e0237e37e19bace566d125f8cfa69b74c7db42eec89b981a8f61c251fce6a6"
+  ],
+  "payload-decoded/integrated-mobile19-owner-qa-11.gz": [
+    16109323,
+    "5df169fbf45c7a7c9d24ff03188e94ad28e199ce4488d49736962a7079f8ef06"
+  ],
+  "payload-decoded/integrated-mobile19-owner-qa-12.gz": [
+    15611870,
+    "c95b1873de9c69dc6ccfe9c44cf959510b685057bb90c22aca54f29af9d0581e"
+  ],
+  "payload-decoded/integrated-mobile19-owner-qa-13.gz": [
+    15634906,
+    "a9391e9bb065b4bcb493066ce38f846535554ca633e61c6cee4832d91fa393fd"
+  ],
+  "payload-decoded/integrated-mobile19-owner-qa-14.gz": [
+    15102845,
+    "3272dc4cc0879c813f488b66c136acee351fddf55917f738a8720d10348689ae"
+  ],
+  "payload-decoded/integrated-mobile19-owner-qa-15.gz": [
+    15204292,
+    "2c90b147eb370301825b6c023e54bfc6c006d3de0c68217e5c6af04c75a5c342"
+  ],
+  "payload-decoded/integrated-mobile19-owner-qa-16.gz": [
+    15204283,
+    "0066c11f0282ec2a55c5df3561111d66e3a9ce23c35f63e727fc909f45433e40"
+  ],
+  "payload-decoded/integrated-mobile19-owner-qa-17.gz": [
+    15231700,
+    "c9540a73f63da755db829e30985dfd7f1813ce390d76caee2ed1536e4a40db08"
+  ],
+  "payload-decoded/integrated-mobile19-owner-qa-18.gz": [
+    15358406,
+    "42393f0ddcc31c67b7e7ac0efe94d71b2bef0f4fcdb060dcfe4d7f404b42de93"
+  ],
+  "payload-decoded/integrated-mobile19-owner-qa-19.gz": [
+    15387751,
+    "d1a2fff7b4d51842c2cc407844664bf6d35061031601b500d6713a76eb14dced"
+  ],
+  "payload-decoded/integrated-mobile19-owner-qa-2.gz": [
+    15626881,
+    "600b292d354eee759844705e234f0d9159028b08f49fd29c6fcdc31c7c724bb1"
+  ],
+  "payload-decoded/integrated-mobile19-owner-qa-20.gz": [
+    15845343,
+    "6d8f878923d9d907c61baf63004c5635bcac85dbd2142693312cc9f689379857"
+  ],
+  "payload-decoded/integrated-mobile19-owner-qa-21.gz": [
+    15802618,
+    "2f785b1d1eae23a6ea978b574b38335409de2fa7eb635814e81d504e1b27caaf"
+  ],
+  "payload-decoded/integrated-mobile19-owner-qa-22.gz": [
+    14925822,
+    "3604e458e9c3deb44ff5ea6089c2f57f6050e325c30702fe8371090be472507a"
+  ],
+  "payload-decoded/integrated-mobile19-owner-qa-23.gz": [
+    14489859,
+    "6ac8f7c7a8303ec60f6b1955cef6a0877f05e7e6bc9124cf988ea5006ba106ed"
+  ],
+  "payload-decoded/integrated-mobile19-owner-qa-24.gz": [
+    14662126,
+    "c13a831f60ea6a28411ac19b6d3decb9b4aa9a1793632d1911211ef2bc1620c8"
+  ],
+  "payload-decoded/integrated-mobile19-owner-qa-25.gz": [
+    14741236,
+    "e979fd93baa72012fd8585a9d751e460cc3651f9ecc66f22333902d3be3e8661"
+  ],
+  "payload-decoded/integrated-mobile19-owner-qa-26.gz": [
+    13446250,
+    "7a3e0d4188fa75c24e95b825ab3eee45fa28f1e1506e23af2e26d26af265c2cd"
+  ],
+  "payload-decoded/integrated-mobile19-owner-qa-27.gz": [
+    11890324,
+    "91641415064ea3bd484c7116ae3486ef2d07ca85e36c1ac1645b3191a1e1f737"
+  ],
+  "payload-decoded/integrated-mobile19-owner-qa-28.gz": [
+    13563614,
+    "70ff51cea7aa205a9a6293242888ccabdd4f520ab8685dc6a58eae9d7ce90997"
+  ],
+  "payload-decoded/integrated-mobile19-owner-qa-29.gz": [
+    14380333,
+    "f025549a12088043d8dc99483a52bbdd58943ecd025f88c0833643c6d83d28a2"
+  ],
+  "payload-decoded/integrated-mobile19-owner-qa-3.gz": [
+    16098301,
+    "c50a639701f61ce56e670271e4758e1374ff04f2052118d8439788a94a542618"
+  ],
+  "payload-decoded/integrated-mobile19-owner-qa-30.gz": [
+    15151728,
+    "7d930ef521aa88c219e16833fce9775ee3273ac94c87218ed3f84c1b0e3e90d7"
+  ],
+  "payload-decoded/integrated-mobile19-owner-qa-31.gz": [
+    4974285,
+    "dc62db148305768efc94e9556e1160102b3fdc5741c577500671e83119771856"
+  ],
+  "payload-decoded/integrated-mobile19-owner-qa-4.gz": [
+    13486492,
+    "38563c4f8c511438fd4b88227739f4ac5d496f46d0c4d0d51639f22f50ac4e0e"
+  ],
+  "payload-decoded/integrated-mobile19-owner-qa-5.gz": [
+    12296453,
+    "1b89f6269c3b3fb270505d3df4806838b4e10b21c46d824198467f04f5766bfd"
+  ],
+  "payload-decoded/integrated-mobile19-owner-qa-6.gz": [
+    11724930,
+    "0a0f93bd0ae5f8ab09f5c7bb1faaaf2dbe84d91b8b876b7c7634dc23a73ab219"
+  ],
+  "payload-decoded/integrated-mobile19-owner-qa-7.gz": [
+    11723471,
+    "8e84594815900b7bf4b59bb4e839e768450a5f267097f4af6b96b8bf11a7375c"
+  ],
+  "payload-decoded/integrated-mobile19-owner-qa-8.gz": [
+    12831979,
+    "bd46a0170c1d629a1061f1b5fa06d463264a80840b8a80ffe44aa2aaebad5e97"
+  ],
+  "payload-decoded/integrated-mobile19-owner-qa-9.gz": [
+    13432097,
+    "4b146e56a73d27e0c2df6349574f9474af132ea3db7763b518bef1d5c37ad868"
+  ],
+  "play-ed230679880f86b7.js": [
+    13789,
+    "ed230679880f86b7afa32b74ed24dade65df9513824fdc4eb3f0a838432d11e1"
+  ],
+  "play.js": [
+    13789,
+    "ed230679880f86b7afa32b74ed24dade65df9513824fdc4eb3f0a838432d11e1"
+  ],
+  "release-identity.json": [
+    1271,
+    "42b0907ec4b38da226f185bec2abb9451efebd6609559648da761adac75b9b9d"
+  ],
+  "stable-texture-profile-integrity.json": [
+    51187,
+    "44dacdd5e7cfcfbdb043efc09bf5b3fb12ec96cd3174c273d65e689f9cb1ef82"
+  ],
+  "style.css": [
+    2905,
+    "437e657f48e96bc04bfa25c8f10901cd715ba8289361340456196291a45f9a7f"
+  ]
+}

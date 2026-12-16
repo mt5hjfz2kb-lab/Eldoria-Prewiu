@@ -1,0 +1,245 @@
+{
+  "main": "d74f1a29d5472e9037d8534142768d4c13667ddd",
+  "donor": "6057c2604de84ae27f47ede44eafa294c96bcd24",
+  "sourceResourceGLB": "47f6c64fe80cb923af150649b982eb059b6fbab3",
+  "unchangedController": "ffb73013373d033e8c898e62563953b93134934a",
+  "replacedEmbeddedImages": {
+    "Approved worn honey timber": "d0a1124ddf720a14e76ebae121667fc2614f8a95517c9fff67e3f2a56e9fac73",
+    "Approved cut end grain": "f266c1a74b3abe38f08ed42fe120d4fa6b983115f638524421913b5f58611d98",
+    "Approved pale quarry limestone": "2be0bc56e277ddb0234585c9f288215f3ed10cdad0b27db8f0c8e066fa8da06b",
+    "Approved dark fissured bark": "f41940f798f241d475e942eadc9672c9a4f65275ac37af511f19e8bcf226644f",
+    "Approved linen with painted fir": "88cbdc88fa6f402da795022cba56325eebbe138667194a34ffb3318467a805c3"
+  },
+  "replacedEncodedImageBytes": 3745043,
+  "nodes": {
+    "Resource_Wood_0": {
+      "pigment": [
+        397,
+        396
+      ],
+      "parts": [
+        {
+          "name": "Approved bound timber rack canopy stump axe and side bundle 0",
+          "vertices": 12549,
+          "positionStreamSHA256": "4708b61f78e2016f345e65596d4edd9eb31da956cad4ede5dcc263128446fda7",
+          "bounds": [
+            [
+              -4.636250019073486,
+              -0.0776313990354538,
+              -2.329864025115967
+            ],
+            [
+              5.117037773132324,
+              4.230000019073486,
+              4.203333377838135
+            ]
+          ],
+          "nearFoundationVertices": 47,
+          "originalTriangles": 8976,
+          "preparedTriangles": 2
+        }
+      ]
+    },
+    "Resource_Wood_1": {
+      "pigment": [
+        397,
+        396
+      ],
+      "parts": [
+        {
+          "name": "Approved bound timber rack canopy stump axe and side bundle 1",
+          "vertices": 12549,
+          "positionStreamSHA256": "622e6dd741c0e67b6ea20c80d6f03a526967866892834941557b03271fdafd6e",
+          "bounds": [
+            [
+              -4.636250019073486,
+              -0.0776313990354538,
+              -2.329864025115967
+            ],
+            [
+              5.117037773132324,
+              4.230000019073486,
+              4.203333377838135
+            ]
+          ],
+          "nearFoundationVertices": 47,
+          "originalTriangles": 8976,
+          "preparedTriangles": 2
+        }
+      ]
+    },
+    "Resource_Wood_2": {
+      "pigment": [
+        397,
+        396
+      ],
+      "parts": [
+        {
+          "name": "Approved bound timber rack canopy stump axe and side bundle 2",
+          "vertices": 12549,
+          "positionStreamSHA256": "211856c890af7211fb0e5e575738361354fc673a52d66c3e35c24db98206603b",
+          "bounds": [
+            [
+              -4.636250019073486,
+              -0.0776313990354538,
+              -2.329864025115967
+            ],
+            [
+              5.117037773132324,
+              4.230000019073486,
+              4.203333377838135
+            ]
+          ],
+          "nearFoundationVertices": 47,
+          "originalTriangles": 8976,
+          "preparedTriangles": 2
+        }
+      ]
+    },
+    "Resource_Stone_0": {
+      "pigment": [
+        415,
+        370
+      ],
+      "parts": [
+        {
+          "name": "Approved quarry carved mass derrick and platforms 0",
+          "vertices": 19630,
+          "positionStreamSHA256": "a3df52b6796db6a76086f3a02894e34ef744ebf4f5a26b496d4fc9e2adeabcb9",
+          "bounds": [
+            [
+              -6.349999904632568,
+              0.0,
+              -4.974999904632568
+            ],
+            [
+              6.349999904632568,
+              9.897631645202637,
+              6.0
+            ]
+          ],
+          "nearFoundationVertices": 2510,
+          "originalTriangles": 10914,
+          "preparedTriangles": 2
+        },
+        {
+          "name": "Quarry cleared extraction floor 0",
+          "vertices": 24,
+          "positionStreamSHA256": "ad3f3efae3a4b16f5dcd701110374e22976b64f2b4b7dd910b06ef93638dd380",
+          "bounds": [
+            [
+              -6.599999904632568,
+              0.019999999552965164,
+              -5.199999809265137
+            ],
+            [
+              6.599999904632568,
+              0.019999999552965164,
+              6.099999904632568
+            ]
+          ],
+          "nearFoundationVertices": 24,
+          "originalTriangles": 8,
+          "preparedTriangles": "all original floor indices"
+        }
+      ]
+    },
+    "Resource_Stone_1": {
+      "pigment": [
+        415,
+        370
+      ],
+      "parts": [
+        {
+          "name": "Approved quarry carved mass derrick and platforms 1",
+          "vertices": 19630,
+          "positionStreamSHA256": "725a1f095ce1caebf23ecb3e01d74b87c916f3962bbc9ab6c5b0a2a0c6ea188d",
+          "bounds": [
+            [
+              -6.349999904632568,
+              0.0,
+              -4.974999904632568
+            ],
+            [
+              6.349999904632568,
+              9.897631645202637,
+              6.0
+            ]
+          ],
+          "nearFoundationVertices": 2510,
+          "originalTriangles": 10914,
+          "preparedTriangles": 2
+        },
+        {
+          "name": "Quarry cleared extraction floor 1",
+          "vertices": 24,
+          "positionStreamSHA256": "ad3f3efae3a4b16f5dcd701110374e22976b64f2b4b7dd910b06ef93638dd380",
+          "bounds": [
+            [
+              -6.599999904632568,
+              0.019999999552965164,
+              -5.199999809265137
+            ],
+            [
+              6.599999904632568,
+              0.019999999552965164,
+              6.099999904632568
+            ]
+          ],
+          "nearFoundationVertices": 24,
+          "originalTriangles": 8,
+          "preparedTriangles": "all original floor indices"
+        }
+      ]
+    },
+    "Resource_Stone_2": {
+      "pigment": [
+        415,
+        370
+      ],
+      "parts": [
+        {
+          "name": "Approved quarry carved mass derrick and platforms 2",
+          "vertices": 19630,
+          "positionStreamSHA256": "49548e787ff8078595954b85f6f86d84b669f134608f4ab4d96eae7acb0890e4",
+          "bounds": [
+            [
+              -6.349999904632568,
+              0.0,
+              -4.974999904632568
+            ],
+            [
+              6.349999904632568,
+              9.897631645202637,
+              6.0
+            ]
+          ],
+          "nearFoundationVertices": 2510,
+          "originalTriangles": 10914,
+          "preparedTriangles": 2
+        },
+        {
+          "name": "Quarry cleared extraction floor 2",
+          "vertices": 24,
+          "positionStreamSHA256": "ad3f3efae3a4b16f5dcd701110374e22976b64f2b4b7dd910b06ef93638dd380",
+          "bounds": [
+            [
+              -6.599999904632568,
+              0.019999999552965164,
+              -5.199999809265137
+            ],
+            [
+              6.599999904632568,
+              0.019999999552965164,
+              6.099999904632568
+            ]
+          ],
+          "nearFoundationVertices": 24,
+          "originalTriangles": 8,
+          "preparedTriangles": "all original floor indices"
+        }
+      ]
+    }
+  },
+  "status": "Static source geometry and donor paint sources checked; native bake and acceptance unexecuted."
+}

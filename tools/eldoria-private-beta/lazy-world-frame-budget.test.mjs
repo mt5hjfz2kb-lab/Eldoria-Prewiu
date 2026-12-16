@@ -39,13 +39,13 @@ test('the full 449-row route-grid raycast tape remains complete with bounded wor
 });
 
 const blender=readFileSync('Unity/Assets/Eldoria/World4XCanon/RegionOneBlenderLandscape.cs','utf8');
-test('opt-in contact surface uses one unchanged bucketing loop with time and allocation-work bounds',()=>{
+test('browser and opt-in contact surface use one unchanged bucketing loop with time and allocation-work bounds',()=>{
  const shared=blender.match(/IEnumerator BuildContactSurfaceStaged\(Vector3 origin\)[\s\S]*?activeSurface=this;/);
  assert.ok(shared,'a single authoritative contact-building loop must exist');
  assert.match(shared[0],/for\(int i=0;i<contactTriangles.Length;i\+=3\)[\s\S]*?list.Add\(i\);[\s\S]*?if\(\(\(i\/3\)\+1\)%256==0&&slice\.ShouldYield\(256\)\)\{\s*yield return null; slice\.Resume\(\);/);
  assert.equal((blender.match(/for\(int i=0;i<contactTriangles.Length;i\+=3\)/g)||[]).length,1,'never fork triangle bucket construction');
  assert.match(blender,/void BuildContactSurface\(Vector3 origin\)[\s\S]*?var stages=BuildContactSurfaceStaged\(origin\);[\s\S]*?while\(stages.MoveNext\(\)\)/);
- assert.match(blender,/if\(ValoriaIntegratedWorld.P0LazyWorldProbe\)\s+yield return instance.BuildContactSurfaceStaged\(host.WorldHome\);\s+else instance.BuildContactSurface\(host.WorldHome\);/);
+ assert.match(blender,/if\(UnityEngine\.Application\.platform==RuntimePlatform\.WebGLPlayer \|\| ValoriaIntegratedWorld\.P0LazyWorldProbe\)[\s\S]*?var contact=instance\.BuildContactSurfaceStaged\(host\.WorldHome\);\s*try \{while\(contact\.MoveNext\(\)\)yield return contact\.Current;\}\s*finally \{\(contact as IDisposable\)\?\.Dispose\(\);\}\s*\}\s*else instance\.BuildContactSurface\(host\.WorldHome\);/);
  assert.match(shared[0],/activeSurface=this;/,'publish the query surface only after ALL contact buckets are ready');
 });
 

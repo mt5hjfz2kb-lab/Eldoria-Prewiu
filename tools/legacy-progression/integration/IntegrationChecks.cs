@@ -32,6 +32,12 @@ static class IntegrationChecks
             Resources=new ResourceWallet{Wood=500,Stone=500,Food=500}};
         original.ChapterProgress.SeenNarrative.AddRange(new[]{"vigilants-introduction","scouts-introduction"});
         original.ChapterThree.AshStalkerDefeated=true;
+#if REWARD_EXPERIENCE_FEATURE && DAILY_TREASURE_FEATURE
+        original.DailyTreasures.TotalClaims=3;
+        original.DailyTreasures.CycleDay=3;
+        Require(ResourceRewardRules.TryIssueBundle(original.ResourceRewards,
+            "existing-reward","combat",100,0,0,"existing-reward"),"seed existing canonical reward");
+#endif
         // Serialize pre-feature state (missing field) to exercise additive migration.
         store.Save(original);store.Bytes=store.Bytes.Replace("\"LegacyProgression\":null,","");
         var gateway=new LocalGateway(clock,store);
@@ -39,6 +45,15 @@ static class IntegrationChecks
         Require(migrated.LegacyProgression!=null&&migrated.LegacyProgression.EarnedTrophyIds.Contains("bastion-5"),"migrate verified B5 milestone");
         Require(migrated.LegacyProgression.Ledger.Receipts.Count==0,"no invented historical events");
         Require(store.Load().LegacyProgression!=null,"migration persisted");
+        Require(migrated.Resources.Wood==500&&migrated.Resources.Stone==500&&migrated.Resources.Food==500,
+            "migration preserves original wallet");
+#if REWARD_EXPERIENCE_FEATURE && DAILY_TREASURE_FEATURE
+        var persisted=store.Load();
+        Require(persisted.DailyTreasures.TotalClaims==3&&persisted.DailyTreasures.CycleDay==3,
+            "migration preserves real daily treasure progress");
+        Require(persisted.ResourceRewards.Packets.Count(p=>p.ReceiptId.StartsWith("existing-reward",StringComparison.Ordinal))==1,
+            "migration preserves an existing unspent reward packet");
+#endif
         var initialPower=SliceRules.TotalPower(migrated).Total;
         var selection=Command(gateway,"select","SelectLegacyBanner","banner-founder");
         Require(gateway.Execute(selection).Ok,"real owner selects earned banner");
@@ -82,6 +97,26 @@ static class IntegrationChecks
         var total=collected.Resources.Wood;
         gateway=new LocalGateway(clock,store);
         Require(gateway.Snapshot().Resources.Wood==total&&gateway.Snapshot().LegacyProgression.Ledger.Receipts.Count(r=>r.Kind==ReceiptKind.GatherReturn)==1,"offline return replay no double reward or score");
-        Console.WriteLine("PASS: "+checks+" canonical integration assertions on temporary copy");
+#if REWARD_EXPERIENCE_FEATURE && DAILY_TREASURE_FEATURE
+        var beforeCombat=gateway.Snapshot();
+        var combatWallet=beforeCombat.Resources.Wood;
+        var knownPackets=beforeCombat.ResourceRewards.Packets.Count;
+        beforeCombat.March=new MarchState{MarchId="test-combat-return",TargetId="enemy-scout",
+            Phase="returning",PhaseEndsUtcTicks=clock.UtcTicks-1,PendingWood=100,Troops=new ArmyRoster{ArcherT1=1}};
+        store.Save(beforeCombat);
+        gateway=new LocalGateway(clock,store);
+        var combatReturn=gateway.Snapshot();
+        Require(combatReturn.Resources.Wood==combatWallet,"combat return does not spend the packet into the wallet");
+        Require(combatReturn.ResourceRewards.Packets.Count==knownPackets+1,"combat return issues one reward packet");
+        Require(combatReturn.LegacyProgression.Ledger.Receipts.Count(r=>r.Kind==ReceiptKind.GatherReturn)==1,
+            "combat packet is not counted as gathering");
+        gateway=new LocalGateway(clock,store);
+        Require(gateway.Snapshot().ResourceRewards.Packets.Count==knownPackets+1&&gateway.Snapshot().Resources.Wood==combatWallet,
+            "reload neither reissues the packet nor credits wood");
+        const string mode="Main reward and daily treasure features";
+#else
+        const string mode="feature-neutral baseline";
+#endif
+        Console.WriteLine("PASS: "+checks+" canonical integration assertions on temporary copy ("+mode+")");
     }
 }

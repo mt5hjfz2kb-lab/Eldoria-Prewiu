@@ -144,11 +144,15 @@
     {
       "file": "tutorial_pointing_hand.png",
       "key": "Issue186ResourceArt/tutorial_pointing_hand",
-      "sha256": "c6a723af69d57becc2608638d7a78ec4f98894ccf581d1251c8ca04c4b4f467f",
-      "bytes": 178686,
+      "sha256": "02e856fe7c8c2d962a87e3d4ca4868f3504555d4bbb4c3b01f83e62b012d0549",
+      "bytes": 18616,
       "width": 386,
       "height": 245,
-      "guid": "6965a8ff3b4f7788db07b90c89509584"
+      "guid": "6965a8ff3b4f7788db07b90c89509584",
+      "derived_from": [
+        "Unity/Assets/Experimentos/ValoriaModular25D/Resources/ValoriaModular25D/UI/CoronaBrecha/guante_guia.png"
+      ],
+      "donor_commit": "6057c2604de84ae27f47ede44eafa294c96bcd24"
     },
     {
       "file": "tutorial_target_halo.png",

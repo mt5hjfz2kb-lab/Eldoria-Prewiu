@@ -182,6 +182,7 @@ namespace Eldoria.World4XCanon
             host.WorldCamera.cullingMask=1<<29;
             host.WorldCamera.backgroundColor=new Color(.48f,.53f,.35f,1); // continental boundary haze, never implied surrounding sea
             ConfigureRegionCoverage();
+            RegionOneBlenderLandscape.TraceStartupMemory("coverage-ready");
             built = true;
             building=false;
             UpdateLevelOfDetail(true);
@@ -208,6 +209,7 @@ namespace Eldoria.World4XCanon
         }
 
 
+  GameObject paintedHiddenActor;
   Bounds regionBounds;
   void ConfigureRegionCoverage()
   {
@@ -283,6 +285,7 @@ namespace Eldoria.World4XCanon
    creaturePopulation=root.GetComponent<RegionOneCreaturePopulation>();
    yield return null;
    originalTripoActor=existingWorld.GetComponentInChildren<Eldoria.SpawnlingBastion2.SpawnlingEncounterVisual>(true);
+   RegionOneBlenderLandscape.TraceStartupMemory("staged-ready");
   }
   void UpdateLevelOfDetail(bool force)
   {
@@ -321,6 +324,9 @@ namespace Eldoria.World4XCanon
    if(originalTripoActor&&originalTripoActor.ModelRoot)
    {
     var model=originalTripoActor.ModelRoot;
+    if(RegionOneModularArt.Enabled && paintedHiddenActor!=model){
+     paintedHiddenActor=model;foreach(var donor in model.GetComponentsInChildren<Renderer>(true))donor.forceRenderingOff=true;
+    }
     if(panorama&&model.activeSelf)model.SetActive(false);
     else if(!panorama&&previousPanorama&&!model.activeSelf&&
       host.City!=null&&host.City.Gateway!=null&&
@@ -329,7 +335,7 @@ namespace Eldoria.World4XCanon
    // The existing Tripo spawnling remains visible in regional view. No second
    // creature, placeholder camp or gameplay authority is ever instantiated.
    for(int i=0;i<originals.Count;i++)if(originals[i])
-    originals[i].enabled=states[i]&&!panorama&&
+    originals[i].enabled=states[i]&&!panorama&&!RegionOneModularArt.Enabled&&
       originals[i].GetComponentInParent<Eldoria.SpawnlingBastion2.SpawnlingEncounterVisual>()!=null;
    // Change only visibility/picking. Coordinates, persistence and timers stay
    // with the same LocalGateway instance through the entire continuous zoom.

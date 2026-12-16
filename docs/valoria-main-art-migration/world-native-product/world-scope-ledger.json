@@ -1,0 +1,424 @@
+{
+  "scope": "35 cambios en World4X/Illustrated en el censo del donante; las dependencias compartidas se registran por paquete.",
+  "originalMain": "d74f1a29d5472e9037d8534142768d4c13667ddd",
+  "donor": "6057c2604de84ae27f47ede44eafa294c96bcd24",
+  "staging": "e8ece088b560dc97cf6843fca879f9d27e5a1e0b",
+  "mainNativeRun": 46192543201,
+  "mainNativeRendererBindings": [
+    {
+      "path": "advanced/real-unity-world-preset-0-390x844.inventory.json",
+      "camp": [
+        1,
+        0
+      ],
+      "unlicensedTents": [
+        6,
+        0
+      ],
+      "ruin": [
+        1,
+        0
+      ],
+      "oldFieldRockName": [
+        0,
+        0
+      ],
+      "ridge": [
+        1,
+        1
+      ],
+      "food": [
+        2,
+        0
+      ]
+    },
+    {
+      "path": "advanced/real-unity-world-preset-1-390x844.inventory.json",
+      "camp": [
+        1,
+        0
+      ],
+      "unlicensedTents": [
+        6,
+        0
+      ],
+      "ruin": [
+        1,
+        0
+      ],
+      "oldFieldRockName": [
+        0,
+        0
+      ],
+      "ridge": [
+        1,
+        1
+      ],
+      "food": [
+        2,
+        2
+      ]
+    },
+    {
+      "path": "advanced/real-unity-world-preset-2-390x844.inventory.json",
+      "camp": [
+        1,
+        0
+      ],
+      "unlicensedTents": [
+        6,
+        0
+      ],
+      "ruin": [
+        1,
+        1
+      ],
+      "oldFieldRockName": [
+        0,
+        0
+      ],
+      "ridge": [
+        1,
+        1
+      ],
+      "food": [
+        2,
+        2
+      ]
+    }
+  ],
+  "packageOrder": [
+    "terrain-forest-entries.json",
+    "nodes-final/entries.json",
+    "fissure/entries.json",
+    "wolf/entries.json",
+    "reserve/entries.json",
+    "relief/entries.json",
+    "regional-fault/entries.json",
+    "outcrop/entries.json"
+  ],
+  "uniqueSourcePaths": 40,
+  "supersededManifests": [
+    "nodes/entries.json",
+    "margin/entries.json",
+    "terrain-entries.json"
+  ],
+  "verification": "Fuente y ensayos geométricos o de Blender locales según el paquete. Pendientes compilación y verificación de la candidatura exacta en Unity/WebGL/Android/WebKit y teléfono físico.",
+  "rows": [
+    {
+      "asset": "AshStalker.png",
+      "donorPath": "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/Illustrated/AshStalker.png",
+      "donorBlob": "5233c47bfab4200b654be2db6b56909bd0d170c2",
+      "donorMeta": "9e413676559974d2e533a095e06bf4bda223caa0",
+      "result": "Adaptado",
+      "implementation": "wolf/entries.json",
+      "explanation": "Pelaje aplicado al mismo esqueleto y a los doce clips de Main. Las cuatro mallas conservan pesos y búferes."
+    },
+    {
+      "asset": "BankPositions.bytes",
+      "donorPath": "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/Illustrated/BankPositions.bytes",
+      "donorBlob": "e698fb5d83618685aea8d86873687adaf60f4042",
+      "donorMeta": "19f9fdeeef3eb1a311e760b5cffc9fdf3fa4d351",
+      "result": "Excluido",
+      "implementation": "Coordenadas originales de Main",
+      "explanation": "Listas de distribución del donante. Las plantas y los árboles de Main reciben los dibujos sin importar puntos ni obstáculos."
+    },
+    {
+      "asset": "Boar.png",
+      "donorPath": "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/Illustrated/Boar.png",
+      "donorBlob": "971fae1c4d7b6471d64dc170a2e0f4a1125fa324",
+      "donorMeta": "79f29ef7c076649233d1e6c5fe35e2a37085e486",
+      "result": "Horneado de mundo",
+      "implementation": "world_product: fauna",
+      "explanation": "Pinturas de jabalí y engendro en sus activos equivalentes, con huellas y LOD canónicos."
+    },
+    {
+      "asset": "Bridge.png",
+      "donorPath": "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/Illustrated/Bridge.png",
+      "donorBlob": "9467035c9046858a44d17838658889fcba17478c",
+      "donorMeta": "215939e5a77e7145de5219eb762bad8f653f5b0c",
+      "result": "Horneado de mundo",
+      "implementation": "world_product: landscape",
+      "explanation": "Pigmento de puente sobre las primitivas existentes. Las coordenadas, índices, posiciones y normales del terreno continuo se cotejaron con Main."
+    },
+    {
+      "asset": "Camp.png",
+      "donorPath": "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/Illustrated/Camp.png",
+      "donorBlob": "4b3e9ef357830769dd14780504dbea9080eb7773",
+      "donorMeta": "d4b624adaba4e8eb66a90e6a52cb8846972c713b",
+      "result": "Excluido",
+      "implementation": "Hotspot corrupt-scout",
+      "explanation": "En Main no se dibuja un campamento. El renderer heredado y las tiendas permanecen deshabilitados en las tres escalas nativas; la ficha vigente ofrece texto y acción sin retrato de lugar."
+    },
+    {
+      "asset": "Crag.png",
+      "donorPath": "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/Illustrated/Crag.png",
+      "donorBlob": "4ad766c4a442ff00ea482514d68a8be4a4e7cc39",
+      "donorMeta": "e353716f1a20d1c7d00431d33a5c8227ab619e8e",
+      "result": "Adaptado",
+      "implementation": "outcrop/entries.json",
+      "explanation": "Crag sobre 162 rocas, Ridge sobre 14 crestas, atlas ribereño en los materiales de 14 piedras de orilla, 765 macollas y 1.436 matas. Todos los puntos y las normales originales se mantienen."
+    },
+    {
+      "asset": "Earth.jpg",
+      "donorPath": "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/Illustrated/Earth.jpg",
+      "donorBlob": "4cc008f6bc9863e255dc4c27a7781a1eb24e5e32",
+      "donorMeta": "8d7a0e4063fee8e77c1f0dfa7dbc84e2f3291352",
+      "result": "Aplicado",
+      "implementation": "terrain-forest-entries.json, outcrop/entries.json",
+      "explanation": "Pigmentos de territorio, tierra, pizarra y agua en los materiales de Main. El agua sustituyó las dos imágenes antiguas, respetando la profundidad cartográfica."
+    },
+    {
+      "asset": "Fault.png",
+      "donorPath": "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/Illustrated/Fault.png",
+      "donorBlob": "769d4b7cdb5102b93ba7d779090e9c12ac5e57eb",
+      "donorMeta": "ece7c80d614d7f19a25a437579c38b8bda5b350a",
+      "result": "Aplicado",
+      "implementation": "fissure/entries.json",
+      "explanation": "Una sola superficie nativa alterna la pintura abierta y la cicatriz por el estado de cierre de Main. Las quince cajas de foco originales están registradas."
+    },
+    {
+      "asset": "FaultPigment.png",
+      "donorPath": "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/Illustrated/FaultPigment.png",
+      "donorBlob": "dd7bcd3c7c9e70f4181fb4703f9d13f57f9ae2c5",
+      "donorMeta": "f2ad2ff28ec36f0d8a099e4820143587c2462760",
+      "result": "Aplicado",
+      "implementation": "regional-fault/entries.json",
+      "explanation": "RGBA regional del donante registrado sobre los once segmentos originales. Se conserva la altura de Main."
+    },
+    {
+      "asset": "Fir.png",
+      "donorPath": "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/Illustrated/Fir.png",
+      "donorBlob": "11e2a595b555ded642d4f8cd67b28dc0e6ec1b5e",
+      "donorMeta": "e7e5b313bd9914a2877c5f886d67b135be6c35a2",
+      "result": "Horneado de mundo",
+      "implementation": "world_product: landscape",
+      "explanation": "Pigmento en coníferas del GLB de Main y sus LOD; se conserva su distribución."
+    },
+    {
+      "asset": "ForestPositions.bytes",
+      "donorPath": "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/Illustrated/ForestPositions.bytes",
+      "donorBlob": "6fa98130d6b4861debc46792ae4246eec04a591e",
+      "donorMeta": "12faac6a66520631707e5786f6d15ccee39484d1",
+      "result": "Excluido",
+      "implementation": "Coordenadas originales de Main",
+      "explanation": "Listas de distribución del donante. Las plantas y los árboles de Main reciben los dibujos sin importar puntos ni obstáculos."
+    },
+    {
+      "asset": "Grass.jpg",
+      "donorPath": "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/Illustrated/Grass.jpg",
+      "donorBlob": "a1364c28c09a1d8e3d704a2d01e01887036c077e",
+      "donorMeta": "c685b442f25640629a86e52d3fa5c840266cd4bd",
+      "result": "Aplicado",
+      "implementation": "terrain-forest-entries.json, outcrop/entries.json",
+      "explanation": "Pigmentos de territorio, tierra, pizarra y agua en los materiales de Main. El agua sustituyó las dos imágenes antiguas, respetando la profundidad cartográfica."
+    },
+    {
+      "asset": "Grove.png",
+      "donorPath": "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/Illustrated/Grove.png",
+      "donorBlob": "5352387d0e60e45d0c0a766917a06b44c02d8a78",
+      "donorMeta": "2cc7d72984f969c29a5ee037556ef51d09970ff9",
+      "result": "Aplicado",
+      "implementation": "terrain-forest-entries.json",
+      "explanation": "Una de tres variantes de frondosas sobre los soportes de Main, junto a ArbolAntiguo y ArboledaAntigua."
+    },
+    {
+      "asset": "HunterCache.png",
+      "donorPath": "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/Illustrated/HunterCache.png",
+      "donorBlob": "a9e00664a6ba0e3bb25963525cc4143f3546ae23",
+      "donorMeta": "d488948ad684c7e1e4a638fd580274e34ecbace0",
+      "result": "Aplicado",
+      "implementation": "reserve/entries.json",
+      "explanation": "Una pintura en el único nodo de carne. Se conservan las dos cajas originales de encuadre, la zona de selección y el jabalí de caza independiente."
+    },
+    {
+      "asset": "Keep1.png",
+      "donorPath": "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/Illustrated/Keep1.png",
+      "donorBlob": "1f5f9539ea0bfacd830632ec07faa0fe85823feb",
+      "donorMeta": "4d52987bd36b6a43e9dd2ccd5be7c5adba1aa15e",
+      "result": "Sustituido en el propio donante",
+      "implementation": "RegionOneReferenceNodes.ApprovedValoriaBastion",
+      "explanation": "Experimental selecciona los sprites originales bastion_i_hd/bastion_i y Progression/bastion_2…5. La serie Keep está expresamente descartada en su propia autoridad de dibujo."
+    },
+    {
+      "asset": "Keep2.png",
+      "donorPath": "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/Illustrated/Keep2.png",
+      "donorBlob": "975809ee1a119212b32a19a8a05752aef0afab05",
+      "donorMeta": "2f25e9cd51c2a36580b4d93899dbfad765650a79",
+      "result": "Sustituido en el propio donante",
+      "implementation": "RegionOneReferenceNodes.ApprovedValoriaBastion",
+      "explanation": "Experimental selecciona los sprites originales bastion_i_hd/bastion_i y Progression/bastion_2…5. La serie Keep está expresamente descartada en su propia autoridad de dibujo."
+    },
+    {
+      "asset": "Keep3.png",
+      "donorPath": "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/Illustrated/Keep3.png",
+      "donorBlob": "722c756044f8fb148c12108e871d7b49910cf290",
+      "donorMeta": "b0d8f7470942ecc9384de86ad818315c3db64488",
+      "result": "Sustituido en el propio donante",
+      "implementation": "RegionOneReferenceNodes.ApprovedValoriaBastion",
+      "explanation": "Experimental selecciona los sprites originales bastion_i_hd/bastion_i y Progression/bastion_2…5. La serie Keep está expresamente descartada en su propia autoridad de dibujo."
+    },
+    {
+      "asset": "Keep4.png",
+      "donorPath": "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/Illustrated/Keep4.png",
+      "donorBlob": "a2501ce309e97d6cd1f97570c9adda7e3776cdec",
+      "donorMeta": "5545c426da9c94aaf92c2061114a092a58dd5b98",
+      "result": "Sustituido en el propio donante",
+      "implementation": "RegionOneReferenceNodes.ApprovedValoriaBastion",
+      "explanation": "Experimental selecciona los sprites originales bastion_i_hd/bastion_i y Progression/bastion_2…5. La serie Keep está expresamente descartada en su propia autoridad de dibujo."
+    },
+    {
+      "asset": "Keep5.png",
+      "donorPath": "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/Illustrated/Keep5.png",
+      "donorBlob": "d0e085caf1308e935f4e35590f1c416182c3942b",
+      "donorMeta": "a7fbb89b009d2874d39c8751e9c180bb3a1b4efc",
+      "result": "Sustituido en el propio donante",
+      "implementation": "RegionOneReferenceNodes.ApprovedValoriaBastion",
+      "explanation": "Experimental selecciona los sprites originales bastion_i_hd/bastion_i y Progression/bastion_2…5. La serie Keep está expresamente descartada en su propia autoridad de dibujo."
+    },
+    {
+      "asset": "MarginAtlas.png",
+      "donorPath": "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/Illustrated/MarginAtlas.png",
+      "donorBlob": "7a237b9971208ffc9ed5e84351688eb234576c68",
+      "donorMeta": "44537a337a296b61e1f2d5f666cbe194a0b4239a",
+      "result": "Adaptado",
+      "implementation": "outcrop/entries.json",
+      "explanation": "Crag sobre 162 rocas, Ridge sobre 14 crestas, atlas ribereño en los materiales de 14 piedras de orilla, 765 macollas y 1.436 matas. Todos los puntos y las normales originales se mantienen."
+    },
+    {
+      "asset": "NearFeatures.png",
+      "donorPath": "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/Illustrated/NearFeatures.png",
+      "donorBlob": "9765a3bf824f91ae6351c199f4f0d9550fb37506",
+      "donorMeta": "0f16c24b60e2d429b3db521d70a85e8b80b114b2",
+      "result": "Equivalente de Main",
+      "implementation": "Materiales de Main y sus máscaras",
+      "explanation": "Mapas de agua, caminos, costa y clases de terreno. La pintura usa los soportes, caminos, tejidos, agua y máscaras de Main. No procede importar un segundo plano geográfico."
+    },
+    {
+      "asset": "Oak.png",
+      "donorPath": "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/Illustrated/Oak.png",
+      "donorBlob": "c9eb936cc5106e8cca03697e6069b1c202f56a7e",
+      "donorMeta": "4e5fa1bdbd39653ee2b1993a780588c2e67ecfc2",
+      "result": "Sustituido en el propio donante",
+      "implementation": "RegionOneOriginalLandscape, PlantForest",
+      "explanation": "La selección CityOak del donante usa el recurso aprobado ArbolAntiguo, conservado en la variación de frondosas."
+    },
+    {
+      "asset": "Quarry.png",
+      "donorPath": "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/Illustrated/Quarry.png",
+      "donorBlob": "11cd668b00c907f76ddc5365ffcd0aff2400f594",
+      "donorMeta": "2149e0a392107b535fdea1a07917cefa1a38c97e",
+      "result": "Horneado de mundo",
+      "implementation": "world_product: nodes; nodes-final/entries.json",
+      "explanation": "Cantera y madera sobre la representación original de recursos extraíbles. El atlas de selección utiliza la cantera únicamente en la reserva visual correspondiente."
+    },
+    {
+      "asset": "RegionColour.jpg",
+      "donorPath": "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/Illustrated/RegionColour.jpg",
+      "donorBlob": "9aa4b8096802e1ba46147bcfd1bec0040b956b25",
+      "donorMeta": "6ab26505399a724f1a351b288c9c94c9da78fee6",
+      "result": "Adaptado",
+      "implementation": "relief/entries.json",
+      "explanation": "Se trasladó el uso real del archivo en Experimental: luminancia amplia de relieve. La textura reducida guarda las mediciones lineal y gamma."
+    },
+    {
+      "asset": "RegionPaint.shader",
+      "donorPath": "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/Illustrated/RegionPaint.shader",
+      "donorBlob": "9c9ccdf9336f74b11eb7ebda98a1ea7bdee8b29f",
+      "donorMeta": "5267892ff71a577b958435c305285aa055788db0",
+      "result": "Extraído",
+      "implementation": "terrain-forest-entries.json, regional-fault/entries.json, relief/entries.json",
+      "explanation": "Se extrajeron tratamientos de pigmento, luz y fisura. Se preservan el relieve, la cámara, los caminos y la generación de Main."
+    },
+    {
+      "asset": "Ridge.png",
+      "donorPath": "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/Illustrated/Ridge.png",
+      "donorBlob": "84c99be3df27a7cc5a9b6d988708b0193f7f1069",
+      "donorMeta": "6e2b72959331128fb062c6cdb4287bb00fcd61c6",
+      "result": "Adaptado",
+      "implementation": "outcrop/entries.json",
+      "explanation": "Crag sobre 162 rocas, Ridge sobre 14 crestas, atlas ribereño en los materiales de 14 piedras de orilla, 765 macollas y 1.436 matas. Todos los puntos y las normales originales se mantienen."
+    },
+    {
+      "asset": "Ruin.png",
+      "donorPath": "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/Illustrated/Ruin.png",
+      "donorBlob": "0cc052085cfd180e85f3f597b243e2e8d5542575",
+      "donorMeta": "5ee0b813eba1edac059c8bd367708f3cf1d47a63",
+      "result": "Aplicado",
+      "implementation": "nodes-final/entries.json",
+      "explanation": "Reemplaza el dibujo de la atalaya en el atlas existente. El renderer de Main se observa habilitado a zoom 36."
+    },
+    {
+      "asset": "SealedFault.png",
+      "donorPath": "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/Illustrated/SealedFault.png",
+      "donorBlob": "555749b8643d0eab946f2c42ababf0aae6abf3b5",
+      "donorMeta": "85c97b0dad62a05b777f8dab7365cdc1c2c48b98",
+      "result": "Aplicado",
+      "implementation": "fissure/entries.json",
+      "explanation": "Una sola superficie nativa alterna la pintura abierta y la cicatriz por el estado de cierre de Main. Las quince cajas de foco originales están registradas."
+    },
+    {
+      "asset": "Slate.jpg",
+      "donorPath": "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/Illustrated/Slate.jpg",
+      "donorBlob": "dc5b87d7a444cea01cf49fe8eec55c61f6366f1c",
+      "donorMeta": "8c05e8f756fc84d06d35f27d1eeefc70fc748d22",
+      "result": "Aplicado",
+      "implementation": "terrain-forest-entries.json, outcrop/entries.json",
+      "explanation": "Pigmentos de territorio, tierra, pizarra y agua en los materiales de Main. El agua sustituyó las dos imágenes antiguas, respetando la profundidad cartográfica."
+    },
+    {
+      "asset": "Spawn.png",
+      "donorPath": "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/Illustrated/Spawn.png",
+      "donorBlob": "ca0c8a021867176e33da7ba6b8f1d14036d9b41b",
+      "donorMeta": "b49bfa59f780119a46301697a8e3ab181febc4be",
+      "result": "Horneado de mundo",
+      "implementation": "world_product: fauna",
+      "explanation": "Pinturas de jabalí y engendro en sus activos equivalentes, con huellas y LOD canónicos."
+    },
+    {
+      "asset": "SurfaceWeights.png",
+      "donorPath": "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/Illustrated/SurfaceWeights.png",
+      "donorBlob": "fea05fe2bd51244550c64d70f409e744b0b803dd",
+      "donorMeta": "529ba0f4965534d28f45c758fc4da4f0efdb74cf",
+      "result": "Equivalente de Main",
+      "implementation": "Materiales de Main y sus máscaras",
+      "explanation": "Mapas de agua, caminos, costa y clases de terreno. La pintura usa los soportes, caminos, tejidos, agua y máscaras de Main. No procede importar un segundo plano geográfico."
+    },
+    {
+      "asset": "Timber.png",
+      "donorPath": "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/Illustrated/Timber.png",
+      "donorBlob": "91a9e944b289337f728c43eadb681052495488c1",
+      "donorMeta": "bec8e663fc787032d9b06f16a392a0d3601c7745",
+      "result": "Horneado de mundo",
+      "implementation": "world_product: nodes; nodes-final/entries.json",
+      "explanation": "Cantera y madera sobre la representación original de recursos extraíbles. El atlas de selección utiliza la cantera únicamente en la reserva visual correspondiente."
+    },
+    {
+      "asset": "Water.jpg",
+      "donorPath": "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/Illustrated/Water.jpg",
+      "donorBlob": "12c3087ce76d586df05817f42a09d2d3741d7b3a",
+      "donorMeta": "037852c386d45a68dd6667b85bca02bb9dc6bff8",
+      "result": "Aplicado",
+      "implementation": "terrain-forest-entries.json, outcrop/entries.json",
+      "explanation": "Pigmentos de territorio, tierra, pizarra y agua en los materiales de Main. El agua sustituyó las dos imágenes antiguas, respetando la profundidad cartográfica."
+    },
+    {
+      "asset": "Wolf.png",
+      "donorPath": "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/Illustrated/Wolf.png",
+      "donorBlob": "d34357a3a61691062d85a444efec5e823d7620e3",
+      "donorMeta": "c6f7127cbdbc3873065eaf2ebfdc118eaf008fb1",
+      "result": "Adaptado",
+      "implementation": "wolf/entries.json",
+      "explanation": "Pelaje aplicado al mismo esqueleto y a los doce clips de Main. Las cuatro mallas conservan pesos y búferes."
+    },
+    {
+      "asset": "Workyard.shader",
+      "donorPath": "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/Illustrated/Workyard.shader",
+      "donorBlob": "239eb09702d40a2a8c31f76087dee2bda91ef686",
+      "donorMeta": "2e3a3841d6c2762f62c648b8cfa98e5ac233a88b",
+      "result": "Horneado de mundo",
+      "implementation": "world_product: nodes; nodes-final/entries.json",
+      "explanation": "Cantera y madera sobre la representación original de recursos extraíbles. El atlas de selección utiliza la cantera únicamente en la reserva visual correspondiente."
+    }
+  ]
+}

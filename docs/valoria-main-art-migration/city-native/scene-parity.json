@@ -1,0 +1,27 @@
+{
+  "scene": "Valoria_City_World_UI.unity",
+  "sourceRenderersRetired": 20,
+  "sourceFiltersRetired": 20,
+  "existingSerializedObjectsCompared": 3691,
+  "recycledSceneFileIDs": [
+    1998548340
+  ],
+  "preservedMeshColliders": [
+    1998548339,
+    1623036210
+  ],
+  "comparedRoots": [
+    126412279,
+    1590401695,
+    1998548337,
+    2026306124,
+    2065097092
+  ],
+  "environmentMeshSlots": 88,
+  "pavingSurfaces": 3,
+  "terrainHeightAndHolesCheckedByNativeBake": true,
+  "status": "SAVED_SCENE_STRUCTURAL_PARITY_ONLY",
+  "beforeSha256": "7c0fa3fb913af7285f9b76509cc5e7cd1adeb8e52738a6abd736385fcd694aea",
+  "afterSha256": "823c30dc9517e3a374a0908466d60a7dc3716c2695f33662a6c24c9616d6c4ad",
+  "missingFromDiagnostic": "Seven authored prefab bodies, validated separately by the next full run"
+}

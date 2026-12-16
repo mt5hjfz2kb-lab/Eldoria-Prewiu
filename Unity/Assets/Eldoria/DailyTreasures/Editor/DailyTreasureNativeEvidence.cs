@@ -109,7 +109,7 @@ namespace Eldoria.DailyTreasures.Editor
         [Serializable] sealed class Report
         {
             public string status,source,note;
-            public int images,realGatewayClaims,graphicalPointerHits;
+            public int images,realGatewayClaims,graphicalPointerHits,treasuryEdgePointerHits;
             // Separately audited ordinary-resource (non-chest) days.
             // They are additional REAL gateway claims on isolated saves and
             // native canvas pointer events, not part of the 52-shot contract.
@@ -899,7 +899,7 @@ namespace Eldoria.DailyTreasures.Editor
                 "on the committed receipt, not globally black out artwork");
         }
         static void ClickAtNativeScreenPosition(Canvas canvas,EventSystem events,
-            Camera camera,Button button,int width,int height)
+            Camera camera,Button button,int width,int height,Vector2? relativePoint=null)
         {
             Need(button && button.gameObject.activeInHierarchy && button.interactable,
                 "Button not active or interactable: "+(button ? button.name : "null"));
@@ -913,7 +913,9 @@ namespace Eldoria.DailyTreasures.Editor
             Need(bottomLeft.x>=-2f && bottomLeft.y>=-2f &&
                  topRight.x<=width+2f && topRight.y<=height+2f,
                 "Real touch control offscreen: "+button.name);
-            var pos=(bottomLeft+topRight)*.5f;
+            var unit=relativePoint??new Vector2(.5f,.5f);
+            var pos=new Vector2(Mathf.Lerp(bottomLeft.x,topRight.x,unit.x),
+                Mathf.Lerp(bottomLeft.y,topRight.y,unit.y));
             var data=new PointerEventData(events){
                 position=pos,pointerId=-1,button=PointerEventData.InputButton.Left
             };
@@ -1074,6 +1076,14 @@ namespace Eldoria.DailyTreasures.Editor
                     // the optional medallion overlapping an actual hero room.
                     var heroEntry=FindButton(panel,
                         "Daily reward / optional medallion");
+                    var hit=heroEntry.GetComponent<Image>();
+                    var face=heroEntry.targetGraphic as Image;
+                    var donorMedal=Resources.Load<Sprite>("ValoriaModular25D/UI/CoronaBrecha/nav_medallion");
+                    Need(hit && hit.raycastTarget && hit.color.a==0f && hit.sprite==null &&
+                         donorMedal && face && face.transform.parent==heroEntry.transform &&
+                         !face.raycastTarget && face.sprite==donorMedal && face.preserveAspect &&
+                         face.type==Image.Type.Simple,
+                         "Daily treasure entry lost its full Main hit area or its Corona medallion");
                     Need(!heroEntry.gameObject.activeInHierarchy,
                         "Treasury medallion still overlays canonical Lyra room");
                     panel.Open();
@@ -1095,9 +1105,18 @@ namespace Eldoria.DailyTreasures.Editor
                         true,false));
                     // The entry medallion itself must accept a true pointer
                     // sequence; invoking Open() would conceal hitbox failures.
-                    ClickAtNativeScreenPosition(canvas,eventSystem,camera,
-                        FindButton(panel,"Daily reward / optional medallion"),
-                        width,height);
+                    foreach(var point in new[]{new Vector2(.5f,.08f),new Vector2(.03f,.5f),new Vector2(.97f,.5f)})
+                    {
+                        ClickAtNativeScreenPosition(canvas,eventSystem,camera,heroEntry,width,height,point);
+                        Need(panel.IsOpen,"Original treasure entry lost its caption or side hit: "+point);
+                        Canvas.ForceUpdateCanvases();
+                        ClickAtNativeScreenPosition(canvas,eventSystem,camera,
+                            FindButton(panel,"Close tributes"),width,height);
+                        Need(!panel.IsOpen,"Treasure close did not restore the HUD");
+                        Canvas.ForceUpdateCanvases();
+                        report.treasuryEdgePointerHits+=2;
+                    }
+                    ClickAtNativeScreenPosition(canvas,eventSystem,camera,heroEntry,width,height);
                     inputChecks++;
                     Need(panel.IsOpen,"Real entry medallion did not open calendar");
                     Canvas.ForceUpdateCanvases();
@@ -1813,7 +1832,7 @@ namespace Eldoria.DailyTreasures.Editor
                     Object.DestroyImmediate(rt);
                     Object.DestroyImmediate(go);
                 }
-                Need(pictures.Count==52 && inputChecks==56 &&
+                Need(pictures.Count==52 && inputChecks==56 && report.treasuryEdgePointerHits==24 &&
                      report.realGatewayClaims==8 &&
                      report.visualOnlyMilestoneCaptures==16 &&
                      quietPictures.Count==20 && quietInputChecks==60 &&

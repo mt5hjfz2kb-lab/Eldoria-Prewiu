@@ -48,8 +48,8 @@ namespace Eldoria.BreachWatch
             if(installed)return true;
             if(!canonicalScreen || canonicalScreen.name!=
                 "Early retention / independent destination")return false;
-            stone=Resources.Load<Sprite>("VigiliaArt/PremiumSurfaces/panel_fill");
-            burgundy=Resources.Load<Sprite>("VigiliaArt/PremiumSurfaces/burgundy_action");
+            stone=Resources.Load<Sprite>("ValoriaModular25D/UI/CoronaBrecha/activity_panel_wide");
+            burgundy=Resources.Load<Sprite>("ValoriaModular25D/UI/CoronaBrecha/action_arcane");
             if(!stone || !burgundy)return false;
             curtain=canonicalScreen.GetComponent<Image>();
             if(curtain)
@@ -66,6 +66,8 @@ namespace Eldoria.BreachWatch
                 var rect=old.transform as RectTransform;
                 if(!rect)continue;
                 Hide(old);
+                // The contract already owns a nine-sliced sheet and its contact shadow.
+                if(rect.name.StartsWith("Scout / live contract "))continue;
                 var button=rect.GetComponent<Button>();
                 bool command=button!=null;
                 if(command)
@@ -140,7 +142,7 @@ namespace Eldoria.BreachWatch
             foreach(var pair in oldGraphics)
                 if(pair.Key)pair.Key.enabled=pair.Value;
             oldGraphics.Clear();
-            foreach(var obj in created)if(obj)Destroy(obj);
+            foreach(var obj in created)if(obj){obj.SetActive(false);Destroy(obj);}
             created.Clear();
             if(curtain)curtain.color=originalCurtain;
             curtain=null;installed=false;ReplacedFrames=0;ReplacedActions=0;

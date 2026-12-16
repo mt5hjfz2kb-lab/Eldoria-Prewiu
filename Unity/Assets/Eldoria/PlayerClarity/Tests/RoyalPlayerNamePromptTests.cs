@@ -24,6 +24,24 @@ namespace Eldoria.PlayerClarity.Tests
         }
 
         [Test]
+        public void DeferredPromptBuildsOnceOnFirstOpenAndReleasesBackdropWhenClosed()
+        {
+            var prompt=RoyalPlayerNamePrompt.Create((RectTransform)canvas.transform, deferConstruction: true);
+            Assert.AreEqual(0,prompt.transform.childCount);
+            prompt.Open(false,_=>true);
+            var backdrop=prompt.GetComponentInChildren<RawImage>(true);
+            var field=prompt.GetComponentInChildren<InputField>(true);
+            Assert.That(backdrop.texture,Is.Not.Null);
+            field.text="Valoria";
+            prompt.Confirm();
+            Assert.That(backdrop.texture,Is.Null);
+            prompt.Open(false,_=>true);
+            Assert.That(backdrop.texture,Is.Not.Null);
+            Assert.AreEqual(1,prompt.GetComponentsInChildren<InputField>(true).Length);
+            Assert.AreEqual(1,prompt.GetComponentsInChildren<RawImage>(true).Length);
+        }
+
+        [Test]
         public void InvalidNameCannotCloseFirstEntryOrInvokeSave()
         {
             var prompt=RoyalPlayerNamePrompt.Create((RectTransform)canvas.transform);

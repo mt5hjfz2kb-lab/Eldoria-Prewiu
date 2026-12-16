@@ -1,0 +1,108 @@
+{
+  "schema": 1,
+  "authority": 7406268162,
+  "base": "7bb5336056fc8dfc7d39ad2ef15737841e9e52a9",
+  "donor": "6057c2604de84ae27f47ede44eafa294c96bcd24",
+  "donorSource": "46adcb858178c631a3e43f18d66c442801d94287",
+  "referenceIndex": {
+    "path": "docs/valoria-main-art-migration/world-native-product/reference-states.json",
+    "blob": "436caca6ad7e697d33accde3b3e09b8e79bd9479",
+    "status": "unchanged; no candidate evidence added"
+  },
+  "status": "DETACHED_PREPARATION_ONLY",
+  "module": "ValoriaCoronaHudComposition.cs",
+  "newAssets": [
+    {
+      "source": "Unity/Assets/Experimentos/ValoriaModular25D/Resources/ValoriaModular25D/UI/CoronaBrecha/portrait_ring.png",
+      "destination": "Unity/Assets/Eldoria/Resources/ValoriaModular25D/UI/CoronaBrecha/portrait_ring.png",
+      "blob": "14172cb5761d7beedb9adfde22bc4b6c63f082e8",
+      "meta": "688bec76a67ce291d0a107bd77ab72e54333d10b",
+      "guid": "25db349f722ddcc3527a63519cefe562",
+      "role": "portrait bezel",
+      "spriteMode": 1
+    },
+    {
+      "source": "Unity/Assets/Experimentos/ValoriaModular25D/Resources/ValoriaModular25D/UI/UmbralII/aldric_avatar.png",
+      "destination": "Unity/Assets/Eldoria/Resources/ValoriaModular25D/UI/UmbralII/aldric_avatar.png",
+      "blob": "9d270ae68c0f54455bef67ef6181aa4598f92294",
+      "meta": "2566a98b84f2a83602b96c2a752059cb6621bb23",
+      "guid": "50d5b0b7d2702508761fa9c07906c111",
+      "role": "authentic portrait",
+      "spriteMode": 1
+    },
+    {
+      "source": "Unity/Assets/Experimentos/ValoriaModular25D/Resources/ValoriaModular25D/UI/CoronaBrecha/icon_city.png",
+      "destination": "Unity/Assets/Eldoria/Resources/ValoriaModular25D/UI/CoronaBrecha/icon_city.png",
+      "blob": "bd42c1803cdd1532d8ec8e9ca81fdde9ea740c2b",
+      "meta": "6d7600976cccd90b38a36316e19580cf2776373a",
+      "guid": "a321517c6f055f3f3e7fe40caa8377c7",
+      "role": "city navigation donor; not automatically REINO",
+      "spriteMode": 1
+    },
+    {
+      "source": "Unity/Assets/Experimentos/ValoriaModular25D/Resources/ValoriaModular25D/UI/CoronaBrecha/icon_world.png",
+      "destination": "Unity/Assets/Eldoria/Resources/ValoriaModular25D/UI/CoronaBrecha/icon_world.png",
+      "blob": "4df44ad3eef0fc5f95d6ee21c7f920888495eee9",
+      "meta": "b42656718520d3105db7f1681a5ea2b1dfa1349c",
+      "guid": "85f95357126d42a99fb0a4483e971ccb",
+      "role": "donor MUNDO; EXPLORAR same world destination pending review",
+      "spriteMode": 1
+    },
+    {
+      "source": "Unity/Assets/Experimentos/ValoriaModular25D/Resources/ValoriaModular25D/UI/CoronaBrecha/icon_supplies.png",
+      "destination": "Unity/Assets/Eldoria/Resources/ValoriaModular25D/UI/CoronaBrecha/icon_supplies.png",
+      "blob": "28a05ef8086e4ffaaa96adbd7234c69d5d694d6d",
+      "meta": "b47aad0f8176cc9d95d34fb3276f65f30c9da43b",
+      "guid": "870bbb2a1ab4424d9de3910f173a4a8f",
+      "role": "CORREO only, never RECURSOS",
+      "spriteMode": 1
+    }
+  ],
+  "existingDonorExact": [
+    {
+      "path": "Unity/Assets/Eldoria/Resources/ValoriaModular25D/UI/CoronaBrecha/top_velvet_ribbon.png",
+      "blob": "bcdd6f0ba44b26334f6f6eb1dedb3db915a6d21e"
+    },
+    {
+      "path": "Unity/Assets/Eldoria/Resources/ValoriaModular25D/UI/CoronaBrecha/wallet_inset.png",
+      "blob": "0cef6f0b239b049fd2d81c33c7c83de83817ca3c"
+    },
+    {
+      "path": "Unity/Assets/Eldoria/BreachWatch/Resources/VigiliaArt/FreshArt/wood.png",
+      "blob": "d5405bcc23fb1f97b8e490a345ee032f64cc5c8d",
+      "note": "same donor bytes; retained location requires explicit runtime inventory"
+    },
+    {
+      "path": "Unity/Assets/Eldoria/BreachWatch/Resources/VigiliaArt/FreshArt/stone.png",
+      "blob": "e19f42b19f6e6c17586e8baa7686e7a2b4500744",
+      "note": "same donor bytes; retained location requires explicit runtime inventory"
+    },
+    {
+      "path": "Unity/Assets/Eldoria/BreachWatch/Resources/VigiliaArt/FreshArt/food.png",
+      "blob": "339bea11186edfc5caf8dc647fdbfd38471fa37a",
+      "note": "same donor bytes; retained location requires explicit runtime inventory"
+    }
+  ],
+  "dock": {
+    "REINO": "unresolved; donor city return differs from Main bastion panel",
+    "RECURSOS": "unresolved; icon_supplies is donor mail",
+    "EJÉRCITO": "unresolved",
+    "EXPLORAR": "world icon donor candidate, action semantics still to verify",
+    "HÉROES": "unresolved"
+  },
+  "gates": {
+    "globalGuid": "pending full exact checkout .meta scan; identical meta blobs absent in entire candidate tree, not proof of GUID uniqueness",
+    "folder": "CoronaBrecha.meta must be valid in the pinned clean checkout. UmbralII.meta remains external; full checkout GUID verification is required before adoption.",
+    "scope": "no shared HUD edit until two owners acknowledge",
+    "source": "module not attached to runtime; C# compile, same state orientation and old renderer absence pending",
+    "art": "does not certify full HUD, destinations, city or world",
+    "functional": "Gather repair remains separate"
+  },
+  "proposedFolder": {
+    "destination": "Unity/Assets/Eldoria/Resources/ValoriaModular25D/UI/UmbralII.meta",
+    "input": "UmbralII.meta.txt",
+    "guid": "1f4a7325340655aabdbde6b0ffb48fe0",
+    "blob": "580866430b3b686942ed667cebcb867793a21c2a",
+    "authority": 7409200644
+  }
+}

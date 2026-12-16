@@ -26,7 +26,7 @@ def mesh(name,verts,faces,material):
  o=bpy.data.objects.new(name,me);bpy.context.collection.objects.link(o);o.data.materials.append(material);return o
 def export(name):
  bpy.ops.object.select_all(action='DESELECT')
- objs=[o for o in bpy.context.scene.objects if o.type=='MESH']
+ objs=list(bpy.context.scene.objects)
  for o in objs:o.select_set(True)
  bpy.ops.export_scene.gltf(filepath=str(OUT/(name+'.glb')),export_format='GLB',use_selection=True)
  bpy.ops.wm.save_as_mainfile(filepath=str(EV/(name+'.blend')))
@@ -123,6 +123,34 @@ for a in (10,29):
   verts.extend([(x,y+shift-.009,.018),(x,y+shift+.009,.018)])
  mesh('Faint isolated ether vein '+str(a),verts,
       [(0,1,3,2),(2,3,5,4)],ether)
+
+# Preserve the culling boxes used by Main's focus and portrait cameras. The
+# imported markers contain only transforms, with no geometry or materials.
+# Store opposite corners through the glTF coordinate conversion itself.
+for index, obj in enumerate(sorted(list(bpy.context.scene.objects), key=lambda item:item.name)):
+ visible_after_close = obj.name != 'Dark split floor' and not obj.name.startswith('Faint isolated ether vein')
+ state = 'both' if visible_after_close else 'open'
+ points = [obj.matrix_world @ vertex.co for vertex in obj.data.vertices]
+ low = [min(point[axis] for point in points) for axis in range(3)]
+ high = [max(point[axis] for point in points) for axis in range(3)]
+ for corner, location in (('a', low), ('b', high)):
+  marker = bpy.data.objects.new(f'ValoriaBox_{index:02d}_{state}_{corner}', None)
+  bpy.context.collection.objects.link(marker)
+  marker.location = location
+ bpy.data.objects.remove(obj, do_unlink=True)
+
+# Fit the approved open painting to the original 7.70 m fissure. The closed
+# state reuses the same quad and UVs. Main still animates the encounter root.
+width=7.70
+# A square unit of UV maps to a square physical plate. The C# presenter fits the
+# depth to each original painting, keeping the Main origin and source boxes.
+depth=width
+surface=mat('Valoria private fissure surface',(1,1,1))
+verts=[(-width/2,-depth/2,.025),(width/2,-depth/2,.025),(width/2,depth/2,.025),(-width/2,depth/2,.025)]
+plate=mesh('Valoria painted private fissure',verts,[(0,1,2,3)],surface)
+uv=plate.data.uv_layers.new()
+corners=[(0,0),(1,0),(1,1),(0,1)]
+for loop in plate.data.loops:uv.data[loop.index].uv=corners[loop.vertex_index]
 
 export('PrivateFissure')
 print('BASTION_III_IRREGULAR_SOIL_FISSURE_EXPORTED')

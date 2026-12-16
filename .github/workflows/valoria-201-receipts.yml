@@ -1,0 +1,124 @@
+name: Valoria 201 receipts
+on:
+  push:
+    branches: [integration/valoria-main-art-20261128]
+    paths: [.github/workflows/valoria-201-receipts.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  receipts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            async function root(ref){
+              const c=(await github.rest.git.getCommit({...context.repo,commit_sha:ref})).data;
+              return (await github.rest.git.getTree({...context.repo,tree_sha:c.tree.sha})).data.tree.find(f=>f.path==='Unity').sha;
+            }
+            const a=await root(context.sha), b=await root('63b2f4880c68a757c65135b875f80ee59671665f');
+            if(a!==b)throw Error('Unity changed');
+            console.log('VERIFIED-UNITY',a);
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49641181515
+          artifact-ids: 16960352250
+          merge-multiple: true
+          path: web
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49641181515
+          artifact-ids: 16948405754
+          merge-multiple: true
+          path: reg
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49641181515
+          artifact-ids: 16943784187
+          merge-multiple: true
+          path: city
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49641181515
+          artifact-ids: 16943240111
+          merge-multiple: true
+          path: adv
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49641181515
+          artifact-ids: 16940675466
+          merge-multiple: true
+          path: ui
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49641181515
+          artifact-ids: 16933204019
+          merge-multiple: true
+          path: base
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49641181515
+          artifact-ids: 16932041389
+          merge-multiple: true
+          path: apk
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49716301721
+          artifact-ids: 16962526512
+          merge-multiple: true
+          path: device
+      - name: Inspect the original receipts without replacing the reference verdicts
+        run: |
+          python3 -m pip install --quiet pillow
+          python3 -u - <<'PY'
+          import hashlib,glob,json,os,io,base64,xml.etree.ElementTree as ET
+          from PIL import Image,ImageOps
+          def read(p):
+              with open(p,encoding='utf-8-sig') as f:return json.load(f)
+          sha='63b2f4880c68a757c65135b875f80ee59671665f'
+          for folder in ('web','reg','city','adv','ui','apk','base'):
+              m=read(folder+'/manifest.json')
+              print("RESULT",folder,m['status'],m.get('sourceCommit',m.get('source')),len(glob.glob(folder+'/**/*.png',recursive=True)))
+              if folder!='base':assert m.get('sourceCommit',m.get('source'))==sha
+          ar=read('device/android-runtime.json')
+          attempt=ar['attempts'][0]
+          assert ar['source']==sha and attempt['installedSha256']==read('apk/manifest.json')['files'][0]['sha256']
+          assert attempt['rotation']['tap']['keyboardShown']
+          for p in glob.glob('reg/*.xml'):
+              x=ET.parse(p).getroot()
+              print("RESULT",p,x.get("result"),x.get("passed"))
+              assert x.get("result")=="Passed"
+          for p in ('reg/integration-result.json','web/ordinary-journey/receipt.json','web/existing-save-upgrade.json','web/webkit/playtest.json','web/browser/playtest.json'):
+              r=read(p)
+              print("RESULT",p,r.get('status'),len(r.get('checks',[])),r.get('lastState',{}).get('bastion'))
+          assert read('web/ordinary-journey/receipt.json')['packageIdentity']==hashlib.sha256(open('web/manifest.json','rb').read()).hexdigest()
+          for line in open('city/city-contract.log',errors='ignore'):
+              if 'BARRACKS_DIRECT_TOUCH_OK' in line:print('RESULT',line.strip())
+          def render(idx,files):
+              canvas=Image.new('RGB',(230*len(files),500))
+              for n,path in enumerate(files):canvas.paste(ImageOps.contain(Image.open(path).convert('RGB'),(230,500)),(n*230,0))
+              buf=io.BytesIO();canvas.save(buf,'JPEG',quality=82)
+              b=base64.b64encode(buf.getvalue()).decode()
+              for i in range(0,len(b),4500):print('VISUAL',idx,i,b[i:i+4500])
+          render(1,['device/0/'+p+'.png' for p in ['cold','relaunch','portrait','field-tap']])
+          render(2,[glob.glob(p)[0] for p in ['adv/advanced/*world-preset-1-390*png','ui/bag/*unclaimed-390*png','ui/destinations/*heroes-390*png']])
+          render(3,sorted(glob.glob('city/city-contract/fixture/*-bastion-390*.png')))
+          for p in sorted(glob.glob('base/advanced/*world-preset*.inventory.json')):
+              def boxes(path):
+                  return {c['key']:c for c in read(path)['colliders3D'] if c['active'] and c['enabled']}
+              a=boxes(p);b=boxes('adv/'+p[5:])
+              print('RESULT',p,len(a),len(b),len(a.keys()^b.keys()),sum(a[k]!=b[k] for k in a.keys()&b.keys()))
+              for k in sorted(a.keys()&b.keys()):
+                  if a[k]!=b[k]:
+                      print("DELTA",k[-76:],{key:[a[k][key],b[k][key]] for key in a[k] if a[k][key]!=b[k][key]})
+          PY

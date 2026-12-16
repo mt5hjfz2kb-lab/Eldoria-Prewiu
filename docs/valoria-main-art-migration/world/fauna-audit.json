@@ -1,0 +1,38 @@
+[
+  {
+    "model": "RockBoarNear",
+    "sourceVertexCount": 34125,
+    "technicalHullCount": 246,
+    "headingComparisons": 360,
+    "maxSupportError": 0,
+    "originalLocalAABBExact": true,
+    "animations": 0
+  },
+  {
+    "model": "RockBoarFar",
+    "sourceVertexCount": 5641,
+    "technicalHullCount": 110,
+    "headingComparisons": 360,
+    "maxSupportError": 0,
+    "originalLocalAABBExact": true,
+    "animations": 0
+  },
+  {
+    "model": "SpawnlingNear",
+    "sourceVertexCount": 9863,
+    "technicalHullCount": 182,
+    "headingComparisons": 360,
+    "maxSupportError": 0,
+    "originalLocalAABBExact": true,
+    "animations": 0
+  },
+  {
+    "model": "SpawnlingFar",
+    "sourceVertexCount": 3028,
+    "technicalHullCount": 110,
+    "headingComparisons": 360,
+    "maxSupportError": 0,
+    "originalLocalAABBExact": true,
+    "animations": 0
+  }
+]

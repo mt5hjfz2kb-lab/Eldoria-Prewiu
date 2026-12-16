@@ -20,7 +20,6 @@ namespace Eldoria.BreachWatch
         Canvas canvas;
         HeroesApprovedDestination heroes;
         BreachWatchDestinationBridge army;
-        BreachWatchHeroesTheme theme;
         RectTransform root;
         Transform parent;
         int siblingIndex;
@@ -34,14 +33,11 @@ namespace Eldoria.BreachWatch
             heroes.ReadHeroes==presentationReadHeroes;
         public bool IsShowing => heroes && heroes.IsOpen && root &&
             root.parent==canvas.transform;
-        public bool ReplacedOldFrames => IsShowing && theme &&
-            theme.RestyledFrames>0 && !theme.VisibleOldRoyalFrame;
-        public bool HallGradeActive => IsShowing && theme &&
-            theme.HallGradeActive;
-        public bool DesktopHallIntroductionUnobstructed => IsShowing &&
-            theme && theme.DesktopHallIntroductionUnobstructed;
-        public string HallGradeDiagnostic => theme?
-            theme.HallGradeDiagnostic:"theme=null";
+        // Historical diagnostics describe the Vigilia theme specifically.
+        public bool ReplacedOldFrames => false;
+        public bool HallGradeActive => false;
+        public bool DesktopHallIntroductionUnobstructed => false;
+        public string HallGradeDiagnostic => "Canonical hero controller owns the hall";
 
         public void Initialize(ValoriaIntegratedWorld source,Canvas presentation,
             BreachWatchDestinationBridge militaryDestination)
@@ -71,25 +67,13 @@ namespace Eldoria.BreachWatch
             siblingIndex=actual.GetSiblingIndex();
             root=actual;
             root.SetParent(canvas.transform,false);
+            ValoriaControllerArtwork.MarkHeroes(root,heroes);
             root.anchorMin=Vector2.zero;root.anchorMax=Vector2.one;
             root.offsetMin=Vector2.zero;root.offsetMax=Vector2.zero;
             root.SetAsLastSibling();
-            theme=root.GetComponent<BreachWatchHeroesTheme>();
-            if(!theme)theme=root.gameObject.AddComponent<BreachWatchHeroesTheme>();
-            // The canonical page rebuilds on a new parent Canvas so real
-            // text, portrait and touch sizes use Vigilia's mobile scale.
             InstallOriginalLyraIllustration();
-            heroes.Refresh();
             Canvas.ForceUpdateCanvases();
-            if(!theme.Initialize(root) || !theme.Refresh(root) ||
-               theme.VisibleOldRoyalFrame)
-            {
-                // A failed visual migration must never leave an otherwise
-                // valid canonical hero dialog invisible on the old Canvas.
-                heroes.Suspend();
-                Restore();
-                return false;
-            }
+            heroes.Refresh();
             return true;
         }
 
@@ -139,10 +123,7 @@ namespace Eldoria.BreachWatch
 
         public void SynchronizeVisual()
         {
-            // Canonical hero pages are rebuilt on live selection and on
-            // offscreen orientation changes. Apply the replacement to the
-            // NEW authoritative content before accepting each screenshot.
-            if(IsShowing && theme && root)theme.Refresh(root);
+            if(IsShowing)heroes.Refresh();
         }
 
         void LateUpdate()
@@ -155,7 +136,6 @@ namespace Eldoria.BreachWatch
                 TryAdoptAlreadyOpen();
             }
             else if(root && !heroes.IsOpen)Restore();
-            if(IsShowing)SynchronizeVisual();
         }
 
         void OnCanonicalHeroesClosed()
@@ -175,7 +155,6 @@ namespace Eldoria.BreachWatch
 
         void Restore()
         {
-            if(theme)theme.Restore();
             if(root && parent)
             {
                 root.SetParent(parent,false);

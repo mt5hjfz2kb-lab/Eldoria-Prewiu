@@ -1,0 +1,48 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!28 &2800000
+Texture2D:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: 4f4a523b69ecaf542bcff16bc65d3002-2800000
+  m_ImageContentsHash:
+    serializedVersion: 2
+    Hash: 5ab6f4277e31e0aba8dee9e05c2e63f3
+  m_IsAlphaChannelOptional: 1
+  serializedVersion: 4
+  m_Width: 32
+  m_Height: 32
+  m_CompleteImageSize: 696
+  m_MipsStripped: 0
+  m_TextureFormat: 10
+  m_MipCount: 6
+  m_IsReadable: 0
+  m_IsPreProcessed: 0
+  m_IgnoreMipmapLimit: 0
+  m_MipmapLimitGroupName: 
+  m_StreamingMipmaps: 0
+  m_StreamingMipmapsPriority: 0
+  m_VTOnly: 0
+  m_AlphaIsTransparency: 0
+  m_ImageCount: 1
+  m_TextureDimension: 2
+  m_TextureSettings:
+    serializedVersion: 2
+    m_FilterMode: 1
+    m_Aniso: 1
+    m_MipBias: 0
+    m_WrapU: 0
+    m_WrapV: 0
+    m_WrapW: 0
+  m_LightmapFormat: 0
+  m_ColorSpace: 1
+  m_PlatformBlob: 
+  image data: 696
+  _typelessdata: 0a9be99affffffff8dccaec4ffffffff54e633deffffffffb0a48c7badad2d0b6ca44d9caaaaaaaac76aa962aaaaaaaa465a2652ffffffff05426439ffffffff879ca9bcaaaaaaaa67ac88a4ffffffff079c2794aaaaaaaaa56a845affffffff4752484aaaaaaaaa53b5f1ac7878787878d657cee8e8e8e83aef1ae7eeeeeeee93d6d2d5aaaaaaaaf2d552d6aaaaaaaa6fd50fbeaaaaaaaa2ccd4bb5aaaaaaaaea39eb51aaaaaaaa5273527baaaaaaaabaacb9a4aaaaaaaadbb4fbacaaaaaaaa3054eb3aff0a2ad58d4b8932fd0a0a550a43e629fd0a2a55262aa421ffc2e3ff68836783ffffffff44596479aaaaaaaa06aa069affffffffe8dac9daaaaaaaaa79ce79ceaaaaaaaa17bed7bdffffffff96b5b6b5aaaaaaaad39cd294aaaaaaaa1084ef7bffffffff0b5b0d6baaaaaaaa43194739aaaaaaaa21084000aaaaaaaa435a476aaaaaaaaae351e551aaaaaaaae672c772ffffffff4762675affffffffe872c96affffffff8c838b83ffffffff2f940e94ffffffffcfab8f8cffffffffadc6acbeaaaaaaaaeba5ebadaaaaaaaa8ca5a89daaaaaaaa6b9d4a9daaaaaaaa445b6563aaaaaaaaa35ba773aaaaaaaa8884677cffffffff094b054bffffffff3dc71da7aaaaaaaa7c9e789eaaaaaaaaf88dd88dffffffffd474d374aaaaaaaaea210a22aaaaaaaaad3aad32aaaaaaaa1454d353a8a8a8a8d66cd964ffffffffedc4879b0505ffff33dea462b0b05f5f31b5064afafa0505d9dee5495555000032d60c3b00005d556dc5062a000055557273c4610f0f5f5f67badaac5555000038c6045a00005555b7b5a76aa0a05555ef83a96af0f0a5a52f9400005f5f00004cb6dcae000055554b9d787d0000f5f585634c2a00005555a763995c00005f5ff0dd05328bea805f9be6a5595709adf7fabe8462a055faa0b18ce110780aeb0b16bee96abf9e7ed811a54c6baa44aa44af94f08baaaaaaaa
+  m_StreamData:
+    serializedVersion: 2
+    offset: 0
+    size: 0
+    path: 

@@ -1,0 +1,299 @@
+{
+  "status": "SOURCE_PROVENANCE_VERIFIED_NOT_RUNTIME_PARITY",
+  "base": "7bb5336056fc8dfc7d39ad2ef15737841e9e52a9",
+  "donor": "6057c2604de84ae27f47ede44eafa294c96bcd24",
+  "referenceIndex": "436caca6ad7e697d33accde3b3e09b8e79bd9479",
+  "observedRun": 46200165138,
+  "job": 141150388748,
+  "artifact": {
+    "id": 15287220084,
+    "size": 164688081,
+    "sha256": "ae5fb99202b747442aa80fc9e2ac148e4b010bfbc4cb91af8ff629e8b4742605"
+  },
+  "kit": "cbbbc75092912636e11807f5469ab23a9c97b45d",
+  "captureScript": "86bb963b6f7aab279b815ad39c5021534d48f0b2",
+  "driver": "90fe075c4f898dc1fbe8d0e4450edb913289ef58",
+  "browserJourney": "54ca4c666937c4350ef024fa60ef41682b1928d6",
+  "build": "1ae9f58cfc05ee66c9e0601c18e96faec36d87b4",
+  "activePredicate": "bd11edf583d728535f7961c9c3ca81b038820b14",
+  "rooms": "986621684db82fd335ca262391ae78c605647514",
+  "scene": "23d78dc89b3dd182945c7f1ffab61f2adf3b8c55",
+  "prefab": "ede6fd8f98ebdc4c19d4a11348355b75ed24b3d4",
+  "prefabMeta": "0ae09ab3c97eb088b28e2594dfdfd1abdadfde70",
+  "bootstrap": "866aef9e8a9ac86e9a773525c81c5455d4fb476e",
+  "finding": "Run builds the exact two scenes in order; CoronaPresentation.Active true in donor. Bootstrap guard skips Vigilia. OpenCanonicalRoom directly initializes room controllers and no adapters are attached in prefab (18 unique m_Script GUIDs checked). Thus direct room composition is the observed reference, not the parallel donor bridge code. Do not copy donor scene, global flag or gameplay route.",
+  "alternate": {
+    "commit": "37c99f2c42d88b424bc3b61094d1cd91d57ee09a",
+    "status": "NOT_FOR_ADOPTION_AS_OBSERVED_ROOM",
+    "reason": "SharedTheme/MarchComposition contribution exists on separate route; source alone does not establish it drew in approved screenshots. Preserve alternate only for separately verified states."
+  },
+  "military": {
+    "source": "de4ab2b8533780d794d2dfa09e3736f23f231857",
+    "proposalBase": "09c3223da3da09ed3fa59e2ef17e67a7fced2845",
+    "infoSource": "66e2fe19db623739dbab70fa0a5ba815049e4131",
+    "infoException": "Pending same-state visual review. Preserve existing army detail action with donor bridge panel_fill and burgundy_action; do not install full bridge paint. Keep selectedTab=2 and single Open, close/escape/return/rotation and restore sibling/pointer tests."
+  },
+  "heroes": {
+    "source": "e7a0ebe91d31d73af5b9c5ff20e067af6ba3af5c",
+    "donorSource": "536b72431fc826b3365a32c5df655a46fc1edfce",
+    "proposal": "heroes-composition/HeroesApprovedDestination.cs.txt",
+    "fontBlobs": [
+      "c30cb04d87c0abdb7bb86db19272d6790ed46758",
+      "4aff9a3aea9b5f1e746f03ed40e1b293740dc8a2"
+    ],
+    "protectedSourceAnchors": 31,
+    "modelSnapshotUnchanged": "0b8feef07fa762ce9023624f47cdff8283ebe516",
+    "bridge": "3c04f49aa05e2aaf06d0abfde86cd793134be81f",
+    "theme": "a3f15bd92c074c02db6963be479db89d0451f3de",
+    "states": [
+      {
+        "key": "real-unity-hero-aldric-equipamiento-390x844",
+        "donor": null,
+        "contextualDonor": {
+          "run": 46200165138,
+          "file": "screens/screens/sistema-heroes.png",
+          "size": [
+            390,
+            844
+          ],
+          "sha256": "bd4cfea6ed5bc9f9ce8cdaddd00bd1fec2d0f9197e169c028d64922fc766c4ee"
+        },
+        "candidateEvidence": null,
+        "status": "PENDING"
+      },
+      {
+        "key": "real-unity-hero-aldric-equipamiento-900x1600",
+        "donor": null,
+        "contextualDonor": {
+          "run": 46200165138,
+          "file": "screens/screens/sistema-heroes.png",
+          "size": [
+            390,
+            844
+          ],
+          "sha256": "bd4cfea6ed5bc9f9ce8cdaddd00bd1fec2d0f9197e169c028d64922fc766c4ee"
+        },
+        "candidateEvidence": null,
+        "status": "PENDING"
+      },
+      {
+        "key": "real-unity-hero-aldric-habilidades-390x844",
+        "donor": null,
+        "contextualDonor": {
+          "run": 46200165138,
+          "file": "screens/screens/sistema-heroes.png",
+          "size": [
+            390,
+            844
+          ],
+          "sha256": "bd4cfea6ed5bc9f9ce8cdaddd00bd1fec2d0f9197e169c028d64922fc766c4ee"
+        },
+        "candidateEvidence": null,
+        "status": "PENDING"
+      },
+      {
+        "key": "real-unity-hero-aldric-habilidades-900x1600",
+        "donor": null,
+        "contextualDonor": {
+          "run": 46200165138,
+          "file": "screens/screens/sistema-heroes.png",
+          "size": [
+            390,
+            844
+          ],
+          "sha256": "bd4cfea6ed5bc9f9ce8cdaddd00bd1fec2d0f9197e169c028d64922fc766c4ee"
+        },
+        "candidateEvidence": null,
+        "status": "PENDING"
+      },
+      {
+        "key": "real-unity-hero-aldric-resumen-390x844",
+        "donor": null,
+        "contextualDonor": {
+          "run": 46200165138,
+          "file": "screens/screens/sistema-heroes.png",
+          "size": [
+            390,
+            844
+          ],
+          "sha256": "bd4cfea6ed5bc9f9ce8cdaddd00bd1fec2d0f9197e169c028d64922fc766c4ee"
+        },
+        "candidateEvidence": null,
+        "status": "PENDING"
+      },
+      {
+        "key": "real-unity-hero-aldric-resumen-900x1600",
+        "donor": null,
+        "contextualDonor": {
+          "run": 46200165138,
+          "file": "screens/screens/sistema-heroes.png",
+          "size": [
+            390,
+            844
+          ],
+          "sha256": "bd4cfea6ed5bc9f9ce8cdaddd00bd1fec2d0f9197e169c028d64922fc766c4ee"
+        },
+        "candidateEvidence": null,
+        "status": "PENDING"
+      },
+      {
+        "key": "real-unity-hero-aldric-talentos-390x844",
+        "donor": null,
+        "contextualDonor": {
+          "run": 46200165138,
+          "file": "screens/screens/sistema-heroes.png",
+          "size": [
+            390,
+            844
+          ],
+          "sha256": "bd4cfea6ed5bc9f9ce8cdaddd00bd1fec2d0f9197e169c028d64922fc766c4ee"
+        },
+        "candidateEvidence": null,
+        "status": "PENDING"
+      },
+      {
+        "key": "real-unity-hero-aldric-talentos-900x1600",
+        "donor": null,
+        "contextualDonor": {
+          "run": 46200165138,
+          "file": "screens/screens/sistema-heroes.png",
+          "size": [
+            390,
+            844
+          ],
+          "sha256": "bd4cfea6ed5bc9f9ce8cdaddd00bd1fec2d0f9197e169c028d64922fc766c4ee"
+        },
+        "candidateEvidence": null,
+        "status": "PENDING"
+      },
+      {
+        "key": "real-unity-hero-lyra-resumen-390x844",
+        "donor": null,
+        "contextualDonor": {
+          "run": 46200165138,
+          "file": "screens/screens/sistema-heroes.png",
+          "size": [
+            390,
+            844
+          ],
+          "sha256": "bd4cfea6ed5bc9f9ce8cdaddd00bd1fec2d0f9197e169c028d64922fc766c4ee"
+        },
+        "candidateEvidence": null,
+        "status": "PENDING"
+      },
+      {
+        "key": "real-unity-hero-lyra-resumen-900x1600",
+        "donor": null,
+        "contextualDonor": {
+          "run": 46200165138,
+          "file": "screens/screens/sistema-heroes.png",
+          "size": [
+            390,
+            844
+          ],
+          "sha256": "bd4cfea6ed5bc9f9ce8cdaddd00bd1fec2d0f9197e169c028d64922fc766c4ee"
+        },
+        "candidateEvidence": null,
+        "status": "PENDING"
+      },
+      {
+        "key": "real-unity-heroes-1600x900",
+        "donor": null,
+        "contextualDonor": {
+          "run": 46200165138,
+          "file": "screens/screens/sistema-heroes-horizontal.png",
+          "sha256": "c5343608b5139b5a21d941cbfb13291060a70a59f203a3fb6dce83d1f3ad3229",
+          "size": [
+            844,
+            390
+          ]
+        },
+        "candidateEvidence": null,
+        "status": "PENDING"
+      },
+      {
+        "key": "real-unity-heroes-390x844",
+        "donor": {
+          "run": 46200165138,
+          "file": "screens/screens/sistema-heroes.png",
+          "sha256": "bd4cfea6ed5bc9f9ce8cdaddd00bd1fec2d0f9197e169c028d64922fc766c4ee",
+          "size": [
+            390,
+            844
+          ]
+        },
+        "contextualDonor": null,
+        "candidateEvidence": null,
+        "status": "PENDING"
+      },
+      {
+        "key": "real-unity-heroes-844x390",
+        "donor": {
+          "run": 46200165138,
+          "file": "screens/screens/sistema-heroes-horizontal.png",
+          "sha256": "c5343608b5139b5a21d941cbfb13291060a70a59f203a3fb6dce83d1f3ad3229",
+          "size": [
+            844,
+            390
+          ]
+        },
+        "contextualDonor": null,
+        "candidateEvidence": null,
+        "status": "PENDING"
+      },
+      {
+        "key": "real-unity-heroes-900x1600",
+        "donor": null,
+        "contextualDonor": {
+          "run": 46200165138,
+          "file": "screens/screens/sistema-heroes.png",
+          "sha256": "bd4cfea6ed5bc9f9ce8cdaddd00bd1fec2d0f9197e169c028d64922fc766c4ee",
+          "size": [
+            390,
+            844
+          ]
+        },
+        "candidateEvidence": null,
+        "status": "PENDING"
+      }
+    ],
+    "referenceGate": {
+      "observedExactOverviewReferences": 2,
+      "contextOnlyReferences": 12,
+      "candidateCaptures": 0,
+      "compareOnlyWhen": "Same route, state, pixel dimensions and live controller; matching orientation alone is not evidence. Keep candidates PENDING until candidate captures are verified. Preserve exact mobile overview references; obtain two desktop overview references and ten hero-state references through the existing integral QA plan, not a separate Windows run."
+    },
+    "bridgeAcceptance": {
+      "base": "7bb5336056fc8dfc7d39ad2ef15737841e9e52a9",
+      "bridge": "3c04f49aa05e2aaf06d0abfde86cd793134be81f",
+      "pendingOwnerConsent": true,
+      "legacyThemeReappliedAt": [
+        77,
+        84,
+        145
+      ],
+      "authoritativeReader": [
+        119,
+        136,
+        185,
+        188
+      ],
+      "singleOriginalReturn": [
+        161,
+        167
+      ],
+      "require": [
+        "Preserve the Lyra portrait variant on matching source art and never alter authoritative data, unlocks, or live callbacks.",
+        "Preserve one original Close callback and one army adoption without a second Open; test from Marches, building/recruitment, direct navigation, close/back, then re-open.",
+        "Reflow in portrait and landscape with candidate composition active and no old theme draw; historical theme predicate cannot certify the candidate.",
+        "Restore parent, sibling, and original reader on successful close or candidate failure; no duplicated callbacks or memory leaks."
+      ]
+    }
+  },
+  "limitations": [
+    "Source reasoning only; no new native capture or browser run, no asset import/compile.",
+    "Hero bridge ownership and candidate-only bypass of old paint pending; preserve Main reader, unlock/model callbacks, Lyra binding and return to army.",
+    "Do not infer individual hero states match overview screenshots; same-state, orientation, draw/raycast and residency required.",
+    "No change to Main, PR201 HEAD, registry, release, or Windows lease."
+  ]
+}

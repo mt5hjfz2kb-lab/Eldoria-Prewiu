@@ -36,7 +36,7 @@ namespace Eldoria.PlayerClarity
             savedName=readCanonicalName;
             persist=commitCanonicalName;
             english=readEnglish;
-            if (!prompt) prompt=RoyalPlayerNamePrompt.Create((RectTransform)hud.transform);
+            if (!prompt) prompt=RoyalPlayerNamePrompt.Create((RectTransform)hud.transform, deferConstruction: true);
             if (hud.Realm)
             {
                 headerView = hud.Realm.GetComponent<PlayerNameHeader>();

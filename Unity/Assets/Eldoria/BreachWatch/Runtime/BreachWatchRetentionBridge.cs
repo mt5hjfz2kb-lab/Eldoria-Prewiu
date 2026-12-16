@@ -18,7 +18,6 @@ namespace Eldoria.BreachWatch
         ValoriaIntegratedWorld host;
         Canvas canvas;
         RoyalGoldV3EarlyRetentionScreens retention;
-        BreachWatchRetentionTheme theme;
         RectTransform root;
         Transform parent;
         int sibling;
@@ -32,13 +31,20 @@ namespace Eldoria.BreachWatch
         bool viewportRedirected;
         public bool IsShowing => retention && retention.IsOpen &&
             root && root.parent==canvas.transform;
-        public bool ReplacedOldChrome => theme && theme.Installed &&
-            theme.OldRoyalChromeHidden && IsShowing && viewportRedirected;
+        public bool ReplacedOldChrome {
+            get {
+                if(!IsShowing || !retention.HasCoronaRoom)return false;
+                foreach(var graphic in root.GetComponentsInChildren<Graphic>(false))
+                    if(graphic.isActiveAndEnabled && BreachWatchProductionPresentation.IsRetiredPainter(graphic))
+                        return false;
+                return true;
+            }
+        }
         public RectTransform LiveScreenRect => IsShowing?root:null;
         public bool HasSingleRestoredScoutsPainting => IsShowing &&
-            retention.OpenDestination == RoyalGoldV3EarlyRetentionScreens.Destination.Scouts &&
-            theme && theme.HasRestoredScoutPainting;
-        public int RestoredPlaneCount=>theme?theme.RestoredPlaneCount:0;
+            retention.OpenDestination==RoyalGoldV3EarlyRetentionScreens.Destination.Scouts &&
+            retention.VisiblePaintingCount==1;
+        public int RestoredPlaneCount => IsShowing?retention.VisiblePaintingCount:0;
         public bool OwnsActualSafeViewport => viewportRedirected &&
             actualSafeField!=null && retention &&
             ReferenceEquals(actualSafeField.GetValue(retention),root);
@@ -68,17 +74,8 @@ namespace Eldoria.BreachWatch
             if(!rect)return false;
             parent=rect.parent;sibling=rect.GetSiblingIndex();
             root=rect;
-            theme=root.GetComponent<BreachWatchRetentionTheme>();
-            if(!theme)theme=root.gameObject.AddComponent<BreachWatchRetentionTheme>();
-            if(!theme.Apply(root,retention.OpenDestination ==
-                RoyalGoldV3EarlyRetentionScreens.Destination.Scouts) ||
-               !theme.OldRoyalChromeHidden)
-            {
-                retention.Close();
-                Restore();
-                return false;
-            }
             root.SetParent(canvas.transform,false);
+            ValoriaControllerArtwork.MarkRetention(root,retention);
             root.anchorMin=Vector2.zero;root.anchorMax=Vector2.one;
             root.offsetMin=Vector2.zero;root.offsetMax=Vector2.zero;
             root.SetAsLastSibling();
@@ -104,8 +101,7 @@ namespace Eldoria.BreachWatch
             viewportRedirected=true;
             Canvas.ForceUpdateCanvases();
             retention.SynchronizeLayout();
-            theme.SynchronizeRecovered();
-            return OwnsActualSafeViewport && theme.OldRoyalChromeHidden;
+            return OwnsActualSafeViewport;
         }
 
         public void SynchronizeVisual()
@@ -116,7 +112,6 @@ namespace Eldoria.BreachWatch
             // The canonical Update() does this normally on real devices.
             Canvas.ForceUpdateCanvases();
             retention.SynchronizeLayout();
-            theme.SynchronizeRecovered();
         }
 
         void LateUpdate()
@@ -141,7 +136,6 @@ namespace Eldoria.BreachWatch
                 actualSafeField.SetValue(retention,canonicalSafe);
             canonicalSafe=null;
             viewportRedirected=false;
-            if(theme)theme.Restore();
             if(root && parent)
             {
                 root.SetParent(parent,false);

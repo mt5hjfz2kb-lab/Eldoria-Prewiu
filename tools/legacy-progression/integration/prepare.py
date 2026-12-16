@@ -104,4 +104,6 @@ namespace Eldoria.LegacyProgression {
     replace(proj,'<Compile Include="Program.cs"/>','<Compile Include="integration/IntegrationChecks.cs"/>')
     replace(proj,'LegacyProgression/LegacyPlayerAdapter.cs','LegacyProgression/Adapter/LegacyPlayerAdapter.cs')
     replace(proj,'  </ItemGroup>','    <Compile Include="../../Unity/Assets/Eldoria/Scripts/Domain/CanonicalLegacyFacts.cs"/>\n  </ItemGroup>')
-    subprocess.run(["dotnet","run","--project",str(proj),"--configuration","Release"],check=True,cwd=root)
+    for unity_feature_parity in ("false","true"):
+        subprocess.run(["dotnet","run","--project",str(proj),"--configuration","Release",
+                        f"-p:LegacyUnityFeatureParity={unity_feature_parity}"],check=True,cwd=root)

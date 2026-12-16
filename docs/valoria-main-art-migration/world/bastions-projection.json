@@ -1,0 +1,70 @@
+{
+  "originalResourceModelGitBlob": "a08d80f5773b538afd8ae5894f0ca3a499ae9da0",
+  "sourcePositionCount": 39733,
+  "sourceTriangles": 45000,
+  "sourceMeshCount": 1,
+  "headings": 24,
+  "pitches": 7,
+  "scales": 8,
+  "convertedHandednessCases": 2,
+  "totalProjectedMeasurements": 2688,
+  "widthFractionOfMainBoundsMinMedianMax": [
+    0.44772667314650133,
+    0.6678195693834716,
+    0.9475546814281707
+  ],
+  "registered": [
+    {
+      "tier": 3,
+      "sourcePixels": [
+        1440,
+        987
+      ],
+      "mainCanvas": [
+        772,
+        714
+      ],
+      "registeredBounds": [
+        0.0025906735751295676,
+        0.013096922897428975,
+        0.7077271169331407,
+        0.5754087324953551
+      ],
+      "sourcePivot": [
+        0.5,
+        0.069909
+      ]
+    },
+    {
+      "tier": 4,
+      "sourcePixels": [
+        1440,
+        982
+      ],
+      "mainCanvas": [
+        772,
+        714
+      ],
+      "registeredBounds": [
+        0.0025906735751295676,
+        0.013096894989662343,
+        0.7077271169331407,
+        0.5724397932380745
+      ],
+      "sourcePivot": [
+        0.5,
+        0.070265
+      ]
+    }
+  ],
+  "unchangedControlPaths": [
+    "Normalize",
+    "FitHitbox",
+    "Entrance",
+    "WorldBastionTwo II\u2013IV activation",
+    "V unlock",
+    "World map billboard positions/UV2/collider",
+    "camera focus technical corners"
+  ],
+  "nativeCandidate": false
+}

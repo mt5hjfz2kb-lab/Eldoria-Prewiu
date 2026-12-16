@@ -15,11 +15,6 @@ namespace Eldoria.BreachWatch
             var r=(RectTransform)go.transform;r.SetParent(parent,false);
             r.anchorMin=min;r.anchorMax=max;r.offsetMin=r.offsetMax=Vector2.zero;return r;
         }
-        static void Rule(Transform parent,string name,Vector2 min,Vector2 max,Color color)
-        {
-            var image=Node(parent,name,min,max).gameObject.AddComponent<Image>();
-            image.color=color;image.raycastTarget=false;
-        }
         public bool Install(RectTransform root)
         {
             if(Installed)return true;
@@ -32,8 +27,7 @@ namespace Eldoria.BreachWatch
             var crest=Resources.Load<Sprite>("VigiliaArt/OwnerReference/lion_crest");
             if(!title || !question || !input || !confirm || !crest)return false;
             root.GetComponent<Image>().color=new Color(.014f,.012f,.018f,.82f);
-            var frame=Node(panel,"Vigilia / identity engraved bronze",Vector2.zero,Vector2.one);
-            frame.gameObject.AddComponent<BreachWatchFrameEngraving>();
+            {var image=panel.GetComponent<Image>();image.sprite=Resources.Load<Sprite>("ValoriaModular25D/UI/CoronaBrecha/activity_panel_wide");image.type=Image.Type.Sliced;image.color=Color.white;}
             var emblem=Node(panel,"Vigilia / identity lion seal",new Vector2(.41f,.825f),new Vector2(.59f,.935f));
             var picture=emblem.gameObject.AddComponent<Image>();picture.sprite=crest;
             picture.preserveAspect=true;picture.raycastTarget=false;
@@ -43,17 +37,14 @@ namespace Eldoria.BreachWatch
             question.anchorMin=new Vector2(.12f,.49f);question.anchorMax=new Vector2(.88f,.67f);
             var questionInk=question.GetComponent<Text>();questionInk.fontSize=22;questionInk.resizeTextMaxSize=22;
             questionInk.color=new Color(.94f,.90f,.81f);
-            var bronze=new Color(.65f,.43f,.23f,.85f);
-            Rule(panel,"Vigilia / identity title rule",new Vector2(.20f,.682f),new Vector2(.80f,.685f),bronze);
             // Keep the same input and confirmation centres used by touch QA.
-            input.GetComponent<Image>().color=new Color(.37f,.33f,.29f,1f);
-            Rule(input,"Vigilia / input upper bevel",new Vector2(0,.98f),Vector2.one,bronze);
-            Rule(input,"Vigilia / input lower bevel",Vector2.zero,new Vector2(1,.025f),new Color(.24f,.15f,.08f));
+            {var image=input.GetComponent<Image>();image.sprite=Resources.Load<Sprite>("ValoriaModular25D/UI/CoronaBrecha/wallet_inset");image.type=Image.Type.Sliced;image.color=Color.white;}
             var placeholder=input.Find("Placeholder").GetComponent<Text>();
             placeholder.color=new Color(.77f,.72f,.62f,.95f);
             input.GetComponent<InputField>().caretColor=new Color(1f,.87f,.59f);
             input.GetComponent<InputField>().customCaretColor=true;
             confirm.anchorMin=new Vector2(.18f,.055f);confirm.anchorMax=new Vector2(.82f,.19f);
+            {var image=confirm.GetComponent<Image>();image.sprite=Resources.Load<Sprite>("ValoriaModular25D/UI/CoronaBrecha/action_arcane");image.type=Image.Type.Sliced;image.color=Color.white;}
             Installed=true;return true;
         }
     }
