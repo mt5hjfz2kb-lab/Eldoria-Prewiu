@@ -297,6 +297,31 @@ namespace Eldoria.HeroesUI
                 new Vector4(horizontal,vertical,horizontal,vertical));
             hallFrameSprite.name="Valoria / hero donor inset sliced";
         }
+        // A rotating device can replace the content tree several times before
+        // the next canvas update. Keep the dismissal control attached to the
+        // destination for its whole lifetime (including Lyra's reveal).
+        RectTransform dismissal;
+        void LayOutDismissal(float pixelScale)
+        {
+            if(!dismissal)
+            {
+                var close = Button("Close heroes", "×", 0, 0, 48, 48, Close);
+                dismissal = (RectTransform)close.transform;
+                dismissal.SetParent(root, false);
+                var graphic = dismissal.GetComponent<Image>();
+                graphic.type = Image.Type.Simple;
+                graphic.sprite = Resources.Load<Sprite>("ValoriaModular25D/UI/CoronaBrecha/nav_medallion");
+                graphic.raycastTarget = true;
+                graphic.canvasRenderer.cullTransparentMesh = false;
+                close.targetGraphic = graphic;
+            }
+            float local = 1f/Mathf.Clamp(pixelScale,.1f,1f);
+            dismissal.anchorMin = dismissal.anchorMax = dismissal.pivot = Vector2.one;
+            dismissal.anchoredPosition = new Vector2(-20,-14)*local;
+            dismissal.localScale = Vector3.one*local;
+            dismissal.SetAsLastSibling();
+        }
+
         void RebuildContent()
         {
             if(!IsOpen)return;
@@ -322,7 +347,7 @@ namespace Eldoria.HeroesUI
             bool portrait=h>w;float margin=20;
             if(CurrentPage!=Page.Salon)
                 Surface("Top antique gold rule",content,margin,82,w-2*margin,1,gold).GetComponent<Image>().raycastTarget=false;
-            Button("Close heroes","×",w-68,14,48,48,Close);
+            LayOutDismissal(pixelScale);
             if(CurrentPage==Page.Salon){BuildSalon(w,h);return;}
             var selected=CurrentAuthoritativeHero();
             if(!selected.HasValue||!selected.Value.Unlocked){CurrentPage=Page.Salon;CurrentHeroId=null;BuildSalon(w,h);return;}
@@ -1258,8 +1283,6 @@ namespace Eldoria.HeroesUI
             if(coronaTypography && portraitLayout)
             {
                 var banner=Surface("Corona / cabecera del salón",content,8f,6f,w-16f,compactPortrait?65f:86f,Color.white);
-                var close=content.Find("Close heroes");
-                if(close)banner.SetSiblingIndex(close.GetSiblingIndex());
                 var ribbon=banner.GetComponent<Image>();
                 ribbon.sprite=Resources.Load<Sprite>("ValoriaModular25D/UI/CoronaBrecha/top_velvet_ribbon");
                 ribbon.raycastTarget=false;

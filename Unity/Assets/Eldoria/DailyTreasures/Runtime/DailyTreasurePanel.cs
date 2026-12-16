@@ -14,10 +14,10 @@ namespace Eldoria.DailyTreasures
         // Source art direction: the actual PR173 Vigilia is charcoal stone,
         // restrained forged copper, parchment ivory and burgundy action.
         // NOT floral/purple-neon/fairy crystals or fake collectible currencies.
-        static readonly Color Gold=new Color(.92f,.70f,.40f,1f);
+        static readonly Color Gold=new Color(.99f,.82f,.53f,1f);
         static readonly Color Ivory=new Color(.98f,.94f,.84f,1f);
-        static readonly Color Muted=new Color(.83f,.81f,.76f,1f);
-        static readonly Color Stone=new Color(.085f,.090f,.095f,1f);
+        static readonly Color Muted=new Color(.83f,.89f,.94f,1f);
+        static readonly Color Stone=new Color(.035f,.055f,.095f,1f);
         // Native real-city A/B run 42888085086: previous .91f dimmer
         // retained just ~15-19% of scenery outside the seven-day calendar.
         // Restore actual Valoria scenery, without changing the solid slate cards.
@@ -128,6 +128,8 @@ namespace Eldoria.DailyTreasures
         Vector2 milestoneStageRest;
         float milestoneStageRestOpacity;
         Sprite dailyFrameSprite;
+        const string OcasoArt="ValoriaModular25D/UI/CoronaBrecha/";
+        Sprite currentDaySurface,ordinaryDaySurface;
         string milestoneArtworkResourceKey;
         public string MilestoneArtworkResourceKey => milestoneArtworkResourceKey;
         public bool HasDistinctMilestoneArt =>
@@ -330,15 +332,9 @@ namespace Eldoria.DailyTreasures
         {
             switch(fallback)
             {
-                case "valoria_frame_main_512":
-                    // Vigilia profile_plate is a wide 4:1 identity cartouche.
-                    // Stretching it into a tall 440x700 calendar distorts
-                    // metal ornament; keep our real square nine-slice modal.
-                    return null;
-                case "valoria_frame_card_256":
-                    return "VigiliaArt/PremiumSurfaces/slate_resource";
-                case "valoria_frame_button_512x128":
-                    return "VigiliaArt/PremiumSurfaces/burgundy_action";
+                case "valoria_frame_main_512":return OcasoArt+"panel_obsidian";
+                case "valoria_frame_card_256":return OcasoArt+"wallet_inset";
+                case "valoria_frame_button_512x128":return OcasoArt+"action_arcane";
                 default:return null;
             }
         }
@@ -481,6 +477,12 @@ namespace Eldoria.DailyTreasures
             entryArtwork.preserveAspect=true;
             var badge=NewRect("A genuine daily tribute awaits",entryRect);
             entryNotice=Plate(badge,new Color(.49f,.18f,.12f,1f),false);
+            if(entryMedal.sprite)
+            {
+                entryNotice.sprite=entryMedal.sprite;
+                entryNotice.color=Color.white;
+                entryNotice.preserveAspect=true;
+            }
             entryNoticeNumber=Label(badge,"Real daily count","1",14,Ivory,
                 TextAnchor.MiddleCenter);
             Stretch(entryNoticeNumber.rectTransform);
@@ -557,21 +559,28 @@ namespace Eldoria.DailyTreasures
             subhead=Label(cardSurface,"Consecutive visits","",14,Muted,TextAnchor.MiddleCenter);
             closeButton=ActionButton(NewRect("Close tributes",cardSurface),Oak,Close);
             if(!ApplyAuthoredFrame((RectTransform)closeButton.transform,
-                "valoria_frame_card_256"))
+                "valoria_frame_card_256",OcasoArt+"nav_medallion"))
                 Relief((RectTransform)closeButton.transform,false,false);
-            var closeLabel=Label(closeButton.transform,"Accessible close","X",24,Ivory,TextAnchor.MiddleCenter);
+            var closeFace=closeButton.GetComponent<Image>();
+            if(closeFace && closeFace.sprite==entryMedal.sprite)
+            {
+                closeFace.type=Image.Type.Simple;
+                closeFace.preserveAspect=true;
+            }
+            var closeLabel=Label(closeButton.transform,"Accessible close","×",24,Ivory,TextAnchor.MiddleCenter);
             Stretch(closeLabel.rectTransform);
             calendar=NewRect("Seven genuine rewards",cardSurface);
             calendarChest=Plate(NewRect("Daily coffer",calendar),Color.white,false);
             calendarChest.sprite=entryArtwork.sprite;
             calendarChest.preserveAspect=true;
+            currentDaySurface=Resources.Load<Sprite>(OcasoArt+"world_rune");
+            ordinaryDaySurface=Resources.Load<Sprite>(OcasoArt+"wallet_inset");
             for(int i=0;i<7;i++)
             {
                 var day=NewRect("Day "+(i+1)+" / non-clickable informational card",calendar);
                 dayBack[i]=Plate(day,i==6?new Color(.27f,.20f,.11f,1f):Oak,false);
-                // The weekly chest has a forged surround. Ordinary days share
-                // the continuous surface and use light to mark today's reward.
-                if(i==6 && !ApplyAuthoredFrame(day,"valoria_frame_card_256"))
+                // Use the native day bounds and preserve icon/text children.
+                if(!ApplyAuthoredFrame(day,"valoria_frame_card_256") && i==6)
                     Relief(day);
                 var iconSprite=LoadUnifiedResourceEmblem(DayIllustrations[i]);
                 if(iconSprite)
@@ -696,18 +705,17 @@ namespace Eldoria.DailyTreasures
                 ownedVigilantsReliefMaterial=new Material(heraldicShader)
                 {name="Tesoros / original emblem as forged-bronze relief"};
             milestoneInsignia.gameObject.SetActive(false);
-            // The real completed Bastion supplies the landscape. All FOUR
-            // milestones now use the SAME locally confined, unframed basalt
-            // reading ink for their committed mailbox text. The actual Eldoria
-            // painting stays visible outside that text field; daily gifts
-            // retain their distinct coffer and unchanged reward geometry.
+            // Receipts use the same inset leather and brass as the wallet.
+            // These are decorations only. The real city stays visible behind.
             var cityInk=NewRect("Bastion / real-city milestone caption ink",ceremony);
             bastionStoryInk=Plate(cityInk,new Color(.045f,.049f,.052f,.82f),false);
+            ApplyAuthoredFrame(cityInk,"valoria_frame_card_256");
             cityInk.gameObject.SetActive(false);
             milestoneBanner=NewRect("Milestone heraldic event banner / visual only",ceremony);
             // A literary heading is NOT a second clickable bronze button.
             // Keep the real event artwork unobstructed and legible.
             Plate(milestoneBanner,new Color(.050f,.048f,.046f,.58f),false);
+            ApplyAuthoredFrame(milestoneBanner,"valoria_frame_card_256",OcasoArt+"top_velvet_ribbon");
             milestoneBannerCaption=Label(milestoneBanner,
                 "Real milestone category","",19,Ivory,TextAnchor.MiddleCenter);
             Stretch(milestoneBannerCaption.rectTransform);
@@ -1091,10 +1099,12 @@ namespace Eldoria.DailyTreasures
                 bool collected=!newCycle && daily.CycleDay>0 && i+1<=daily.CycleDay;
                 dayHead[i].text="DÍA "+(i+1)+(collected?"  OK":next?"  HOY":"");
                 dayHead[i].color=next?Ivory:collected?Muted:Gold;
+                if(currentDaySurface && ordinaryDaySurface)
+                    dayBack[i].sprite=next?currentDaySurface:ordinaryDaySurface;
                 if(dayBack[i].sprite)
                     dayBack[i].color=next?Color.white:
-                        collected?new Color(.62f,.62f,.59f,1f):
-                        new Color(.60f,.65f,.68f,1f);
+                        collected?new Color(.57f,.66f,.74f,.85f):
+                        new Color(.82f,.86f,.91f,1f);
                 else
                     dayBack[i].color=next?new Color(.42f,.29f,.16f,1f):
                         collected?new Color(.13f,.16f,.14f,.83f):
@@ -2293,8 +2303,9 @@ namespace Eldoria.DailyTreasures
             bastionStoryInk.gameObject.SetActive(eventStage);
             if(eventStage)
             {
-                bastionStoryInk.color=new Color(.045f,.049f,.052f,
-                    realCity?.82f:.67f);
+                bastionStoryInk.color=bastionStoryInk.sprite?
+                    new Color(1f,1f,1f,realCity?.91f:.86f):
+                    new Color(.045f,.049f,.052f,realCity?.82f:.67f);
                 Place(bastionStoryInk.rectTransform,.5f,.5f,.5f,.5f,
                     stage.ReceiptX,stage.ReceiptY,
                     stage.ReceiptW+16f,stage.ReceiptH+12f);

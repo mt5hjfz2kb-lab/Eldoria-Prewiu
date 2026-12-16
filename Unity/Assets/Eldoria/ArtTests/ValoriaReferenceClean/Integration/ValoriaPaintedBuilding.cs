@@ -19,6 +19,64 @@ namespace Eldoria.ReferenceClean {
         public Mesh[] meshes;
         public MeshFilter surface;
 
+        // A grade is a presentation of an existing completed upgrade. The
+        // district and the individual workshop can level up independently.
+        // Keep the baked geometry and all gameplay hit boxes unchanged.
+        static readonly List<ValoriaPaintedBuilding> workshops = new List<ValoriaPaintedBuilding>(6);
+        static readonly int[] grades = new int[4];
+        static readonly int pigment = Shader.PropertyToID("_MainTex");
+        int workshop = -1;
+        string originalArt;
+        MaterialPropertyBlock inks;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetPaint() {
+            workshops.Clear();
+            Array.Clear(grades, 0, grades.Length);
+        }
+
+        void OnEnable() {
+            if (!paint || !paint.sharedMaterial || !paint.sharedMaterial.mainTexture) return;
+            originalArt = paint.sharedMaterial.mainTexture.name;
+            switch (originalArt) {
+                case "sawmill_i_hd": workshop = 0; break;
+                case "barracks": workshop = 1; break;
+                case "granary": workshop = 2; break;
+                case "stoneworks": workshop = 3; break;
+                default: return;
+            }
+            if (!workshops.Contains(this)) workshops.Add(this);
+            DressWorkshop();
+        }
+
+        void OnDisable() {
+            if (workshop >= 0) workshops.Remove(this);
+        }
+
+        internal static void ApplyGrades(int mill, int barracks, int granary, int quarry) {
+            if (mill == grades[0] && barracks == grades[1] && granary == grades[2] && quarry == grades[3]) return;
+            grades[0] = mill;
+            grades[1] = barracks;
+            grades[2] = granary;
+            grades[3] = quarry;
+            foreach (var binding in workshops)
+                if (binding) binding.DressWorkshop();
+        }
+
+        void DressWorkshop() {
+            if (!paint || !paint.sharedMaterial || workshop < 0) return;
+            int grade = Mathf.Clamp(grades[workshop], 1, 5);
+            // The authored tier III is already bound to the scene and to the
+            // late prefabs. Only load a variant when a different tier is shown.
+            Texture picture = grade == 3 ? null :
+                Resources.Load<Texture2D>("ValoriaCityDistricts/Guild-" + originalArt + "-" + grade);
+            if (!picture) picture = paint.sharedMaterial.mainTexture;
+            if (inks == null) inks = new MaterialPropertyBlock();
+            paint.GetPropertyBlock(inks);
+            inks.SetTexture(pigment, picture);
+            paint.SetPropertyBlock(inks);
+        }
+
         public void ShowTier(int level) {
             if (tiers.Length < 2) return;
             int index = Mathf.Clamp(level - 2, 0, tiers.Length - 1);

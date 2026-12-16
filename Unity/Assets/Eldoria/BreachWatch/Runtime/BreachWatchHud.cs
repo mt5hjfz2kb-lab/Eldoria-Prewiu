@@ -56,6 +56,7 @@ namespace Eldoria.BreachWatch
         Button actionButton, closeButton;
         Text closeGlyph;
         RawImage portraitView;
+        Image unbuiltPlotSeal;
         BreachWatchBuildingPortrait buildingPortrait;
         ValoriaWorldPortraits worldPortraits;
         Texture2D destinationPainting;
@@ -72,7 +73,7 @@ namespace Eldoria.BreachWatch
         };
         string selected="";
         int selectedTab;
-        bool fullObjective,lastLaterChapter,lastLongBastionDescription;
+        bool fullObjective,lastLaterChapter,lastExtendedBuildingText;
         bool laterLandscapeChapterInk;
         bool lastPortrait;
         int lastWidth=-1,lastHeight=-1;
@@ -546,6 +547,15 @@ namespace Eldoria.BreachWatch
             portraitView=liveView.gameObject.AddComponent<RawImage>();
             portraitView.color=Color.white;
             portraitView.raycastTarget=false;
+            // An empty parcel has no active building model. Keep the true
+            // level, price and callback, with an explicit work seal in its empty well.
+            var seal=Rect("Vacant parcel / construction",portraitFrame);
+            Fill(seal,1f);
+            unbuiltPlotSeal=seal.gameObject.AddComponent<Image>();
+            unbuiltPlotSeal.sprite=Resources.Load<Sprite>("ValoriaModular25D/UI/CoronaBrecha/icon_hammer");
+            unbuiltPlotSeal.preserveAspect=true;
+            unbuiltPlotSeal.raycastTarget=false;
+            unbuiltPlotSeal.enabled=false;
             buildingPortrait=gameObject.AddComponent<BreachWatchBuildingPortrait>();
             buildingPortrait.Initialize(portraitView);
             // The actual stone card has its own sculpted source contour.
@@ -938,11 +948,12 @@ namespace Eldoria.BreachWatch
         // Exact owner-approved compact composition, designed independently
         // of RoyalHUD and optimised for preserving visible playable world.
         // All geometry is uGUI: never paste a generated full-screen bitmap.
-        bool LongBastionDescription()
+        bool NeedsExtendedBuildingText()
         {
             var building=snapshot?.Building;
-            return !string.IsNullOrEmpty(selected) && building!=null && building.Id=="bastion" &&
-                building.Level>=2 && building.Level<=4;
+            if(string.IsNullOrEmpty(selected) || building==null)return false;
+            return (building.Id=="bastion" && building.Level>=2 && building.Level<=4)
+                || (!host.InWorld && building.Level==0);
         }
         // A single layout for the real unlock mask. The lower bound on
         // width is a consequence of the safe viewport, not a hardcoded
@@ -994,7 +1005,7 @@ namespace Eldoria.BreachWatch
             else Stretch(uiRoot);
 
             bool portrait=pixelHeight>pixelWidth;
-            bool longBastion=LongBastionDescription();
+            bool extendedText=NeedsExtendedBuildingText();
             int navigationMask=NavigationMask();
             int visibleNav=0;
             for(int i=0;i<navButtons.Length;i++)
@@ -1084,10 +1095,10 @@ namespace Eldoria.BreachWatch
                 // The real source-painted border is at ~137u in this 297u
                 // panel: finish the live portrait at y=135, BEFORE its gold rim.
                 // Increasing the photo well would cover actual artwork.
-                At(portraitFrame,15,61,pw-30,longBastion?45:74);
+                At(portraitFrame,15,61,pw-30,extendedText?45:74);
                 // The full live description remains below the portrait and well
                 // above the existing gilded cost divider.
-                At(buildingFunction.rectTransform,13,longBastion?109:146,pw-26,longBastion?63:22);
+                At(buildingFunction.rectTransform,13,extendedText?109:146,pw-26,extendedText?63:22);
                 descriptionDivider.gameObject.SetActive(false);
                 At(costHeader.rectTransform,13,174,pw-26,17);
                 At(buildingCosts.rectTransform,13,194,pw-26,20);
@@ -1182,7 +1193,7 @@ namespace Eldoria.BreachWatch
                     At(costQuantities[1].rectTransform,140,165,pw-151,26);
                     At(buildingState.rectTransform,12,197,pw-24,20);
                     At(((RectTransform)actionButton.transform),12,ph-56,pw-24,53);
-                    buildingFunction.fontSize=longBastion?13:14;
+                    buildingFunction.fontSize=extendedText?13:14;
                     buildingCosts.fontSize=14;
                     buildingState.fontSize=14;
                     // Native 844x390 screenshot exposed an 11.18px
@@ -1197,7 +1208,7 @@ namespace Eldoria.BreachWatch
                     // between the portrait and resource costs. Compact this
                     // as an intentional illustrated information hierarchy.
                     At(portraitFrame,12,61,pw-24,93);
-                    At(buildingFunction.rectTransform,13,157,pw-26,longBastion?44f:40f);
+                    At(buildingFunction.rectTransform,13,157,pw-26,extendedText?44f:40f);
                     // The complete source card already paints its gold rule.
                     descriptionDivider.gameObject.SetActive(false);
                     At(descriptionDivider,14,197,pw-28,9);
@@ -1212,7 +1223,7 @@ namespace Eldoria.BreachWatch
                     At(((RectTransform)actionButton.transform),12,ph-49,pw-24,46);
                     // Keep the entire canonical description inside its existing desktop
                     // card without increasing the selected-panel coverage.
-                    buildingFunction.fontSize=longBastion?12:15;
+                    buildingFunction.fontSize=extendedText?12:15;
                     buildingCosts.fontSize=15;
                     buildingState.fontSize=14;
                     actionLabel.fontSize=16;
@@ -1290,7 +1301,7 @@ namespace Eldoria.BreachWatch
             if(portraitView && portraitFrame)
                 Fill(portraitView.rectTransform,2f);
             lastPortrait=portrait;
-            lastLongBastionDescription=longBastion;
+            lastExtendedBuildingText=extendedText;
             lastNavigationMask=navigationMask;
             lastResourceCount=visibleResources;
             UpdateMailSeal();
@@ -1414,7 +1425,7 @@ namespace Eldoria.BreachWatch
                 // grey ghost medallion or empty food capsule on the first screen.
                 if(lastNavigationMask!=NavigationMask() || lastLaterChapter!=(snapshot.BastionLevel>1) ||
                    lastResourceCount!=(snapshot.ShowFood?3:2) ||
-                   lastLongBastionDescription!=LongBastionDescription())
+                   lastExtendedBuildingText!=NeedsExtendedBuildingText())
                     Reflow(lastWidth>0?lastWidth:Screen.width,
                            lastHeight>0?lastHeight:Screen.height);
                 var playerState=host.City.Gateway.Snapshot();
@@ -1476,6 +1487,8 @@ namespace Eldoria.BreachWatch
                             b.Id+"/"+b.Level);
                         CropPortraitToTrueGeometry();
                     }
+                    unbuiltPlotSeal.enabled=!host.InWorld && b.Level==0 &&
+                        unbuiltPlotSeal.sprite && !portraitView.enabled;
                     buildingFunction.text=(b.Id=="bastion" && b.Level==1)
                         ? (host.English?"Valoria's government."
                             :"Gobierno de Valoria.")

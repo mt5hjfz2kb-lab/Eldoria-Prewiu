@@ -99,21 +99,21 @@ namespace Eldoria.PlayerClarity
             darkness.raycastTarget = true;
 
             var backdrop = new GameObject("Valoria at the naming ceremony",
-                typeof(RectTransform), typeof(RawImage), typeof(AspectRatioFitter));
+                typeof(RectTransform), typeof(RawImage));
             backdrop.transform.SetParent(transform, false);
             ceremonyBackdrop = backdrop.GetComponent<RawImage>();
-            ceremonyBackdrop.color = new Color(.62f, .66f, .66f);
+            ceremonyBackdrop.color = Color.white;
             ceremonyBackdrop.raycastTarget = false;
-            var fit = backdrop.GetComponent<AspectRatioFitter>();
-            fit.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
+            var stage = ceremonyBackdrop.rectTransform;
+            stage.anchorMin = Vector2.zero;
+            stage.anchorMax = Vector2.one;
+            stage.offsetMin = stage.offsetMax = Vector2.zero;
 
             panel = (RectTransform)new GameObject("Aged parchment", typeof(RectTransform)).transform;
             panel.SetParent(transform, false);
-            panel.anchorMin = new Vector2(.07f, .13f);
-            panel.anchorMax = new Vector2(.93f, .74f);
-            panel.offsetMin = panel.offsetMax = Vector2.zero;
+            panel.anchorMin = panel.anchorMax = panel.pivot = new Vector2(.5f, .5f);
             var inner = Plate(panel, "Inner vellum", new Vector2(.017f, .023f),
-                new Vector2(.983f, .977f), Color.white, new Color(.41f, .27f, .15f, .68f));
+                new Vector2(.983f, .977f), Color.white, new Color(.018f, .024f, .055f, .86f));
             inner.sprite = Art<Sprite>(CoronaArt + "activity_panel_wide");
             inner.type = Image.Type.Sliced;
             Plate(panel, "Thin golden divider", new Vector2(.14f, .78f),
@@ -123,13 +123,12 @@ namespace Eldoria.PlayerClarity
             title = Label(panel, "Opening question", new Vector2(.08f, .79f),
                 new Vector2(.92f, .95f), 34, new Color32(245, 213, 156, 255));
             question = Label(panel, "Valoria's challenge",
-                new Vector2(.11f, .48f), new Vector2(.89f, .77f), 24,
+                new Vector2(.10f, .515f), new Vector2(.90f, .762f), 23,
                 new Color32(248, 238, 220, 255));
 
             var inputBack = Plate(panel, "Player's chosen name",
-                new Vector2(.16f, .29f), new Vector2(.84f, .44f),
-                new Color(.80f, .79f, .86f, .92f),
-                new Color(.59f, .51f, .35f, .86f));
+                new Vector2(.11f, .33f), new Vector2(.89f, .495f),
+                Color.white, new Color(.06f, .12f, .16f, .74f));
             inputBack.sprite = Art<Sprite>(CoronaArt + "wallet_inset");
             inputBack.type = inputBack.sprite.border.sqrMagnitude > 0 ? Image.Type.Sliced : Image.Type.Simple;
             inputBack.raycastTarget = true;
@@ -142,6 +141,9 @@ namespace Eldoria.PlayerClarity
                 new Color32(248, 238, 220, 255));
             editor.textComponent.alignment = TextAnchor.MiddleCenter;
             editor.textComponent.resizeTextForBestFit = false;
+            editor.customCaretColor = true;
+            editor.caretColor = new Color32(255, 215, 144, 255);
+            editor.selectionColor = new Color(.28f, .73f, .83f, .36f);
             placeholder = Label(inputBack.transform, "Placeholder",
                 new Vector2(.04f, 0), new Vector2(.96f, 1), 22,
                 new Color(.81f, .78f, .69f));
@@ -152,14 +154,15 @@ namespace Eldoria.PlayerClarity
             // button commits it to the canonical gateway.
 
             error = Label(panel, "Validation",
-                new Vector2(.08f, .175f), new Vector2(.92f, .29f), 15,
-                new Color32(248, 238, 220, 255));
+                new Vector2(.07f, .213f), new Vector2(.93f, .327f), 16,
+                new Color32(255, 195, 160, 255));
 
             var actionImage = Plate(panel, "Confirm your name",
-                new Vector2(.22f, .055f), new Vector2(.78f, .19f),
+                new Vector2(.18f, .055f), new Vector2(.82f, .21f),
                 Color.white,
                 new Color(.91f, .72f, .40f, 1f));
             actionImage.sprite = Art<Sprite>(CoronaArt + "action_arcane");
+            actionImage.type = Image.Type.Sliced;
             actionImage.raycastTarget = true;
             confirm = actionImage.gameObject.AddComponent<Button>();
             confirm.targetGraphic = actionImage;
@@ -178,14 +181,43 @@ namespace Eldoria.PlayerClarity
             ready = true;
         }
 
+        private void OnRectTransformDimensionsChange()
+        {
+            if (ready && ceremonyBackdrop && ceremonyBackdrop.texture) ComposeEntry();
+        }
+
+        // Fill the existing canvas without stretching the image. Keep the
+        // sundial and gate visible above the form on phones, left of it on PC.
+        // Recompute only on open and layout changes, without creating textures.
+        private void ComposeEntry()
+        {
+            var bounds = ((RectTransform)transform).rect;
+            float w = bounds.width, h = bounds.height;
+            if (w < 1f || h < 1f) return;
+            var scene = ceremonyBackdrop.texture;
+            float coverage = (w / h) * scene.height / scene.width;
+            bool wide = w >= h * 1.12f;
+            float u = Mathf.Min(1f, coverage) * (wide ? .91f : 1f);
+            float v = u / coverage;
+            float left = (1f - u) * (wide ? 1f : .5f);
+            float top = Mathf.Clamp(.17f - .48f * v, 0f, 1f - v);
+            ceremonyBackdrop.uvRect = new Rect(left, 1f - top - v, u, v);
+
+            float cardW = Mathf.Min(462f, w * (wide ? .465f : .92f));
+            float cardH = Mathf.Min(504f, h * (wide ? .945f : .56f));
+            float x = wide ? w * .462f - cardW * .5f : 0f;
+            float y = wide ? 0f : -.11f * h;
+            panel.sizeDelta = new Vector2(cardW, cardH);
+            panel.anchoredPosition = new Vector2(x, y);
+            editor.textComponent.fontSize = Mathf.Clamp(Mathf.FloorToInt(cardW * .062f), 17, 24);
+        }
+
         public void Open(bool inEnglish, Func<string, bool> persistToPlayerState)
         {
             if (!ready) Construct();
             if (persistToPlayerState == null)
                 throw new ArgumentNullException(nameof(persistToPlayerState));
-            var scene = Art<Texture2D>("DailyTreasureCeremonies/bastion_stage");
-            ceremonyBackdrop.texture = scene;
-            ceremonyBackdrop.GetComponent<AspectRatioFitter>().aspectRatio = scene.width / (float)scene.height;
+            ceremonyBackdrop.texture = Art<Texture2D>(CoronaArt + "ocaso_valoria");
             persist = persistToPlayerState;
             english = inEnglish;
             title.text = english ? "WHO ARE YOU?" : "¿QUIÉN ERES?";
@@ -198,6 +230,7 @@ namespace Eldoria.PlayerClarity
             error.text = "";
             transform.SetAsLastSibling();
             gameObject.SetActive(true);
+            ComposeEntry();
             editor.ActivateInputField();
         }
 

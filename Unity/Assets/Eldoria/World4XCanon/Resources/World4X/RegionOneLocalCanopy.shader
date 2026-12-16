@@ -3,6 +3,7 @@ Shader "Eldoria/World4X/LocalCanopy"
  Properties {
   _SlopeLight("Sun, sky and crest",2D)="white"{}
   _Biome("Deciduous, fir or stone",Float)=0
+  _Sundial("City dial centre and inverse radii",Vector)=(0,0,0,0)
   _NodeFinish("Timber, quarry or amethyst",Float)=0
   _FaultLight("Open geological seam",Float)=0 _CreatureTempo("Painted creature idle tempo",Float)=0  _MainTex("Canopy",2D)="white"{} _Tint("Art tint",Color)=(1,1,1,1) _BillboardScale("World silhouette scale",Float)=1 _BoundaryWeight("Panorama boundary",Range(0,1))=0 _BoundaryColour("Panorama haze",Color)=(.63,.685,.665,1) _SoftEdges("Bastion I painterly alpha",Range(0,1))=0 _CameraFacingDepth("Modular orthographic foreground depth",Float)=0 }
  SubShader
@@ -18,7 +19,7 @@ Shader "Eldoria/World4X/LocalCanopy"
    #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
    TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
    TEXTURE2D(_SlopeLight); SAMPLER(sampler_SlopeLight);
-   CBUFFER_START(UnityPerMaterial) float _Biome; float _NodeFinish; half4 _Tint; half4 _BoundaryColour; float _BillboardScale; float _BoundaryWeight; float _FaultLight; float _CreatureTempo; float _SoftEdges; float _CameraFacingDepth; CBUFFER_END
+   CBUFFER_START(UnityPerMaterial) float4 _Sundial; float _Biome; float _NodeFinish; half4 _Tint; half4 _BoundaryColour; float _BillboardScale; float _BoundaryWeight; float _FaultLight; float _CreatureTempo; float _SoftEdges; float _CameraFacingDepth; CBUFFER_END
    struct Attributes { float3 positionOS:POSITION; float2 uv:TEXCOORD0; float2 offset:TEXCOORD1; };
    struct Varyings { float4 positionCS:SV_POSITION; float2 uv:TEXCOORD0; float2 metre:TEXCOORD1; half3 light:TEXCOORD2; };
    Varyings vert(Attributes i)
@@ -37,7 +38,14 @@ Shader "Eldoria/World4X/LocalCanopy"
     // WorldHome. Sample the same relief bake once per corner, with
     // no world texture lookup on the fragment path.
     o.light=half3(1,1,1);
-    if(_Biome>.5)
+    if(_Sundial.z>.5)
+    {
+     // Only city quads use this varying for the moving reflection. One
+     // phase per vertex, no new textures, shader variants or renderers.
+     float angle=_Time.y*.64;
+     o.light=half3(cos(angle),sin(angle),smoothstep(80,264,unity_OrthoParams.y*.5));
+    }
+    else if(_Biome>.5)
     {
      float2 xz=i.positionOS.xz;
      float2 mapUV=(xz*.25+float2(228,450.5))/float2(456,901);
@@ -99,7 +107,32 @@ Shader "Eldoria/World4X/LocalCanopy"
      if(_CreatureTempo<1.2) i.uv.x+=body*body*.019*sin(t*.79);
     }
     half4 c=SAMPLE_TEXTURE2D(_MainTex,sampler_MainTex,i.uv);
-    c.rgb*=i.light;
+    if(_Sundial.z>.5)
+    {
+     // The brass gnomon and sun rays are painted into each façade. Run
+     // light over the inlaid ellipse without moving the masonry or door.
+     half2 dial=(i.uv-_Sundial.xy)*_Sundial.zw;
+     half r2=dot(dial,dial);
+     half2 glint=dial-.97*i.light.xy;
+     half ring=1-smoothstep(.04,.32,abs(r2-.94));
+     half sparkle=1-smoothstep(.004,.19,dot(glint,glint));
+     half core=1-smoothstep(.012,.22,r2);
+     half warm=smoothstep(.03,.25,c.r-c.b);
+     half3 lamp=lerp(half3(.59,.43,.98),half3(1,.56,.14),warm);
+     half3 gleam=lamp*(ring*(.037+.23*sparkle)+core*(.14+.06*i.light.y));
+     gleam+=half3(.98,.86,.54)*sparkle*sparkle*.43;
+     // Keep the five skyline silhouettes distinct when the gate is
+     // only a few pixels wide. Leave the imported alpha intact.
+     half skyline=smoothstep(.08,.72,i.uv.y);
+     half3 relief=lerp(half3(.76,.83,.98),half3(1.13,1.10,1.11),skyline);
+     half3 key=lerp(half3(1,1,1),relief,.6+.4*i.light.z);
+     #ifdef UNITY_COLORSPACE_GAMMA
+     key=sqrt(key);
+     gleam*=.60;
+     #endif
+     c.rgb=c.rgb*key+gleam;
+    }
+    else c.rgb*=i.light;
     if(_NodeFinish>.5 && _NodeFinish<2.5)
     {
      // Keep the warm grain and cut edges legible against cool foliage.

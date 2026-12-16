@@ -251,6 +251,36 @@ jobs:
           }
           $provenance=@{ source=$env:SOURCE; requestCommit='${{ github.sha }}'; target=$env:TARGET; run=$env:GITHUB_RUN_ID; attempt=$env:GITHUB_RUN_ATTEMPT }
           $provenance | ConvertTo-Json | Set-Content (Join-Path $out 'capture-source.json') -Encoding UTF8
+      - name: Retain real editor frames and relevant diagnostics even on interrupted validation
+        if: always() && matrix.phase == 'WebGL' && steps.compile.outcome != 'skipped' && env.VM_ROOT != ''
+        shell: powershell
+        run: |
+          $ErrorActionPreference='Stop'
+          $e=Join-Path $env:VM_ROOT 'source/docs/evidence/valoria-reference-clean'
+          $dest=Join-Path $env:VM_ROOT 'scene'
+          New-Item -ItemType Directory -Path $dest -Force | Out-Null
+          if(Test-Path $e){
+            foreach($n in @('integration-player-name-phone-portrait','integration-player-name-landscape','integration-story-aldric','integration-story-sawmill-tutorial','integration-city-16x9','integration-construction-portrait','integration-city-built','integration-world-16x9','integration-world-portrait','integration-bastion-upgrade','integration-training-phone-portrait','integration-march-phone-portrait','integration-art-engendro-prebattle-close','integration-context-engendro-outbound-phone-portrait','integration-lyra-recruitment-landscape','integration-lyra-recruitment-portrait','integration-heroes-hall-landscape','integration-heroes-hall-portrait','integration-heroes-lyra-resumen-portrait','integration-continuous-bastion-5-complete-landscape','integration-continuous-bastion-5-complete-portrait')){
+              $f=Join-Path $e ($n+'.png')
+              if(Test-Path -LiteralPath $f -PathType Leaf){Copy-Item -LiteralPath $f -Destination $dest}
+            }
+          }
+          $log=Join-Path $env:LOCALAPPDATA ("Eldoria/PrivateQA/PR201/"+$env:SOURCE+"/WebGL/"+$env:GITHUB_RUN_ID+"-"+$env:GITHUB_RUN_ATTEMPT+"/native-proof.log")
+          if(Test-Path -LiteralPath $log -PathType Leaf){
+            $lines=Select-String -LiteralPath $log -Pattern 'VALORIA_INTEGRATION_CHECK_PASS |ELDORIA_ACTION_DIAGNOSTIC|Exception: |^Assertion failed|ValoriaIntegrationBuild[.:]|^Shader error'
+            $lines | Select-Object -Last 60 | ForEach-Object {
+              $s=($_.Line -replace '[A-Za-z]:[\\/].*?Assets[\\/]','Assets/' -replace '[A-Za-z]:[\\/].*$','<path>' -replace '::',' ')
+              if ($s -notmatch 'token|secret|password|Bearer|@|https?://') { $s.Substring(0,[Math]::Min(1300,$s.Length)) }
+            } | Out-File (Join-Path $dest 'checks.txt') -Encoding utf8
+          }
+      - name: Archive the isolated scene captures
+        if: always() && matrix.phase == 'WebGL' && env.VM_ROOT != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: ocaso-scene-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ env.VM_ROOT }}/scene
+          retention-days: 5
+          if-no-files-found: warn
       - name: Verify the native package and seal it before player QA
         id: seal
         if: matrix.phase == 'WebGL'

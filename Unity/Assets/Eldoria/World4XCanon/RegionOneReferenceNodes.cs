@@ -79,6 +79,18 @@ namespace Eldoria.World4XCanon
   // Normalized gate contact points in the five original city paintings.
   // A full-texture world quad must register its gate on the north abutment.
   static readonly float[] gateHeight={.048f,.069556f,.069909f,.070265f,.063712f};
+  // Centres and elliptical rims of the brass sundials in the five city
+  // paintings. Pixel measurements start at the upper left of each 1440px
+  // source. This registration affects light only, independently of gate UV.
+  static Vector4 DialUV(float height,float x,float y,float rx,float ry)
+   =>new Vector4(x/1440f,1f-y/height,1440f/rx,height/ry);
+  static readonly Vector4[] sundials={
+   DialUV( 942,716,393,118,107),
+   DialUV( 992,743,510,101, 92),
+   DialUV( 987,723,543, 72, 70),
+   DialUV( 982,720,600, 77, 69),
+   DialUV(1083,700,738, 55, 50)
+  };
   static Vector2 GatePivot(int level)=>new Vector2(.5f,gateHeight[Mathf.Clamp(level,1,5)-1]);
   static Sprite ApprovedValoriaBastion(int level)
   {
@@ -190,6 +202,7 @@ namespace Eldoria.World4XCanon
       foreach(var renderer in current){
        if(!renderer.name.StartsWith("Reference city Bastion",StringComparison.Ordinal))continue;
        renderer.sharedMaterial.mainTexture=sprite.texture;
+       renderer.sharedMaterial.SetVector("_Sundial",sundials[level-1]);
        var mesh=renderer.GetComponent<MeshFilter>().sharedMesh;
        mesh.uv2=new[]{new Vector2(-width*pivot.x,-height*pivot.y),new Vector2(width*(1-pivot.x),-height*pivot.y),
         new Vector2(width*(1-pivot.x),height*(1-pivot.y)),new Vector2(-width*pivot.x,height*(1-pivot.y))};

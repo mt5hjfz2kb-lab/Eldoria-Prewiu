@@ -21,6 +21,7 @@ namespace Eldoria.ReferenceClean {
   readonly RoyalText[] numbers=new RoyalText[3],labels=new RoyalText[3];
   readonly RoyalIconGraphic[] arrows=new RoyalIconGraphic[3];
   readonly ValoriaMarchRouteGraphic[] routes=new ValoriaMarchRouteGraphic[3];
+  readonly ValoriaExpeditionLight[] signals=new ValoriaExpeditionLight[3];
   readonly Vector2[][] points={new Vector2[25],new Vector2[25],new Vector2[25]};
   readonly Vector2[] placed=new Vector2[3];
   readonly bool[] active=new bool[3];
@@ -87,6 +88,24 @@ namespace Eldoria.ReferenceClean {
     direction.sizeDelta=new Vector2(20,20);direction.anchoredPosition=new Vector2(30,0);
     arrows[i]=direction.gameObject.AddComponent<RoyalIconGraphic>();arrows[i].Icon=12;
     arrows[i].color=new Color(1,.85f,.43f);arrows[i].raycastTarget=false;
+    // Keep every ornament inside the same MarkerFootprint as the clock
+    // and slot number. Never add interactive surfaces to the world map.
+    var wing=CreateRect("Expedition / company and result",marker,layer.gameObject.layer);
+    wing.sizeDelta=new Vector2(184,120);wing.anchoredPosition=new Vector2(0,-30);
+    signals[i]=wing.gameObject.AddComponent<ValoriaExpeditionLight>();
+    signals[i].raycastTarget=false;
+    var cloud=CreateRect("Expedition / ground sparks",layer,layer.gameObject.layer);
+    cloud.sizeDelta=new Vector2(162,162);cloud.SetAsFirstSibling();
+    var dust=cloud.gameObject.AddComponent<ValoriaArrivalDust>();
+    dust.raycastTarget=false;dust.enabled=false;signals[i].Dust=dust;
+    for(int side=0;side<2;side++){
+     var seat=CreateRect("Company portrait "+side,wing,wing.gameObject.layer);
+     seat.sizeDelta=new Vector2(40,40);
+     seat.anchoredPosition=new Vector2(side==0?-65:68,30);
+     var portrait=seat.gameObject.AddComponent<Image>();
+     portrait.raycastTarget=false;portrait.enabled=false;portrait.preserveAspect=true;
+     signals[i].Seats[side]=portrait;
+    }
     standards[i]=marker;marker.gameObject.SetActive(false);
    }
    Canvas.willRenderCanvases+=SynchronizeForCamera;
@@ -163,7 +182,7 @@ namespace Eldoria.ReferenceClean {
    free.xMin+=98*scale;free.xMax-=98*scale;free.yMin+=100*scale;free.yMax-=34*scale;
    return free;
   }
-  Vector2 Project(Vector3 world){
+  internal Vector2 Project(Vector3 world){
    var p=host.WorldCamera.WorldToViewportPoint(world);var r=layer.rect;
    return new Vector2(r.xMin+p.x*r.width,r.yMin+p.y*r.height);
   }
@@ -251,7 +270,7 @@ namespace Eldoria.ReferenceClean {
     if(!host.InWorld || ((operations[0]==null||operations[0].Phase=="idle") &&
        (operations[1]==null||operations[1].Phase=="idle") && (operations[2]==null||operations[2].Phase=="idle"))){
      for(int i=0;i<3;i++){
-      active[i]=false;
+      active[i]=false;signals[i].Forget();
       if(standards[i].gameObject.activeSelf)standards[i].gameObject.SetActive(false);
       if(routes[i].gameObject.activeSelf)routes[i].gameObject.SetActive(false);
      }
@@ -265,12 +284,14 @@ namespace Eldoria.ReferenceClean {
      // Movement and ETA remain authoritative, but the player's map
      // must not show dotted yellow/cyan route strokes.
      standards[i].gameObject.SetActive(active[i]);routes[i].gameObject.SetActive(false);
-     if(!active[i])continue;
+     if(!active[i]){signals[i].Forget();continue;}
      var a=origin.transform.position;var b=target.transform.position;
      float fraction=m.Phase=="gathering"?1:m.Phase=="investigating"?
       Mathf.Clamp01((float)((host.City.Clock.UtcTicks-(m.PhaseEndsUtcTicks-TimeSpan.FromMinutes(20).Ticks))/(double)TimeSpan.TicksPerSecond/SliceRules.TravelSeconds)):
       (float)ZoneOneGatewayHost.TravelFraction(host.City.Clock.UtcTicks,m.PhaseEndsUtcTicks,SliceRules.TravelSeconds);
      if(m.Phase=="returning")fraction=1-fraction;
+     signals[i].Observe(m,sampled.LastBattleReport,host.City.Clock.UtcTicks,fraction);
+     signals[i].Follow(this,b+Vector3.up*3,scale,free,occupied);
      var position=RoutePosition(m,a,b,fraction)+Vector3.up*3;
      if(i==0)ObservedPosition=position;
      var actual=Project(position);placed[i]=Place(actual,free,scale,i);
@@ -314,6 +335,165 @@ namespace Eldoria.ReferenceClean {
   }
   static Vector3 Point(WorldRoutePoint p)=>new Vector3(p.X,p.Y,p.Z);
   void OnDestroy(){Canvas.willRenderCanvases-=SynchronizeForCamera;if(layer)Destroy(layer.gameObject);}
+ }
+ // An optional company portrait and travelling glints on the existing standard.
+ // Rendering never owns a troop, order, reward or timer.
+ public sealed class ValoriaExpeditionLight:MaskableGraphic {
+  public readonly Image[] Seats=new Image[2];
+  public ValoriaArrivalDust Dust;
+  public void Follow(ValoriaMarchPresentation owner,Vector3 targetPoint,float scale,Rect free,List<Rect> occupied){
+   if(burstUntil<=Time.unscaledTime){Dust.enabled=false;return;}
+   // Frame an actual projected impact only when there is space. The
+   // company's smaller trim still works for off-screen encounters.
+   var point=owner.Project(targetPoint);
+   float radius=81f*scale;
+   var area=Rect.MinMaxRect(point.x-radius,point.y-radius,point.x+radius,point.y+radius);
+   if(area.xMin<free.xMin-96f*scale||area.xMax>free.xMax+96f*scale||
+      area.yMin<free.yMin-92f*scale||area.yMax>free.yMax+31f*scale){
+    Dust.enabled=false;return;
+   }
+   foreach(var obstacle in occupied)
+    if(obstacle.Overlaps(area)){Dust.enabled=false;return;}
+   Dust.rectTransform.anchoredPosition=point;
+   Dust.rectTransform.localScale=Vector3.one*scale;
+   Dust.Show(reply,burstUntil);
+  }
+  string target,operation,phase,lead,support;
+  long end;
+  float progress,burstUntil,nextFrame;
+  Color reply;
+  static readonly Color Brass=new Color(1f,.76f,.37f,.97f);
+  static readonly Color Cold=new Color(.40f,.87f,.95f,.97f);
+  static readonly Color Border=new Color(.15f,.08f,.04f,1f);
+  public void Forget(){
+   target=operation=phase=null;Dust.enabled=false;
+   burstUntil=0;
+  }
+  static string Hero(MarchState m,int index){
+   if(m.HeroIds!=null && m.HeroIds.Count>0)
+    return index<m.HeroIds.Count?m.HeroIds[index]:null;
+   if(m.HeroId=="aldric+lyra")return index==0?"aldric":"lyra";
+   return index==0?m.HeroId:null;
+  }
+  void Paint(int side,string key){
+   if(side==0)lead=key;else support=key;
+   var portrait=Seats[side];
+   portrait.sprite=RoyalGoldV41SourceArt.PaintedHero(key);
+   portrait.enabled=portrait.sprite!=null;
+  }
+  public void Observe(MarchState m,BattleReportState report,long now,float fraction){
+   // LocalGateway sets the return deadline relative to the outbound due
+   // time. Require the exact same journey, a freshly witnessed reversal
+   // and its own matching report. Loading an old save can't replay a win.
+   bool same=target==m.TargetId && operation==m.MarchId;
+   if(!same||phase!=m.Phase)burstUntil=0;
+   if(same && phase=="outbound" && m.Phase=="returning" &&
+      m.PhaseEndsUtcTicks-end==TimeSpan.FromSeconds(SliceRules.TravelSeconds).Ticks &&
+      now>=end && now-end<TimeSpan.TicksPerSecond && report!=null &&
+      report.TargetId==m.TargetId && report.HeroId==m.HeroId && report.Troops==m.Troops.Total){
+    reply=report.VersionedOutcome!=null && report.VersionedOutcome.Outcome=="draw"?
+     new Color(.83f,.65f,1f,1f):report.Won?new Color(1f,.84f,.39f,1f):new Color(1f,.38f,.19f,1f);
+    burstUntil=Time.unscaledTime+1.55f;
+   }
+   target=m.TargetId;operation=m.MarchId;phase=m.Phase;end=m.PhaseEndsUtcTicks;
+   progress=Mathf.Clamp01(phase=="returning"?1-fraction:fraction);
+   var first=Hero(m,0);var second=Hero(m,1);
+   if(first!=lead)Paint(0,first);
+   if(second!=support)Paint(1,second);
+   if(Time.unscaledTime>=nextFrame){
+    nextFrame=Time.unscaledTime+1f/20f;SetVerticesDirty();
+   }
+  }
+  static void Panel(VertexHelper vh,Vector2 c,float halfW,float halfH,Color col){
+   if(halfW<=0f||halfH<=0f)return;
+   int n=vh.currentVertCount;
+   vh.AddVert(c+new Vector2(-halfW,-halfH),col,Vector2.zero);
+   vh.AddVert(c+new Vector2(halfW,-halfH),col,Vector2.right);
+   vh.AddVert(c+new Vector2(halfW,halfH),col,Vector2.one);
+   vh.AddVert(c+new Vector2(-halfW,halfH),col,Vector2.up);
+   vh.AddTriangle(n,n+1,n+2);vh.AddTriangle(n,n+2,n+3);
+  }
+  internal static void Glint(VertexHelper vh,Vector2 c,float radius,Color col){
+   int n=vh.currentVertCount;
+   var fade=col;fade.a=0f;
+   vh.AddVert(c,col,Vector2.zero);
+   vh.AddVert(c+Vector2.left*radius,fade,Vector2.zero);
+   vh.AddVert(c+Vector2.up*radius*.63f,fade,Vector2.zero);
+   vh.AddVert(c+Vector2.right*radius,fade,Vector2.zero);
+   vh.AddVert(c+Vector2.down*radius*.63f,fade,Vector2.zero);
+   for(int i=0;i<4;i++)vh.AddTriangle(n,n+1+i,n+1+(i+1)%4);
+  }
+  protected override void OnPopulateMesh(VertexHelper vh){
+   vh.Clear();if(phase==null)return;
+   var origin=rectTransform.rect.center+Vector2.up*30f;
+   float t=Time.unscaledTime;
+   bool inbound=phase=="returning";
+   float burst=Mathf.Clamp01((burstUntil-t)/1.55f);
+   var colour=Color.Lerp(inbound?Cold:Brass,reply,burst);
+   for(int i=0;i<2;i++){
+    if(!Seats[i]||!Seats[i].enabled)continue;
+    var c=origin+new Vector2(i==0?-65f:68f,0f);
+    Panel(vh,c,23f,23f,Border);
+    Panel(vh,c,22f,22f,colour);
+    Panel(vh,c,21f,21f,Color.black);
+    Glint(vh,c+new Vector2(17f*Mathf.Sin(t*1.6f+i),21f),5f,colour);
+   }
+   // Animated gold/cyan trim follows the authoritative travel fraction.
+   // Stationary work and investigation retain their real clock caption.
+   if(phase=="outbound"||inbound){
+    var basePoint=origin+new Vector2(0,-89f);
+    Panel(vh,basePoint,86f,.9f,Border);
+    float dir=inbound?-1f:1f;
+    Panel(vh,basePoint+new Vector2((progress-1f)*84f*dir,0),84f*progress,.8f,colour);
+    Glint(vh,basePoint+new Vector2((2f*progress-1f)*84f*dir,0),1.5f,Color.white);
+   }
+   if(burst<=0f)return;
+   // Brief scattering over the top and bottom trim. The direction
+   // arrow, numeral and troop/ETA lettering stay unobstructed.
+   for(int i=0;i<24;i++){
+    float life=Mathf.Clamp01((1f-burst)*1.6f-(i%6)*.08f);
+    if(life<=0f||life>=1f)continue;
+    float x=(i%2==0?1f:-1f)*(35f+49f*(1f-(1f-life)*(1f-life)));
+    float y=(i%4<2?1f:-1f)*(22f+3f*Mathf.Sin(i+life*4f));
+    var fire=Color.Lerp(reply,Color.white,.52f*burst);
+    fire.a=Mathf.Sin(Mathf.PI*life);
+    Glint(vh,origin+new Vector2(x,y),6f*(1f-life)+1f,fire);
+   }
+  }
+ }
+ // A single, short-lived mesh below the standard and every HUD panel.
+ // Paths are ballistic in screen space; the origin follows the map camera.
+ public sealed class ValoriaArrivalDust:MaskableGraphic {
+  Color lightColour;
+  float until,nextFrame;
+  public void Show(Color tint,float expires){
+   lightColour=tint;until=expires;
+   if(!enabled)enabled=true;
+   if(Time.unscaledTime<nextFrame)return;
+   nextFrame=Time.unscaledTime+1f/30f;
+   SetVerticesDirty();
+  }
+  protected override void OnPopulateMesh(VertexHelper vh){
+   vh.Clear();
+   float elapsed=1.55f-(until-Time.unscaledTime);
+   if(elapsed<0||elapsed>=1.55f)return;
+   var center=rectTransform.rect.center;
+   for(int i=0;i<36;i++){
+    float age=elapsed-.017f*(i%9);
+    if(age<=0)continue;
+    float angle=i*2.399963f;
+    float energy=.63f+.37f*Mathf.Sin(3.1f+i*1.04f);
+    float duration=.57f+.74f*energy;
+    float u=age/duration;
+    if(u>=1f)continue;
+    float range=61f*(.57f+.43f*energy)*u;
+    var arc=new Vector2(Mathf.Sin(angle)*range,
+     Mathf.Cos(angle)*range*.37f+4f*u*(1f-u)*energy*52f);
+    var tint=Color.Lerp(Color.white,lightColour,Mathf.Clamp01(3f*u));
+    tint.a=.93f*(1f-u*u);
+    ValoriaExpeditionLight.Glint(vh,center+arc,(1f-u)*6f+1f,tint);
+   }
+  }
  }
  public sealed class ValoriaMarchRouteGraphic:MaskableGraphic {
   Vector2[] points=Array.Empty<Vector2>();

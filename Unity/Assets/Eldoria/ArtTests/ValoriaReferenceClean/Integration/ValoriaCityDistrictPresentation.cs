@@ -284,6 +284,8 @@ namespace Eldoria.ReferenceClean
             bool market = tier >= 3 && (state.ChapterThree?.GranaryLevel ?? 0) > 0;
             bool quarry = tier >= 5 && (state.ChapterThree?.StoneworksLevel ?? 0) > 0;
             int yards = 1 | (mill ? 2 : 0) | (military ? 4 : 0) | (market ? 8 : 0) | (quarry ? 16 : 0);
+            ValoriaPaintedBuilding.ApplyGrades(state.SawmillLevel, state.BarracksLevel,
+                state.ChapterThree?.GranaryLevel ?? 0, state.ChapterThree?.StoneworksLevel ?? 0);
             if (tier == previousTier && yards == previousYards) return;
             for (int i = 0; i < planProps.Length; i++)
             {
