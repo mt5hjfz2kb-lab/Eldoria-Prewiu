@@ -115,7 +115,7 @@ def create_private_avd(tmp,name,image):
     return prefs,avds
 
 
-def rotation_probe(shell,owned,grab,pid,out):
+def rotation_probe(shell,owned,grab,pid,out,client):
     """Exercise rotation on this disposable AVD only. Preserve the PNGs for visual review."""
     result={}
     def foreground():
@@ -125,14 +125,20 @@ def rotation_probe(shell,owned,grab,pid,out):
                     shell("dumpsys","window").splitlines()),"Player lost input focus")
     for rotation,label in ((1,"landscape"),(0,"portrait")):
         foreground()
-        shell("wm","user-rotation","lock",str(rotation))
+        shell("wm","user-rotation","free")
+        shell("settings","put","system","accelerometer_rotation","1")
+        gravity="9.81:0:0" if rotation else "0:9.81:0"
+        client("emu","sensor","set","acceleration",gravity)
+        print("Sensor",client("emu","sensor","get","acceleration").stdout.strip(),flush=True)
         for _ in range(12):
             time.sleep(2)
             owned()
             png=grab()
             width,height=struct.unpack(">II",png[16:24])
             if (width>height if rotation else height>width):break
-        else:raise ValueError("No Android "+label+" frame")
+        else:
+            print("Display", [l for l in shell("dumpsys","window","displays").splitlines() if "Rotation" in l or "Orientation" in l][:12],flush=True)
+            raise ValueError("No Android "+label+" frame")
         foreground()
         (out/(label+".png")).write_bytes(png)
         result[label]=dict(size=[width,height],sha256=hashlib.sha256(png).hexdigest())
@@ -152,6 +158,7 @@ def rotation_probe(shell,owned,grab,pid,out):
         time.sleep(1)
         if keyboard():break
     foreground()
+    print("IME", [l for l in shell("dumpsys","input_method").splitlines() if "inputshown" in l.lower() or "showrequested" in l.lower()][:5],flush=True)
     frame=grab()
     (out/"field-tap.png").write_bytes(frame)
     result["tap"]=dict(pixel=[x,y],keyboardShown=keyboard(),sha256=hashlib.sha256(frame).hexdigest())
@@ -312,7 +319,7 @@ def exercise(tools,image,apk,meta,out,attempt):
                             (out/(phase+"-meminfo.txt")).write_text(shell("dumpsys","meminfo",PACKAGE),encoding="utf-8")
                             (out/(phase+"-gfxinfo.txt")).write_text(shell("dumpsys","gfxinfo",PACKAGE,"framestats"),encoding="utf-8")
                             if phase=="relaunch":
-                                attempt["rotation"]=rotation_probe(shell,owned,grab,pid,out)
+                                attempt["rotation"]=rotation_probe(shell,owned,grab,pid,out,client)
                                 require(attempt["rotation"]["tap"]["keyboardShown"],"No keyboard observed after the field tap")
                         attempt["status"]="ANDROID_AVD_ACTIVITY_SURFACE_OBSERVED"
                     finally:
