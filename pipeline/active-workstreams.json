@@ -13412,9 +13412,9 @@
     {
       "id": "eldoria-collections-rankings-prestige-20261124",
       "title": "Rankings, coleccionismo y prestigio",
-      "owner": "chatgpt-eldoria-rankings-detail-20261128",
+      "owner": "fifi-eldoria-pr198-20261216",
       "ownership_state": "claimed",
-      "ownership_revision": 2,
+      "ownership_revision": 3,
       "write_scope_released": false,
       "scope": [
         "Unity/Assets/Eldoria/LegacyProgression/**",
@@ -13426,7 +13426,7 @@
       ],
       "resources": [],
       "status": "active",
-      "claimed_at": "2026-11-24",
+      "claimed_at": "2026-12-16T08:23:15Z",
       "base_main_sha": "398330d95fb9e31ef6ef3a0caa0bc073634e531b",
       "branch": "feature/eldoria-collections-rankings-prestige-20261124",
       "delivery_definition": {
@@ -13434,7 +13434,7 @@
         "evidence": "Pruebas de dominio, persistencia, idempotencia, desbloqueos y pruebas Unity cuando se libere el recurso.",
         "handoff": "PR única draft, SHA, pruebas y pendientes exactos."
       },
-      "previous_owner": "chatgpt-eldoria-collections-rankings-20261124",
+      "previous_owner": "chatgpt-eldoria-rankings-detail-20261128",
       "ownership_history": [
         {
           "from": "chatgpt-eldoria-collections-rankings-20261124",
@@ -13443,9 +13443,19 @@
           "revision": 2,
           "transferred_at": "2026-11-28",
           "reason": "Owner expressly requests actual implementation of six ranking details and improved artwork in existing PR198; no Unity lease or changes to other workstreams."
+        },
+        {
+          "from": "chatgpt-eldoria-rankings-detail-20261128",
+          "to": "fifi-eldoria-pr198-20261216",
+          "previous_revision": 2,
+          "revision": 3,
+          "transferred_at": "2026-12-16T08:23:15Z",
+          "reason": "Owner-directed continuation of the existing PR198 after the art merge. Existing isolated file scope only. No Windows lease, deployment, paid spend or shared gateway/HUD write scope.",
+          "owner_instruction": "Sentinel_18e8e7e5c84c8191bbd1b07210819907",
+          "branch_head": "c9aa6957790856eaa249fe2d421d70c79eb4c083"
         }
       ],
-      "next": "Implement six category detail routes and read-only verified server response presentation, keep no-provider unavailable state. Preserve earlier approved visual hub; native integration after migration/tutorial.",
+      "next": "Reconcile and test PR198 on current main in an isolated checkout; prepare save/HUD connection without editing shared protected paths. No Windows reservation or backend activation.",
       "art_production_routing": "required",
       "art_production_request": "pipeline/art-production-requests/eldoria-collections-rankings-prestige-20261124.json"
     },
