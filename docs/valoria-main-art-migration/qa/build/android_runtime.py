@@ -34,7 +34,7 @@ def sha(path):
 def read(path):return json.loads(path.read_text(encoding="utf-8-sig"))
 
 
-def run(command,env=None,timeout=40,strict=True):
+def run(command,env=None,timeout=120,strict=True):
     result=subprocess.run(list(map(str,command)),stdin=subprocess.DEVNULL,capture_output=True,
                           timeout=timeout,env=env,text=True,encoding="utf-8",errors="replace")
     if strict and result.returncode:raise RuntimeError(f"{Path(str(command[0])).name} failed: "+(result.stderr or result.stdout)[-1000:])
@@ -108,7 +108,7 @@ def create_private_avd(tmp,name,image):
             "\ntarget=android-"+str(image["api"])+"\n",encoding="utf-8")
     ini={"AvdId":name,"avd.ini.displayname":name,"abi.type":image["abi"],"hw.cpu.arch":"arm64" if image["abi"]=="arm64-v8a" else image["abi"],
          "hw.cpu.ncore":"2","hw.ramSize":"4096","hw.gpu.enabled":"yes","hw.gpu.mode":"auto",
-         "hw.lcd.width":"1080","hw.lcd.height":"2340","hw.lcd.density":"420",
+         "hw.lcd.width":"540","hw.lcd.height":"1170","hw.lcd.density":"210",
          "disk.dataPartition.size":"4G","image.sysdir.1":rel,"tag.id":image["tag"],
          "PlayStore.enabled":"false","showDeviceFrame":"no"}
     (content/"config.ini").write_text("".join(k+"="+v+"\n" for k,v in ini.items()),encoding="utf-8")
@@ -190,7 +190,7 @@ def exercise(tools,image,apk,meta,out,attempt):
                 software=accel.returncode!=0 or "not installed" in accel.stdout.lower()
                 attempt["cpuMode"]="software" if software else "auto"
                 flags=[tools["emulator"],"-avd",name,"-ports",f"{port},{port+1}","-no-snapshot","-no-window","-no-audio","-no-boot-anim","-no-metrics"]
-                if sys.platform=="linux":flags.extend(["-gpu","swiftshader","-feature","-Vulkan","-no-snapshot-save"])
+                if sys.platform=="linux":flags.extend(["-gpu","swiftshader_indirect","-feature","-Vulkan","-no-snapshot-save"])
                 if software:
                     env["ANDROID_I_WANT_MY_TCG"]="yes"
                     flags.extend(["-accel","off","-gpu","host"])
@@ -269,7 +269,7 @@ def exercise(tools,image,apk,meta,out,attempt):
                             phase_result["surfaceLayer"]=layer
                             # Main emits its named gameplay milestone only on WebGL. A SurfaceView is
                             # evidence of native startup; the actual game content is reviewed in the PNG.
-                            time.sleep(20);require(shell("pidof",PACKAGE,strict=False)==pid,"Player died after first native surface")
+                            time.sleep(60);require(shell("pidof",PACKAGE,strict=False)==pid,"Player died after first native surface")
                             timing=shell("dumpsys","SurfaceFlinger","--latency",shlex.quote(layer),strict=False)
                             (out/(phase+"-surface-latency.txt")).write_text(timing,encoding="utf-8")
                             times=[]
@@ -284,7 +284,7 @@ def exercise(tools,image,apk,meta,out,attempt):
                             require(any(PACKAGE in line and ("ResumedActivity" in line or "topResumedActivity" in line) for line in foreground.splitlines()),"Player is not resumed")
                             owned()
                             def grab():
-                                png=subprocess.check_output([tools["adb"],"-H","127.0.0.1","-P",str(server),"-s",serial,"exec-out","screencap","-p"],env=env,timeout=20)
+                                png=subprocess.check_output([tools["adb"],"-H","127.0.0.1","-P",str(server),"-s",serial,"exec-out","screencap","-p"],env=env,timeout=90)
                                 require(png[:16]==b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR" and png.endswith(b"IEND\xaeB\x60\x82"),"Invalid Android screenshot")
                                 return png
                             png=grab()

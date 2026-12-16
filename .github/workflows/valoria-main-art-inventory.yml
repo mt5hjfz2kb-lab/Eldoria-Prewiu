@@ -81,6 +81,7 @@ jobs:
           suite=$(jq -r '.suite // "inventory"' "$request")
           case "$target/$suite" in
             main/certify) phases='["inventory","advanced","city-contract","regression","WebGL","Android"]' ;;
+            integration/android-recheck) phases='["android-recheck"]' ;;
             integration/certify) phases='["Android","inventory","advanced","city-contract","regression","WebGL"]' ;;
             integration/repair-check) phases='["gpu-only","city-contract"]' ;;
             integration/city-paired) phases='["city-contract-main-reference","city-contract","council-check"]' ;;
@@ -221,7 +222,7 @@ jobs:
           if-no-files-found: error
   private-android:
     needs: verify
-    if: needs.verify.outputs.target == 'integration' && contains(fromJSON(needs.verify.outputs.phases), 'Android')
+    if: needs.verify.outputs.target == 'integration' && (contains(fromJSON(needs.verify.outputs.phases), 'Android') || contains(fromJSON(needs.verify.outputs.phases), 'android-recheck'))
     permissions:
       actions: read
       contents: read
@@ -259,7 +260,7 @@ jobs:
               const r=await github.rest.actions.listWorkflowRunArtifacts({...context.repo,run_id:context.runId});
               if(r.data.artifacts.some(a=>a.name===name&&!a.expired))return;
               const jobs=await github.rest.actions.listJobsForWorkflowRun({...context.repo,run_id:context.runId});
-              if(jobs.data.jobs.some(j=>j.name==='capture Android' && j.conclusion==='failure'))throw Error('APK provider failed');
+              if(jobs.data.jobs.some(j=>['capture Android','capture android-recheck'].includes(j.name) && j.conclusion==='failure'))throw Error('APK provider failed');
               await new Promise(resolve=>setTimeout(resolve,20000));
             }
             throw Error('Missing sealed exchange: '+name);
@@ -274,7 +275,22 @@ jobs:
           mkdir -m700 tested
           node kit/build/transfer.cjs open exchange tested guest.key
           python3 -c 'from zipfile import ZipFile; z=ZipFile("tested/player.apk"); assert all("lib/"+abi+"/libil2cpp.so" in z.namelist() for abi in ("arm64-v8a","x86_64"))'
-          python3 kit/build/android_runtime.py --unity "$RUNNER_TEMP/Unity" --source "$GITHUB_SHA" --package "$RUNNER_TEMP/tested" --output "$RUNNER_TEMP/android-runtime" --mode smoke
+          if [[ '${{ needs.verify.outputs.phases }}' == '["android-recheck"]' ]]; then
+            echo "3a2254215537406f96ae3d7b19fc3430530a7307ec4900a0a92c2c73fef99ea6  tested/player.apk" | sha256sum -c -
+            tested=63b2f4880c68a757c65135b875f80ee59671665f
+          else
+            tested="$GITHUB_SHA"
+          fi
+          python3 kit/build/android_runtime.py --unity "$RUNNER_TEMP/Unity" --source "$tested" --package "$RUNNER_TEMP/tested" --output "$RUNNER_TEMP/android-runtime" --mode smoke
+      - if: always()
+        run: |
+          cd "$RUNNER_TEMP"
+          if [[ -f android-runtime/android-runtime.json ]]; then
+            jq '{source,status,reason,attempts:[.attempts[]|{status,reason,installedSha256,cold,relaunch,rotation}]}' android-runtime/android-runtime.json
+          fi
+          if [[ -f android-runtime/0/player-diagnostic.log ]]; then
+            grep -Ei 'Fatal signal|F DEBUG.*(ABI:|#00 pc)|OutOfMemory|Unity.*Exception|FATAL EXCEPTION' android-runtime/0/player-diagnostic.log | tail -10 || true
+          fi
       - if: always()
         run: rm -f "$RUNNER_TEMP/guest.key" "$RUNNER_TEMP/tested/"{player.apk,manifest.json,android-build.json}
       - if: always()
@@ -336,7 +352,7 @@ jobs:
             const kit = path.join(process.env.VM_ROOT, 'kit');
             await require(path.join(kit,'guard-native.cjs'))({github,context,core},path.join(kit,'native-request.json'));
       - name: Materialize the entire Unity project from the exact source SHA
-        if: needs.verify.outputs.resume != 'true'
+        if: needs.verify.outputs.resume != 'true' && matrix.phase != 'android-recheck'
         shell: powershell
         env:
           READ_TOKEN: ${{ github.token }}
@@ -448,7 +464,7 @@ jobs:
         with:
           name: authenticated-council-input-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ env.VM_ROOT }}/council-input
-      - if: matrix.phase == 'Android' && needs.verify.outputs.target == 'integration'
+      - if: (matrix.phase == 'Android' || matrix.phase == 'android-recheck') && needs.verify.outputs.target == 'integration'
         uses: actions/github-script@v7
         with:
           script: |
@@ -459,12 +475,12 @@ jobs:
               await new Promise(resolve=>setTimeout(resolve,9000));
             }
             throw Error('Missing sealed exchange: '+name);
-      - if: matrix.phase == 'Android' && needs.verify.outputs.target == 'integration'
+      - if: (matrix.phase == 'Android' || matrix.phase == 'android-recheck') && needs.verify.outputs.target == 'integration'
         uses: actions/download-artifact@v4
         with:
           name: guest-cert-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ env.VM_ROOT }}/exchange
-      - if: (matrix.phase == 'Android' || matrix.phase == 'WebGL') && needs.verify.outputs.target == 'integration'
+      - if: ((matrix.phase == 'Android' || matrix.phase == 'android-recheck') || matrix.phase == 'WebGL') && needs.verify.outputs.target == 'integration'
         uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -483,7 +499,15 @@ jobs:
             if ((Get-FileHash (Join-Path $kit $Matches[2])).Hash -ne $Matches[1]) { throw 'Measurement kit mismatch' }
           }
           $request=Get-Content "$kit/native-request.json" -Raw | ConvertFrom-Json
-          if ($request.resume -in @(46259971429,46273369162,46284645647,46290583737)) {
+          if ($env:PHASE -eq 'android-recheck') {
+            New-Item -ItemType Directory -Force -Path $out | Out-Null
+            $package=Join-Path $env:LOCALAPPDATA "Eldoria/PrivateQA/PR201/63b2f4880c68a757c65135b875f80ee59671665f/Android/49641181515-1"
+            if ((Get-FileHash -LiteralPath "$package/player.apk").Hash -ne '3a2254215537406f96ae3d7b19fc3430530a7307ec4900a0a92c2c73fef99ea6') { throw 'Wrong player' }
+            $sealed=Join-Path $env:VM_ROOT 'sealed'
+            New-Item -ItemType Directory -Path $sealed | Out-Null
+            node "$kit/build/transfer.cjs" seal $package $sealed "$env:VM_ROOT/exchange/guest.crt"
+            if ($LASTEXITCODE) { throw 'APK sealing failed' }
+          } elseif ($request.resume -in @(46259971429,46273369162,46284645647,46290583737)) {
             & "$kit/build/resume-local.ps1" -Kit $kit -Evidence $out
           } elseif ($env:PHASE -in @('regression','gpu-only','Android','WebGL','council-check','council-player')) {
             $blender=(Get-Command blender.exe -ErrorAction SilentlyContinue).Source
@@ -549,7 +573,7 @@ jobs:
           if ($env:TARGET -eq 'main' -and $request.repair_pr) { $provenance.verifiedMainRepairPR=[int]$request.repair_pr }
           if ($env:TARGET -eq 'main' -and $request.reference_main -and $env:SOURCE -eq $request.reference_main.source_commit) { $provenance.verifiedMainRepairPR=[int]$request.reference_main.repair_pr }
           $provenance | ConvertTo-Json | Set-Content (Join-Path $out 'capture-source.json') -Encoding UTF8
-      - if: matrix.phase == 'Android' && needs.verify.outputs.target == 'integration'
+      - if: (matrix.phase == 'Android' || matrix.phase == 'android-recheck') && needs.verify.outputs.target == 'integration'
         uses: actions/upload-artifact@v4
         with:
           name: sealed-apk-${{ github.run_id }}-${{ github.run_attempt }}
