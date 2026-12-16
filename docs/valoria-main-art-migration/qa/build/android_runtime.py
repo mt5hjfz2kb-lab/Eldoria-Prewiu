@@ -249,6 +249,22 @@ def exercise(tools,image,apk,meta,out,attempt):
                         attempt["memory"]=shell("head","-2","/proc/meminfo")
                         print("Guest RAM",attempt["memory"],flush=True)
                         print("ABI",shell("dumpsys","package",PACKAGE,"|","grep","primaryCpuAbi",strict=False),flush=True)
+                        import threading
+                        def observe():
+                            for i in range(48):
+                                if emu.poll() is not None:return
+                                try:
+                                    status=client("shell","pidof",PACKAGE,strict=False,timeout=7)
+                                    print("Live guest",i,status.returncode,status.stdout.strip(),status.stderr[:90],Path("/proc/meminfo").read_text().splitlines()[2],flush=True)
+                                except Exception as exc:print("Live error",type(exc).__name__,flush=True)
+                                time.sleep(6)
+                        threading.Thread(target=observe,daemon=True).start()
+                        trace=subprocess.Popen([str(tools["adb"]),"-H","127.0.0.1","-P",str(server),"-s",serial,"logcat","-T","1","Unity:I","libc:F","DEBUG:F","AndroidRuntime:E","lmkd:I","*:S"],env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,errors="replace")
+                        def log():
+                            for line in trace.stdout:
+                                if re.search("Unity|F libc|F DEBUG|lmkd|AndroidRuntime",line):
+                                    print("Tracker",line[:195].strip(),flush=True)
+                        threading.Thread(target=log,daemon=True).start()
                         for phase in ("cold","relaunch"):
                             owned()
                             if phase=="relaunch":shell("am","force-stop",PACKAGE)
@@ -303,6 +319,7 @@ def exercise(tools,image,apk,meta,out,attempt):
                         if emu.poll() is None:
                             if attempt.get("installedSha256"):
                                 try:
+                                    print("Host guest status",emu.poll(),client("get-state",strict=False,timeout=12).stderr[:125],flush=True)
                                     info=shell("dumpsys","activity","exit-info",PACKAGE,strict=False,timeout=35)
                                     print("Exit records",info[:1700],flush=True)
                                     events=shell("logcat","-b","all","-d","-t","7000",strict=False,timeout=35)
@@ -320,6 +337,7 @@ def exercise(tools,image,apk,meta,out,attempt):
             finally:
                 if (tmp/"emulator.log").is_file():
                     lines=(tmp/"emulator.log").read_text(errors="replace").splitlines()
+                    print("Guest driver",str([l[:145] for l in lines if "ERROR" in l or "FATAL" in l][-8:]),flush=True)
                     (out/"emulator.log").write_text("\n".join(line for line in lines if not
                         re.search(r"IPv[46]|auth_token|jwt|token=|password|grpc.*key",line,re.I))[-9000:],encoding="utf-8")
                 if daemon.poll() is None:daemon.terminate()
