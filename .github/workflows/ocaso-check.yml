@@ -37,7 +37,7 @@ jobs:
           $log=Join-Path $env:LOCALAPPDATA 'Eldoria/PrivateQA/PR201/8a7f8f005367ae892e6dbc6cd25d3059dbbe8fd2/WebGL/49788923162-1/native-proof.log'
           if (!(Test-Path -LiteralPath $log -PathType Leaf)) { throw 'Validation file missing' }
           $lines=Select-String -LiteralPath $log -Pattern 'VALORIA_INTEGRATION_CHECK_PASS |ELDORIA_ACTION_DIAGNOSTIC|Exception: |^Assertion failed|ValoriaIntegrationBuild[.:]|^Shader error'
-          $lines | Select-Object -Last 23 | ForEach-Object {
+          $lines | Select-Object -Last 9 | ForEach-Object {
             $s=($_.Line -replace '[A-Za-z]:[\\/].*?Assets[\\/]','Assets/' -replace '[A-Za-z]:[\\/].*$','<path>' -replace '::',' ')
-            if ($s -notmatch 'token|secret|password|Bearer|@|https?://') { Write-Output ('probe | '+$s.Substring(0,[Math]::Min(300,$s.Length))) }
+            if ($s -notmatch 'token|secret|password|Bearer|@|https?://') { Write-Output ('probe | '+$s.Substring(0,[Math]::Min(2600,$s.Length))) }
           }
