@@ -43,7 +43,7 @@ Shader "Eldoria/Valoria/Bridge paint" {
     #elif defined(_RIVER_BANK)
      half3 earth=SAMPLE_TEXTURE2D(_Paint,sampler_Paint,i.world.xz/_RepeatMeters.xy).rgb;
      half3 slate=SAMPLE_TEXTURE2D(_SecondPaint,sampler_SecondPaint,i.world.xz/_RepeatMeters.yx).rgb;
-     pigment=lerp(earth,slate,.55h);
+     pigment=lerp(earth,slate,.55h)*half3(.57,.74,.72);
     #elif defined(_BANK_REEDS)
      pigment=SAMPLE_TEXTURE2D(_Paint,sampler_Paint,i.world.xz/_RepeatMeters.xy).rgb;
     #else
@@ -55,6 +55,10 @@ Shader "Eldoria/Valoria/Bridge paint" {
      half3 wall=SAMPLE_TEXTURE2D(_Paint,sampler_Paint,_Region.xy+tile*_Region.zw).rgb;
      half3 cap=SAMPLE_TEXTURE2D(_SecondPaint,sampler_SecondPaint,i.world.xz/3).rgb;
      pigment=lerp(wall,cap,smoothstep(.72h,.96h,n.y));
+    #endif
+    #if defined(_BRIDGE_STANDARD)
+     half cloth=saturate((pigment.r-pigment.g)*7);
+     pigment=lerp(pigment,half3(.013,.120,.148)*(1+pigment.r),cloth);
     #endif
     Light sun=GetMainLight(TransformWorldToShadowCoord(i.world));
     half relief=.83h+.17h*saturate(dot(n,sun.direction));

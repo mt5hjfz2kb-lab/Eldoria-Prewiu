@@ -10,8 +10,35 @@ namespace Eldoria.UI.RoyalGold.V2
     {
         static readonly Dictionary<string,Sprite> sprites=new Dictionary<string,Sprite>();
         public static System.Func<Sprite> LyraPortraitProvider;
+        // One non-readable texture per family. Sprite views share the same
+        // GPU allocation. Keep the centre seam out of bilinear samples.
+        static Sprite Diptych(string key,string resource,bool right)
+        {
+            if(sprites.TryGetValue(key,out var cached)&&cached)return cached;
+            var sheet=Resources.Load<Texture2D>(resource);
+            if(!sheet || sheet.width<16 || sheet.height<8)return null;
+            float cell=sheet.width*.5f;
+            var bounds=new Rect((right?cell:0)+2f,2f,cell-4f,sheet.height-4f);
+            var view=Sprite.Create(sheet,bounds,new Vector2(.5f,.5f),100f,0,
+                SpriteMeshType.FullRect,Vector4.zero,false);
+            view.name=key;
+            sprites[key]=view;
+            return view;
+        }
+
+        public static Sprite PaintedHero(string id)
+        {
+            if(id!="aldric"&&id!="lyra")return null;
+            return Diptych(id=="lyra"?"Sunfall / Lyra":"Sunfall / Aldric",
+                "EldoriaV41/sunfall-portraits",id=="lyra");
+        }
+
         public static Sprite HeroPortrait(string id)
         {
+            // Profile rotation still uses ReadModelRoot. Menus and march
+            // slots need no offscreen readback to show a character face.
+            var painted=PaintedHero(id);
+            if(painted)return painted;
             if(id=="aldric")return Get("ValoriaModular25D/UI/CoronaBrecha/aldric_guardian");
             if(id!="lyra")return null;
             // The live 3D Lyra portrait is loaded asynchronously. During
@@ -37,7 +64,13 @@ namespace Eldoria.UI.RoyalGold.V2
         public static Sprite Get(string id,int border=0)
         {
             string key=id+":"+border;
-            if(sprites.TryGetValue(key,out var cached))return cached;
+            if(sprites.TryGetValue(key,out var cached)&&cached)return cached;
+            const string recruit="ValoriaModular25D/UI/CoronaBrecha/arquera";
+            const string veteran=recruit+"_veterana";
+            if(border==0 && (id==recruit||id==veteran)){
+                var guard=Diptych(key,"EldoriaV41/sunfall-guard",id==veteran);
+                if(guard)return guard;
+            }
             bool corona=id.StartsWith("ValoriaModular25D/UI/CoronaBrecha/",System.StringComparison.Ordinal);
             if(corona){
                 var imported=Resources.Load<Sprite>(id);

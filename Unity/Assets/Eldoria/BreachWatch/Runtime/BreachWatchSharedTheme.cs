@@ -25,6 +25,7 @@ namespace Eldoria.BreachWatch
             public Graphic Graphic;
             public bool Enabled;
         }
+        readonly List<Graphic> reflowGraphics = new List<Graphic>(256);
         readonly List<Original> originalGraphics = new List<Original>();
         readonly List<GameObject> createdSurfaces = new List<GameObject>();
         readonly Dictionary<Button, Graphic> originalButtonTargets =
@@ -153,14 +154,14 @@ namespace Eldoria.BreachWatch
             RestyledPanels=0;
             RestyledButtons=0;
             ReplacedLegacyGraphics=0;
-            // Replace the old blue canvas with a neutral warm-stone stage.
+            // Replace the old blue canvas with a dark slate stage.
             // This is a single authoritative background, not a dark image
             // pasted on top of the previous military backdrop.
             originalBackdrop=destination.GetComponent<Image>();
             if(originalBackdrop)
             {
                 originalBackdropColor=originalBackdrop.color;
-                originalBackdrop.color=new Color(.080f,.071f,.064f,1f);
+                originalBackdrop.color=new Color(.026f,.050f,.087f,1f);
             }
             ReplaceLegacyPainting(destination);
 
@@ -286,7 +287,7 @@ namespace Eldoria.BreachWatch
                 bool wasInk=(c.r+c.g+c.b)/3f<.49f;
                 bool wasGold=c.r>c.b*1.3f && c.g>c.b*1.12f;
                 text.color=wasGold
-                    ?new Color(.94f,.75f,.45f,c.a)
+                    ?new Color(.99f,.82f,.53f,c.a)
                     :new Color(.97f,.93f,.84f,c.a);
             }
         }
@@ -304,7 +305,8 @@ namespace Eldoria.BreachWatch
             // only the snapshot of components captured at installation.
             // This is the root cause found by Unity: 4 panels/14 buttons
             // styled, but a source blue-panel still painted after reflow.
-            foreach(var graphic in GetComponentsInChildren<Graphic>(true))
+            GetComponentsInChildren<Graphic>(true,reflowGraphics);
+            foreach(var graphic in reflowGraphics)
             {
                 if(!graphic || !graphic.gameObject.activeInHierarchy ||
                     !graphic.enabled || IsValoriaSurface(graphic))continue;
@@ -382,7 +384,7 @@ namespace Eldoria.BreachWatch
                     label.color=new Color(.95f,.90f,.79f,c.a);
             }
             if(originalBackdrop)
-                originalBackdrop.color=new Color(.080f,.071f,.064f,1f);
+                originalBackdrop.color=new Color(.026f,.050f,.087f,1f);
         }
 
         void OnEnable()
@@ -463,6 +465,7 @@ namespace Eldoria.BreachWatch
             foreach(var entry in originalGraphics)
                 if(entry.Graphic)entry.Graphic.enabled=entry.Enabled;
             originalGraphics.Clear();
+            reflowGraphics.Clear();
             foreach(var pair in originalTextColors)
                 if(pair.Key)pair.Key.color=pair.Value;
             originalTextColors.Clear();

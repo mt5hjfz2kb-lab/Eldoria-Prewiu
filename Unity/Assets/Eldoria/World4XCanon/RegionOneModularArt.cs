@@ -85,6 +85,11 @@ namespace Eldoria.World4XCanon
                     key=="AshStalker" ? 1.12f : key=="Spawn" ? .94f : 0f;
                 material.SetFloat("_CameraFacingDepth",tempo>0f?6f:14f);
                 material.SetFloat("_CreatureTempo",tempo);
+                // Only material appearance varies. Selection still uses
+                // the existing worksite mesh bounds and generation stamp.
+                float finish=key=="Timber" ? 1f : key=="Quarry" ? 2f :
+                    key=="Spawn" || key=="AshStalker" ? 3f : 0f;
+                material.SetFloat("_NodeFinish",finish);
                 materials.Add(key, material);
             }
             int size = Mathf.Max(1, Mathf.RoundToInt(width*4));
@@ -176,4 +181,3 @@ namespace Eldoria.World4XCanon
         }
     }
 }
-

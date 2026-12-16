@@ -154,15 +154,15 @@
     {
       "id": "valoria-main-art-substitution-20261128",
       "title": "Sustitución artística integral de Main con arte compatible de Valoria",
-      "owner": "codex-direccion-videojuegos-eldoria-20261207",
+      "owner": "codex-eldoria-ocaso-20261216",
       "ownership_state": "claimed",
-      "ownership_revision": 59,
+      "ownership_revision": 60,
       "write_scope_released": false,
       "status": "active",
-      "branch": "integration/valoria-main-art-20261128",
+      "branch": "experiment/eldoria-ocaso-20261216",
       "base_main_sha": "d74f1a29d5472e9037d8534142768d4c13667ddd",
-      "claimed_at": "2026-12-07T14:04:46.840Z",
-      "phase": "FOCUSED_REAL_VIEWPORT_REFERENCE",
+      "claimed_at": "2026-12-16T11:44:15.856Z",
+      "phase": "OCASO_PRIVATE_WEBGL",
       "ownership_history": [
         {
           "owner": "codex-work-eldoria-private-beta-20261204",
@@ -186,6 +186,14 @@
           "candidate": "414c9cc3e0a95304cf587c1d693eee81a8ba553d",
           "reason": "Continuación del mismo encargo y PR por instrucción directa del titular. Conservar cambios de todos los equipos y el turno compartido de Windows.",
           "at": "2026-12-04T20:55:29.714Z"
+        },
+        {
+          "owner": "codex-direccion-videojuegos-eldoria-20261207",
+          "ownership_revision": 59,
+          "branch": "integration/valoria-main-art-20261128",
+          "at": "2026-12-16T11:44:15.856Z",
+          "reason": "Owner requests integral visual reconstruction from main on one new experimental branch after #201 merged. Preserve all prior evidence and gameplay. No release or merge.",
+          "source": "756ddd345bec1de514519e70ab517e06f11e5ee8"
         }
       ],
       "scope": [
@@ -875,9 +883,53 @@
         "Unity/Assets/Eldoria/World4XCanon/RegionOnePaintLibrary.cs.meta",
         "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/Illustrated/RegionColour.jpg.meta",
         "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/RegionOnePaintLibrary.asset",
-        "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/RegionOnePaintLibrary.asset.meta"
+        "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/RegionOnePaintLibrary.asset.meta",
+        "Unity/Assets/Eldoria/ArtTests/ValoriaReferenceClean/Integration/Resources/ValoriaCityDistricts/OcasoGrove.png",
+        "Unity/Assets/Eldoria/ArtTests/ValoriaReferenceClean/Integration/Resources/ValoriaCityDistricts/DistrictSurface.mat",
+        "Unity/Assets/Eldoria/ArtTests/ValoriaReferenceClean/Integration/Resources/ValoriaCityDistricts/DistrictGround.shader",
+        "Unity/Assets/Eldoria/ArtTests/ValoriaReferenceClean/Integration/Resources/ValoriaCityDistricts/OcasoGrove.png.meta",
+        "Unity/Assets/Eldoria/ArtTests/ValoriaReferenceClean/Integration/Resources/ValoriaCityDistricts/OcasoValley.jpg",
+        "Unity/Assets/Eldoria/ArtTests/ValoriaReferenceClean/Integration/Resources/ValoriaCityDistricts/OcasoShore.png",
+        "Unity/Assets/Eldoria/ArtTests/ValoriaReferenceClean/Integration/Resources/ValoriaCityDistricts/OcasoValley.jpg.meta",
+        "Unity/Assets/Eldoria/ArtTests/ValoriaReferenceClean/Integration/Resources/ValoriaCityDistricts/OcasoShore.png.meta",
+        "Unity/Assets/Eldoria/ArtTests/ValoriaReferenceClean/Integration/Resources/ValoriaCityDistricts/OcasoWall.png",
+        "Unity/Assets/Eldoria/ArtTests/ValoriaReferenceClean/Integration/ValoriaCityDistrictPresentation.cs",
+        "Unity/Assets/Eldoria/ArtTests/ValoriaReferenceClean/Integration/Resources/ValoriaCityDistricts/OcasoWall.png.meta",
+        "Unity/Assets/Eldoria/ArtTests/ValoriaReferenceClean/Integration/ValoriaCityPaint/CityBridgePaint.shader",
+        "Unity/Assets/Eldoria/ArtTests/ValoriaReferenceClean/ValoriaRiver.shader",
+        "Unity/Assets/Eldoria/HeroesUI/HeroesHallParallaxFinish.cs",
+        "Unity/Assets/Eldoria/Resources/EldoriaV41/sunfall-gallery-portrait.jpg",
+        "Unity/Assets/Eldoria/Resources/EldoriaV41/sunfall-gallery-portrait.jpg.meta",
+        "Unity/Assets/Eldoria/Resources/EldoriaV41/sunfall-gallery.jpg",
+        "Unity/Assets/Eldoria/Resources/EldoriaV41/sunfall-portraits.jpg",
+        "Unity/Assets/Eldoria/Resources/EldoriaV41/sunfall-guard.png.meta",
+        "Unity/Assets/Eldoria/Resources/EldoriaV41/sunfall-gallery.jpg.meta",
+        "Unity/Assets/Eldoria/Resources/EldoriaV41/sunfall-guard.png",
+        "Unity/Assets/Eldoria/Resources/EldoriaV41/sunfall-portraits.jpg.meta",
+        "Unity/Assets/Eldoria/BreachWatch/Runtime/BreachWatchHud.cs",
+        "Unity/Assets/Eldoria/Resources/ValoriaModular25D/UI/CoronaBrecha/icon_army.png",
+        "Unity/Assets/Eldoria/Resources/ValoriaModular25D/UI/CoronaBrecha/icon_mail.png",
+        "Unity/Assets/Eldoria/Resources/ValoriaModular25D/UI/CoronaBrecha/icon_heroes.png",
+        "Unity/Assets/Eldoria/Resources/ValoriaModular25D/UI/CoronaBrecha/icon_city.png",
+        "Unity/Assets/Eldoria/Resources/ValoriaModular25D/UI/CoronaBrecha/icon_hammer.png",
+        "Unity/Assets/Eldoria/Resources/ValoriaModular25D/UI/CoronaBrecha/icon_mail.png.meta",
+        "Unity/Assets/Eldoria/Resources/ValoriaModular25D/UI/CoronaBrecha/icon_world.png",
+        "Unity/Assets/Eldoria/Resources/ValoriaModular25D/UI/CoronaBrecha/icon_resources.png",
+        "Unity/Assets/Eldoria/Resources/ValoriaModular25D/UI/CoronaBrecha/icon_task.png",
+        "Unity/Assets/Eldoria/Resources/ValoriaModular25D/UI/CoronaBrecha/nav_medallion.png",
+        "Unity/Assets/Eldoria/Resources/ValoriaModular25D/UI/CoronaBrecha/portrait_ring.png",
+        "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/Illustrated/Peaks.png.meta",
+        "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/Illustrated/Peaks.png",
+        "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/Illustrated/RegionLight.png",
+        "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/Illustrated/RegionLight.png.meta",
+        "tools/world4x-paint/bake_region_light.py",
+        "docs/ocaso/**",
+        ".github/workflows/ocaso-private.yml",
+        ".github/workflows/ocaso-check.yml"
       ],
-      "resources": ["windows-runner-heavy"],
+      "resources": [
+        "windows-runner-heavy"
+      ],
       "delivery_definition": {
         "deliverable": "Sustitución visual en una PR dedicada con paridad jugable de Main.",
         "evidence": "Inventario, capturas reales comparables, recorrido I–V, paridad de controles, perfilado y dispositivos de aceptación.",
@@ -26116,9 +26168,9 @@
     "current_run_id": null,
     "next_workstream": null,
     "return_to": null,
-    "status": "pr201_full_art_private_certification",
+    "status": "ocaso_exclusive_private_webgl",
     "previous_completed_run": 47443629128,
-    "authorized_by": "Owner directed complete private candidate. Physical preflight 47446542167 on DESKTOP-R10PE55 at 23:25:01Z: 0/0 heavy processes, private prior manifest verified. Three-repository active job check clear; no automatic handoff.",
+    "authorized_by": "Owner request 2026-12-16. Closed PR201. Isolated Ocaso branch. Check queue and process occupancy before any Unity build.",
     "previous_rotation": {
       "resource": "windows-runner-heavy",
       "mode": "exclusive_one_workstream_at_a_time",
@@ -26543,6 +26595,6 @@
         "Guard processes; release after terminal job"
       ]
     },
-    "request_id": "pr201-art-certification-20261204"
+    "request_id": "ocaso-20261216-01"
   }
 }

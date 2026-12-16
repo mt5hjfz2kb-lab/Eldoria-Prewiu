@@ -1,5 +1,6 @@
 Shader "Eldoria/Valoria/City district terrain" {
 Properties {
+ _Valley("Ocaso mountain bowl",2D)="white"{}
  _CityMeadow("Meadow",2D)="white"{} _Paving("Cobble",2D)="white"{}
  _Soil("Earth",2D)="white"{} _Slate("Quarry strata",2D)="white"{} _Built("Completed districts",Vector)=(0,0,0,0)
 }
@@ -8,14 +9,14 @@ CGPROGRAM
 #pragma vertex vert
 #pragma fragment frag
 #include "UnityCG.cginc"
-sampler2D _CityMeadow,_Paving,_Soil,_Slate;
+sampler2D _Valley,_CityMeadow,_Paving,_Soil,_Slate;
 float4 _CivicAxis,_WorkLane,_Forecourt;
 float4 _UpperBlock,_LowerBlock,_Orchard,_QuarryMeadow;
 float _Boroughs,_Issue200QuarryIntegration;
 float4 _WestSills,_EastSills;
 float4 _Built, _MilitaryYard, _MarketYard, _StoneFace;
 struct Vertex { float4 vertex:POSITION; float2 uv:TEXCOORD0; };
-struct Varying { float4 position:SV_POSITION; float2 uv:TEXCOORD0; float2 meadow:TEXCOORD1; };
+struct Varying { float4 position:SV_POSITION; float2 uv:TEXCOORD0; float2 meadow:TEXCOORD1; float2 valley:TEXCOORD2; };
 float4 _DistrictInverse,_DistrictOrigin,_MeadowAxes;
 Varying vert(Vertex v) {
  Varying o;
@@ -24,6 +25,10 @@ Varying vert(Vertex v) {
  float2 p=world-_DistrictOrigin.xy;
  o.uv=float2(dot(_DistrictInverse.xy,p),dot(_DistrictInverse.zw,p))/6.5;
  o.meadow=float2(dot(_MeadowAxes.xy,p),dot(_MeadowAxes.zw,p))/6.5;
+ // World registration follows the orthographic projection of the original
+ // scene, independent of resolution, pan, zoom and safe-area changes.
+ float2 chart=float2(dot(world,float2(.940993,.338427)),dot(world,float2(-.181534,.504754)));
+ o.valley=(chart-float2(7,3))/float2(158,105)+.5;
  return o;
 }
 half yard(float2 p, float4 plot, half erosion) {
@@ -41,6 +46,13 @@ float distanceToLane(float2 p,float2 a,float2 b) {
 half4 frag(Varying i):SV_Target {
  float2 p=i.uv*6.5;
  half3 ground=tex2D(_CityMeadow,i.meadow).rgb;
+ half3 panorama=tex2D(_Valley,saturate(i.valley)).rgb;
+ float2 outside=max(0,abs(i.valley-.5)-.475);
+ half beyond=smoothstep(0,.034,max(outside.x,outside.y));
+ half3 outer=lerp(ground*half3(.29,.49,.5),half3(.29,.40,.52),smoothstep(.84,1.04,i.valley.y));
+ half3 baseField=lerp(panorama,outer,beyond);
+ half centre=1-smoothstep(.15,.43,length((i.valley-float2(.48,.58))*float2(1.38,1.0)));
+ ground=lerp(baseField,ground,centre*.15);
  half3 seam=tex2D(_Paving,float2(.47*p.x+.17*p.y,.59*p.y-.08*p.x)).rgb;
  half3 dirt=tex2D(_Soil,float2(.24+.44*frac(.29*p.x+.09*p.y),frac(.31*p.y))).rgb;
  half erosion=dot(ground,half3(.24,.56,.20))+seam.r-.6;
@@ -200,6 +212,18 @@ half4 frag(Varying i):SV_Target {
  half3 registeredQuarry=lerp(oldQuarry,quarryScree,_Issue200QuarryIntegration);
  half featheredCover=lerp(floorCover,smoothstep(.03,.98,floorCover),_Issue200QuarryIntegration*.55);
  ground=lerp(ground,registeredQuarry,featheredCover);
+ // Cool moving cloud penumbra, grounded contact shadows and pale
+ // aerial perspective are computed at the same fixed scale as the valley.
+ half drift=sin(i.valley.x*17.+i.valley.y*11.+_Time.y*.062)
+            +.62*sin(i.valley.x*31.-i.valley.y*13.+_Time.y*.043);
+ half cloud=smoothstep(-.25,1.32,drift);
+ half3 ambient=lerp(half3(1.06,1.0,.94),half3(.56,.71,.88),cloud);
+ half distant=smoothstep(.26,.39,abs(i.valley.y-.57));
+ ground=lerp(ground,baseField,distant);
+ float2 keepShadow=(p-_CivicAxis.xy-float2(.46,1.06))/float2(3.34,1.80);
+ half occlusion=1-smoothstep(.47,1.12,length(keepShadow)+.065*erosion);
+ half yards=max(drill,max(market,rock));
+ ground*=ambient*lerp(half3(1,1,1),half3(.42,.53,.69),max(occlusion,yards*.57));
  return half4(ground,1);
 }
 ENDCG

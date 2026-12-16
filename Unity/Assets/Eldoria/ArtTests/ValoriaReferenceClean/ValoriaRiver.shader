@@ -60,6 +60,13 @@ Shader "Eldoria/ReferenceClean/River" {
     float ridge=smoothstep(.82,.95,1-abs((wa.b+wb.b)*.5-.5)*2);c+=half3(.4,.7,.9)*ridge*.010*(1-deep);c*=lerp(.78,1,light.shadowAttenuation);
     half4 encodedReflection=SAMPLE_TEXTURECUBE_LOD(_RiverReflection,sampler_RiverReflection,reflect(-view,normalize(float3(normal.x*.35,normal.y,normal.z*.35))),3);half3 environment=DecodeHDREnvironment(encodedReflection,_RiverReflection_HDR);float fresnel=pow(1-saturate(dot(normalize(float3(normal.x*.35,normal.y,normal.z*.35)),view)),4);c=lerp(c,environment,saturate((.08+.22*fresnel)*_ReflectionStrength));
     float contact=1-smoothstep(.035,.30,column);float foam=contact*smoothstep(.20,.65,noise21(i.world.xz*4+float2(t*.025,0)));c=lerp(c,half3(.57,.76,.73),foam*.78);
+    // A streak of reflected sunset follows the flowing normal, breaking at
+    // the bridge and dissolving where the shallows meet the bank.
+    float sunPath=abs(i.world.x+19.+i.world.z*.25+4.*(n1-.5));
+    float glint=(1.-smoothstep(.8,15.,sunPath))*smoothstep(.52,.92,n0*.4+n2*.6);
+    float riffle=smoothstep(.7,.96,edge)*smoothstep(.45,.87,n1+.12*w);
+    c*=half3(.83,1.19,1.16);
+    c+=half3(.89,.49,.15)*glint*deep+half3(.13,.25,.24)*riffle;
     float opacity=saturate(.38+column*.55);opacity=max(opacity,foam*.76);
     return half4(c,opacity);
    }

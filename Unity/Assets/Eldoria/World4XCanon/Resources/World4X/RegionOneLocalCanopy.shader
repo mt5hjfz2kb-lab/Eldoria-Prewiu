@@ -1,6 +1,10 @@
 Shader "Eldoria/World4X/LocalCanopy"
 {
- Properties { _FaultLight("Open geological seam",Float)=0 _CreatureTempo("Painted creature idle tempo",Float)=0  _MainTex("Canopy",2D)="white"{} _Tint("Art tint",Color)=(1,1,1,1) _BillboardScale("World silhouette scale",Float)=1 _BoundaryWeight("Panorama boundary",Range(0,1))=0 _BoundaryColour("Panorama haze",Color)=(.63,.685,.665,1) _SoftEdges("Bastion I painterly alpha",Range(0,1))=0 _CameraFacingDepth("Modular orthographic foreground depth",Float)=0 }
+ Properties {
+  _SlopeLight("Sun, sky and crest",2D)="white"{}
+  _Biome("Deciduous, fir or stone",Float)=0
+  _NodeFinish("Timber, quarry or amethyst",Float)=0
+  _FaultLight("Open geological seam",Float)=0 _CreatureTempo("Painted creature idle tempo",Float)=0  _MainTex("Canopy",2D)="white"{} _Tint("Art tint",Color)=(1,1,1,1) _BillboardScale("World silhouette scale",Float)=1 _BoundaryWeight("Panorama boundary",Range(0,1))=0 _BoundaryColour("Panorama haze",Color)=(.63,.685,.665,1) _SoftEdges("Bastion I painterly alpha",Range(0,1))=0 _CameraFacingDepth("Modular orthographic foreground depth",Float)=0 }
  SubShader
  {
   Tags { "RenderPipeline"="UniversalPipeline" "RenderType"="TransparentCutout" "Queue"="AlphaTest" }
@@ -8,13 +12,15 @@ Shader "Eldoria/World4X/LocalCanopy"
   {
    Cull Off ZWrite On Blend SrcAlpha OneMinusSrcAlpha
    HLSLPROGRAM
+   #pragma target 3.0
    #pragma vertex vert
    #pragma fragment frag
    #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
    TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
-   CBUFFER_START(UnityPerMaterial) half4 _Tint; half4 _BoundaryColour; float _BillboardScale; float _BoundaryWeight; float _FaultLight; float _CreatureTempo; float _SoftEdges; float _CameraFacingDepth; CBUFFER_END
+   TEXTURE2D(_SlopeLight); SAMPLER(sampler_SlopeLight);
+   CBUFFER_START(UnityPerMaterial) float _Biome; float _NodeFinish; half4 _Tint; half4 _BoundaryColour; float _BillboardScale; float _BoundaryWeight; float _FaultLight; float _CreatureTempo; float _SoftEdges; float _CameraFacingDepth; CBUFFER_END
    struct Attributes { float3 positionOS:POSITION; float2 uv:TEXCOORD0; float2 offset:TEXCOORD1; };
-   struct Varyings { float4 positionCS:SV_POSITION; float2 uv:TEXCOORD0; float2 metre:TEXCOORD1; };
+   struct Varyings { float4 positionCS:SV_POSITION; float2 uv:TEXCOORD0; float2 metre:TEXCOORD1; half3 light:TEXCOORD2; };
    Varyings vert(Attributes i)
    {
     Varyings o;
@@ -27,6 +33,46 @@ Shader "Eldoria/World4X/LocalCanopy"
     // remain unchanged. Without it the elevated geographic relief z-buffers
     // away the lower castle, tree trunks and resource sites.
     float3 towardCamera=float3(UNITY_MATRIX_I_V._m02,UNITY_MATRIX_I_V._m12,UNITY_MATRIX_I_V._m22);
+    // Batched environmental geometry lives in metres relative to
+    // WorldHome. Sample the same relief bake once per corner, with
+    // no world texture lookup on the fragment path.
+    o.light=half3(1,1,1);
+    if(_Biome>.5)
+    {
+     float2 xz=i.positionOS.xz;
+     float2 mapUV=(xz*.25+float2(228,450.5))/float2(456,901);
+     half2 horizon=SAMPLE_TEXTURE2D_LOD(_SlopeLight,sampler_SlopeLight,mapUV,1).rg;
+     half value=.5+.5*sin(dot(xz,float2(.064,.037)));
+     half sun=horizon.r*(.79+.21*horizon.g);
+     half3 fill=half3(.56,.71,.90);
+     half3 key=half3(1.13,1.065,.97);
+     half3 tint=lerp(fill,key,sun);
+     if(_Biome<2.5)
+     {
+      // Only trees participate. A low travelling breeze moves the
+      // topmost branches, leaving every planted trunk fixed.
+      float arc=max(0,i.offset.y);
+      float gust=sin(dot(xz,float2(.083,.11))-_Time.y*1.1);
+      float flutter=sin(_Time.y*2.7+dot(xz,float2(.57,.33)));
+      float amplitude=lerp(1,.17,smoothstep(62,260,unity_OrthoParams.y*.5));
+      i.offset.x+=arc*(gust*.013+flutter*.004)*amplitude;
+      half3 leaf=lerp(half3(.68,.95,.89),half3(1.17,.95,.71),value);
+      half3 pine=lerp(half3(.47,.80,.91),half3(.82,.99,.90),value);
+      tint*=lerp(leaf,pine,step(1.5,_Biome));
+      tint*=lerp(half3(.68,.80,.90),half3(1.19,1.12,1.03),i.uv.y);
+     }
+     else if(_Biome>3.5)
+     {
+      // Preserve the navigable foreground at near zoom. Shrink the
+      // physical peak's painted crest continuously as the player dives in.
+      i.offset*=lerp(.24,1,smoothstep(66,277,unity_OrthoParams.y*.5));
+     }
+     else tint*=lerp(half3(.65,.80,1.06),half3(1.02,1.02,1.04),value);
+     #ifdef UNITY_COLORSPACE_GAMMA
+     tint=sqrt(tint);
+     #endif
+     o.light=tint;
+    }
     float3 painted=p+(right*i.offset.x+up*i.offset.y)*_BillboardScale
                    +towardCamera*_CameraFacingDepth;
     o.positionCS=TransformWorldToHClip(painted);
@@ -53,13 +99,20 @@ Shader "Eldoria/World4X/LocalCanopy"
      if(_CreatureTempo<1.2) i.uv.x+=body*body*.019*sin(t*.79);
     }
     half4 c=SAMPLE_TEXTURE2D(_MainTex,sampler_MainTex,i.uv);
-    if (_FaultLight>.5)
+    c.rgb*=i.light;
+    if(_NodeFinish>.5 && _NodeFinish<2.5)
     {
-     // Light comes only from the painted violet interior. Rock lips, roots
-     // and translucent earth keep the upper-left illumination of the city.
-     half violet=saturate(min(c.b-c.g,c.r-c.g)*34);
-     half pulse=.89+.11*sin(_Time.y*.86+i.uv.x*8);
-     c.rgb+=half3(.24,.047,.43)*violet*pulse;
+     // Keep the warm grain and cut edges legible against cool foliage.
+     half top=smoothstep(.15,.83,i.uv.y);
+     half3 timber=lerp(half3(.9,.84,.83),half3(1.22,1.06,.87),top);
+     half3 quarry=lerp(half3(.67,.81,1.01),half3(1.12,1.17,1.23),top);
+     c.rgb*=lerp(timber,quarry,step(1.5,_NodeFinish));
+    }
+    if (_FaultLight>.5 || _NodeFinish>2.5)
+    {
+     half violet=smoothstep(.014,.24,min(c.b-c.g,c.r-c.g));
+     half pulse=.5+.5*sin(_Time.y*1.8+i.uv.x*9);
+     c.rgb+=half3(.17,.028,.35)*violet*(.2+.8*pulse);
     }
     float edge=min(910-abs(i.metre.x),1800-abs(i.metre.y));
     if(_SoftEdges>.5 && _BoundaryWeight>0){

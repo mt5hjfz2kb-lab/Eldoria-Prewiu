@@ -2,10 +2,11 @@ Shader "Eldoria/Region1/Illustrated ground" {
  Properties {
   _FaultPigment("Painted fault arms registered to the relief",2D)="black"{}
   _CrownCover("Planted crown coverage",2D)="black"{}
+  _CityGate("Capital gate (terrain metres)",Vector)=(0,0,0,0)
   _BeyondMap("Outside charted terrain",Float)=0
   _BoundaryWeight("Peripheral atmosphere",Range(0,1))=0
   _BoundaryColour("Peripheral linear colour",Vector)=(0,0,0,1)
-  _Region("Geographic colour",2D)="white"{} _NearFeatures("Mapped footpaths and water",2D)="black"{} _Weights("Geographic classes",2D)="black"{}
+  _Region("Direct sun, skylight and crest",2D)="white"{} _NearFeatures("Mapped footpaths and water",2D)="black"{} _Weights("Geographic classes",2D)="black"{}
   _Grass("Meadow",2D)="white"{} _Earth("Soil",2D)="white"{}
   _Water("River",2D)="white"{} _Slate("Broken slate",2D)="white"{}
   _CityMeadow("Bastion I approved meadow",2D)="white"{}
@@ -46,6 +47,7 @@ Shader "Eldoria/Region1/Illustrated ground" {
   o.slope=TransformObjectToWorldNormal(v.normal);
   o.world=TransformObjectToWorld(v.p);return o;
  }
+ float4 _CityGate;
  float _BeyondMap; float _BoundaryWeight; float4 _BoundaryColour; float _CityFinish;
  half3 borderMist(float2 metres) {
   float2 cloud=metres/float2(670,450);
@@ -92,9 +94,11 @@ Shader "Eldoria/Region1/Illustrated ground" {
   // colour-map is NOT drawn as a background image beneath another landscape.
   // Canonical geography supplies masks and height, while the very same
   // Valoria paint sources used at Bastion I supply the actual meadow/road.
-  half3 geographicLight=SAMPLE_TEXTURE2D(_Region,sampler_Region,i.uv).rgb;
+  // The export stores samples at grid vertices, not cell centres.
+  float2 lightUV=(i.uv*float2(455,900)+.5)/float2(456,901);
+  half3 geographicLight=SAMPLE_TEXTURE2D(_Region,sampler_Region,lightUV).rgb;
   half4 mask=SAMPLE_TEXTURE2D(_Weights,sampler_Weights,i.uv);
-  half coast=smoothstep(.70,1.0,mask.r)*smoothstep(545,925,metre.x);
+  half coast=smoothstep(535,686,metre.x);
   if (_BeyondMap>.5) {
    mask.g*=1-smoothstep(0,190,beyondDistance);
    // The same water mask continues across the outermost mesh vertices.
@@ -146,7 +150,9 @@ Shader "Eldoria/Region1/Illustrated ground" {
   // Paint continuity from Bastion I to the near, regional and panoramic map.
   // This operates INSIDE the one regional terrain shader, not on new planes.
   half cityPaint=saturate(_CityFinish)*lerp(.84,.98,paintedScale);
-  half3 grass=lerp(continentalGrass,cityAtZoom,cityPaint);
+  // Resolve stalks under the close camera and broad grass washes
+  // under the strategic camera. The two samples never change UV scale.
+  half3 grass=lerp(continentalGrass,cityAtZoom,cityPaint*(1-.39*close));
   // Canonical canopy coverage keeps woodland readable between distant crowns.
   half woodland=smoothstep(.12,.82,mask.a);
   grass*=lerp(half3(1,1,1),half3(.66,.83,.76),woodland*lerp(.60,.54,strategicScale));
@@ -181,7 +187,7 @@ Shader "Eldoria/Region1/Illustrated ground" {
   // Real near-camera captures showed an abrupt, hard teal cut against the
   // approved Valoria grass near the canonical bridge. Blend over the EXISTING
   // signed bank field (in metres), not by adding a river decal on the terrain.
-  half wet=smoothstep(-2.4-aa,2.1+aa,shore);
+  half wet=smoothstep(-.86-aa,.52+aa,shore);
   mask.r=lerp(mask.r,wet,local);
   half landBank=(1-wet)*local;
   half sediment=.5+.5*sin(metre.y*.12+sin(metre.x*.23));
@@ -204,7 +210,8 @@ Shader "Eldoria/Region1/Illustrated ground" {
       saturate(i.uv-standBend*float2(.013,.007)),3).a;
   half canopy=smoothstep(.05,.76,district.a*.24+forestCover*.46+outwardCover*.30);
   float reliefHeight=i.world.y-GetObjectToWorldMatrix()._m13;
-  half upland=smoothstep(18,76,reliefHeight);
+  // Actual maximum surveyed height is 48.35 m.
+  half upland=smoothstep(15,46,reliefHeight);
   // Sunlit clearings and cooler drainage hollows follow the continuous land cover.
   half glade=(1-canopy)*(1-valley)*(1-upland);
   half field=saturate(.5+.32*sin(metre.x*.014+sin(metre.y*.018))+.18*cos(metre.y*.031-metre.x*.009));
@@ -248,7 +255,23 @@ Shader "Eldoria/Region1/Illustrated ground" {
   half dryField=smoothstep(.34,.77,exposure)*(1-canopy*.82)*(1-mask.r);
   half3 dryPigment=lerp(grass*half3(1.20,1.04,.74),sharedEarth*half3(1.14,1.05,.79),.32);
   grass=lerp(grass,dryPigment,dryField*.79);
+  // Woodland, mountain shelves and fields share a light field but
+  // have separate pigments. Avoid any new pass or world-space decals.
+  half watered=saturate(.49*canopy+.50*valley+.32*(1-exposure)+.25*fringe);
+  half3 damp=grass*half3(.52,.92,1.32);
+  half3 clover=grass*half3(.77,.98,1.19);
+  half3 pasture=lerp(clover,damp,watered);
+  half wheat=smoothstep(.35,.76,exposure)*(1-watered);
+  grass=lerp(pasture,grass*half3(1.05,1.01,.92),wheat);
+  half stoneBreak=smoothstep(.41,.72,geographicLight.b+(crowns-.25)*.37);
+  half3 crags=slate*half3(.68,.81,1.08);
+  half3 sunlitStone=slate*half3(1.17,1.04,.91);
+  half3 mountain=lerp(crags,sunlitStone,stoneBreak*geographicLight.r);
+  half ledge=smoothstep(.26,.9,upland+.28*(stoneBreak-.5));
+  grass=lerp(grass,mountain,ledge*.83);
   half3 colour=lerp(grass,fracturedSlate,faultWeight*.87);
+  half3 radiance=0;
+  half opening=0;
   // Sample the geological opening on the terrain triangles themselves.
   // A separately tessellated patch clipped into the steep fault walls in
   // near-camera captures even though its regional silhouette looked right.
@@ -261,28 +284,29 @@ Shader "Eldoria/Region1/Illustrated ground" {
    half shattered=smoothstep(.018,.39,talus)*(1-fault.a);
    half3 weathered=lerp(sharedEarth,slate,.66)*half3(.74,.67,.85);
    colour=lerp(colour,weathered,shattered*.79);
-   half glow=smoothstep(.021,.43,min(fault.b-fault.g,fault.r-fault.g));
-   // Pigment isolates the interior seam. Preserve the illuminated rock lip
-   // while violet reflected light reaches the near wall of the opening.
-   half violetExcess=max(0,min(fault.b-fault.g,fault.r-fault.g));
-   half bounce=smoothstep(.002,.026,violetExcess);
-   half pulse=.88+.12*sin(_Time.y*.71+faultUV.x*11-faultUV.y*5);
-   fault.rgb=fault.rgb*lerp(half3(1,1,1),half3(.86,.81,1.08),bounce)
-          +half3(.34,.069,.53)*glow*pulse+half3(.032,.009,.054)*bounce;
-   half rockValue=dot(fault.rgb,half3(.29,.57,.14));
-   half seam=smoothstep(.03,.33,violetExcess);
-   fault.rgb*=lerp(.83,1.10,smoothstep(.018,.28,rockValue));
-   fault.rgb+=half3(.14,.022,.23)*seam*pulse;
-   fault.rgb+=half3(.047,.006,.087)*smoothstep(.004,.045,violetExcess)*bounce;
-   colour=lerp(colour,fault.rgb,fault.a);
+   // In the new painting the exposed vein is violet-white. Isolate
+   // amethyst from the gold rim, then propagate a slow wave along it.
+   half excess=max(0,min(fault.b-fault.g,fault.r-fault.g));
+   half crystal=smoothstep(.036,.31,excess);
+   half veinLight=smoothstep(.21,.76,fault.b)*crystal;
+   float2 delta=metre-float2(-260,150);
+   float rangeMetres=length(delta);
+   half wave=.5+.5*cos(_Time.y*1.21-rangeMetres*.114);
+   half core=1-smoothstep(0,22+8*mapScale,rangeMetres);
+   half spill=smoothstep(.10,.74,talus)*smoothstep(.006,.22,excess);
+   radiance=half3(.26,.043,.51)*(veinLight*(.33+.67*wave)+spill*.17)
+          +half3(.48,.235,.7)*(core*core)*(.46+.54*wave);
+   opening=fault.a;
+   colour=lerp(colour,fault.rgb,opening);
   }
-  // Use the archival region map only as a subtle broad RELIEF lighting
-  // measurement, never as visible full-scene artwork.
-  half terrainLight=dot(geographicLight,half3(.2126,.7152,.0722));
-  colour*=clamp(.93+(.5-terrainLight)*-.16,.85,1.10);
-  // Roads inherit the same organic masked geometry, but their material
-  // matches Valoria's actual painted soil, not the previous flat ochre.
-  half road=saturate(mask.g*(1-mask.r));
+  // Warm stone wheel beds and torn margins follow the game road
+  // field. The geometric path and threshold remain authoritative.
+  half roughness=saturate(dot(sharedEarth,half3(.38,.47,.15))*1.6);
+  half roadShape=lerp(mask.g,smoothstep(.085,.72,mask.g),close*.74);
+  half road=saturate(roadShape*(1-mask.r));
+  half tread=smoothstep(.39,.82,mask.g)*close;
+  pathColour*=lerp(half3(.81,.8,.71),half3(1.10,1.10,1.07),tread);
+  pathColour*=lerp(.86,1.09,roughness);
   half wear=saturate(.72+dot(sharedEarth-cityMeadow,half3(.30,.47,.23))*.30);
   colour=lerp(colour,pathColour,road*lerp(.96,wear,close));
   colour=lerp(colour,lerp(sharedEarth,slate,.34),features.b*local*.48);
@@ -299,12 +323,19 @@ Shader "Eldoria/Region1/Illustrated ground" {
   half shelf=lerp(1-smoothstep(.17,.79,district.r),1-smoothstep(.1,3.8+shoal*2.4,shore),local);
   // At close range the shallows previously picked up the same olive value
   // as the meadow. Keep amber sediment at the margin and cool the wet shelf.
-  half3 channel=half3(.105,.286,.335)*(.77+pigment*.30+shoal*.15);
-  half3 shallows=lerp(half3(.35,.47,.42),half3(.25,.49,.50),local)
-                 *(.85+pigment*.32);
-  half3 riverColour=lerp(channel,shallows,shelf*lerp(.79,.66,local));
-  half glint=smoothstep(.36,.85,pigment)*lerp(.42,1,close);
-  riverColour+=half3(.064,.078,.073)*glint;
+  half3 channel=lerp(half3(.061,.287,.388),half3(.054,.202,.338),coast)
+             *(.91+pigment*.32+shoal*.16);
+  half3 shallows=lerp(half3(.14,.55,.584),half3(.177,.635,.675),coast)
+             *(.91+pigment*.25);
+  half3 riverColour=lerp(channel,shallows,shelf*lerp(.98,.89,local));
+  // Shallow ripples rock parallel to the bank. Fall back to the mapped
+  // shelf away from the detailed near-survey distance field.
+  half shoalDistance=lerp(district.r*13,shore,local);
+  half ripple=.5+.5*sin(shoalDistance*2.7+shoal*3.0-_Time.y*1.58);
+  half waveBand=smoothstep(.72,.96,ripple)*shelf*(.23+.77*close);
+  half glint=smoothstep(.44,.89,pigment)*lerp(.42,1,close);
+  riverColour+=half3(.158,.146,.11)*glint+half3(.19,.21,.19)*waveBand;
+  riverColour=lerp(riverColour,half3(.11,.38,.53),mapScale*.18);
   #ifndef UNITY_COLORSPACE_GAMMA
   riverColour=SRGBToLinear(riverColour);
   #endif
@@ -315,7 +346,22 @@ Shader "Eldoria/Region1/Illustrated ground" {
   half marshEdge=max(floodplain*(1-mask.r),distantBank*.74);
   colour=lerp(colour,lerp(sharedEarth,grass*half3(.69,.86,.61),.65),marshEdge*.82);
   colour=lerp(colour,lerp(sharedEarth,slate,.34),floodplain*(1-mask.g)*.43);
+  half strand=(1-smoothstep(.19,.85+aa,abs(shore-.83)))*local*close;
+  half wavelet=lerp(.08,.38,glint)*strand;
+  riverColour+=wavelet*half3(.60,.78,.70);
   colour=lerp(colour,riverColour,mask.r);
+
+  // The actual city entrance is the contact point of all five painted
+  // Bastions. Feather its apron into the paths, never across open water.
+  float2 gate=(metre-_CityGate.xy);
+  half apronWeight=saturate(_CityGate.w)*(1-mapScale)*(1-mask.r);
+  float2 baseUV=(gate-float2(0,4))/float2(23.4,11.1);
+  half apron=(1-smoothstep(.69,1.12,length(baseUV)+.12*(crowns-.5)))*apronWeight;
+  colour=lerp(colour,lerp(sharedEarth,cityPaving.rgb,.56*cityPaving.a),apron*.82);
+  half contact=(1-smoothstep(.58,1.05,length(baseUV*1.12)))*apronWeight;
+  float2 castUV=(gate-float2(6.7,.8))/float2(21.3,9.7);
+  half towerShade=(1-smoothstep(.55,1.12,length(castUV)))*apronWeight;
+  colour*=lerp(half3(1,1,1),half3(.44,.55,.72),max(contact,towerShade*.76));
   // The geographic mesh is REAL height-based terrain. Shade that geometry
   // directly with a restrained painterly key matching Valoria's baked
   // upper-left light. The previous unlit sampled colour looked like a flat
@@ -328,11 +374,24 @@ Shader "Eldoria/Region1/Illustrated ground" {
   if(smoothSlope.y<0)smoothSlope=-smoothSlope;
   float3 lightNormal=normalize(lerp(smoothSlope,geometricNormal,faultWeight*.65));
   half geomLight=saturate(dot(lightNormal,normalize(float3(-.38,.85,.36))));
-  // Horizontal meadow must retain exactly the city paint's apparent value.
-  // Reserve the change for geographic slopes, not a global brightness boost.
-  half paintedLight=clamp(1+(geomLight-.85)*.86,.59,1.16);
-  colour*=lerp(1,paintedLight,(1-saturate(mask.r))*.82);
-  colour*=1+.045*sin(metre.x*.018+sin(metre.y*.027))*cos(metre.y*.014);
+  // Low western sun, cool sky fill and slope bounce. The light atlas
+  // is independent of orientation, aspect, zoom and dynamic camera origin.
+  half slopeFacing=dot(lightNormal.xz,half2(-.819,.574));
+  half solar=geographicLight.r;
+  half sky=geographicLight.g;
+  half cast=SAMPLE_TEXTURE2D(_CrownCover,sampler_CrownCover,i.uv).r;
+  cast*=1-smoothstep(.13,.96,mask.r);
+  cast*=1-smoothstep(0,18,beyondDistance);
+  half lit=saturate(solar*(.92+.40*slopeFacing)*(1-.66*cast));
+  half3 cold=half3(.43,.58,.81)*(.69+.31*sky);
+  half3 amber=half3(1.16,1.07,.91)*clamp(1+.59*slopeFacing,.72,1.32);
+  half3 shade=lerp(cold,amber,lit)*lerp(.76,1,sky);
+  shade=lerp(shade,half3(1,1,1),max(mask.r*.70,opening*.77));
+  #ifdef UNITY_COLORSPACE_GAMMA
+  shade=sqrt(shade);
+  radiance*=.69;
+  #endif
+  colour=colour*shade+radiance*(1-mask.r);
   if (_BeyondMap>.5) {
    half shoulder=saturate((1-geometricNormal.y)*4.7);
    half wooded=canopy*(.70+.30*cos(metre.y*.018+sin(metre.x*.013)));
@@ -347,4 +406,3 @@ Shader "Eldoria/Region1/Illustrated ground" {
  ENDHLSL
  } }
 }
-

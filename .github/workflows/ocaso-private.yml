@@ -1,0 +1,485 @@
+name: Eldoria Ocaso private Unity player
+on:
+  push:
+    branches: [experiment/eldoria-ocaso-20261216]
+    paths: [docs/ocaso/request.json]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: eldoria-ocaso-native-private
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    if: github.repository == 'mt5hjfz2kb-lab/Eldoria-Prewiu' && github.ref == 'refs/heads/experiment/eldoria-ocaso-20261216'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      phases: ${{ steps.guard.outputs.phases }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /docs/ocaso/
+            /docs/valoria-main-art-migration/qa/
+            /tools/valoria-main-art-migration/city/
+            /tools/eldoria-private-beta/deduplicate_exact_textures.py
+            /Unity/Assets/Eldoria/BreachWatch/Editor/BreachWatchDestinationNativeEvidence.cs
+      - name: Test viewport evidence parser before reserving Unity
+        run: python -B docs/valoria-main-art-migration/qa/native/city-contract/test_transition_trace.py
+      - id: guard
+        uses: actions/github-script@v7
+        with:
+          script: |
+            await require('./docs/ocaso/guard.cjs')({github,context,core},'./docs/ocaso/request.json');
+      - name: Validate diagnostic drivers without Unity
+        shell: bash
+        run: |
+          set -euo pipefail
+          qa=docs/valoria-main-art-migration/qa
+          python3 -B "$qa/native/advanced/test_real_pointer.py"
+          python3 -B "$qa/build/test_stock_return.py"
+          python3 -B "$qa/build/test_viewport_contract.py"
+          python3 -B - <<'PYTHON'
+          import ast
+          from pathlib import Path
+          for script in Path("docs/valoria-main-art-migration/qa").rglob("*.py"):
+              ast.parse(script.read_text(encoding="utf-8-sig"), filename=str(script))
+          print("Diagnostic Python syntax verified")
+          PYTHON
+      - name: Package pinned measurement tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/kit"
+          qa=docs/valoria-main-art-migration/qa
+          cp docs/ocaso/guard.cjs "$RUNNER_TEMP/kit/guard-native.cjs"
+          cp docs/ocaso/request.json "$RUNNER_TEMP/kit/native-request.json"
+          cp "$qa/ValoriaLiveInventory.cs" "$qa/native/"{run.py,ValoriaMigrationCapture.cs,EldoriaCityBaselineSnapshot.cs} "$RUNNER_TEMP/kit/"
+          cp -r "$qa/native/"{advanced,city-contract} "$RUNNER_TEMP/kit/"
+          cp tools/valoria-main-art-migration/city/{CityPortraitEvidence.cs,compare_focus.py,compare_portraits.py,compare_city_contract.py} "$RUNNER_TEMP/kit/city-contract/"
+          cp -r "$qa/build" "$qa/tests" "$RUNNER_TEMP/kit/"
+          cp docs/ocaso/{ocaso.cjs,recipient.crt} "$RUNNER_TEMP/kit/build/"
+          (cd "$RUNNER_TEMP/kit/build" && echo '34d7de6e29979f0ce81c1d32b97fe564ddf9b7c069287de061ef64907b9b2afa  transfer.cjs' | sha256sum -c -)
+          python3 -B docs/ocaso/stages.py "$RUNNER_TEMP/kit"
+          git show HEAD:tools/eldoria-private-beta/deduplicate_exact_textures.py > "$RUNNER_TEMP/kit/build/deduplicate_exact_textures.py"
+          (cd "$RUNNER_TEMP/kit/build" && echo '3cd73786ecb0a1f6fd6fdff2942d561902cfc156a7309c3c53993549ab6a5a9e  deduplicate_exact_textures.py' | sha256sum -c -)
+          (cd "$RUNNER_TEMP/kit" && find . -type f -printf '%P\n' | sort | xargs -d '\n' sha256sum > "$RUNNER_TEMP/kit.sha256")
+          if grep -Ev '^[0-9a-f]{64}  ((advanced|city-contract|donor|tests|build)/)?[A-Za-z0-9._-]+$' "$RUNNER_TEMP/kit.sha256"; then
+            echo 'Unexpected measurement kit member' >&2
+            exit 1
+          fi
+          cp "$RUNNER_TEMP/kit.sha256" "$RUNNER_TEMP/kit/"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-kit-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/kit/
+          retention-days: 3
+          if-no-files-found: error
+
+  capture:
+    permissions:
+      actions: read
+      contents: read
+    name: capture ${{ matrix.phase }}
+    strategy:
+      max-parallel: 1
+      fail-fast: false
+      matrix:
+        phase: ${{ fromJSON(needs.verify.outputs.phases) }}
+    needs: verify
+    runs-on: [self-hosted, windows, unity-6000-3-23f1]
+    timeout-minutes: 300
+    env:
+      PHASE: ${{ matrix.phase }}
+      SOURCE: ${{ github.sha }}
+      TARGET: integration
+    steps:
+      - name: Reserve fresh private directories and inspect processes
+        shell: powershell
+        run: |
+          $ErrorActionPreference='Stop'
+          if (@(Get-Process Unity,UnityShaderCompiler,UnityPackageManager,blender,bee_backend -ErrorAction SilentlyContinue).Count) {
+            throw 'Native process already active; leaving it alone'
+          }
+          if (-not (Test-Path -LiteralPath $env:UNITY_EDITOR_PATH -PathType Leaf)) { throw 'Missing Unity editor' }
+          $root=Join-Path $env:RUNNER_TEMP ('ocaso-'+$env:GITHUB_RUN_ID+'-'+$env:GITHUB_RUN_ATTEMPT)
+          # A complete Unity import also creates Library and render evidence.
+          if ((Get-Item -LiteralPath $env:RUNNER_TEMP).PSDrive.Free -lt 12GB) { throw 'Less than 12 GiB free for isolated checkout and import' }
+          New-Item -Type Directory -Path $root -ErrorAction Stop | Out-Null
+          [IO.File]::WriteAllText((Join-Path $root 'owned-by-run'), "$env:GITHUB_RUN_ID/$env:GITHUB_RUN_ATTEMPT")
+          "VM_ROOT=$root" | Out-File $env:GITHUB_ENV -Append -Encoding utf8
+          $git=Get-Command git.exe -ErrorAction SilentlyContinue
+          if (-not $git) {
+            $git=Get-ChildItem "$env:LOCALAPPDATA/GitHubDesktop/app-*/resources/app/git/cmd/git.exe" | Sort-Object FullName -Descending | Select-Object -First 1
+            if (-not $git) { throw 'Git unavailable' }
+            $git.DirectoryName | Out-File $env:GITHUB_PATH -Append -Encoding utf8
+          }
+      - uses: actions/download-artifact@v4
+        with:
+          name: native-kit-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ env.VM_ROOT }}/kit
+      - name: Recheck live authorization before checkout
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const path = require('node:path');
+            const kit = path.join(process.env.VM_ROOT, 'kit');
+            await require(path.join(kit,'guard-native.cjs'))({github,context,core},path.join(kit,'native-request.json'));
+      - name: Materialize the entire Unity project from the exact source SHA
+        shell: powershell
+        env:
+          READ_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference='Stop'
+          $tree=Join-Path $env:VM_ROOT 'source'
+          $env:GIT_CONFIG_COUNT='1'
+          $env:GIT_CONFIG_KEY_0='http.https://github.com/.extraheader'
+          $env:GIT_CONFIG_VALUE_0='AUTHORIZATION: basic '+[Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes("x-access-token:$env:READ_TOKEN"))
+          git init -q $tree
+          if ($LASTEXITCODE) { throw 'git init failed' }
+          git -C $tree remote add origin "https://github.com/$env:GITHUB_REPOSITORY.git"
+          if ($LASTEXITCODE) { throw 'remote setup failed' }
+          # Non-cone patterns avoid including thousands of unrelated root files.
+          git -C $tree config core.longpaths true
+          if ($LASTEXITCODE) { throw 'long-path setup failed' }
+          git -C $tree config core.autocrlf false
+          if ($LASTEXITCODE) { throw 'line-ending setup failed' }
+          # This disposable tree must reproduce even historical CRLF blobs byte for byte.
+          Set-Content -LiteralPath (Join-Path $tree '.git/info/attributes') -Value '* -text -eol' -Encoding ascii
+          $inputs=@('/Unity/','/tools/bastion-iii/author-frontier.py')
+          git -C $tree sparse-checkout set --no-cone @inputs
+          if ($LASTEXITCODE) { throw 'sparse checkout setup failed' }
+          git -C $tree config http.version HTTP/1.1
+          if ($LASTEXITCODE) { throw 'HTTP setup failed' }
+          git -C $tree fetch --filter=blob:none --no-tags --depth=1 origin $env:SOURCE
+          if ($LASTEXITCODE) { throw 'source fetch failed' }
+          $restored=$false
+          for ($attempt=1; $attempt -le 3; $attempt++) {
+            git -C $tree checkout -q --detach $env:SOURCE
+            if ($LASTEXITCODE -eq 0) { $restored=$true;break }
+            if ($attempt -lt 3) { Start-Sleep -Seconds (3*$attempt) }
+          }
+          if (-not $restored -or (git -C $tree rev-parse HEAD) -ne $env:SOURCE) { throw 'source checkout did not match' }
+          $recipe=Join-Path $tree 'tools/bastion-iii/author-frontier.py'
+          if (-not (Test-Path -LiteralPath $recipe -PathType Leaf)) { throw 'Chapter III authoring recipe absent from sparse checkout' }
+          $actual=git -C $tree hash-object $recipe
+          if ($LASTEXITCODE -or $actual -ne (git -C $tree rev-parse 'HEAD:tools/bastion-iii/author-frontier.py')) { throw 'Chapter III recipe differs from exact source' }
+          if (git -C $tree ls-files -t -- Unity | Select-String '^S ') { throw 'Some Unity inputs were omitted' }
+          if ($LASTEXITCODE) { throw 'Unable to verify full Unity index' }
+          if ((Get-Item -LiteralPath $tree).PSDrive.Free -lt 7GB) { throw 'Less than 7 GiB left for Unity import and captures' }
+          if ((git -C $tree status --porcelain) -or $LASTEXITCODE) { throw 'source did not materialize cleanly' }
+          if ((Get-Content "$tree/Unity/ProjectSettings/ProjectVersion.txt" -Raw) -notmatch 'm_EditorVersion: 6000\.3\.23f1\s') {
+            throw 'Source does not match the Unity editor version'
+          }
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Authenticate the archived original for the integration WebGL save test
+        id: original
+        continue-on-error: true
+        if: matrix.phase == 'WebGL'
+        shell: powershell
+        env:
+          READ_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference='Stop'
+          $prior=Join-Path $env:LOCALAPPDATA 'Eldoria/PrivateQA/PR201/4bc0b5535caaaacdea57b2fd098ef5315e885954/WebGL/46529020948-1-delivery'
+          if (Test-Path -LiteralPath (Join-Path $prior 'manifest.json') -PathType Leaf) {
+            "VALORIA_PRIOR_DELIVERY=$prior" | Out-File $env:GITHUB_ENV -Append -Encoding utf8
+            'raw=local' | Out-File $env:GITHUB_OUTPUT -Append -Encoding utf8
+            exit 0
+          }
+          python "$env:VM_ROOT/kit/build/private_archive.py" original "$env:VM_ROOT/authenticated-original.zip"
+          if ($LASTEXITCODE) { throw 'Historical original artifact identity unavailable' }
+      - name: Retrieve the complete original if the signed archive is unavailable
+        continue-on-error: true
+        if: matrix.phase == 'WebGL' && steps.original.outputs.raw == 'false'
+        uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          run-id: 43428539668
+          artifact-ids: 14041881312
+          merge-multiple: true
+          path: ${{ env.VM_ROOT }}/authenticated-original-members
+      - if: matrix.phase == 'WebGL'
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Recheck lease and immutable branch tip at execution time
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const path = require('node:path');
+            const kit = path.join(process.env.VM_ROOT, 'kit');
+            await require(path.join(kit,'guard-native.cjs'))({github,context,core},path.join(kit,'native-request.json'));
+      - name: Compile the real player or capture the native city
+        id: compile
+        shell: powershell
+        run: |
+          $ErrorActionPreference='Stop'
+          if (@(Get-Process Unity,UnityShaderCompiler,UnityPackageManager,blender,bee_backend -ErrorAction SilentlyContinue).Count) {
+            throw 'Occupied Windows machine; no editor started'
+          }
+          $tree=Join-Path $env:VM_ROOT 'source'
+          $kit=Join-Path $env:VM_ROOT 'kit'
+          $out=Join-Path $env:VM_ROOT 'evidence'
+          foreach ($line in Get-Content "$kit/kit.sha256") {
+            if ($line -notmatch '^([0-9a-f]{64})  ((?:(?:advanced|city-contract|donor|tests|build)/)?[A-Za-z0-9._-]+)$') { throw 'Invalid kit manifest' }
+            if ((Get-FileHash (Join-Path $kit $Matches[2])).Hash -ne $Matches[1]) { throw 'Measurement kit mismatch' }
+          }
+          $blender=(Get-Command blender.exe -ErrorAction SilentlyContinue).Source
+          if (!$blender) { $blender=Get-ChildItem 'C:\Program Files\Blender Foundation' -Recurse -Filter blender.exe | Sort-Object FullName -Descending | Select-Object -First 1 -ExpandProperty FullName }
+          if (!$blender) { throw 'Blender unavailable for canonical source generation' }
+          if ($env:PHASE -eq 'WebGL') {
+            "OCASO_BLENDER=$blender" | Out-File $env:GITHUB_ENV -Append -Encoding utf8
+            & "$kit/build/ocaso-compile.ps1" -Kit $kit -Tree $tree -Evidence $out -Blender $blender -Platform WebGL
+            if ($LASTEXITCODE) { throw 'Private WebGL build failed' }
+          } elseif ($env:PHASE -eq 'city-contract') {
+            $env:ISSUE186_VIGILIA_SOURCE=$env:SOURCE
+            python "$kit/city-contract/run.py" --checkout "$tree" --unity "$env:UNITY_EDITOR_PATH" --output "$out" --probe "$kit/ValoriaLiveInventory.cs" --blender $blender
+            if ($LASTEXITCODE) { throw 'City capture driver failed' }
+            $report=Get-Content "$out/manifest.json" -Raw | ConvertFrom-Json
+            if ($report.status -ne 'CAPTURED') { throw 'Native inventory incomplete' }
+          } else {
+            throw 'Unexpected phase'
+          }
+          $provenance=@{ source=$env:SOURCE; requestCommit='${{ github.sha }}'; target=$env:TARGET; run=$env:GITHUB_RUN_ID; attempt=$env:GITHUB_RUN_ATTEMPT }
+          $provenance | ConvertTo-Json | Set-Content (Join-Path $out 'capture-source.json') -Encoding UTF8
+      - name: Verify the native package and seal it before player QA
+        id: seal
+        if: matrix.phase == 'WebGL'
+        shell: powershell
+        run: |
+          $ErrorActionPreference='Stop'
+          $package=Join-Path $env:LOCALAPPDATA ("Eldoria/PrivateQA/PR201/"+$env:SOURCE+"/WebGL/"+$env:GITHUB_RUN_ID+"-"+$env:GITHUB_RUN_ATTEMPT+"-delivery")
+          node "$env:VM_ROOT/kit/build/ocaso.cjs" seal $package "$env:VM_ROOT/evidence" "$env:VM_ROOT/sealed"
+          if ($LASTEXITCODE) { throw 'Private delivery must match the verified Unity output' }
+      # Keep batches below the artifact retrieval size limit. No raw player bytes.
+      - uses: actions/upload-artifact@v4
+        if: always() && !cancelled() && steps.seal.outcome == 'success' && fromJSON(steps.seal.outputs.parts || '0') >= 1
+        with:
+          name: ocaso-private-${{ github.run_id }}-${{ github.run_attempt }}-01
+          path: ${{ env.VM_ROOT }}/sealed/01/*.enc
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always() && !cancelled() && steps.seal.outcome == 'success' && fromJSON(steps.seal.outputs.parts || '0') >= 2
+        with:
+          name: ocaso-private-${{ github.run_id }}-${{ github.run_attempt }}-02
+          path: ${{ env.VM_ROOT }}/sealed/02/*.enc
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always() && !cancelled() && steps.seal.outcome == 'success' && fromJSON(steps.seal.outputs.parts || '0') >= 3
+        with:
+          name: ocaso-private-${{ github.run_id }}-${{ github.run_attempt }}-03
+          path: ${{ env.VM_ROOT }}/sealed/03/*.enc
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always() && !cancelled() && steps.seal.outcome == 'success' && fromJSON(steps.seal.outputs.parts || '0') >= 4
+        with:
+          name: ocaso-private-${{ github.run_id }}-${{ github.run_attempt }}-04
+          path: ${{ env.VM_ROOT }}/sealed/04/*.enc
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always() && !cancelled() && steps.seal.outcome == 'success' && fromJSON(steps.seal.outputs.parts || '0') >= 5
+        with:
+          name: ocaso-private-${{ github.run_id }}-${{ github.run_attempt }}-05
+          path: ${{ env.VM_ROOT }}/sealed/05/*.enc
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always() && !cancelled() && steps.seal.outcome == 'success' && fromJSON(steps.seal.outputs.parts || '0') >= 6
+        with:
+          name: ocaso-private-${{ github.run_id }}-${{ github.run_attempt }}-06
+          path: ${{ env.VM_ROOT }}/sealed/06/*.enc
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always() && !cancelled() && steps.seal.outcome == 'success' && fromJSON(steps.seal.outputs.parts || '0') >= 7
+        with:
+          name: ocaso-private-${{ github.run_id }}-${{ github.run_attempt }}-07
+          path: ${{ env.VM_ROOT }}/sealed/07/*.enc
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always() && !cancelled() && steps.seal.outcome == 'success' && fromJSON(steps.seal.outputs.parts || '0') >= 8
+        with:
+          name: ocaso-private-${{ github.run_id }}-${{ github.run_attempt }}-08
+          path: ${{ env.VM_ROOT }}/sealed/08/*.enc
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always() && !cancelled() && steps.seal.outcome == 'success' && fromJSON(steps.seal.outputs.parts || '0') >= 9
+        with:
+          name: ocaso-private-${{ github.run_id }}-${{ github.run_attempt }}-09
+          path: ${{ env.VM_ROOT }}/sealed/09/*.enc
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always() && !cancelled() && steps.seal.outcome == 'success' && fromJSON(steps.seal.outputs.parts || '0') >= 10
+        with:
+          name: ocaso-private-${{ github.run_id }}-${{ github.run_attempt }}-10
+          path: ${{ env.VM_ROOT }}/sealed/10/*.enc
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always() && !cancelled() && steps.seal.outcome == 'success' && fromJSON(steps.seal.outputs.parts || '0') >= 11
+        with:
+          name: ocaso-private-${{ github.run_id }}-${{ github.run_attempt }}-11
+          path: ${{ env.VM_ROOT }}/sealed/11/*.enc
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always() && !cancelled() && steps.seal.outcome == 'success' && fromJSON(steps.seal.outputs.parts || '0') >= 12
+        with:
+          name: ocaso-private-${{ github.run_id }}-${{ github.run_attempt }}-12
+          path: ${{ env.VM_ROOT }}/sealed/12/*.enc
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always() && !cancelled() && steps.seal.outcome == 'success' && fromJSON(steps.seal.outputs.parts || '0') >= 13
+        with:
+          name: ocaso-private-${{ github.run_id }}-${{ github.run_attempt }}-13
+          path: ${{ env.VM_ROOT }}/sealed/13/*.enc
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always() && !cancelled() && steps.seal.outcome == 'success' && fromJSON(steps.seal.outputs.parts || '0') >= 14
+        with:
+          name: ocaso-private-${{ github.run_id }}-${{ github.run_attempt }}-14
+          path: ${{ env.VM_ROOT }}/sealed/14/*.enc
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always() && !cancelled() && steps.seal.outcome == 'success' && fromJSON(steps.seal.outputs.parts || '0') >= 15
+        with:
+          name: ocaso-private-${{ github.run_id }}-${{ github.run_attempt }}-15
+          path: ${{ env.VM_ROOT }}/sealed/15/*.enc
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always() && !cancelled() && steps.seal.outcome == 'success' && fromJSON(steps.seal.outputs.parts || '0') >= 16
+        with:
+          name: ocaso-private-${{ github.run_id }}-${{ github.run_attempt }}-16
+          path: ${{ env.VM_ROOT }}/sealed/16/*.enc
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always() && !cancelled() && steps.seal.outcome == 'success' && fromJSON(steps.seal.outputs.parts || '0') >= 17
+        with:
+          name: ocaso-private-${{ github.run_id }}-${{ github.run_attempt }}-17
+          path: ${{ env.VM_ROOT }}/sealed/17/*.enc
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always() && !cancelled() && steps.seal.outcome == 'success' && fromJSON(steps.seal.outputs.parts || '0') >= 18
+        with:
+          name: ocaso-private-${{ github.run_id }}-${{ github.run_attempt }}-18
+          path: ${{ env.VM_ROOT }}/sealed/18/*.enc
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always() && !cancelled() && steps.seal.outcome == 'success' && fromJSON(steps.seal.outputs.parts || '0') >= 19
+        with:
+          name: ocaso-private-${{ github.run_id }}-${{ github.run_attempt }}-19
+          path: ${{ env.VM_ROOT }}/sealed/19/*.enc
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always() && !cancelled() && steps.seal.outcome == 'success' && fromJSON(steps.seal.outputs.parts || '0') >= 20
+        with:
+          name: ocaso-private-${{ github.run_id }}-${{ github.run_attempt }}-20
+          path: ${{ env.VM_ROOT }}/sealed/20/*.enc
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+      - name: Run Chromium and WebKit against the exact sealed delivery
+        if: always() && !cancelled() && steps.seal.outcome == 'success'
+        shell: powershell
+        run: |
+          $ErrorActionPreference='Stop'
+          $kit=Join-Path $env:VM_ROOT 'kit'
+          & "$kit/build/ocaso-browsers.ps1" -Kit $kit -Tree "$env:VM_ROOT/source" -Evidence "$env:VM_ROOT/evidence" -Blender $env:OCASO_BLENDER -Platform WebGL
+          if ($LASTEXITCODE) { throw 'Private browsers verification failed' }
+      - name: Preserve early browser screenshots and integrity evidence before the journey
+        if: always() && !cancelled() && steps.seal.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ocaso-browsers-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ env.VM_ROOT }}/evidence/manifest.json
+            ${{ env.VM_ROOT }}/evidence/ocaso-delivery.json
+            ${{ env.VM_ROOT }}/evidence/browser-results.json
+            ${{ env.VM_ROOT }}/evidence/browser/*.png
+            ${{ env.VM_ROOT }}/evidence/browser/playtest.json
+            ${{ env.VM_ROOT }}/evidence/webkit/*.png
+            ${{ env.VM_ROOT }}/evidence/webkit/playtest.json
+          retention-days: 7
+          if-no-files-found: error
+      - name: Run save upgrade and the full Bastion I-V journey against the exact sealed delivery
+        if: always() && !cancelled() && steps.seal.outcome == 'success'
+        shell: powershell
+        run: |
+          $ErrorActionPreference='Stop'
+          $kit=Join-Path $env:VM_ROOT 'kit'
+          & "$kit/build/ocaso-journey.ps1" -Kit $kit -Tree "$env:VM_ROOT/source" -Evidence "$env:VM_ROOT/evidence" -Blender $env:OCASO_BLENDER -Platform WebGL
+          if ($LASTEXITCODE) { throw 'Private journey verification failed' }
+      - id: native_artifact
+        if: always() && env.VM_ROOT != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: ocaso-${{ env.PHASE }}-${{ env.SOURCE }}-${{ github.run_id }}-${{ github.run_attempt }}
+          # Only diagnostics and captures. The player remains in the PC's private QA folder.
+          path: |
+            ${{ env.VM_ROOT }}/evidence/**/*.png
+            ${{ env.VM_ROOT }}/evidence/**/*.jpg
+            ${{ env.VM_ROOT }}/evidence/**/*.json
+            ${{ env.VM_ROOT }}/evidence/**/*.ndjson
+            ${{ env.VM_ROOT }}/evidence/**/*.txt
+            !${{ env.VM_ROOT }}/evidence/**/private-player/**
+          retention-days: 7
+          if-no-files-found: error
+      - name: Release only this attempt's private scratch directory
+        if: always() && env.VM_ROOT != ''
+        shell: powershell
+        run: |
+          $ErrorActionPreference='Stop'
+          $expected=Join-Path $env:RUNNER_TEMP ('ocaso-'+$env:GITHUB_RUN_ID+'-'+$env:GITHUB_RUN_ATTEMPT)
+          $resolved=(Resolve-Path -LiteralPath $env:VM_ROOT).Path
+          if ($resolved -ne [IO.Path]::GetFullPath($expected) -or
+              [IO.File]::ReadAllText((Join-Path $resolved 'owned-by-run')) -ne "$env:GITHUB_RUN_ID/$env:GITHUB_RUN_ATTEMPT") {
+            throw 'Unowned cleanup path; preserving it'
+          }
+          if (@(Get-Process Unity,UnityShaderCompiler,UnityPackageManager,blender,bee_backend -ErrorAction SilentlyContinue).Count) {
+            throw 'Native process active; preserving scratch'
+          }
+          & cmd.exe /d /c ('rd /s /q "' + $resolved + '"')
+          if (Test-Path -LiteralPath $resolved) { throw 'Owned scratch cleanup incomplete' }

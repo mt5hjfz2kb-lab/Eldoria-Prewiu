@@ -70,6 +70,7 @@ namespace Eldoria.ReferenceClean
                 if (Vector2.Distance(projection.Map(sourceDoors[i]), mainDoors[i]) > .002f)
                     throw new InvalidOperationException("Painted street misses Main parcel " + plots[i].Id);
             InstallDistrictGround();
+            SetValley();
             planProps = plan.Environment;
             props = new SpriteRenderer[planProps.Length];
             roads = gameObject.AddComponent<Modular25DLandscape>();
@@ -166,10 +167,91 @@ namespace Eldoria.ReferenceClean
                 parcel.GroundSize.x*.63f,parcel.GroundSize.y*.5f+apron));
         }
 
+        // The same ground and camera as the five interactive parcels. Keep scenery
+        // out of the input layer, the focus bounds and every building portrait.
+        readonly System.Collections.Generic.List<Transform> skyline =
+            new System.Collections.Generic.List<Transform>(64);
+        readonly GameObject[] ramparts = new GameObject[4];
+
+        GameObject Terrace(Sprite sprite, float x, float y, float z, float width,
+                           float rise, bool mirror, float slope = 0f)
+        {
+            var root = new GameObject(sprite.name);
+            root.transform.SetParent(transform, false);
+            root.transform.SetPositionAndRotation(new Vector3(x,y,z), facing);
+            var view = new GameObject("Elevation");
+            view.transform.SetParent(root.transform, false);
+            view.transform.localRotation = Quaternion.Euler(0,0,slope);
+            float scale = width / sprite.bounds.size.x;
+            view.transform.localScale = new Vector3(scale,scale*rise,1);
+            var r = view.AddComponent<SpriteRenderer>();
+            r.sprite = sprite;
+            r.flipX = mirror;
+            r.spriteSortPoint = SpriteSortPoint.Pivot;
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            r.receiveShadows = false;
+            skyline.Add(root.transform);
+            return root;
+        }
+
+        void SetValley()
+        {
+            const string atlas = "ValoriaCityDistricts/Ocaso";
+            Sprite fir = Resources.Load<Sprite>(atlas+"Grove");
+            Sprite rocks = Resources.Load<Sprite>(atlas+"Shore");
+            Sprite wall = Resources.Load<Sprite>(atlas+"Wall");
+            if (!fir || !rocks || !wall) return;
+            // Keep the five plot approaches open. The rear walk expands outwards
+            // with the keep. Tree clumps break up its silhouette at the joins.
+            for (int i=0;i<4;i++)
+            {
+                float x=(i-1.5f)*23f;
+                float z=(i==0 || i==3) ? 49f : 54f;
+                var foot=Surface(new Vector3(x,0,z));
+                ramparts[i]=Terrace(wall,x,foot.y-.15f,z,26f,1.22f,i>1,-8);
+            }
+            float[] line = {-74,-54,-35,-16,11,35,55,77};
+            for (int i=0;i<line.Length;i++)
+            {
+                float x=line[i], z=61f+Mathf.Sin(i*2.52f)*6;
+                var foot=Surface(new Vector3(x,0,z));
+                Terrace(fir,x,foot.y-.3f,z,26+i%3*3,1f+(i%2)*.45f,i%3==1,-6);
+            }
+            for(int side=-1;side<=1;side+=2)
+            {
+                for(int i=0;i<4;i++)
+                {
+                    float x=side*(47+5*Mathf.Sin(3.9f*i+side)),z=4+i*13;
+                    var foot=Surface(new Vector3(x,0,z));
+                    Terrace(fir,x,foot.y-.35f,z,18+i*2,1.48f,(i+side)%2==0,-5);
+                }
+                // Follow the channel equation in ValoriaReferenceCleanArtBuilder,
+                // leaving the approach to the bridge and its piers clear.
+                for (int j=-5;j<=5;j++)
+                {
+                    float x=-4+j*16.5f;
+                    if (j==0) continue;
+                    float center=-23+1.5f*Mathf.Sin(x*.065f)+.85f*Mathf.Sin(x*.19f+.4f)
+                        *Mathf.SmoothStep(0,1,Mathf.InverseLerp(6,17,Mathf.Abs(x)));
+                    float radius=7.1f+.75f*Mathf.Sin(x*.095f+.7f)+.48f*Mathf.Sin(x*.23f);
+                    float z=center+side*(radius+(side>0?-.75f:1.55f));
+                    float height=side>0?-1.98f:Surface(new Vector3(x,0,z)).y-.24f;
+                    Terrace(rocks,x,height,z,17.4f,side>0?1.32f:.82f,(j%2==0)^(side>0),-10);
+                    if (j%2==0 || (side<0 && j==1))
+                    {
+                        z+=side*(side>0?4f:7f);
+                        Terrace(fir,x,Surface(new Vector3(x,0,z)).y-.2f,z,
+                            13+Mathf.Abs(j)*1.6f,1.05f,j<0,-8);
+                    }
+                }
+            }
+        }
+
         void LateUpdate()
         {
             if (!cityCamera || props == null || Quaternion.Angle(facing,cityCamera.transform.rotation)<.01f) return;
             facing=cityCamera.transform.rotation;
+            foreach(var root in skyline) if(root) root.rotation=facing;
             foreach (var visual in props)
             {
                 if (!visual) continue;
@@ -251,6 +333,8 @@ namespace Eldoria.ReferenceClean
             districtMaterial.SetFloat("_Issue200QuarryIntegration",tier==5?1:0);
             workers.Apply(tier, yards);
             roads.SetDistricts(military, market, quarry, tier);
+            for(int i=0;i<ramparts.Length;i++)
+                if(ramparts[i]) ramparts[i].SetActive(tier >= (i==1 ? 2 : i==2 ? 3 : i==0 ? 4 : 5));
             previousTier = tier;
             previousYards = yards;
         }

@@ -43,7 +43,17 @@ namespace Eldoria.World4XCanon
             owned.Add(ground);
             ground.SetTexture("_NearFeatures",Texture("NearFeatures"));
             ground.SetTexture("_FaultPigment",Texture("FaultPigment"));
-            ground.SetTexture("_Region",Texture("RegionColour"));ground.SetTexture("_Weights",Texture("SurfaceWeights"));
+            // The same georeferenced light field supplies both sides of the
+            // chart boundary and all trees, with no new terrain sampler.
+            var lightField=Texture("RegionLight");
+            if(!lightField)throw new InvalidOperationException("Missing Region 1 baked lighting");
+            var gate=host.FindTarget("valoria-map-city");
+            if(gate){
+                var origin=gate.transform.position-home;
+                ground.SetVector("_CityGate",new Vector4(origin.x,origin.z,0f,1f));
+            }
+            ground.SetTexture("_Region",lightField);
+            ground.SetTexture("_Weights",Texture("SurfaceWeights"));
             foreach(string k in new[]{"Grass","Earth","Slate","Water"})ground.SetTexture("_"+k,Texture(k));
             // One material on the actual canonical relief. The city paint
             // replaces the old full-map pigment; nothing is placed over it.
@@ -101,6 +111,7 @@ namespace Eldoria.World4XCanon
                 if(ValoriaIntegratedWorld.P0LazyWorldProbe&&slice.ShouldYield()){yield return null;slice.Resume();}
             }
             Draw(BuildHinterland(), hinterland);
+            DrawSummits(lightField);
             var planting=Plant(ground,hinterland);
             while(planting.MoveNext())yield return null;
             var layout=JsonUtility.FromJson<Region>(Resources.Load<TextAsset>("World4X/Blender/production-region").text);
@@ -175,6 +186,43 @@ namespace Eldoria.World4XCanon
             float hills=(4+basin*basin*85+fold*fold*49)*drainage;
             return Mathf.Lerp(Ground(source.x,source.y),hills,Mathf.SmoothStep(0,1,Mathf.Clamp01(distance/720f))*.78f);
         }
+        // Eight surveyed high points (Gaussian radius 20 m) with more
+        // than half a footprint of clearance from roads and water. One
+        // mesh, one material. No new actor, target, collider or LOD group.
+        void DrawSummits(Texture2D lightField)
+        {
+            var atlas=Texture("Peaks");
+            if(!atlas)return;
+            var v=new List<Vector3>(32);var uv=new List<Vector2>(32);
+            var offsets=new List<Vector2>(32);var tri=new List<int>(48);
+            void Peak(float x,float z,int tile,float width)
+            {
+                var point=new Vector3(x,Ground(x,z)+.18f,z);
+                int first=v.Count;
+                for(int i=0;i<4;i++)
+                {
+                    float u=(i==1||i==2)?1:0, h=i>=2?1:0;
+                    v.Add(point);
+                    uv.Add(new Vector2((tile%2+u)*.5f,(1-tile/2+h)*.5f));
+                    offsets.Add(new Vector2((u-.5f)*width,(h-.23f)*width*.84f));
+                }
+                tri.Add(first);tri.Add(first+1);tri.Add(first+2);
+                tri.Add(first);tri.Add(first+2);tri.Add(first+3);
+            }
+            Peak(334,-1488,1,86);Peak(-482,-1120,0,73);
+            Peak(-622,-896,3,68);Peak(-586,-588,2,74);
+            Peak(-734,524,1,83);Peak(-502,536,2,90);
+            Peak(510,1240,3,70);Peak(-454,1348,0,92);
+            var mesh=new Mesh{name="Region 1 high ridges"};
+            mesh.SetVertices(v);mesh.SetUVs(0,uv);mesh.SetUVs(1,offsets);mesh.SetTriangles(tri,0);
+            var bounds=mesh.bounds;bounds.Expand(180f);mesh.bounds=bounds;
+            var mat=new Material(Shader.Find("Eldoria/World4X/LocalCanopy")){mainTexture=atlas};
+            mat.SetFloat("_SoftEdges",1f);
+            mat.SetTexture("_SlopeLight",lightField);
+            mat.SetFloat("_Biome",4f);
+            owned.Add(mat);look.RegisterPeripheralMaterial(mat);Draw(mesh,mat);
+        }
+
         // Spatial batches keep woodland and rocks visible in the same geography at every scale.
         System.Collections.IEnumerator Plant(Material groundMaterial, Material borderMaterial)
         {
@@ -202,6 +250,9 @@ namespace Eldoria.World4XCanon
                 // The foot remains at the certified forest coordinate while
                 // the illustrated crown renders in front of adjacent relief.
                 material.SetFloat("_CameraFacingDepth",9f);
+                material.SetTexture("_SlopeLight",groundMaterial.GetTexture("_Region"));
+                material.SetFloat("_Biome",k=="Crag" || k=="Ridge" ? 3f :
+                    k=="PaintedFir" || k=="PaintedForestGrove" ? 2f : 1f);
                 mats.Add(k,material);owned.Add(material);look.RegisterPeripheralMaterial(material);
                 var approved=RegionOnePaintLibrary.Load<Sprite>(source);
                 plantedPivots[k]=approved?RegionOneModularArt.WorldPivot(source,approved).y:.035f;
@@ -324,16 +375,26 @@ namespace Eldoria.World4XCanon
         static void AccumulateCover(byte[] coverage,int width,int height,float x,float z,float crown)
         {
             float u=(x/1820f+.5f)*width-.5f,v=(z/3600f+.5f)*height-.5f;
-            float radius=Mathf.Max(2.4f,crown*.28f+1.6f);
+            // A single linear R8 field captures contact and the soft cast
+            // shadow from each real crown. Coordinates here are in texels.
+            // Low mips resolve nearby shadows, high mips merge distant stands.
+            float size=Mathf.Max(1f,crown*width/1820f);
+            float radius=size*1.12f+1.3f;
             int minX=Mathf.Max(0,Mathf.FloorToInt(u-radius)),maxX=Mathf.Min(width-1,Mathf.CeilToInt(u+radius));
             int minY=Mathf.Max(0,Mathf.FloorToInt(v-radius)),maxY=Mathf.Min(height-1,Mathf.CeilToInt(v+radius));
-            float inv=1f/(radius*radius);
+            float inv=1f/(size*.48f+.90f);
+            float castInv=1f/(size*.66f+.85f);
+            float sideInv=1f/(size*.38f+.85f);
             for(int iy=minY;iy<=maxY;iy++)for(int ix=minX;ix<=maxX;ix++)
             {
                 float dx=ix-u,dy=iy-v;
-                float weight=Mathf.Max(0f,1f-(dx*dx+dy*dy)*inv);
+                float contact=Mathf.Max(0f,1f-(dx*dx+dy*dy)*inv*inv);
+                float forward=(.819f*dx-.574f*dy-size*.42f)*castInv;
+                float side=(.574f*dx+.819f*dy)*sideInv;
+                float cast=Mathf.Max(0f,1f-forward*forward-side*side);
                 int offset=iy*width+ix;
-                coverage[offset]=(byte)Mathf.Min(255,coverage[offset]+Mathf.RoundToInt(195f*weight*weight));
+                int shadow=Mathf.RoundToInt(255f*Mathf.Max(contact*contact,cast*cast*.82f));
+                coverage[offset]=(byte)Mathf.Min(255,coverage[offset]+shadow);
             }
         }
         // A single batched foreground material shares the painted light across
@@ -370,6 +431,20 @@ namespace Eldoria.World4XCanon
                 if(x*x+z*z<15f*15f || RegionOneBlenderLandscape.Water(x,z)>.01f ||
                    RegionOneBlenderLandscape.Road(x,z)>.12f)continue;
                 Place(x,z,2,Mathf.Clamp(tree.y*.72f,2.4f,5.8f));
+            }
+            // Fill the clear stretches with irregular short reed beds and
+            // weathered river rock on the existing bank, never on a crossing.
+            // Reuse the same atlas and combined mesh at no extra draw call.
+            for(int index=0;index<340;index++)
+            {
+                float x=(float)rng.NextDouble()*190f-95f;
+                float z=(float)rng.NextDouble()*172f-86f;
+                float shore=RegionOneBlenderLandscape.Shore(x,z);
+                if(shore<1.6f || shore>6.8f || RegionOneBlenderLandscape.Road(x,z)>.09f ||
+                   x*x+z*z<144f || Mathf.PerlinNoise(.078f*x+8f,.07f*z+5f)<.41f)continue;
+                int tile=rng.Next(4)==0?1:0;
+                float breadth=(tile==1?3.8f:1.75f)*(.75f+(float)rng.NextDouble()*.73f);
+                Place(x,z,tile,breadth);
             }
             var mesh=new Mesh{name="Painted riverbanks and woodland margins"};
             mesh.SetVertices(v);mesh.SetUVs(0,uv);mesh.SetUVs(1,offsets);mesh.SetTriangles(triangles,0);
@@ -461,4 +536,3 @@ namespace Eldoria.World4XCanon
         void OnDestroy(){foreach(var item in owned)if(item)Destroy(item);}
     }
 }
-

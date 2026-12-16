@@ -23,6 +23,10 @@ Material:
   m_SavedProperties:
     serializedVersion: 3
     m_TexEnvs:
+    - _Valley:
+        m_Texture: {fileID: 2800000, guid: 7ff8e7384f92ee432f7c69d5a2e8b8a9, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     - _CityMeadow:
         m_Texture: {fileID: 2800000, guid: a02ba53366a244ceabb6c5a905837b5c, type: 3}
         m_Scale: {x: 1, y: 1}

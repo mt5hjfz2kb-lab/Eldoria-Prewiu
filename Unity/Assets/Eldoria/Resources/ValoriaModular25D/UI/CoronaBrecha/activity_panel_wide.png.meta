@@ -23,7 +23,7 @@ TextureImporter:
   textureType: 8
   spriteMode: 1
   spriteMeshType: 0
-  spritePixelsToUnits: 200
+  spritePixelsToUnits: 480
   spriteAlignment: 0
   spritePivot: {x: 0.5, y: 0.5}
   spriteBorder: {x: 112, y: 112, z: 112, w: 112}

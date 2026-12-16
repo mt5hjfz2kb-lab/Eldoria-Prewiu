@@ -35,9 +35,9 @@ Shader "Eldoria/World4X/PrivateFissurePaint"
             {
                 half4 colour = SAMPLE_TEXTURE2D(_MainTex,sampler_MainTex,input.uv);
                 clip(colour.a - .025h);
-                half violet = saturate(min(colour.b - colour.g,colour.r - colour.g) * 34);
-                half pulse = .89h + .11h * sin(_Time.y * .86 + input.uv.x * 8);
-                colour.rgb += half3(.24,.047,.43) * violet * pulse * _FaultLight;
+                half violet = smoothstep(.014,.24,min(colour.b - colour.g,colour.r - colour.g));
+                half pulse = .5h + .5h * sin(_Time.y * 1.8 + input.uv.x * 9);
+                colour.rgb += half3(.17,.028,.35) * violet * (.2 + .8 * pulse) * _FaultLight;
                 return colour;
             }
             ENDHLSL
