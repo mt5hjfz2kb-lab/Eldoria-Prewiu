@@ -118,4 +118,7 @@ jobs:
                   return {c['key']:c for c in read(path)['colliders3D'] if c['active'] and c['enabled']}
               a=boxes(p);b=boxes('adv/'+p[5:])
               print('RESULT',p,len(a),len(b),len(a.keys()^b.keys()),sum(a[k]!=b[k] for k in a.keys()&b.keys()))
+              for k in sorted(a.keys()&b.keys()):
+                  if a[k]!=b[k]:
+                      print("DELTA",k[-76:],{key:[a[k][key],b[k][key]] for key in a[k] if a[k][key]!=b[k][key]})
           PY
