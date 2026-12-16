@@ -110,9 +110,24 @@ namespace Eldoria.LegacyProgression.UI
         public void Open()
         {
             if(gateway==null)throw new InvalidOperationException("Profile has no canonical gateway");
-            profile=LegacyPlayerAdapter.Read(gateway);
+            Show(LegacyPlayerAdapter.Read(gateway),ProfileSection.Overview);
+        }
+        // Explicit future entry for the real Clasificaciones HUD control. It preserves
+        // the canonical chapter unlock and lands on the hub, never on a fake table.
+        public bool TryOpenRankings()
+        {
+            var state=gateway?.Snapshot();
+            if(state?.ChapterThree?.RankUnlocked!=true)return false;
+            var current=LegacyPlayerAdapter.Project(state);
+            if(!current.RankingsVisible)return false;
+            Show(current,ProfileSection.Rankings);
+            return true;
+        }
+        void Show(LocalProfile current,ProfileSection start)
+        {
+            profile=current;
             if(feedback)feedback.text="";
-            section=ProfileSection.Overview;collectionId=null;rankingKind=null;
+            section=start;collectionId=null;rankingKind=null;
             panelRoot.SetActive(true);
             rankOffset=0;hubScroll=1f;RebuildTabs();Render();ScrollTo(1f);
         }

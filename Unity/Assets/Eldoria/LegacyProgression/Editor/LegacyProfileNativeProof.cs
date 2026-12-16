@@ -33,7 +33,7 @@ namespace Eldoria.LegacyProgression.Editor
             return root.GetComponentsInChildren<Button>(false).Single(b=>
                 (rowName==null||b.name==rowName)&&(label==null||b.GetComponentsInChildren<Text>(false).Any(t=>t.text==label)));
         }
-        static void ClickReal(Button b,Canvas canvas,Camera camera,EventSystem events,Report report)
+        static float ClickReal(Button b,Canvas canvas,Camera camera,EventSystem events,Report report)
         {
             Need(b&&b.isActiveAndEnabled&&b.interactable,"Missing actual button");
             Canvas.ForceUpdateCanvases();
@@ -52,8 +52,10 @@ namespace Eldoria.LegacyProgression.Editor
             var data=new PointerEventData(events){position=pos,button=PointerEventData.InputButton.Left};
             var hits=new List<RaycastResult>();canvas.GetComponent<GraphicRaycaster>().Raycast(data,hits);
             Need(hits.Count>0&&ExecuteEvents.GetEventHandler<IPointerClickHandler>(hits[0].gameObject)==b.gameObject,"First UI hit is not "+b.name);
+            float scrollBefore=scroll?scroll.verticalNormalizedPosition:1f;
             ExecuteEvents.Execute(b.gameObject,data,ExecuteEvents.pointerClickHandler);
             report.firstHits++;Canvas.ForceUpdateCanvases();
+            return scrollBefore;
         }
         static RankingDetailSnapshot Fixture(RankingKind kind,int offset)
         {
@@ -102,10 +104,17 @@ namespace Eldoria.LegacyProgression.Editor
                         Need(host.GetComponentsInChildren<Image>(false).Any(i=>i.sprite==LegacyProfileArt.Get(LegacyProfileArt.SectionIcon(s,null))),"Missing live section emblem");
                         Capture(camera,rt,outDir,label,s.ToString(),shots);
                     }
-                    ClickReal(FindButton(host,null,"Clasificaciones"),can,camera,events,report);
+                    panel.Close();
+                    Need(!panel.TryOpenRankings()&&!panel.IsOpen,"B5 must still respect the canonical chapter unlock");
+                    gateway.State.ChapterThree.RankUnlocked=true;
+                    Need(panel.TryOpenRankings()&&panel.IsOpen,"The ranking entry must land directly on the hub");
+                    Need(host.GetComponentsInChildren<Button>(false).Count(b=>b.name.StartsWith("Entry ranking:"))==6,"Direct entry category count");
                     foreach(RankingKind kind in Enum.GetValues(typeof(RankingKind)))
                     {
-                        ClickReal(FindButton(host,"Entry ranking:"+kind),can,camera,events,report);
+                        var entry=FindButton(host,"Entry ranking:"+kind);
+                        var hub=entry.GetComponentInParent<ScrollRect>();
+                        Need(hub,"Rankings hub must scroll in the existing panel");
+                        float before=ClickReal(entry,can,camera,events,report);
                         Need(host.GetComponentsInChildren<Text>(false).Any(t=>t.text=="Clasificación no disponible"),"Offline must be honest");
                         Need(!host.GetComponentsInChildren<LegacyProfileRow>(false).Any(r=>r.name.StartsWith("Entry place:")),"Offline contains fake rows");
                         Capture(camera,rt,outDir,label,kind+"-offline",shots);
@@ -116,10 +125,13 @@ namespace Eldoria.LegacyProgression.Editor
                         Need(host.GetComponentsInChildren<LegacyProfileRow>(false).Count(r=>r.name.StartsWith("Entry place:"))==8,"Fixture row count");
                         Capture(camera,rt,outDir,label,kind+"-fixture",shots);
                         ClickReal(FindButton(host,"Entry back-ranking"),can,camera,events,report);
-                        panel.BindRankingPages(null);
                         Need(host.GetComponentsInChildren<Button>(false).Count(b=>b.name.StartsWith("Entry ranking:"))==6,"Hub return");
+                        Need(Mathf.Abs(hub.verticalNormalizedPosition-before)<=.03f,"Back did not restore the hub scroll for "+kind);
+                        panel.BindRankingPages(null);
                     }
-                    panel.Close();gateway.State.BastionLevel=1;panel.Open();
+                    panel.Close();gateway.State.BastionLevel=1;
+                    Need(!panel.TryOpenRankings()&&!panel.IsOpen,"Legacy Bastion gate must also hold");
+                    panel.Open();
                     Need(!host.GetComponentsInChildren<Button>(false).Any(b=>b.GetComponentsInChildren<Text>(false).Any(t=>t.text=="Clasificaciones")),"Locked B1 navigation");
                     panel.Close();
                 }finally{
