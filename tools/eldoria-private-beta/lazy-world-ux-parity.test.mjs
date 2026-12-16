@@ -41,6 +41,53 @@ test('lazy-world game host restores exactly to unchanged 19-overlay UX baseline'
   exactlyOne(host,marker);
   let back=host.replace(front,oldReady).replace(city,'').replace(defer,'').replace(marker,'')
     .replace(navigation,'').replace(selectionCancel,'');
+  // PR201 replaces only the renderers and preserves their original focus
+  // corner geometry. Accept exactly this audited visual adapter, not a
+  // regex or arbitrary method-body change. Every other byte stays frozen.
+  const originalFocus="  static void AddFocusRenderers(GameObject root,System.Collections.Generic.List<Vector3> points){\n   if(!root||!root.activeInHierarchy)return;\n   foreach(var renderer in root.GetComponentsInChildren<Renderer>())\n    if(renderer.enabled&&!renderer.forceRenderingOff&&(renderer is MeshRenderer||renderer is SkinnedMeshRenderer))\n     AddFocusBox(renderer.localBounds,renderer.localToWorldMatrix,points);\n  }\n";
+  const migratedFocus="  static void AddFocusRenderers(GameObject root,System.Collections.Generic.List<Vector3> points){\n   if(!root||!root.activeInHierarchy)return;\n   var paintedBuildings=root.GetComponentsInChildren<ValoriaPaintedBuilding>();\n   foreach(var building in paintedBuildings)building.AppendCorners(points,true);\n   foreach(var renderer in root.GetComponentsInChildren<Renderer>())\n    if(!System.Array.Exists(paintedBuildings,b=>b.paint==renderer)&&renderer.enabled&&!renderer.forceRenderingOff&&(renderer is MeshRenderer||renderer is SkinnedMeshRenderer))\n     AddFocusBox(renderer.localBounds,renderer.localToWorldMatrix,points);\n  }\n";
+  if(back.includes(migratedFocus)){
+    exactlyOne(back,migratedFocus);
+    back=back.replace(migratedFocus,originalFocus);
+  }
+  exactlyOne(back,originalFocus);
+  // The IV wood-return fix revalidates the displayed offer after a passive tick.
+  // Remove only those two exact additions before comparing every remaining byte.
+  const gatherBindings = [
+    `    if(b.Action?.Kind=="Gather")binding.RememberWorldGatherOffer(b.Action,s,english,current=>WorldGatherStillEnabled(current,selected));
+`,
+    `  bool WorldGatherStillEnabled(PlayerState current,string target){
+   if(boundGateway.Snapshot().Revision!=current.Revision)return false;
+   var fresh=world.Inspect(target);
+   if(!fresh.Enabled||fresh.Kind!="Gather"||fresh.TargetId!=target)return false;
+   foreach(var march in MarchCapacityRules.WorldMarches(current))
+    if(march.Phase!="idle"&&march.TargetId==target)return false;
+   return boundGateway.Snapshot().Revision==current.Revision;
+  }
+`
+  ];
+  for (const binding of gatherBindings) back = back.replace(exactlyOne(back, binding), '');
+  // These bindings attach the approved districts to the same city root and
+  // follow the existing camera and state transitions. Preserve the original
+  // calls and verify every other byte of the gameplay host against Main.
+  const districts = [
+    ['  ValoriaCityDistrictPresentation cityDistricts;\n', ''],
+    [`   if(city.GetComponent<ValoriaCityModelPaint>()){
+    var districts=new GameObject("Valoria painted urban districts");districts.transform.SetParent(transform,false);
+    cityDistricts=districts.AddComponent<ValoriaCityDistrictPresentation>();
+    cityDistricts.Initialize(this);
+   }
+`, ''],
+    ['   if(cityDistricts)cityDistricts.gameObject.SetActive(!open);\n', ''],
+    ['  public void Apply(PlayerState state){city.Apply(state);if(cityDistricts)cityDistricts.Apply(state);}',
+     '  public void Apply(PlayerState state)=>city.Apply(state);']
+  ];
+  for (const [binding, original] of districts) back=back.replace(exactlyOne(back,binding),original);
+  // PR201: invert only the audited, read-only encounter-sheet presentation.
+  // The actual command, save, camera and all remaining bytes stay frozen.
+  const originalEncounter="    var b=new RoyalBuilding{Id=selected,Name=TargetName(selected),Function=DestinationSummary(selected,s),State=action.Label};\n";
+  const migratedEncounter="    var creature=LocalGateway.Creature(s,selected);\n    var b=new RoyalBuilding{Id=selected,State=action.Label};\n    if(creature!=null){\n     // Use the same saved identity and reward table as the actual battle.\n     var stats=WorldCreatureCatalog.For(creature.CreatureKind,creature.Level);\n     b.Level=creature.Level;\n     b.Name=creature.CreatureKind==\"boar\"?L(\"Jabalí\",\"Boar\"):L(\"Engendro\",\"Spawn\");\n     b.Function=creature.Alive?L(\"Botín en caso de victoria: \",\"Victory loot: \")+\n      Reward(stats.RewardWood,stats.RewardStone):L(\"Reapareciendo\",\"Respawning\");\n    }else{\n     b.Name=TargetName(selected);b.Function=DestinationSummary(selected,s);\n     if(selected==\"engendro-valoria\")b.Level=Eldoria.PlayerClarityRuntime.CampaignTier(selected);\n    }\n";
+  back=back.replace(exactlyOne(back,migratedEncounter),originalEncounter);
   assert.equal(back,frozen,'Unrelated UX, telemetry, progress, mailbox or save behavior changed');
 });
 

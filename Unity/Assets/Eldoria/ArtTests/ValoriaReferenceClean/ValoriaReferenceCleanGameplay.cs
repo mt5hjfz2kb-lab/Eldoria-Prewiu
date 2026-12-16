@@ -110,7 +110,7 @@ namespace Eldoria.ReferenceClean {
   }
   public void Apply(PlayerState s){
    if(Parcels!=null)Parcels.Apply(s);
-   if(BastionTwo!=null){BastionTwo.SetActive(s.BastionLevel>=2);if(BastionOne!=null)BastionOne.SetActive(s.BastionLevel<2);}
+   if(BastionTwo!=null){var paint=BastionTwo.GetComponent<ValoriaPaintedBuilding>();if(paint)paint.ShowTier(s.BastionLevel);BastionTwo.SetActive(s.BastionLevel>=2);if(BastionOne!=null)BastionOne.SetActive(s.BastionLevel<2);}
   }
   public void Home(){Controls.ResetView();}
   public void Pan(Vector2 delta){Controls.PanBy(delta);}

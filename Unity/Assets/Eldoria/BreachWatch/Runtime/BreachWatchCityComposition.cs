@@ -12,7 +12,7 @@ namespace Eldoria.BreachWatch
     /// disappeared. That is a world-framing problem, not a button-skin problem.
     ///
     /// This adapter changes only the active city camera when portrait starts
-    /// or orientation changes. It never changes meshes, terrain, saves or the
+    /// or orientation changes. It leaves gameplay geometry, saved progress and the
     /// canonical homeZoom; it never runs against the regional/world camera.
     /// A user's subsequent pan/pinch remains under canonical controls.
     /// </summary>
@@ -187,6 +187,18 @@ namespace Eldoria.BreachWatch
         {
             bounds=default;
             if(!gameObject)return false;
+            // Preserve the original camera contract when the old renderers
+            // have been removed. The paint quad is tilted and has a different
+            // world AABB; using it to frame the city changes the original
+            // camera center and can push real build labels offscreen.
+            // The bake retained the enabled source renderer bounds and their
+            // transforms purely as data, without instantiating old artwork.
+            var painted=gameObject.GetComponent<ValoriaPaintedBuilding>();
+            if(painted)
+            {
+                bounds=painted.SourceRendererBounds();
+                return bounds.size.sqrMagnitude>=.00001f;
+            }
             bool found=false;
             foreach(var renderer in gameObject.GetComponentsInChildren<Renderer>(true))
             {
@@ -210,6 +222,26 @@ namespace Eldoria.BreachWatch
             originalZoom=cityCamera.orthographicSize;
             originalPosition=cityCamera.transform.position;
             Layout(pixelWidth,pixelHeight);
+        }
+
+        // Called only on the world-to-city transition, after both HUDs have
+        // switched to the city camera. Main already knows how to project the
+        // parcel and keep it clear of the HUD. Do not select or dispatch input.
+        public void FitBarracksOnReturn()
+        {
+            if(!host || !host.Ready || host.InWorld || !cityCamera ||
+               host.City.Gateway.Snapshot().BastionLevel!=2)return;
+            var target=host.FindTarget("barracks");
+            if(!target || !target.isActiveAndEnabled)return;
+            Canvas.ForceUpdateCanvases();
+            var model=target.gameObject;
+            bool framed=host.IsTargetFramed(model,out var before,out var safe);
+            if(!framed)host.Focus(model);
+            bool after=host.IsTargetFramed(model,out var result,out var visible);
+#if UNITY_EDITOR
+            Debug.Log("VALORIA_RETURN_II before="+before+" safe="+safe+" after="+result+
+                " visible="+visible+" framed="+after+" zoom="+cityCamera.orthographicSize);
+#endif
         }
 
         public void Layout(int pixelWidth,int pixelHeight)

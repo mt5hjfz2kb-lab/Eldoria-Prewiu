@@ -33,9 +33,9 @@ namespace Eldoria.BreachWatch
         public void Initialize(Canvas oldCanvas)
         {
             retired=oldCanvas;
-            stone=Resources.Load<Sprite>("VigiliaArt/PremiumSurfaces/panel_fill");
-            action=Resources.Load<Sprite>("VigiliaArt/PremiumSurfaces/burgundy_action");
-            emptyHero=Resources.Load<Sprite>("VigiliaArt/CleanRoom/nav_helm");
+            stone=Resources.Load<Sprite>("ValoriaModular25D/UI/CoronaBrecha/activity_panel_wide");
+            action=Resources.Load<Sprite>("ValoriaModular25D/UI/CoronaBrecha/action_arcane");
+            emptyHero=Resources.Load<Sprite>("ValoriaModular25D/UI/CoronaBrecha/icon_heroes");
             for(int i=0;i<3;i++)resources[i]=Resources.Load<Sprite>("VigiliaArt/FreshArt/"+(i==0?"wood":i==1?"stone":"food"));
             if(!retired || !stone || !action || !emptyHero || !resources[0] || !resources[1] || !resources[2])
                 throw new InvalidOperationException("Production Vigilia source artwork missing");
@@ -48,33 +48,61 @@ namespace Eldoria.BreachWatch
                 labels.SetParent(transform,false);labels.SetAsFirstSibling();
                 labels.anchorMin=Vector2.zero;labels.anchorMax=Vector2.one;
                 labels.offsetMin=labels.offsetMax=Vector2.zero;
+                InstallJourneyNameplates(labels);
             }
             var identity=retired.GetComponentInChildren<Eldoria.PlayerClarity.RoyalPlayerNamePrompt>(true);
             if(identity)
             {
                 var root=(RectTransform)identity.transform;
                 root.SetParent(transform,false);root.SetAsLastSibling();
+                ValoriaControllerArtwork.Mark(root);
                 root.anchorMin=Vector2.zero;root.anchorMax=Vector2.one;
                 root.offsetMin=root.offsetMax=Vector2.zero;
-                foreach(var border in root.GetComponentsInChildren<Outline>(true))border.enabled=false;
-                foreach(var plate in root.GetComponentsInChildren<Image>(true))
-                {
-                    if(plate.transform==root){plate.color=new Color(.025f,.022f,.025f,.90f);continue;}
-                    if(plate.name=="Inner vellum" || plate.name=="Thin golden divider")
-                    {plate.enabled=false;continue;}
-                    plate.sprite=plate.GetComponent<Button>()?action:stone;
-                    plate.type=Image.Type.Sliced;plate.color=Color.white;
-                    var control=plate.GetComponent<Selectable>();
-                    if(control){control.targetGraphic=plate;control.transition=Selectable.Transition.None;}
-                }
-                foreach(var label in root.GetComponentsInChildren<Text>(true))
-                    label.color=label.name=="Validation"?new Color(1f,.58f,.42f):new Color(.96f,.91f,.80f);
-                var presentation=root.GetComponent<BreachWatchIdentityPresentation>();
-                if(!presentation)presentation=root.gameObject.AddComponent<BreachWatchIdentityPresentation>();
-                if(!presentation.Install(root))throw new InvalidOperationException("Vigilia identity artwork missing");
             }
+            Canvas.preWillRenderCanvases+=FitRegionalInk;
             Canvas.willRenderCanvases+=Enforce;
             Enforce();
+        }
+        // Experimental's projected city and world controls share one rune face.
+        // Leave Main's projection, collider, Button and event handlers in place.
+        readonly List<ValoriaNameplateInk> regionalInk=new List<ValoriaNameplateInk>();
+        RectTransform cartouche;
+        void InstallJourneyNameplates(RectTransform layer)
+        {
+            var rune=Resources.Load<Sprite>("ValoriaModular25D/UI/CoronaBrecha/world_rune");
+            if(!rune)throw new InvalidOperationException("Experimental journey nameplate assets missing");
+            foreach(var label in layer.GetComponentsInChildren<Eldoria.UI.RoyalGold.BuildingLabel>(true))
+            {
+                if(!label.Select || !label.Label || !label.Select.targetGraphic)continue;
+                var old=label.Select.targetGraphic;
+                if(old is Image installed && installed.sprite==rune)continue;
+                var plate=new GameObject("Valoria nameplate",typeof(RectTransform),typeof(CanvasRenderer),typeof(Image));
+                plate.layer=old.gameObject.layer;
+                var image=plate.GetComponent<Image>();
+                var rect=image.rectTransform;
+                rect.SetParent(old.transform,false);
+                rect.SetAsFirstSibling();
+                rect.anchorMin=Vector2.zero;rect.anchorMax=Vector2.one;
+                rect.offsetMin=rect.offsetMax=Vector2.zero;
+                image.sprite=rune;
+                image.raycastTarget=old.raycastTarget;
+                old.enabled=false;
+                label.Select.targetGraphic=image;
+                if(label.name!="Guidance sawmill" && label.name!="Guidance barracks" && label.name!="Guidance granary")
+                {
+                    var ink=plate.AddComponent<ValoriaNameplateInk>();
+                    ink.Bind(label);
+                    regionalInk.Add(ink);
+                }
+                // BuildingLabel.Compact sizes the raycast rect from the Main font.
+                label.Label.color=new Color32(248,238,220,255);
+            }
+            // Clamped projections can stack in portrait. Keep the return label
+            // above sibling world labels only, below the HUD and modal stack.
+            // Retain every original button, projected rect and event handler.
+            cartouche=GetComponent<BreachWatchHud>().BuildingPanel;
+            var city=layer.Find("Guidance valoria-map-city");
+            if(city)city.SetAsLastSibling();
         }
         // Enumerate decorative donors only. Real heroes, troops, nodes and
         // mission illustrations remain the same authoritative game content.
@@ -99,11 +127,15 @@ namespace Eldoria.BreachWatch
             // illustration/material nodes qualify. Old painters stay retired.
             var recovered=graphic.GetComponentInParent<BreachWatchRecoveredRetentionArt>();
             if(recovered && recovered.Owns(graphic))return false;
+            // Only exact, non-interactive controller-owned paintings qualify.
+            // A second copy of the texture or a namesake remains retired.
+            if(ValoriaControllerArtwork.OwnsRetentionPainting(graphic))return false;
             if(graphic.name.StartsWith("Vigilants / original paint plane / "))return true;
             if(graphic.name.StartsWith("March art / "))return true;
             string type=graphic.GetType().Name;
             if(graphic is RawImage content)
-                return IsRetiredTexture(content.texture);
+                return IsRetiredTexture(content.texture) &&
+                    !ValoriaControllerArtwork.OwnsCanonicalHeroPaint(content);
             // Old procedural UI paint is not a valid fallback in production.
             if(type=="RoyalResourcePictogram" || type=="RoyalIconGraphic")return true;
             if(graphic is Image marker && graphic.name.StartsWith("Clarity / ") && !marker.sprite)return true;
@@ -112,6 +144,75 @@ namespace Eldoria.BreachWatch
             if(graphic is Image image)return IsRetiredTexture(image.sprite?image.sprite.texture:null);
             if(graphic is RawImage raw)return IsRetiredTexture(raw.texture);
             return false;
+        }
+        RectTransform tierLayer;
+        readonly List<Rect> reserved=new List<Rect>(24);
+        readonly Vector3[] tierCorners=new Vector3[4];
+
+        Rect TierBounds(RectTransform item)
+        {
+            item.GetWorldCorners(tierCorners);
+            Vector2 lo=tierLayer.InverseTransformPoint(tierCorners[0]);
+            Vector2 hi=tierLayer.InverseTransformPoint(tierCorners[2]);
+            return Rect.MinMaxRect(lo.x,lo.y,hi.x,hi.y);
+        }
+
+        bool Available(Rect box)
+        {
+            var bounds=tierLayer.rect;
+            if(box.xMin<bounds.xMin || box.yMin<bounds.yMin ||
+               box.xMax>bounds.xMax || box.yMax>bounds.yMax)return false;
+            box.xMin-=2f;box.yMin-=2f;box.xMax+=2f;box.yMax+=2f;
+            foreach(var obstacle in reserved)if(box.Overlaps(obstacle))return false;
+            return true;
+        }
+
+        // PlayerClarityRuntime projects these non-interactive badges afresh
+        // on every render. Only move their artwork, never the projected buttons.
+        void SeparateTiers()
+        {
+            if(!tierLayer || !tierLayer.gameObject.activeInHierarchy)return;
+            reserved.Clear();
+            foreach(var ink in regionalInk)
+                if(ink && ink.isActiveAndEnabled)reserved.Add(TierBounds((RectTransform)ink.transform));
+            if(reserved.Count==0)return;
+            if(cartouche && cartouche.gameObject.activeInHierarchy)reserved.Add(TierBounds(cartouche));
+            for(int i=0;i<tierLayer.childCount;i++)
+            {
+                var badge=tierLayer.GetChild(i) as RectTransform;
+                if(!badge || !badge.gameObject.activeInHierarchy ||
+                   !badge.TryGetComponent<Image>(out var face) || face.raycastTarget)continue;
+                var box=TierBounds(badge);
+                if(!Available(box))
+                {
+                    var best=box;
+                    float distance=float.PositiveInfinity;
+                    foreach(var obstacle in reserved)
+                    {
+                        for(int side=0;side<4;side++)
+                        {
+                            var candidate=box;
+                            if(side==0)candidate.y=obstacle.yMax+4f;
+                            if(side==1)candidate.y=obstacle.yMin-box.height-4f;
+                            if(side==2)candidate.x=obstacle.xMax+4f;
+                            if(side==3)candidate.x=obstacle.xMin-box.width-4f;
+                            float delta=(candidate.center-box.center).sqrMagnitude;
+                            if(delta>=distance || !Available(candidate))continue;
+                            distance=delta;best=candidate;
+                        }
+                    }
+                    badge.anchoredPosition+=best.center-box.center;
+                    box=best;
+                }
+                reserved.Add(box);
+            }
+        }
+
+        void FitRegionalInk()
+        {
+            // BuildingLabel projects in LateUpdate. Fit before Unity rebuilds meshes,
+            // including synchronous Canvas.ForceUpdateCanvases on rotation.
+            foreach(var ink in regionalInk)if(ink)ink.Fit(cartouche);
         }
         public void Enforce()
         {
@@ -122,9 +223,13 @@ namespace Eldoria.BreachWatch
                 // The clarity adapter can bind after the HUD on a later frame.
                 // Reparent its one live projection layer, preserving its own
                 // camera/collision placement, tier values and visibility rules.
-                var clarity=retired.transform.Find("Player clarity / non-interactive projected labels") as RectTransform;
-                if(clarity)
+                for(int i=retired.transform.childCount-1;i>=0;i--)
                 {
+                    var clarity=retired.transform.GetChild(i) as RectTransform;
+                    if(!clarity || clarity.name!="Player clarity / non-interactive projected labels")continue;
+                    tierLayer=clarity;
+                    Canvas.willRenderCanvases-=SeparateTiers;
+                    Canvas.willRenderCanvases+=SeparateTiers;
                     clarity.SetParent(transform,false);clarity.SetAsFirstSibling();
                     clarity.anchorMin=Vector2.zero;clarity.anchorMax=Vector2.one;
                     clarity.offsetMin=clarity.offsetMax=Vector2.zero;
@@ -140,11 +245,13 @@ namespace Eldoria.BreachWatch
                 if(oldGroup){oldGroup.alpha=0f;oldGroup.blocksRaycasts=false;oldGroup.interactable=false;}
                 var oldInput=retired.GetComponent<GraphicRaycaster>();
                 if(oldInput)oldInput.enabled=false;
-                GetComponentsInChildren<Graphic>(true,graphics);
+                GetComponentsInChildren<Graphic>(false,graphics);
                 foreach(var graphic in graphics)
                 {
                     // The old parchment used dark ink. Its replacement is
                     // stone, so retain live text but restore readable contrast.
+                    if(!graphic || !graphic.gameObject.activeInHierarchy)continue;
+                    if(ValoriaControllerArtwork.Owns(graphic))continue;
                     if(graphic is Text contract)
                     {
                         var recovered=contract.GetComponentInParent<BreachWatchRecoveredRetentionArt>();
@@ -154,8 +261,7 @@ namespace Eldoria.BreachWatch
                         else if(contract.name=="Real scout order reward and status")
                             contract.color=new Color(.96f,.91f,.80f,1f);
                     }
-                    if(!graphic || !graphic.gameObject.activeInHierarchy ||
-                       !IsRetiredPainter(graphic))continue;
+                    if(!IsRetiredPainter(graphic))continue;
                     // Parallax children contain independent original PNGs;
                     // disabling their parent Graphic does not hide them.
                     // Never replace clipped cut-outs with clipped stone tiles.
@@ -270,20 +376,22 @@ namespace Eldoria.BreachWatch
             var rect=go.GetComponent<RectTransform>();rect.SetParent(original.transform,false);
             rect.anchorMin=Vector2.zero;rect.anchorMax=Vector2.one;rect.offsetMin=rect.offsetMax=Vector2.zero;
             int kind=original.Icon;
-            if(kind==13 || kind==14)
+            if(kind==11 || kind==13 || kind==14)
             {
-                var text=go.AddComponent<Text>();text.text=kind==13?"−":"+";
+                var text=go.AddComponent<Text>();text.text=kind==11?"×":kind==13?"−":"+";
                 text.font=Resources.Load<Font>("VigiliaArt/Fonts/SourceSans3-Semibold");
                 text.fontSize=24;text.alignment=TextAnchor.MiddleCenter;
                 text.resizeTextForBestFit=true;text.resizeTextMinSize=10;text.resizeTextMaxSize=24;
                 text.color=new Color(.96f,.91f,.80f);text.raycastTarget=false;return text;
             }
-            string asset=kind==0?"CleanRoom/profile":kind==4?"CleanRoom/nav_helm":
-                kind==5?"CleanRoom/nav_swords":kind==6?"CleanRoom/mission":
-                kind==7?"CleanRoom/nav_provisions":kind==9?"CleanRoom/nav_castle":
-                kind==11?"OwnerControls/close_medallion":kind==17?"CleanRoom/nav_raven":null;
+            string asset=kind switch
+            {
+                0=>"identity_crest", 4=>"icon_heroes", 5=>"icon_army", 6=>"icon_task",
+                7=>"icon_supplies", 8=>"icon_world", 9=>"icon_city", 15=>"icon_hammer",
+                16=>"icon_world", 17=>"icon_scroll", _=>null
+            };
             var sprite=kind>=1 && kind<=3?resources[kind-1]:
-                asset!=null?Resources.Load<Sprite>("VigiliaArt/"+asset):null;
+                asset!=null?Resources.Load<Sprite>("ValoriaModular25D/UI/CoronaBrecha/"+asset):null;
             if(sprite)
             {
                 var image=go.AddComponent<Image>();image.sprite=sprite;
@@ -298,12 +406,17 @@ namespace Eldoria.BreachWatch
 
         public string FirstVisibleRetiredPainting()
         {
-            GetComponentsInChildren<Graphic>(true,graphics);
+            GetComponentsInChildren<Graphic>(false,graphics);
             foreach(var graphic in graphics)
                 if(graphic && graphic.isActiveAndEnabled && IsRetiredPainter(graphic))
                     return graphic.name+" / "+graphic.GetType().Name;
             return "";
         }
-        void OnDestroy(){Canvas.willRenderCanvases-=Enforce;}
+        void OnDestroy()
+        {
+            Canvas.preWillRenderCanvases-=FitRegionalInk;
+            Canvas.willRenderCanvases-=SeparateTiers;
+            Canvas.willRenderCanvases-=Enforce;
+        }
     }
 }

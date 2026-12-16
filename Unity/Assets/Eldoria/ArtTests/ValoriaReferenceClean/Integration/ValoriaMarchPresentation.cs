@@ -12,10 +12,11 @@ namespace Eldoria.ReferenceClean {
  // Read-only presentation of the ONE authoritative save and clock. No simulation or rewards here.
  public sealed class ValoriaMarchPresentation:MonoBehaviour {
   ValoriaIntegratedWorld host;
-  RectTransform layer,objective,vigilantAccess,scoutAccess;
+  RectTransform layer,objective,vigilantAccess,scoutAccess,navigation;
   readonly List<Button> buttons=new List<Button>();
-  readonly List<RoyalText> hudTexts=new List<RoyalText>();
+  readonly List<Text> hudTexts=new List<Text>();
   readonly List<Rect> occupied=new List<Rect>();
+  readonly List<float> placementXs=new List<float>(),placementYs=new List<float>();
   readonly RectTransform[] standards=new RectTransform[3];
   readonly RoyalText[] numbers=new RoyalText[3],labels=new RoyalText[3];
   readonly RoyalIconGraphic[] arrows=new RoyalIconGraphic[3];
@@ -29,6 +30,7 @@ namespace Eldoria.ReferenceClean {
   readonly MarchState investigationMarch=new MarchState{TargetId="fissure-valoria",HeroId="aldric",Phase="investigating"};
   readonly long[] labelSeconds={-1,-1,-1};
   readonly int[] labelTroops={-1,-1,-1};
+  readonly bool[] labelEnglish=new bool[3];
   readonly string[] labelHeroes=new string[3],labelPhases=new string[3];
   static readonly Vector2[] Offsets={Vector2.zero,new Vector2(-200,0),new Vector2(200,0),
    new Vector2(0,120),new Vector2(0,-120),new Vector2(0,240),new Vector2(0,-240),new Vector2(-200,120),new Vector2(200,120),
@@ -55,6 +57,7 @@ namespace Eldoria.ReferenceClean {
   }
   public void Initialize(ValoriaIntegratedWorld value){
    host=value;
+   navigation=host.Hud.Navigation?(RectTransform)host.Hud.Navigation.transform:null;
    headers[0]=(RectTransform)host.Hud.Realm.transform;
    headers[1]=(RectTransform)host.Hud.Resources.transform;
    headers[2]=(RectTransform)host.Hud.Settings.transform;
@@ -88,13 +91,42 @@ namespace Eldoria.ReferenceClean {
    }
    Canvas.willRenderCanvases+=SynchronizeForCamera;
   }
+  // Move the existing read-only expedition layer onto the canvas that the player
+  // actually sees. Its transforms, route sample arrays and authoritative clock
+  // keep their original owners. The disabled historical HUD never paints a copy.
+  public void UseVisibleHud(RectTransform owner,RectTransform identity,RectTransform wallet,
+   RectTransform chapter,RectTransform dock,Font face){
+   if(layer.parent==owner)return;
+   var paper=RoyalGoldV41SourceArt.CoronaPocket();
+   if(!paper||!face)throw new InvalidOperationException("Experimental expedition materials missing");
+   layer.SetParent(owner,false);layer.SetAsFirstSibling();
+   layer.anchorMin=Vector2.zero;layer.anchorMax=Vector2.one;
+   layer.offsetMin=layer.offsetMax=Vector2.zero;
+   headers[0]=identity;headers[1]=wallet;headers[2]=null;
+   objective=chapter;navigation=dock;vigilantAccess=null;scoutAccess=null;
+   for(int i=0;i<standards.Length;i++){
+    var marker=standards[i];
+    var previous=marker.GetComponent<RoyalGoldV2FrameGraphic>();
+    if(previous){previous.enabled=false;Destroy(previous);}
+    var rect=CreateRect("Experimental expedition standard",marker,marker.gameObject.layer);
+    rect.anchorMin=Vector2.zero;rect.anchorMax=Vector2.one;
+    rect.offsetMin=rect.offsetMax=Vector2.zero;rect.SetAsFirstSibling();
+    var frame=rect.gameObject.AddComponent<MilitaryFrameImage>();
+    frame.Configure(true);frame.raycastTarget=false;
+    var back=labels[i].transform.parent.GetComponent<Image>();
+    back.sprite=paper;back.type=Image.Type.Sliced;back.color=Color.white;
+    numbers[i].font=labels[i].font=face;
+   }
+   nextSample=0;
+  }
   void Sample(){
    if(!host||!host.Ready)return;
    if(sampled==null||Time.unscaledTime>=nextSample){
     sampled=host.City.Gateway.Snapshot();nextSample=Time.unscaledTime+.1f;
     buttons.Clear();hudTexts.Clear();
-    host.Hud.GetComponentsInChildren<Button>(true,buttons);
-    host.Hud.GetComponentsInChildren<RoyalText>(true,hudTexts);
+    bool originalHud=layer.parent==host.Hud.transform;
+    layer.parent.GetComponentsInChildren<Button>(originalHud,buttons);
+    layer.parent.GetComponentsInChildren<Text>(originalHud,hudTexts);
    }
   }
   void LateUpdate(){
@@ -123,8 +155,8 @@ namespace Eldoria.ReferenceClean {
     if(header&&header.gameObject.activeInHierarchy)free.yMax=Mathf.Min(free.yMax,Bounds(header).yMin);
    var group=objective?objective.GetComponent<CanvasGroup>():null;
    if(objective&&objective.gameObject.activeInHierarchy&&(!group||group.alpha>.1f))free.yMax=Mathf.Min(free.yMax,Bounds(objective).yMin);
-   if(host.Hud.Navigation&&host.Hud.Navigation.gameObject.activeInHierarchy)
-    free.yMin=Mathf.Max(free.yMin,Bounds((RectTransform)host.Hud.Navigation.transform).yMax);
+   if(navigation&&navigation.gameObject.activeInHierarchy)
+    free.yMin=Mathf.Max(free.yMin,Bounds(navigation).yMax);
    if(vigilantAccess&&vigilantAccess.gameObject.activeInHierarchy)free.yMin=Mathf.Max(free.yMin,Bounds(vigilantAccess).yMax);
    if(scoutAccess&&scoutAccess.gameObject.activeInHierarchy)free.yMin=Mathf.Max(free.yMin,Bounds(scoutAccess).yMax);
    // Include the full caption below each standard, above shortcuts and navigation.
@@ -145,28 +177,63 @@ namespace Eldoria.ReferenceClean {
    }
    foreach(var text in hudTexts){
     if(!text||!text.isActiveAndEnabled||text.transform.IsChildOf(layer)||
+       (layer.parent==host.Hud.transform && !(text is RoyalText))||
        string.IsNullOrEmpty(text.text)||text.text.Length>9||!text.text.Contains(":"))continue;
     if(text.GetComponentsInParent<CanvasGroup>().Any(g=>g.alpha<.1f))continue;
     // The existing world node timers also remain readable underneath their buttons.
     var r=Bounds(text.rectTransform);r.xMin-=7;r.xMax+=7;r.yMin-=7;r.yMax+=7;occupied.Add(r);
    }
   }
+  static Rect MarkerFootprint(Vector2 p,float scale)=>
+   Rect.MinMaxRect(p.x-96*scale,p.y-90*scale,p.x+96*scale,p.y+31*scale);
+  float PlacementPenalty(Vector2 candidate,float scale,int index){
+   var footprint=MarkerFootprint(candidate,scale);
+   float penalty=0;
+   foreach(var r in occupied)if(footprint.Overlaps(r))
+    penalty+=(Mathf.Min(footprint.xMax,r.xMax)-Mathf.Max(footprint.xMin,r.xMin))*
+     (Mathf.Min(footprint.yMax,r.yMax)-Mathf.Max(footprint.yMin,r.yMin));
+   for(int j=0;j<index;j++)if(active[j]&&footprint.Overlaps(MarkerFootprint(placed[j],scale)))
+    penalty+=1000000f;
+   return penalty;
+  }
+  static void AddPlacementAxis(List<float> axis,float value,float min,float max){
+   value=Mathf.Clamp(value,min,max);
+   if(!axis.Contains(value))axis.Add(value);
+  }
+  void CollectPlacementEdges(Rect obstacle,Rect free,float scale){
+   // The full marker, caption and direction arrow fit inside MarkerFootprint.
+   // One extra unit leaves clearance when touching an obstacle's edge.
+   AddPlacementAxis(placementXs,obstacle.xMin-97*scale,free.xMin,free.xMax);
+   AddPlacementAxis(placementXs,obstacle.xMax+97*scale,free.xMin,free.xMax);
+   AddPlacementAxis(placementYs,obstacle.yMin-32*scale,free.yMin,free.yMax);
+   AddPlacementAxis(placementYs,obstacle.yMax+91*scale,free.yMin,free.yMax);
+  }
   Vector2 Place(Vector2 actual,Rect free,float scale,int index){
    var origin=Clamp(actual,free);var best=origin;float bestPenalty=float.MaxValue;
+   // Keep the existing near-marker preferences when they already fit.
    foreach(var offset in Offsets){
     var candidate=Clamp(origin+offset*scale,free);
-    var footprint=Rect.MinMaxRect(candidate.x-96*scale,candidate.y-90*scale,candidate.x+96*scale,candidate.y+31*scale);
-    float penalty=0;
-    foreach(var r in occupied)if(footprint.Overlaps(r))
-     penalty+=(Mathf.Min(footprint.xMax,r.xMax)-Mathf.Max(footprint.xMin,r.xMin))*
-      (Mathf.Min(footprint.yMax,r.yMax)-Mathf.Max(footprint.yMin,r.yMin));
-    for(int j=0;j<index;j++)if(active[j]){
-     var d=candidate-placed[j];
-     if(Mathf.Abs(d.x)<190*scale&&Mathf.Abs(d.y)<116*scale)penalty+=1000000;
-    }
+    float penalty=PlacementPenalty(candidate,scale,index);
     if(penalty==0)return candidate;
     if(penalty<bestPenalty){best=candidate;bestPenalty=penalty;}
    }
+   // A narrow landscape strip can collapse every vertical offset and leave
+   // the third caption covering the first. Search actual free-area boundaries
+   // and the edges of live controls and earlier marker footprints, not a
+   // larger hard-coded camera offset. Reuse lists; do not resize or hide art.
+   placementXs.Clear();placementYs.Clear();
+   placementXs.Add(origin.x);placementXs.Add(free.xMin);placementXs.Add(free.xMax);
+   placementYs.Add(origin.y);placementYs.Add(free.yMin);placementYs.Add(free.yMax);
+   foreach(var obstacle in occupied)CollectPlacementEdges(obstacle,free,scale);
+   for(int j=0;j<index;j++)if(active[j])CollectPlacementEdges(MarkerFootprint(placed[j],scale),free,scale);
+   float closest=float.MaxValue;
+   foreach(float x in placementXs)foreach(float y in placementYs){
+    var candidate=new Vector2(x,y);
+    float distance=(candidate-origin).sqrMagnitude;
+    if(distance<closest&&PlacementPenalty(candidate,scale,index)==0){best=candidate;closest=distance;}
+   }
+   // If the actual HUD leaves no legal placement, keep the old least-penalty
+   // fallback visible; the native legibility gate must still reject overlap.
    return best;
   }
   public void SynchronizeForCamera(){
@@ -181,6 +248,15 @@ namespace Eldoria.ReferenceClean {
     operations[1]=operations[2]=null;
     if(investigation){int k=1;foreach(var m in MarchCapacityRules.WorldMarches(sampled))if(m.Phase!="idle"&&k<3)operations[k++]=m;}
     else if(sampled.ExtraMarches!=null)for(int i=0;i<Math.Min(2,sampled.ExtraMarches.Count);i++)operations[i+1]=sampled.ExtraMarches[i];
+    if(!host.InWorld || ((operations[0]==null||operations[0].Phase=="idle") &&
+       (operations[1]==null||operations[1].Phase=="idle") && (operations[2]==null||operations[2].Phase=="idle"))){
+     for(int i=0;i<3;i++){
+      active[i]=false;
+      if(standards[i].gameObject.activeSelf)standards[i].gameObject.SetActive(false);
+      if(routes[i].gameObject.activeSelf)routes[i].gameObject.SetActive(false);
+     }
+     return;
+    }
     var canvas=layer.GetComponentInParent<Canvas>();float scale=Mathf.Clamp(.70f/Mathf.Max(.1f,canvas.scaleFactor),.70f,1.60f);
     var free=FreeArea(scale);OccupiedAreas();var origin=host.FindTarget("valoria-map-city");
     for(int i=0;i<3;i++){
@@ -200,11 +276,11 @@ namespace Eldoria.ReferenceClean {
      var actual=Project(position);placed[i]=Place(actual,free,scale,i);
      standards[i].anchoredPosition=placed[i];standards[i].localScale=Vector3.one*scale;
      long seconds=Math.Max(0,(m.PhaseEndsUtcTicks-host.City.Clock.UtcTicks)/TimeSpan.TicksPerSecond);
-     if(labelSeconds[i]!=seconds||labelTroops[i]!=m.Troops.Total||labelHeroes[i]!=m.HeroId||labelPhases[i]!=m.Phase){
-      string hero=m.HeroId=="lyra"?"Lyra":m.HeroId=="aldric+lyra"?"Aldric + Lyra":"Aldric";
+     string hero=PartyCaption(m,host.English);
+     if(labelSeconds[i]!=seconds||labelTroops[i]!=m.Troops.Total||labelHeroes[i]!=hero||labelPhases[i]!=m.Phase||labelEnglish[i]!=host.English){
       labels[i].Put(hero+"\n"+(m.Phase=="investigating"?(host.English?"Fissure":"Fisura"):m.Troops.Total+(host.English?" troops":" tropas"))+" · "+
        (seconds/60)+":"+(seconds%60).ToString("00"));
-      labelSeconds[i]=seconds;labelTroops[i]=m.Troops.Total;labelHeroes[i]=m.HeroId;labelPhases[i]=m.Phase;
+      labelSeconds[i]=seconds;labelTroops[i]=m.Troops.Total;labelHeroes[i]=hero;labelPhases[i]=m.Phase;labelEnglish[i]=host.English;
      }
      bool outside=!free.Contains(actual)||(actual-placed[i]).sqrMagnitude>16f*scale*scale;arrows[i].gameObject.SetActive(outside);
      if(outside){var d=actual-placed[i];arrows[i].rectTransform.localRotation=Quaternion.Euler(0,0,Mathf.Atan2(d.y,d.x)*Mathf.Rad2Deg);}
@@ -213,6 +289,21 @@ namespace Eldoria.ReferenceClean {
      routes[i].SetPoints(points[i]);
     }
    }finally{projecting=false;}
+  }
+  static string PartyCaption(MarchState march,bool english){
+   var slots=march.HeroIds;
+   if(slots!=null && slots.Count>0){
+    int aldric=slots.IndexOf("aldric"),lyra=slots.IndexOf("lyra");
+    if(aldric>=0 && lyra>=0)return aldric<lyra?"Aldric + Lyra":"Lyra + Aldric";
+    if(aldric>=0)return "Aldric";
+    if(lyra>=0)return "Lyra";
+   }else{
+    // Older serialized marches carry only the original resolver key.
+    if(march.HeroId=="aldric+lyra")return "Aldric + Lyra";
+    if(march.HeroId=="aldric")return "Aldric";
+    if(march.HeroId=="lyra")return "Lyra";
+   }
+   return english?"No hero":"Sin héroe";
   }
   static Vector3 RoutePosition(MarchState march,Vector3 from,Vector3 to,float t){
    var route=march.Route;if(route==null||route.Count<2)return Vector3.Lerp(from,to,t);

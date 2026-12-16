@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 393140e8fbfa4b3289055a7c395e9ce8, type: 3}
+  m_Name: ValoriaWorldPortraits
+  m_EditorClassIdentifier:
+  timber: {fileID: 2800000, guid: cdc817f27a0157d992aa9ef37f8d7b57, type: 3}
+  quarry: {fileID: 2800000, guid: 360c6902347b5140a488ec23e5abb9ef, type: 3}
+  wolf: {fileID: 2800000, guid: 673bba468e235e6ca0fecad601818454, type: 3}
+  boar: {fileID: 2800000, guid: 9e994ab32cea58cd81ce568e6a6f6666, type: 3}
+  hunterCache: {fileID: 2800000, guid: 6eefb7d3ccbf548a962adb3a81d708f7, type: 3}
+  ashStalker: {fileID: 2800000, guid: 5896da935bc65dd39c20f1f8e3088c9e, type: 3}
+  fault: {fileID: 2800000, guid: a1104d6a7c0a5abc872bb5049b38ff73, type: 3}
+  camp: {fileID: 2800000, guid: 4c9034a5e3b85b98afc49fc8a95e5dc8, type: 3}
+  spawn: {fileID: 2800000, guid: a56aae95cd9f51118e6e4aa2794bd61d, type: 3}
+  ruin: {fileID: 2800000, guid: 98886722007c5bbda6df9f49b838ad93, type: 3}

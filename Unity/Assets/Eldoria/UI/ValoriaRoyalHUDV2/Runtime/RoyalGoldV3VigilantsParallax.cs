@@ -66,6 +66,17 @@ namespace Eldoria.UI.RoyalGold.V2
         // proof is true. Six distinct painterly pieces sit above a backplate
         // whose removed silhouettes are independently inpainted, no duplicates.
         public bool HasStructuralB11 => materialized && structuralB11;
+        public RawImage StructuralPlane(int index)=>HasStructuralB11 ? planeImages[index] : null;
+        public int VisibleStructuralPlanes
+        {
+            get
+            {
+                if(!HasStructuralB11)return 0;
+                int count=0;
+                foreach(var plane in planeImages)if(plane && plane.isActiveAndEnabled && plane.texture)count++;
+                return count;
+            }
+        }
         public int MaterializedPlaneCount => materialized ? planeImages.Length : 0;
         public Rect SourceUvForPlane(int index) => DepthUv[Mathf.Clamp(index,0,DepthUv.Length-1)];
 
@@ -259,6 +270,12 @@ namespace Eldoria.UI.RoyalGold.V2
         readonly Vector2[] road=new Vector2[Steps];
         bool live,roadBound;
         int cleared=-1;
+        bool unshadedPainting;
+        public void SetUnshadedPainting(bool value)
+        {
+            if(unshadedPainting==value)return;
+            unshadedPainting=value;SetVerticesDirty();
+        }
         public bool LivingScene => live;
         public int RoadStageCount => roadBound?Steps:0;
         public int ActualCleared => cleared;
@@ -374,7 +391,7 @@ namespace Eldoria.UI.RoyalGold.V2
 
         protected override void OnPopulateMesh(VertexHelper vh)
         {
-            if(!live)
+            if(!live || unshadedPainting)
             {
                 base.OnPopulateMesh(vh);
                 return;

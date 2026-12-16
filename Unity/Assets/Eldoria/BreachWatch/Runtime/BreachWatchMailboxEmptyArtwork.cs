@@ -14,6 +14,7 @@ namespace Eldoria.BreachWatch
         const string ArtworkKey = "VigiliaArt/MailboxArtwork/sealed_letter";
         Sprite illustration;
         bool loadAttempted;
+        public bool FitContentRect { get; set; }
 
         public static BreachWatchMailboxEmptyArtwork Install(RectTransform window)
         {
@@ -67,7 +68,7 @@ namespace Eldoria.BreachWatch
                 r.height > r.width;
             bool spaciousLandscape = r.width >= 1100f &&
                 r.height >= 650f && r.width > r.height;
-            if (!portrait && !spaciousLandscape) return;
+            if (!FitContentRect && !portrait && !spaciousLandscape) return;
 
             // Fit within the actual canonical mailbox window; no stretching,
             // new panel, extra message, click target or different art.
@@ -75,6 +76,8 @@ namespace Eldoria.BreachWatch
             float width = portrait
                 ? Mathf.Min(r.width * .78f, r.height * .30f * aspect)
                 : Mathf.Min(r.width * .32f, r.height * .41f * aspect);
+            if(FitContentRect)
+                width=Mathf.Min(r.width*.76f,r.height*.84f*aspect);
             float height = width / aspect;
             Vector2 center = new Vector2(r.center.x, r.yMin + r.height * .51f);
             Vector2 min = center - new Vector2(width, height) * .5f;

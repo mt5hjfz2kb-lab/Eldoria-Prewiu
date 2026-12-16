@@ -17,6 +17,8 @@ namespace Eldoria.World4XCanon
             public Eldoria.Presentation.WorldHotspot Hotspot;
             public GameObject Near, Far;
             public float NearScale;
+            public MeshRenderer Painted;
+            public float PaintScale=-1;
         }
         readonly Dictionary<string,Encounter> instances=new Dictionary<string,Encounter>();
         readonly Dictionary<string,GameObject> prefabs=new Dictionary<string,GameObject>();
@@ -24,8 +26,42 @@ namespace Eldoria.World4XCanon
         ICommandGateway gateway;
         RegionOneResourcePlacement placement;
         float nextSnapshot;
+        RegionOneModularArt modularArt;
+        MaterialPropertyBlock paintProperties;
+        // Use the same Unity bounds and scale operations as Main. The four
+        // measuring models are shared across encounters, always inactive and
+        // separate from the live target, which only contains the painting.
+        readonly Dictionary<string,GameObject> measures=new Dictionary<string,GameObject>();
+        Transform measureRoot;
+        GameObject Measure(string kind,string lod,Transform anchor,string id)
+        {
+            if(!measureRoot){
+                measureRoot=new GameObject("Inactive encounter measurements").transform;
+                measureRoot.gameObject.SetActive(false);
+                measureRoot.SetParent(host.WorldRoot.transform,true);
+            }
+            measureRoot.position=anchor.position;
+            string key=kind+":"+lod;
+            if(!measures.TryGetValue(key,out var model)){
+                model=MakeModel(kind,lod,measureRoot,id);
+                foreach(var renderer in model.GetComponentsInChildren<Renderer>(true))
+                    renderer.forceRenderingOff=true;
+                measures.Add(key,model);
+            }
+            model.transform.localRotation=Quaternion.Euler(0,Heading(id),0);
+            model.transform.localScale=Vector3.one*(kind=="boar"?7.5f:7.2f);
+            model.transform.localPosition=Vector3.zero;
+            return model;
+        }
+        static float Heading(string id)
+        {
+            float heading=0f;
+            foreach(char c in id)heading=(heading*31+c)%360;
+            return heading;
+        }
         public static void Install(Transform parent,ValoriaIntegratedWorld host,RegionOneResourcePlacement placement)
         {
+            var modular=parent.GetComponentInChildren<RegionOneModularArt>();
             var boarNear=Resources.Load<GameObject>("World4X/Creatures/RockBoarNear");
             var boarFar=Resources.Load<GameObject>("World4X/Creatures/RockBoarFar");
             var spawnNear=Resources.Load<GameObject>("World4X/Creatures/SpawnlingNear");
@@ -36,6 +72,8 @@ namespace Eldoria.World4XCanon
                 return;
             }
             var service=parent.gameObject.AddComponent<RegionOneCreaturePopulation>();
+            service.modularArt=modular;
+            service.paintProperties=new MaterialPropertyBlock();
             service.host=host;
             service.placement=placement;
             service.prefabs["boar:near"]=boarNear;
@@ -87,35 +125,57 @@ namespace Eldoria.World4XCanon
                     var collider=go.AddComponent<BoxCollider>();
                     collider.isTrigger=true;collider.center=new Vector3(0,5,0);
                     collider.size=new Vector3(12,10,12);
-                    var close=MakeModel(creature.CreatureKind,"near",go.transform,creature.TargetId);
-                    var far=MakeModel(creature.CreatureKind,"far",go.transform,creature.TargetId);
-                    float nearScale=RegionOneResourceModels.FitNearWidth(close,
-                        RegionOneReferenceNodes.BastionOneVisualWidth*(creature.CreatureKind=="boar"?.45f:.55f));
-                    entity=new Encounter{Hotspot=hot,Near=close,Far=far,NearScale=nearScale};
+                    if(modularArt){
+                        float width=RegionOneReferenceNodes.BastionOneVisualWidth*
+                            (creature.CreatureKind=="boar"?.45f:.55f);
+                        entity=new Encounter{Hotspot=hot,NearScale=1f};
+                        entity.Painted=modularArt.Place(go.transform,
+                            creature.CreatureKind=="boar"?"Boar":"Spawn",width,go.transform.position);
+                        var measure=Measure(creature.CreatureKind,"near",go.transform,creature.TargetId);
+                        entity.NearScale=RegionOneResourceModels.FitNearWidth(measure,width);
+                    }else{
+                        var close=MakeModel(creature.CreatureKind,"near",go.transform,creature.TargetId);
+                        var far=MakeModel(creature.CreatureKind,"far",go.transform,creature.TargetId);
+                        float nearScale=RegionOneResourceModels.FitNearWidth(close,
+                            RegionOneReferenceNodes.BastionOneVisualWidth*(creature.CreatureKind=="boar"?.45f:.55f));
+                        entity=new Encounter{Hotspot=hot,Near=close,Far=far,NearScale=nearScale};
+                    }
                     instances.Add(creature.TargetId,entity);
                 }
                 entity.Hotspot.transform.position=new Vector3(creature.X,creature.Y,creature.Z);
-                // Both source LODs use the same continuous scale at their switching distance.
-                float presence=Mathf.Lerp(2f,3.4f,Mathf.InverseLerp(36f,280f,zoom));
-                // Portrait's regional camera frames the same world with a larger
-                // orthographic size. Preserve a target's share of viewport height
-                // beyond the landscape reference, independently of device pixels.
-                if(!near)presence*=Mathf.Max(1f,zoom/280f);
-                float baseScale=creature.CreatureKind=="boar"?7.5f:7.2f;
-                float closePresence=Mathf.Lerp(entity.NearScale/baseScale,presence,
-                    Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(64f,110f,zoom)));
-                FitModel(entity.Near,creature.CreatureKind,closePresence,entity.Hotspot.transform);
-                FitModel(entity.Far,creature.CreatureKind,presence,entity.Hotspot.transform);
-                var shown=near?entity.Near:entity.Far;
-                var visibleBounds=shown.GetComponentsInChildren<Renderer>(true);
-                if(visibleBounds.Length>0)
-                {
-                    var bounds=visibleBounds[0].bounds;
-                    foreach(var renderer in visibleBounds)bounds.Encapsulate(renderer.bounds);
-                    var pick=(BoxCollider)entity.Hotspot.GetComponent<Collider>();
-                    pick.center=bounds.center-entity.Hotspot.transform.position;
-                    pick.size=Vector3.Max(bounds.size,new Vector3(12,10,12));
+                if(modularArt){
+                    // Sprite, underlying picking collider and world population
+                    // are ONE canonical encounter; no old 3D actor is spawned.
+                    float width=RegionOneReferenceNodes.BastionOneVisualWidth*
+                        (creature.CreatureKind=="boar"?.45f:.55f);
+                    float scale=near?1f:Mathf.Lerp(1f,1.95f,Mathf.InverseLerp(110f,280f,zoom))
+                        *Mathf.Max(1f,zoom/280f)*Mathf.Lerp(1f,.70f,Mathf.InverseLerp(280f,860f,zoom));
+                    scale*=Mathf.Lerp(1f,.65f,Mathf.InverseLerp(115f,760f,zoom));
+                    bool visible=creature.Alive&&!panorama;
+                    var position=entity.Hotspot.transform.position;
+                    float ground=host.WorldHome.y+RegionOneBlenderLandscape.Height(
+                        position.x-host.WorldHome.x,position.z-host.WorldHome.z);
+                    var click=(BoxCollider)entity.Hotspot.GetComponent<Collider>();
+                    click.enabled=visible;
+                    var anchor=entity.Hotspot.transform;
+                    var kind=creature.CreatureKind;
+                    SyncPick(entity,kind,zoom,near,
+                        Measure(kind,"near",anchor,creature.TargetId),
+                        Measure(kind,"far",anchor,creature.TargetId));
+                    position.y=ground+.08f;
+                    entity.Painted.transform.position=position;
+                    entity.Painted.enabled=visible;
+                    if(Mathf.Abs(scale-entity.PaintScale)>.0001f){
+                        entity.PaintScale=scale;
+                        paintProperties.SetFloat("_BillboardScale",scale);
+                        entity.Painted.SetPropertyBlock(paintProperties);
+                        entity.Painted.localBounds=new Bounds(
+                            Vector3.up*width*scale*.5f,Vector3.one*width*scale*2f);
+                    }
+                    continue;
                 }
+                // Only the non-modular legacy baseline creates two 3D LODs.
+                SyncPick(entity,creature.CreatureKind,zoom,near,entity.Near,entity.Far);
                 var alive=creature.Alive;
                 entity.Hotspot.GetComponent<Collider>().enabled=alive&&!panorama;
                 // Hide visual, impostor and shadows in panorama without removing state.
@@ -123,12 +183,35 @@ namespace Eldoria.World4XCanon
                 SetVisible(entity.Far,alive&&!panorama&&!near);
             }
         }
+        void SyncPick(Encounter entity,string kind,float zoom,bool near,GameObject close,GameObject far)
+        {
+            float presence=Mathf.Lerp(2f,3.4f,Mathf.InverseLerp(36f,280f,zoom));
+            // Portrait's regional camera frames the same world with a larger
+            // orthographic size. Preserve a target's share of viewport height
+            // beyond the landscape reference, independently of device pixels.
+            if(!near)presence*=Mathf.Max(1f,zoom/280f);
+            float baseScale=kind=="boar"?7.5f:7.2f;
+            float closePresence=Mathf.Lerp(entity.NearScale/baseScale,presence,
+                Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(64f,110f,zoom)));
+            FitModel(close,kind,closePresence,entity.Hotspot.transform);
+            FitModel(far,kind,presence,entity.Hotspot.transform);
+            var shown=near?close:far;
+            var visibleBounds=shown.GetComponentsInChildren<Renderer>(true);
+            if(visibleBounds.Length>0)
+            {
+                var bounds=visibleBounds[0].bounds;
+                foreach(var renderer in visibleBounds)bounds.Encapsulate(renderer.bounds);
+                var pick=(BoxCollider)entity.Hotspot.GetComponent<Collider>();
+                pick.center=bounds.center-entity.Hotspot.transform.position;
+                pick.size=Vector3.Max(bounds.size,new Vector3(12,10,12));
+            }
+        }
         GameObject MakeModel(string kind,string lod,Transform parent,string id)
         {
             var go=Instantiate(prefabs[kind+":"+lod],parent);
             go.name="Original Tripo "+kind+" "+lod+" "+id;
             go.transform.localPosition=Vector3.zero;
-            float heading=0;foreach(char c in id)heading=(heading*31+c)%360;
+            float heading=Heading(id);
             go.transform.localRotation=Quaternion.Euler(0,heading,0);
             go.transform.localScale=Vector3.one*(kind=="boar"?7.5f:7.2f);
             foreach(var t in go.GetComponentsInChildren<Transform>(true))t.gameObject.layer=29;
@@ -137,7 +220,7 @@ namespace Eldoria.World4XCanon
             // under the regional orthographic shadow cascade. Near PBR is intact.
             if(lod=="far"){
                 var look=host.WorldRoot.GetComponentInChildren<RegionOneLookDevelopment>(true);
-                if(look)look.ApplyMaterials(go);
+                if(look && !modularArt)look.ApplyMaterials(go);
             }
             var renderers=go.GetComponentsInChildren<Renderer>(true);
             if(renderers.Length>0)

@@ -117,10 +117,10 @@ namespace Eldoria.UI.RoyalGold.V2
             rect.gameObject.AddComponent<CanvasRenderer>();
             var label=rect.gameObject.AddComponent<Text>();
             bool heading=name=="Issue186 bag title"||name=="Issue186 saved kind";
-            var sharedFont=Resources.Load<Font>(heading?
-                "VigiliaArt/Fonts/CormorantGaramond-SemiBold":
-                "VigiliaArt/Fonts/LibreBaskerville-Regular");
-            label.font=sharedFont?sharedFont:RoyalGoldV41SourceArt.Serif;
+            var sharedFont=Resources.Load<Font>("VigiliaArt/Fonts/"+
+                (heading?"CormorantGaramond-SemiBold":"SourceSans3-Semibold"));
+            label.font=sharedFont?sharedFont:RoyalGoldV41SourceArt.Serif?
+                RoyalGoldV41SourceArt.Serif:Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             label.fontSize=size;label.color=color;label.alignment=alignment;
             label.horizontalOverflow=HorizontalWrapMode.Wrap;
             label.verticalOverflow=VerticalWrapMode.Truncate;
@@ -132,8 +132,8 @@ namespace Eldoria.UI.RoyalGold.V2
         {
             var rect=Rect(name,parent);
             rect.gameObject.AddComponent<CanvasRenderer>();
-            var authored=caption=="USAR"?Resources.Load<Sprite>(
-                "VigiliaArt/PremiumSurfaces/burgundy_action"):null;
+            var authored=Resources.Load<Sprite>("ValoriaModular25D/UI/CoronaBrecha/"+
+                (caption=="USAR"?"action_arcane":"world_rune"));
             Graphic frame;
             if(authored)
             {
@@ -150,8 +150,22 @@ namespace Eldoria.UI.RoyalGold.V2
             }
             var button=rect.gameObject.AddComponent<Button>();
             button.targetGraphic=frame;
+            // Exact donor CoronaPresentation.ButtonFeedback, local visual-only path.
+            button.transition=Selectable.Transition.ColorTint;
+            var state=button.colors;
+            state.normalColor=Color.white;
+            state.highlightedColor=new Color32(250,239,213,255);
+            state.selectedColor=new Color(.90f,.96f,.93f);
+            state.pressedColor=new Color(.74f,.82f,.77f,1f);
+            state.disabledColor=new Color(.55f,.57f,.56f,.7f);
+            state.fadeDuration=.09f;
+            button.colors=state;
             label=TextAt(name+" caption",rect,16,Ivory,TextAnchor.MiddleCenter);
             label.text=caption;
+            label.resizeTextForBestFit=true;
+            label.resizeTextMinSize=12;
+            label.resizeTextMaxSize=16;
+            label.horizontalOverflow=HorizontalWrapMode.Overflow;
             label.rectTransform.anchorMin=Vector2.zero;
             label.rectTransform.anchorMax=Vector2.one;
             label.rectTransform.offsetMin=label.rectTransform.offsetMax=Vector2.zero;
@@ -182,12 +196,14 @@ namespace Eldoria.UI.RoyalGold.V2
             panel=Rect("Issue186 saved resource bag",hud.transform);
             panel.anchorMin=Vector2.zero;panel.anchorMax=Vector2.one;
             panel.offsetMin=panel.offsetMax=Vector2.zero;
-            var sharedStone=Resources.Load<Sprite>("VigiliaArt/PremiumSurfaces/panel_fill");
+            var sharedStone=Resources.Load<Sprite>("ValoriaModular25D/UI/CoronaBrecha/wallet_inset");
             sharedTheme=sharedStone;
             var paper=Art(panel,sharedTheme?Color.white:Slate,true);
             if(sharedTheme){paper.sprite=sharedStone;paper.type=Image.Type.Simple;paper.preserveAspect=false;}
             header=Rect("Issue186 burgundy title panel",panel);
-            Art(header,sharedTheme?Color.clear:Wine);
+            var headArt=Art(header,sharedTheme?Color.clear:Wine);
+            headArt.sprite=Resources.Load<Sprite>("ValoriaModular25D/UI/CoronaBrecha/top_velvet_ribbon");
+            headArt.color=Color.white;
             rim=Rect("Issue186 antique outer trim",panel);
             rim.gameObject.AddComponent<CanvasRenderer>();
             var frame=rim.gameObject.AddComponent<RoyalGoldV2FrameGraphic>();
@@ -205,15 +221,8 @@ namespace Eldoria.UI.RoyalGold.V2
                 Art(r.Root,sharedTheme?new Color(.18f,.085f,.076f,.16f):
                     new Color(.105f,.066f,.070f,.98f));
                 r.Frame=Rect("Issue186 aged metal",r.Root);
-                if(sharedTheme)
-                    Art(r.Frame,new Color(.52f,.38f,.22f,.40f));
-                else
-                {
-                    r.Frame.gameObject.AddComponent<CanvasRenderer>();
-                    var outline=r.Frame.gameObject.AddComponent<RoyalGoldV2FrameGraphic>();
-                    outline.color=new Color(.62f,.41f,.33f,.68f);
-                    outline.raycastTarget=false;
-                }
+                var pocket=Art(r.Frame,new Color(.76f,.73f,.70f,.90f));
+                pocket.sprite=Resources.Load<Sprite>("ValoriaModular25D/UI/CoronaBrecha/panel_obsidian");
                 var seenRect=Rect("Issue186 card - mark seen only",r.Root);
                 var hit=Art(seenRect,new Color(1f,1f,1f,0f),true);
                 // A transparent input surface still needs real uGUI depth;
@@ -227,8 +236,7 @@ namespace Eldoria.UI.RoyalGold.V2
                     12,Gold,TextAnchor.MiddleCenter);
                 r.Name=TextAt("Issue186 saved kind",r.Root,20,Ivory);
                 r.Amount=TextAt("Issue186 readable saved amount",r.Root,22,Gold);
-                var amountFace=Resources.Load<Font>("VigiliaArt/Fonts/LibreBaskerville-Bold");
-                if(amountFace)r.Amount.font=amountFace;
+
                 r.Detail=TextAt("Issue186 nonconsuming state",r.Root,13,Gold);
                 r.New=Art(Rect("Issue186 authentic novelty badge",r.Root),Color.white);
                 r.Use=Action("Issue186 saved packet USE "+i,r.Root,"USAR",
@@ -294,7 +302,9 @@ namespace Eldoria.UI.RoyalGold.V2
             // One saved object owns one compact square cell. Original item
             // art distinguishes resource families; no inflated full-width rows.
             float safeWidth=w-l-r;
-            float width=Mathf.Min(w>h?1120f:800f,safeWidth);
+            bool portraitCorona=w<h;
+            float margin=portraitCorona?Mathf.Clamp(safeWidth*.04f,12f,25f):0f;
+            float width=Mathf.Min(w>h?1120f:800f,safeWidth-2f*margin);
             float x0=l+(safeWidth-width)*.5f;
             float backW=Mathf.Clamp(width*.21f,96f,128f);
             At((RectTransform)back.transform,x0,t,backW,46f);
@@ -305,12 +315,18 @@ namespace Eldoria.UI.RoyalGold.V2
             count.fontSize=shortWide?14:17;
             float cardsTop=y0+37f,footer=h-b-58f;
             int columns=w>h?(w>=1150f?6:4):3;
+            if(portraitCorona) columns=width>=300f?3:2;
             float gap=shortWide?7f:10f;
             float cell=Mathf.Min((width-gap*(columns-1))/columns,
                 Mathf.Max(80f,footer-52f-cardsTop));
+            float cellHeight=portraitCorona?Mathf.Max(cell,128f):cell;
             int lines=Mathf.Clamp(Mathf.FloorToInt(
-                (footer-52f-cardsTop+gap)/(cell+gap)),1,12/columns);
+                (footer-52f-cardsTop+gap)/(cellHeight+gap)),1,12/columns);
             perPage=columns*lines;
+            // Share leftover portrait height between rows while keeping the feedback
+            // and paging controls anchored below the inventory.
+            float rowGap=portraitCorona && lines>1
+                ? Mathf.Clamp((footer-66f-cardsTop-lines*cellHeight)/(lines-1),gap,cell*.24f) : gap;
             float gridW=columns*cell+(columns-1)*gap;
             float gridLeft=x0+(width-gridW)*.5f;
             for(int i=0;i<rows.Count;i++)
@@ -319,25 +335,47 @@ namespace Eldoria.UI.RoyalGold.V2
                 if(i>=perPage){item.Root.gameObject.SetActive(false);continue;}
                 int column=i%columns,line=i/columns;
                 At(item.Root,gridLeft+column*(cell+gap),
-                    cardsTop+line*(cell+gap),cell,cell);
-                At(item.Frame,2f,2f,cell-4f,cell-4f);
-                At((RectTransform)item.Seen.transform,0f,0f,cell,cell);
-                float icon=cell*.53f,iconY=cell*.13f;
+                    cardsTop+line*(cellHeight+rowGap),cell,cellHeight);
+                At(item.Frame,2f,2f,cell-4f,cellHeight-4f);
+                At((RectTransform)item.Seen.transform,0f,0f,cell,cellHeight);
+                float portraitCaptionTop = cellHeight * .52f;
+                float icon = portraitCorona
+                    ? Mathf.Min(cell * .64f, portraitCaptionTop - 2f)
+                    : cell * .53f;
+                float iconY = portraitCorona ? 0f : cell * .13f;
                 At(item.Icon.rectTransform,(cell-icon)*.5f,iconY,icon,icon);
                 At(item.Quantity.rectTransform,(cell-icon)*.5f+icon*.15f,
                     iconY+icon*.73f,icon*.70f,icon*.18f);
                 At(item.New.rectTransform,cell-25f,-5f,27f,27f);
-                At(item.Amount.rectTransform,6f,2f,cell-12f,Mathf.Max(26f,cell*.19f));
+                At(item.Amount.rectTransform,cell*.105f,cell*.065f,cell*.79f,Mathf.Max(26f,cell*.19f));
                 item.Amount.fontSize=Mathf.RoundToInt(Mathf.Clamp(cell*.13f,13f,24f));
                 item.Amount.alignment=TextAnchor.MiddleLeft;
-                At(item.Name.rectTransform,5f,cell*.63f,cell-10f,cell*.15f);
+                At(item.Name.rectTransform,5f,(portraitCorona?cellHeight*.53f:cell*.63f),cell-10f,cell*.15f);
                 item.Name.fontSize=Mathf.RoundToInt(Mathf.Clamp(cell*.09f,10f,17f));
                 item.Name.alignment=TextAnchor.MiddleCenter;
+                if (portraitCorona)
+                {
+                    // Reserve the quiet strip between the illustration and the action.
+                    // Keep the number away from the filigree and the novelty seal.
+                    float captionY = portraitCaptionTop;
+                    float captionH = cellHeight * .18f;
+                    At(item.Name.rectTransform, cell * .08f, captionY, cell * .44f, captionH);
+                    At(item.Amount.rectTransform, cell * .56f, captionY, cell * .36f, captionH);
+                    item.Name.alignment = TextAnchor.MiddleRight;
+                    item.Amount.alignment = TextAnchor.MiddleLeft;
+                    item.Amount.resizeTextForBestFit = true;
+                    item.Amount.resizeTextMinSize = 9;
+                    item.Amount.resizeTextMaxSize = item.Amount.fontSize;
+                }
+                else
+                {
+                    item.Amount.resizeTextForBestFit = false;
+                }
                 // Novelty is already represented by the original badge.
                 // Keep source state available without duplicating a text line.
                 item.Detail.gameObject.SetActive(false);
-                float useH=Mathf.Max(22f,cell*.20f);
-                At((RectTransform)item.Use.transform,6f,cell-useH-5f,cell-12f,useH);
+                float useH=Mathf.Clamp(cell*.24f,35f,54f);
+                At((RectTransform)item.Use.transform,6f,cellHeight-useH-5f,cell-12f,useH);
                 item.UseText.fontSize=Mathf.RoundToInt(Mathf.Clamp(cell*.10f,11f,17f));
                 var skin=item.Use.targetGraphic as Image;
                 if(skin&&skin.sprite)
@@ -345,6 +383,11 @@ namespace Eldoria.UI.RoyalGold.V2
                         skin.sprite.rect.height/(useH*Mathf.Max(.01f,skin.pixelsPerUnit)));
             }
             At(feedback.rectTransform,x0,footer-47f,width,43f);
+            if(portraitCorona)
+            {
+                feedback.alignment=TextAnchor.MiddleCenter;
+                feedback.fontSize=17;
+            }
             float navW=Mathf.Clamp(width*.25f,92f,160f);
             At((RectTransform)prev.transform,x0,footer,navW,48f);
             At((RectTransform)next.transform,x0+width-navW,footer,navW,48f);
@@ -446,6 +489,10 @@ namespace Eldoria.UI.RoyalGold.V2
                 Issue186ArtKit.BindAttention(slot.New,
                     packet.New?AttentionLevel.New:AttentionLevel.None);
             }
+            // The HUD can reflow the bag in LateUpdate, after the guide's regular
+            // tick. Point at the newly painted USE button in this same layout.
+            if(view.UseTutorialPending || hand.gameObject.activeSelf || halo.gameObject.activeSelf)
+                RefreshGuide();
         }
         void Update()
         {
@@ -459,29 +506,32 @@ namespace Eldoria.UI.RoyalGold.V2
             {
                 nextRefresh=Time.unscaledTime+.6f;Refresh();
             }
-            if(IsOpen&&Time.unscaledTime>=nextGuide)
+            if(IsOpen && view!=null && view.UseTutorialPending && Time.unscaledTime>=nextGuide)
+                RefreshGuide();
+        }
+
+        void RefreshGuide()
+        {
+            nextGuide=Time.unscaledTime+.16f;
+            int target=-1;
+            if(view!=null&&view.UseTutorialPending)
+                for(int i=0;i<perPage;i++)
+                    if(rows[i].PresentedPacket?.CanUse==true){target=i;break;}
+            var canvas=panel.GetComponentInParent<Canvas>();
+            if(target<0||!canvas)
             {
-                nextGuide=Time.unscaledTime+.16f;
-                int target=-1;
-                if(view!=null&&view.UseTutorialPending)
-                    for(int i=0;i<perPage;i++)
-                        if(Packet(i)?.CanUse==true){target=i;break;}
-                var canvas=panel.GetComponentInParent<Canvas>();
-                if(target<0||!canvas)
-                {
-                    hand.gameObject.SetActive(false);
-                    halo.gameObject.SetActive(false);
-                }
-                else
-                {
-                    // The real EventSystem rejects any button covered by a modal.
-                    // Only the authoritative Use command marks guidance complete.
-                    Issue186ArtKit.BindFirstUsePointer(
-                        gateway.Snapshot().ResourceGuidance,
-                        ResourceRewardCommands.FirstUseStep,
-                        ResourceRewardCommands.UsePacket,true,canvas,
-                        (RectTransform)rows[target].Use.transform,hand,halo);
-                }
+                hand.gameObject.SetActive(false);
+                halo.gameObject.SetActive(false);
+            }
+            else
+            {
+                // The real EventSystem rejects any button covered by a modal.
+                // Only the authoritative Use command marks guidance complete.
+                Issue186ArtKit.BindFirstUsePointer(
+                    gateway.Snapshot().ResourceGuidance,
+                    ResourceRewardCommands.FirstUseStep,
+                    ResourceRewardCommands.UsePacket,true,canvas,
+                    (RectTransform)rows[target].Use.transform,hand,halo);
             }
         }
     }

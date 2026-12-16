@@ -1,0 +1,47 @@
+{
+  "base": "7bb5336056fc8dfc7d39ad2ef15737841e9e52a9",
+  "readinessBlob": "4b31bc0532bab9404017ff0cf406ee02041ee9d7",
+  "requestBlob": "aeb51ce22d8a25e22fec9f23a899e3666b53b7b0",
+  "manifestBlob": "06c32a94b4780fb28639cfd62e7e550385d39fcb",
+  "workerBlob": "3e0945883199469f24fab2888e461fef8640289e",
+  "actualWorkerRelease": "native325-mobile11-building-anchor",
+  "actualWorkerSource": "8dc875430241a49b4d417782dfeab2d4c7a4f315",
+  "actualManifestRelease": "native325-fb1292b3d9ce",
+  "actualManifestSource": "948ffa9837168a0b68dab80be76b66350422b23a",
+  "workerManifestMismatch": true,
+  "actualReleaseRequest": {
+    "schema": 1,
+    "enabled": false,
+    "audience": "external_testers",
+    "status": "BLOCKED",
+    "note": "Do not activate before exact-candidate visual, native I-V, hosted, physical device and final owner acceptance evidence pass. Internal owner staging builds remain permitted."
+  },
+  "actualGate": {
+    "readyForOwnerReview": false,
+    "inviteAllowed": false,
+    "errors": [
+      "missing_exact_identity",
+      "manifest_hash_unverified",
+      "manifest_release_mismatch",
+      "private_only_host_required",
+      "worker_identity_not_verified",
+      "art_receipt_missing_or_wrong_build",
+      "native_receipt_missing_or_wrong_build",
+      "hosted_receipt_missing_or_wrong_build",
+      "iphone_receipt_missing_or_wrong_build",
+      "android_receipt_missing_or_wrong_build",
+      "access_receipt_missing_or_wrong_build",
+      "measurement_receipt_missing_or_wrong_build",
+      "rollback_receipt_missing_or_wrong_build",
+      "rights_receipt_missing_or_wrong_build",
+      "iphone_30_minutes_missing",
+      "android_30_minutes_missing",
+      "authorized_consented_roster_missing",
+      "exact_build_and_recipients_go_missing",
+      "release_request_not_exact_authorized",
+      "canonical_readiness_not_passed"
+    ]
+  },
+  "hostProbeExecuted": false,
+  "notes": "Historical real metadata checked, not proof of a new deployed version. Worker currently returns no source_sha in /beta/session and protected assets use private max-age; exact release pin, no-store and new private guide require owner rev88 review. No changes to canonical scripts, permissions or secrets."
+}

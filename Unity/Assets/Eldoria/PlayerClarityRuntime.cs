@@ -323,7 +323,7 @@ namespace Eldoria
             }
         }
 
-        private static int CampaignTier(string targetId)
+        public static int CampaignTier(string targetId)
         {
             var real = SliceRules.CampaignEnemy(targetId);
             int result = 1, lowest = int.MaxValue;
@@ -398,6 +398,12 @@ namespace Eldoria
         {
             var go = model ? model : hot ? hot.gameObject : null;
             if (!go) return;
+            // Keep the original close-up tier marker. At the regional art
+            // threshold the fixed plaque covers the painted creature itself.
+            // Selection still shows the saved tier on its actual encounter sheet.
+            if (!building && RegionOneModularArt.Enabled && camera.orthographicSize >= 110f &&
+                (id == "engendro-valoria" || id.StartsWith("region1:spawnling:", StringComparison.Ordinal)))
+                return;
             var anchor = LabelAnchor(go, building);
             var point = camera.WorldToScreenPoint(anchor);
             // The operation timer occupies the space above the roof. Keep

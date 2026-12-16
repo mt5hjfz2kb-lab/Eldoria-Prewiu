@@ -1,0 +1,266 @@
+{
+  "main": "d74f1a29d5472e9037d8534142768d4c13667ddd",
+  "donor": "6057c2604de84ae27f47ede44eafa294c96bcd24",
+  "archives": {
+    "fauna": "d69cb1639055a33f8d415db1b7ef78d42c4510ee285724a7f3f9eeed1e39ea69",
+    "nodes": "c55a2106f72c7aff2cb68e861359f95517345c89f57a02b58a1a09a45b66a467"
+  },
+  "staged": {
+    "Unity/Assets/Eldoria/World4XCanon/Editor/BakeValoriaCreaturePaint.cs": {
+      "archive": "fauna",
+      "member": "./Assets/Editor/BakeValoriaCreaturePaint.cs",
+      "kind": "temporary",
+      "sha256": "ef89e4a13e36af2d74763a52cca4f88a4e580910aff32ced9bfdcc893d24b368",
+      "blob": "e22d335b7b868283e7d82b906aa15eb2ebf9044d"
+    },
+    "Unity/Assets/Eldoria/World4XCanon/CreaturePaint/Boar.png": {
+      "archive": "fauna",
+      "member": "./Assets/Eldoria/World4XCanon/CreaturePaint/Boar.png",
+      "kind": "art",
+      "sha256": "635599c4edf373b91a125b3cadc98312706e6b99001168fb702613de330fe9c1",
+      "blob": "971fae1c4d7b6471d64dc170a2e0f4a1125fa324",
+      "donorPath": "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/Illustrated/Boar.png"
+    },
+    "Unity/Assets/Eldoria/World4XCanon/CreaturePaint/Boar.png.meta": {
+      "archive": "fauna",
+      "member": "./Assets/Eldoria/World4XCanon/CreaturePaint/Boar.png.meta",
+      "kind": "art",
+      "sha256": "074bdfac174227fe0478ed200813e958b9eff925e95da7fd549dc973e0d2189d",
+      "blob": "79f29ef7c076649233d1e6c5fe35e2a37085e486",
+      "donorPath": "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/Illustrated/Boar.png.meta"
+    },
+    "Unity/Assets/Eldoria/World4XCanon/CreaturePaint/Spawn.png": {
+      "archive": "fauna",
+      "member": "./Assets/Eldoria/World4XCanon/CreaturePaint/Spawn.png",
+      "kind": "art",
+      "sha256": "a4ccf96f02127f2174e08a21df63749fb2515dc6476a8bb69786a8936c3a9f3a",
+      "blob": "ca0c8a021867176e33da7ba6b8f1d14036d9b41b",
+      "donorPath": "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/Illustrated/Spawn.png"
+    },
+    "Unity/Assets/Eldoria/World4XCanon/CreaturePaint/Spawn.png.meta": {
+      "archive": "fauna",
+      "member": "./Assets/Eldoria/World4XCanon/CreaturePaint/Spawn.png.meta",
+      "kind": "art",
+      "sha256": "e32d7e3222c06631825884ee0d8b56f0c0acbce6c9816404cda8a3bf7078dc4b",
+      "blob": "b49bfa59f780119a46301697a8e3ab181febc4be",
+      "donorPath": "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/Illustrated/Spawn.png.meta"
+    },
+    "Unity/Assets/Eldoria/World4XCanon/CreaturePaint/ValoriaWorldCreature.shader": {
+      "archive": "fauna",
+      "member": "./Assets/Eldoria/World4XCanon/CreaturePaint/ValoriaWorldCreature.shader",
+      "kind": "art",
+      "sha256": "d1a3d00ed631935faf03973793d20c9a7296d4de73ba23c7bd1d2b83634e1a44",
+      "blob": "143f3e97d52252b247429e012bfa9a181206e6d9"
+    },
+    "Unity/Temp/ValoriaCreatureBake/RockBoarFar.json": {
+      "archive": "fauna",
+      "member": "./Temp/ValoriaCreatureBake/RockBoarFar.json",
+      "kind": "temporary",
+      "sha256": "c80d02768ffb4a9b408327952d104aea88b0f54037390690798107b83774e329",
+      "blob": "217c0ac0ecea26688e7c1c9ad24f4ba5e295dc15"
+    },
+    "Unity/Temp/ValoriaCreatureBake/RockBoarNear.json": {
+      "archive": "fauna",
+      "member": "./Temp/ValoriaCreatureBake/RockBoarNear.json",
+      "kind": "temporary",
+      "sha256": "5038c0b3e937edd10f39ff6e745d2d4d4c0ddc230d16a7f7b09852afb8e9c10f",
+      "blob": "90cc07fd2308a1d193a12ad67660ad0f02bcc0b5"
+    },
+    "Unity/Temp/ValoriaCreatureBake/SpawnlingFar.json": {
+      "archive": "fauna",
+      "member": "./Temp/ValoriaCreatureBake/SpawnlingFar.json",
+      "kind": "temporary",
+      "sha256": "60b2ad7a63b7d7600dccc7597dd65d6c3ca1f333ce2475ec7ebe28d7bebdf883",
+      "blob": "759ade1e45416ce012252d169744505f68df8b76"
+    },
+    "Unity/Temp/ValoriaCreatureBake/SpawnlingNear.json": {
+      "archive": "fauna",
+      "member": "./Temp/ValoriaCreatureBake/SpawnlingNear.json",
+      "kind": "temporary",
+      "sha256": "a067ef2f5cea861e12258cf6dbdcb39d866e5d8308a8c56d5dd3395107fb7df7",
+      "blob": "8b55d2e4bfd7e05e8e22c5a3b1844d436e6f3f79"
+    },
+    "Unity/Assets/Eldoria/World4XCanon/Editor/BakeValoriaNearResourcePaint.cs": {
+      "archive": "nodes",
+      "member": "./Assets/Editor/BakeValoriaNearResourcePaint.cs",
+      "kind": "temporary",
+      "sha256": "b8319dc8385ddc6fa6677dd209fa319a783f675a40793ed355f7e03a485206d4",
+      "blob": "06da27726d65f998c1a55293166a012c0f0d6ea9"
+    },
+    "Unity/Assets/Eldoria/World4XCanon/NearResourcePaint/Earth.jpg": {
+      "archive": "nodes",
+      "member": "./Assets/Eldoria/World4XCanon/NearResourcePaint/Earth.jpg",
+      "kind": "art",
+      "sha256": "0601a19d7734984bf5bc6182869721c3b014dee36adeda862a9c2df7d7941907",
+      "blob": "4cc008f6bc9863e255dc4c27a7781a1eb24e5e32",
+      "donorPath": "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/Illustrated/Earth.jpg"
+    },
+    "Unity/Assets/Eldoria/World4XCanon/NearResourcePaint/Earth.jpg.meta": {
+      "archive": "nodes",
+      "member": "./Assets/Eldoria/World4XCanon/NearResourcePaint/Earth.jpg.meta",
+      "kind": "art",
+      "sha256": "153e116de2a9abee5e6c8b4373f10e2ad96a39916c820de43e996510a2a61c9b",
+      "blob": "8d7a0e4063fee8e77c1f0dfa7dbc84e2f3291352",
+      "donorPath": "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/Illustrated/Earth.jpg.meta"
+    },
+    "Unity/Assets/Eldoria/World4XCanon/NearResourcePaint/Quarry.png": {
+      "archive": "nodes",
+      "member": "./Assets/Eldoria/World4XCanon/NearResourcePaint/Quarry.png",
+      "kind": "art",
+      "sha256": "4d72df61b6529550a95209056ab8da8e0e56f52711fbd980c00c8ce870005cea",
+      "blob": "11cd668b00c907f76ddc5365ffcd0aff2400f594",
+      "donorPath": "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/Illustrated/Quarry.png"
+    },
+    "Unity/Assets/Eldoria/World4XCanon/NearResourcePaint/Quarry.png.meta": {
+      "archive": "nodes",
+      "member": "./Assets/Eldoria/World4XCanon/NearResourcePaint/Quarry.png.meta",
+      "kind": "art",
+      "sha256": "5781279534ef7c6ecfaa84a6d189b9a13a621141bac6c696042c2b9e5f6b103a",
+      "blob": "2149e0a392107b535fdea1a07917cefa1a38c97e",
+      "donorPath": "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/Illustrated/Quarry.png.meta"
+    },
+    "Unity/Assets/Eldoria/World4XCanon/NearResourcePaint/Timber.png": {
+      "archive": "nodes",
+      "member": "./Assets/Eldoria/World4XCanon/NearResourcePaint/Timber.png",
+      "kind": "art",
+      "sha256": "4ff00c0fb76f3a647d6d97c9aecf5b6fdc6c750f734ffddd39d55825af14c7ed",
+      "blob": "91a9e944b289337f728c43eadb681052495488c1",
+      "donorPath": "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/Illustrated/Timber.png"
+    },
+    "Unity/Assets/Eldoria/World4XCanon/NearResourcePaint/Timber.png.meta": {
+      "archive": "nodes",
+      "member": "./Assets/Eldoria/World4XCanon/NearResourcePaint/Timber.png.meta",
+      "kind": "art",
+      "sha256": "0285ecf7b94e75ace1362c94e30fa77db6305e606296a665ab380b542ee8ddf9",
+      "blob": "bec8e663fc787032d9b06f16a392a0d3601c7745",
+      "donorPath": "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/Illustrated/Timber.png.meta"
+    },
+    "Unity/Assets/Eldoria/World4XCanon/NearResourcePaint/ValoriaPaintedWorksite.shader": {
+      "archive": "nodes",
+      "member": "./Assets/Eldoria/World4XCanon/NearResourcePaint/ValoriaPaintedWorksite.shader",
+      "kind": "art",
+      "sha256": "ae23e6503e266ac742121d5ce02f36b5234adb63fc5f7a561ceaa93def381671",
+      "blob": "83be6fc2c1683893512f2648e620b24e817c8913"
+    },
+    "Unity/Assets/Eldoria/World4XCanon/NearResourcePaint/ValoriaPaintedWorksite.shader.meta": {
+      "archive": "nodes",
+      "member": "./Assets/Eldoria/World4XCanon/NearResourcePaint/ValoriaPaintedWorksite.shader.meta",
+      "kind": "art",
+      "sha256": "1729f0d4133f19440229ebb1d1a576441f4428e136b1f6e37a1babdf5fbf3c35",
+      "blob": "5cd6a191061680a00bc71881cbb365995f6ff48e"
+    },
+    "Unity/Assets/Eldoria/World4XCanon/NearResourcePaint/Workyard.shader": {
+      "archive": "nodes",
+      "member": "./Assets/Eldoria/World4XCanon/NearResourcePaint/Workyard.shader",
+      "kind": "art",
+      "sha256": "243c3c2ac2fa6ed6f5f26415909d314bac049979524982a9dc30cfbd24428b2e",
+      "blob": "239eb09702d40a2a8c31f76087dee2bda91ef686",
+      "donorPath": "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/Illustrated/Workyard.shader"
+    },
+    "Unity/Assets/Eldoria/World4XCanon/NearResourcePaint/Workyard.shader.meta": {
+      "archive": "nodes",
+      "member": "./Assets/Eldoria/World4XCanon/NearResourcePaint/Workyard.shader.meta",
+      "kind": "art",
+      "sha256": "352b695fed1ef2ff3b31c478519758afaac98860d358d26542d8370564e95c0d",
+      "blob": "2e3a3841d6c2762f62c648b8cfa98e5ac233a88b",
+      "donorPath": "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/Illustrated/Workyard.shader.meta"
+    },
+    "Unity/Assets/Eldoria/World4XCanon/NearResourcePaint.meta": {
+      "archive": "nodes",
+      "member": "./Assets/Eldoria/World4XCanon/NearResourcePaint.meta",
+      "kind": "art",
+      "sha256": "6af527bba3144b647345c7e74862e343b3f52220b3d6ac99a646a35cb5b06993",
+      "blob": "a9360cad31ba70aa1e1f5ff981973b0d9ad6b8ff"
+    },
+    "Unity/Assets/Eldoria/World4XCanon/RegionOneLookDevelopment.cs": {
+      "archive": "nodes",
+      "member": "./look-after.cs",
+      "kind": "look",
+      "sha256": "086f168fa7715a3370a16f35f787eb0689a57d9d2eff0ae683cdc9c972262f67",
+      "blob": "d12b4313a7c8417e96ceaeb193f81859b3c9972a",
+      "before": "c846ae155fd569effacf1648f7310180f13a462f"
+    }
+  },
+  "removed": {
+    "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/Creatures/RockBoarNear.glb": "a2e9dc7981240cf93787459b7a7de870e1303049",
+    "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/Creatures/RockBoarNear.glb.meta": "648f8ac1d5bf22294ac33e9ce7a5f4d371c8cbb7",
+    "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/Creatures/RockBoarFar.glb": "2bb8680b2b2f67555078c5b9dfbc12b02405e271",
+    "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/Creatures/RockBoarFar.glb.meta": "0e18423a9e714c3d2bc7d7f350483d5cfe4d9f29",
+    "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/Creatures/SpawnlingNear.glb": "91270ae59ca82bdcb84bffea03d68de931d0162a",
+    "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/Creatures/SpawnlingNear.glb.meta": "617c5b8653329114ebfffad8a9561f8f78132b6c",
+    "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/Creatures/SpawnlingFar.glb": "f6e602e4d9fcb1a83d303bac87dee8433fc3d3be",
+    "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/Creatures/SpawnlingFar.glb.meta": "9c27c2ac046470c81e0998189125a1a3530eb369",
+    "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/Blender/RegionOneResources.glb": "47f6c64fe80cb923af150649b982eb059b6fbab3",
+    "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/Blender/RegionOneResources.glb.meta": "f5ff0c66e389e0a5ead421c938b0329834028b15"
+  },
+  "nativeOutputs": [
+    "Unity/Assets/Eldoria/World4XCanon/CreaturePaint.meta",
+    "Unity/Assets/Eldoria/World4XCanon/CreaturePaint/RockBoarFar.asset",
+    "Unity/Assets/Eldoria/World4XCanon/CreaturePaint/RockBoarFar.asset.meta",
+    "Unity/Assets/Eldoria/World4XCanon/CreaturePaint/RockBoarFar.mat",
+    "Unity/Assets/Eldoria/World4XCanon/CreaturePaint/RockBoarFar.mat.meta",
+    "Unity/Assets/Eldoria/World4XCanon/CreaturePaint/RockBoarNear.asset",
+    "Unity/Assets/Eldoria/World4XCanon/CreaturePaint/RockBoarNear.asset.meta",
+    "Unity/Assets/Eldoria/World4XCanon/CreaturePaint/RockBoarNear.mat",
+    "Unity/Assets/Eldoria/World4XCanon/CreaturePaint/RockBoarNear.mat.meta",
+    "Unity/Assets/Eldoria/World4XCanon/CreaturePaint/SpawnlingFar.asset",
+    "Unity/Assets/Eldoria/World4XCanon/CreaturePaint/SpawnlingFar.asset.meta",
+    "Unity/Assets/Eldoria/World4XCanon/CreaturePaint/SpawnlingFar.mat",
+    "Unity/Assets/Eldoria/World4XCanon/CreaturePaint/SpawnlingFar.mat.meta",
+    "Unity/Assets/Eldoria/World4XCanon/CreaturePaint/SpawnlingNear.asset",
+    "Unity/Assets/Eldoria/World4XCanon/CreaturePaint/SpawnlingNear.asset.meta",
+    "Unity/Assets/Eldoria/World4XCanon/CreaturePaint/SpawnlingNear.mat",
+    "Unity/Assets/Eldoria/World4XCanon/CreaturePaint/SpawnlingNear.mat.meta",
+    "Unity/Assets/Eldoria/World4XCanon/CreaturePaint/ValoriaWorldCreature.shader.meta",
+    "Unity/Assets/Eldoria/World4XCanon/NearResourcePaint/Generated.meta",
+    "Unity/Assets/Eldoria/World4XCanon/NearResourcePaint/Generated/Soil.mat",
+    "Unity/Assets/Eldoria/World4XCanon/NearResourcePaint/Generated/Soil.mat.meta",
+    "Unity/Assets/Eldoria/World4XCanon/NearResourcePaint/Generated/Stone0Floor.asset",
+    "Unity/Assets/Eldoria/World4XCanon/NearResourcePaint/Generated/Stone0Floor.asset.meta",
+    "Unity/Assets/Eldoria/World4XCanon/NearResourcePaint/Generated/Stone0Structure.asset",
+    "Unity/Assets/Eldoria/World4XCanon/NearResourcePaint/Generated/Stone0Structure.asset.meta",
+    "Unity/Assets/Eldoria/World4XCanon/NearResourcePaint/Generated/Stone0Structure.mat",
+    "Unity/Assets/Eldoria/World4XCanon/NearResourcePaint/Generated/Stone0Structure.mat.meta",
+    "Unity/Assets/Eldoria/World4XCanon/NearResourcePaint/Generated/Stone1Floor.asset",
+    "Unity/Assets/Eldoria/World4XCanon/NearResourcePaint/Generated/Stone1Floor.asset.meta",
+    "Unity/Assets/Eldoria/World4XCanon/NearResourcePaint/Generated/Stone1Structure.asset",
+    "Unity/Assets/Eldoria/World4XCanon/NearResourcePaint/Generated/Stone1Structure.asset.meta",
+    "Unity/Assets/Eldoria/World4XCanon/NearResourcePaint/Generated/Stone1Structure.mat",
+    "Unity/Assets/Eldoria/World4XCanon/NearResourcePaint/Generated/Stone1Structure.mat.meta",
+    "Unity/Assets/Eldoria/World4XCanon/NearResourcePaint/Generated/Stone2Floor.asset",
+    "Unity/Assets/Eldoria/World4XCanon/NearResourcePaint/Generated/Stone2Floor.asset.meta",
+    "Unity/Assets/Eldoria/World4XCanon/NearResourcePaint/Generated/Stone2Structure.asset",
+    "Unity/Assets/Eldoria/World4XCanon/NearResourcePaint/Generated/Stone2Structure.asset.meta",
+    "Unity/Assets/Eldoria/World4XCanon/NearResourcePaint/Generated/Stone2Structure.mat",
+    "Unity/Assets/Eldoria/World4XCanon/NearResourcePaint/Generated/Stone2Structure.mat.meta",
+    "Unity/Assets/Eldoria/World4XCanon/NearResourcePaint/Generated/Wood0Structure.asset",
+    "Unity/Assets/Eldoria/World4XCanon/NearResourcePaint/Generated/Wood0Structure.asset.meta",
+    "Unity/Assets/Eldoria/World4XCanon/NearResourcePaint/Generated/Wood0Structure.mat",
+    "Unity/Assets/Eldoria/World4XCanon/NearResourcePaint/Generated/Wood0Structure.mat.meta",
+    "Unity/Assets/Eldoria/World4XCanon/NearResourcePaint/Generated/Wood1Structure.asset",
+    "Unity/Assets/Eldoria/World4XCanon/NearResourcePaint/Generated/Wood1Structure.asset.meta",
+    "Unity/Assets/Eldoria/World4XCanon/NearResourcePaint/Generated/Wood1Structure.mat",
+    "Unity/Assets/Eldoria/World4XCanon/NearResourcePaint/Generated/Wood1Structure.mat.meta",
+    "Unity/Assets/Eldoria/World4XCanon/NearResourcePaint/Generated/Wood2Structure.asset",
+    "Unity/Assets/Eldoria/World4XCanon/NearResourcePaint/Generated/Wood2Structure.asset.meta",
+    "Unity/Assets/Eldoria/World4XCanon/NearResourcePaint/Generated/Wood2Structure.mat",
+    "Unity/Assets/Eldoria/World4XCanon/NearResourcePaint/Generated/Wood2Structure.mat.meta",
+    "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/Blender/RegionOneResources.prefab",
+    "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/Blender/RegionOneResources.prefab.meta",
+    "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/Creatures/RockBoarFar.prefab",
+    "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/Creatures/RockBoarFar.prefab.meta",
+    "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/Creatures/RockBoarNear.prefab",
+    "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/Creatures/RockBoarNear.prefab.meta",
+    "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/Creatures/SpawnlingFar.prefab",
+    "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/Creatures/SpawnlingFar.prefab.meta",
+    "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/Creatures/SpawnlingNear.prefab",
+    "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/Creatures/SpawnlingNear.prefab.meta"
+  ],
+  "landscape": {
+    "path": "Unity/Assets/Eldoria/World4XCanon/Resources/World4X/Blender/RegionOneBlenderWorld.glb",
+    "before": "56b812b530d3f0b8f27e7cd80ce3ddbd972755a2",
+    "after": "9b276dd984d67c6dbc0abba4dd0db00316e56e8e",
+    "deltaSha256": "e0d97d055283b002694207b1fc88a24b45c931d5ca2e9333aacdffa6f4efdf71",
+    "sha256": "39990c5e672eea1d104b4082e74184368771aae136cde176c1efc4698e040b1f"
+  }
+}

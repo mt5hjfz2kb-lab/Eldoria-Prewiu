@@ -1,0 +1,21 @@
+state	id	level	observedFocus	target	framed	rendererRows	colliderRows	focusPointCount
+real-unity-city-level-4-390x844	bastion	4	verified renderer corners	Bastión I[16]	False	4	3	8
+real-unity-city-level-4-390x844	sawmill	4	verified renderer corners	Parcela 1[17]	False	9	1	48
+real-unity-city-level-4-390x844	barracks	4	verified renderer corners	Parcela 3[19]	False	7	1	56
+real-unity-city-level-4-390x844	granary	4	verified renderer corners	Valoria gameplay / existing rules and UI[26]/Bastion III city additions[6]/Granary site[0]	False	25	1	56
+real-unity-city-level-4-390x844	stoneworks	0	no target in scene		False	0	0	0
+real-unity-city-level-4-844x390	bastion	4	verified renderer corners	Bastión I[16]	False	4	3	8
+real-unity-city-level-4-844x390	sawmill	4	verified renderer corners	Parcela 1[17]	False	9	1	48
+real-unity-city-level-4-844x390	barracks	4	verified renderer corners	Parcela 3[19]	False	7	1	56
+real-unity-city-level-4-844x390	granary	4	verified renderer corners	Valoria gameplay / existing rules and UI[26]/Bastion III city additions[6]/Granary site[0]	False	25	1	56
+real-unity-city-level-4-844x390	stoneworks	0	no target in scene		False	0	0	0
+real-unity-city-level-5-390x844	bastion	5	verified renderer corners	Bastión I[16]	False	5	3	8
+real-unity-city-level-5-390x844	sawmill	5	verified renderer corners	Parcela 1[17]	False	10	1	8
+real-unity-city-level-5-390x844	barracks	5	verified renderer corners	Parcela 3[19]	False	8	1	8
+real-unity-city-level-5-390x844	granary	5	verified renderer corners	Valoria gameplay / existing rules and UI[26]/Bastion III city additions[6]/Granary site[0]	False	26	1	8
+real-unity-city-level-5-390x844	stoneworks	5	verified renderer corners	Valoria gameplay / existing rules and UI[26]/Bastion IV V architecture[7]/Stoneworks site[4]	True	16	1	8
+real-unity-city-level-5-844x390	bastion	5	verified renderer corners	Bastión I[16]	False	5	3	8
+real-unity-city-level-5-844x390	sawmill	5	verified renderer corners	Parcela 1[17]	False	10	1	8
+real-unity-city-level-5-844x390	barracks	5	verified renderer corners	Parcela 3[19]	False	8	1	8
+real-unity-city-level-5-844x390	granary	5	verified renderer corners	Valoria gameplay / existing rules and UI[26]/Bastion III city additions[6]/Granary site[0]	False	26	1	8
+real-unity-city-level-5-844x390	stoneworks	5	verified renderer corners	Valoria gameplay / existing rules and UI[26]/Bastion IV V architecture[7]/Stoneworks site[4]	True	16	1	8

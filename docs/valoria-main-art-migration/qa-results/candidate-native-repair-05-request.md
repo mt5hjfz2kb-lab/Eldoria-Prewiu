@@ -1,0 +1,3 @@
+# Consolidated recertification
+
+Use one serial native run with the advanced fixture on the independently merged Council repair (bc4c367300dfec18661887ece3fc5796dfe6b2af) and on the art candidate, plus the six existing candidate phases. The paired source's Unity tree 95fffc622a6bce984186416366adf5c24d400a7a matches live Main at 0ea0d033d10b08b961c9baf6b80ee26bd4afb19a; the guard rechecks that identity, ancestor and merge provenance before every execution. No assertion is weakened; no new gameplay or published build. The previous run is terminal and scratch cleaned. Do not advance the integration HEAD or revise its lease while any phase remains queued/active. The prior interruption was caused by advancing HEAD mid-matrix; do not repeat it.

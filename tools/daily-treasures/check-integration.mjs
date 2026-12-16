@@ -82,7 +82,14 @@ assert.match(panel,/DayIllustrations=\{/);
 assert.match(panel,/LoadUnifiedResourceEmblem\(DayIllustrations\[i\]\)/);
 assert.match(panel,/Resources\.Load<Sprite>\("VigiliaArt\/ResourceIcons\/"\+owner\)/);
 assert.match(panel,/Resources\.Load<Sprite>\(\s*"DailyTreasureArt\/"\+fallback\)/);
-assert.match(panel,/dayGlyph\[i\]\.gameObject\.SetActive\(false\)/);
+// Each calendar cell creates either the approved sprite or its missing-art fallback.
+const rewardCell = panel.slice(panel.indexOf('if(iconSprite)'),panel.indexOf('dayHead[i]=Label(day'));
+const rewardBranches = rewardCell.split(/}\s*else\s*{/);
+assert.equal(rewardBranches.length,2);
+assert.match(rewardBranches[0],/icon\.sprite=iconSprite;/);
+assert.doesNotMatch(rewardBranches[0],/AddComponent<DailyTreasureRewardGlyph>/);
+assert.match(rewardBranches[1],/dayGlyph\[i\]=emblem\.gameObject\.AddComponent<DailyTreasureRewardGlyph>/);
+assert.doesNotMatch(rewardBranches[1],/AddComponent<Image>/);
 assert.match(panel,/icon\.raycastTarget=false/);
 const scoutPolicy=fs.readFileSync(
   'Unity/Assets/Eldoria/DailyTreasures/Runtime/DailyTreasureMilestoneRules.cs','utf8');
@@ -293,13 +300,21 @@ assert.match(panel,/DailyTreasureRules\.MinutesUntilNextUtcDay\(utcTicks\)/);
 assert.match(panel,/claimCaption\.text=NextRewardCountdown\(currentUtc\)/);
 // Leaving a ceremony is an actual UI/audio state transition, not just
 // hiding artwork: no lingering bronze chime over the city or the tutorial.
-assert.match(panel,/void SkipReveal\(\)\s*\{[\s\S]*?originalSfx\.Stop\(\);\s*ShowResult\(true\)/);
-const closeBody=panel.split('public void Close()')[1].split('void Refresh()')[0];
-assert.match(closeBody,/originalSfx\.Stop\(\)/);
+// Require both platform implementations and the call on each exit path.
+const cueSource=panel.replace(/\/\/[^\n]*/g,'');
+assert.match(cueSource,/void StopTreasureCue\(\)\s*\{\s*#if UNITY_WEBGL && !UNITY_EDITOR\s*EldoriaTreasurePcmStop\(webFoleyPanel\);\s*#else\s*if\(originalSfx && originalSfx\.isPlaying\)originalSfx\.Stop\(\);\s*#endif\s*\}/);
+assert.match(cueSource,/void SkipReveal\(\)\s*\{\s*StopTreasureCue\(\);\s*ShowResult\(true\);\s*\}/);
+const closeBody=cueSource.split('public void Close()')[1].split('void Refresh()')[0];
+assert.match(closeBody,/^\s*\{\s*StopTreasureCue\(\);/);
 assert.doesNotMatch(closeBody,/gateway\.Execute\(|ClaimDailyTreasure|new GameCommand/);
 // One automatic milestone per session prevents popup chains and leaves the
 // remaining real, paid/notified achievements accessible from the medallion.
-assert.match(panel,/entryButton=ActionButton\(entryRect,Oak,OpenEntryOrDeferredMilestone\)/);
+assert.match(panel,/entryButton=ActionButton\(entryRect,Color\.clear,OpenEntryOrDeferredMilestone\)/);
+assert.match(panel,/entryMedal=Plate\(medal,Color\.white,false\)/);
+assert.match(panel,/entryMedal\.sprite=Resources\.Load<Sprite>\("ValoriaModular25D\/UI\/CoronaBrecha\/nav_medallion"\)/);
+assert.match(panel,/if\(!entryMedal\.sprite\)throw new InvalidOperationException/);
+assert.match(panel,/entryMedal\.preserveAspect=true/);
+assert.match(panel,/entryButton\.targetGraphic=entryMedal/);
 assert.match(panel,/bool PresentNextCommittedMilestone\(\)/);
 assert.match(panel,/sessionAutoCeremonyPlayed=true/);
 assert.match(panel,/if\(!sessionAutoCeremonyPlayed\)\s*PresentNextCommittedMilestone\(\)/);
@@ -375,7 +390,7 @@ assert.match(native,/Paid cards disappeared when device orientation changed/);
 // within Eldoria.DailyTreasures, unqualified Application.isPlaying resolves
 // to Eldoria.Application (the gateway namespace), not UnityEngine.Application.
 // Pure Roslyn syntax parsing cannot detect this semantic type error.
-assert.equal((panel.match(/UnityEngine\.Application\.isPlaying/g)||[]).length,3);
+assert.equal((panel.match(/UnityEngine\.Application\.isPlaying/g)||[]).length,5);
 assert.doesNotMatch(panel,/(?<!UnityEngine\.)Application\.isPlaying/);
 // Genuine native Unity 6000 compilation also uncovered an unqualified
 // Application.dataPath in this editor-only harness. Within the Eldoria

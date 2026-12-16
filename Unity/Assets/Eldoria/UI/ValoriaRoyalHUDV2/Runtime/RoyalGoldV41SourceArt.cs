@@ -12,14 +12,7 @@ namespace Eldoria.UI.RoyalGold.V2
         public static System.Func<Sprite> LyraPortraitProvider;
         public static Sprite HeroPortrait(string id)
         {
-            if(id=="aldric"){
-                const string aldricKey="canonical-aldric-dialogue-portrait";
-                if(sprites.TryGetValue(aldricKey,out var existing))return existing;
-                var face=Resources.Load<Texture2D>("UI/AldricDialogue/aldric_neutral");
-                if(!face)return Get("aldric-face");
-                var approved=Sprite.Create(face,new Rect(0,0,face.width,face.height),new Vector2(.5f,.5f),100);
-                sprites[aldricKey]=approved;return approved;
-            }
+            if(id=="aldric")return Get("ValoriaModular25D/UI/CoronaBrecha/aldric_guardian");
             if(id!="lyra")return null;
             // The live 3D Lyra portrait is loaded asynchronously. During
             // that first second the provider may legitimately return null.
@@ -45,21 +38,44 @@ namespace Eldoria.UI.RoyalGold.V2
         {
             string key=id+":"+border;
             if(sprites.TryGetValue(key,out var cached))return cached;
-            var texture=Resources.Load<Texture2D>("EldoriaV41/"+id);
+            bool corona=id.StartsWith("ValoriaModular25D/UI/CoronaBrecha/",System.StringComparison.Ordinal);
+            if(corona){
+                var imported=Resources.Load<Sprite>(id);
+                if(imported){sprites[key]=imported;return imported;}
+            }
+            var texture=Resources.Load<Texture2D>(corona?id:"EldoriaV41/"+id);
             if(texture==null)return null;
             var sprite=Sprite.Create(texture,new Rect(0,0,texture.width,texture.height),
                 new Vector2(.5f,.5f),100,0,SpriteMeshType.FullRect,
                 new Vector4(border,border,border,border));
             sprites[key]=sprite;return sprite;
         }
-        public static Image Surface(RectTransform parent,string id,int border=0)
+        // The donor wallet is a deliberately quiet bevel, unlike the large
+        // gem-centred action and panel art. Preserve its actual corner pixels
+        // on dense Main cards without importing the donor's larger grid.
+        public static Sprite CoronaPocket()
+        {
+            const string key="corona-pocket-thin-slice-v1";
+            if(sprites.TryGetValue(key,out var cached)&&cached)return cached;
+            var donor=Get("ValoriaModular25D/UI/CoronaBrecha/wallet_inset");
+            if(!donor||!donor.texture)return null;
+            var rect=donor.rect;
+            float x=Mathf.Min(28f,rect.width*.2f);
+            float y=Mathf.Min(12f,rect.height*.2f);
+            var result=Sprite.Create(donor.texture,rect,new Vector2(.5f,.5f),
+                donor.pixelsPerUnit,0,SpriteMeshType.FullRect,new Vector4(x,y,x,y));
+            result.name="Corona / compact pocket bevel";
+            sprites[key]=result;
+            return result;
+        }
+        public static Image Surface(RectTransform parent,string id,int border=0,string replacement=null)
         {
             var node=new GameObject("Approved source / "+id,typeof(RectTransform),typeof(CanvasRenderer),typeof(Image));
             var rect=(RectTransform)node.transform;rect.SetParent(parent,false);
             rect.anchorMin=Vector2.zero;rect.anchorMax=Vector2.one;
             rect.offsetMin=rect.offsetMax=Vector2.zero;rect.SetAsFirstSibling();
-            var image=node.GetComponent<Image>();image.sprite=Get(id,border);
-            image.type=border>0?Image.Type.Sliced:Image.Type.Simple;
+            var image=node.GetComponent<Image>();image.sprite=Get(replacement??id,border);
+            image.type=image.sprite && image.sprite.border.sqrMagnitude>0?Image.Type.Sliced:Image.Type.Simple;
             image.raycastTarget=false;return image;
         }
         public static Font Serif=>Resources.Load<Font>("EldoriaRetention/reference-serif")??

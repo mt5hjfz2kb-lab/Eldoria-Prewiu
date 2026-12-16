@@ -1,0 +1,5 @@
+Unity/Assets/Eldoria/UI/ValoriaRoyalHUDV2/Runtime/RoyalGoldV3BuildingScreens.cs	15	RoyalButton action,ranking,training,back,speedChoice;int speedMinutes=1;RoyalText speedLabel;RoyalGoldV3RankingScreen rankings;readonly RoyalButton[] priority=new RoyalButton[3];readonly RoyalButton[] tabs=new RoyalButton[5];
+Unity/Assets/Eldoria/UI/ValoriaRoyalHUDV2/Runtime/RoyalGoldV3BuildingScreens.cs	32	rankings=h.GetComponent<RoyalGoldV3RankingScreen>();if(!rankings)rankings=h.gameObject.AddComponent<RoyalGoldV3RankingScreen>();rankings.Initialize(h,g);
+Unity/Assets/Eldoria/UI/ValoriaRoyalHUDV2/Runtime/RoyalGoldV3BuildingScreens.cs	128	ranking=Button("Rankings",header,"CLASIFICACIONES",()=>rankings.Open(),out _);
+Unity/Assets/Eldoria/UI/ValoriaRoyalHUDV2/Runtime/RoyalGoldV3ContextHud.cs	262	(Source.GetComponent<RoyalGoldV3RankingScreen>()?.IsOpen??false) ||
+Unity/Assets/Eldoria/UI/ValoriaRoyalHUDV2/Runtime/RoyalGoldV3RankingScreen.cs	11	[DefaultExecutionOrder(1600)] public sealed class RoyalGoldV3RankingScreen:MonoBehaviour {

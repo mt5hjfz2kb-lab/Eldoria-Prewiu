@@ -8,10 +8,37 @@ namespace Eldoria.UI.RoyalGold {
  public sealed class ExistingSliceBinding:IRoyalSession {
   readonly ICommandGateway gateway; readonly IClock clock; readonly bool test;
   readonly HashSet<string> submitted=new HashSet<string>(); readonly Queue<string> recent=new Queue<string>(); bool submitting;
-  sealed class DisplayedOffer { public string Selection, Terms; public bool English; }
+  sealed class DisplayedOffer { public string Selection, Terms; public bool English; public Func<PlayerState,bool> ExternalGatherStillValid; }
   readonly Dictionary<string,DisplayedOffer> displayed=new Dictionary<string,DisplayedOffer>();
   readonly Queue<string> displayedOrder=new Queue<string>();
   static string Terms(RoyalBuilding b)=>b==null?"":b.Level+"|"+b.Costs+"|"+b.Time+"|"+b.Function+"|"+b.Result+"|"+b.Action?.Kind+"|"+b.Action?.Target;
+  void RememberDisplayedOffer(string id,DisplayedOffer offer){
+   displayed[id]=offer;displayedOrder.Enqueue(id);
+   while(displayedOrder.Count>64)displayed.Remove(displayedOrder.Dequeue());
+  }
+  static bool SameGatherSite(WorldResourceLocation a,WorldResourceLocation b){
+   if(a==null||b==null)return a==b;
+   return a.TargetId==b.TargetId&&a.SiteId==b.SiteId&&a.Generation==b.Generation&&
+    a.ResourceKind==b.ResourceKind&&a.Level==b.Level&&a.Capacity==b.Capacity&&a.Remaining==b.Remaining&&
+    a.X==b.X&&a.Y==b.Y&&a.Z==b.Z&&a.RespawnUtcTicks==b.RespawnUtcTicks&&a.DepletedUtcTicks==b.DepletedUtcTicks;
+  }
+  // Resource cards projected by the integrated world are not produced by
+  // Building(). Register the exact rendered offer, never a new command ID.
+  // A passive revision may be refreshed only if the selected node, quantity,
+  // identity and authoritative availability are unchanged.
+  public void RememberWorldGatherOffer(RoyalAction offer,PlayerState shown,bool en,Func<PlayerState,bool> stillEnabled){
+   if(offer==null||shown==null||stillEnabled==null||!offer.Enabled||offer.Kind!="Gather"||offer.Revision!=shown.Revision)return;
+   string target=offer.Target,kind=LocalGateway.ResourceKind(shown,target);
+   if(kind!="wood"&&kind!="stone")return;
+   int remaining=LocalGateway.ResourceRemaining(shown,target);
+   if(remaining<=0)return;
+   var site=shown.WorldResourceLocations?.Find(x=>x!=null&&x.TargetId==target)?.Copy();
+   string actor=shown.PlayerId,realm=shown.RealmId,worldId=shown.WorldId;
+   RememberDisplayedOffer(offer.Id,new DisplayedOffer{Selection=target,English=en,
+    ExternalGatherStillValid=current=>current!=null&&current.PlayerId==actor&&current.RealmId==realm&&current.WorldId==worldId&&
+     LocalGateway.ResourceKind(current,target)==kind&&LocalGateway.ResourceRemaining(current,target)==remaining&&
+     SameGatherSite(site,current.WorldResourceLocations?.Find(x=>x!=null&&x.TargetId==target))&&stillEnabled(current)});
+  }
   string observedRecruitment="";int observedRecruitCount,completedRecruitCount;long completionShownUntil;
   public ExistingSliceBinding(ICommandGateway gateway,IClock clock,bool test=false){this.gateway=gateway??throw new ArgumentNullException(nameof(gateway));this.clock=clock??throw new ArgumentNullException(nameof(clock));this.test=test;}
   public RoyalSnapshot Read(string selection,bool en){
@@ -23,7 +50,7 @@ namespace Eldoria.UI.RoyalGold {
    if(s.ChapterThree.LyraRecruited)d.Hero="Sir Aldric · Lyra ("+s.ChapterThree.LyraXp+" XP)";
    d.ShowFood=s.BastionLevel>=3;
    ObserveRecruitment(s);Mission(s,d,en); d.Building=Building(s,selection,en);
-   if(d.Building?.Action!=null){var id=d.Building.Action.Id;displayed[id]=new DisplayedOffer{Selection=selection,English=en,Terms=Terms(d.Building)};displayedOrder.Enqueue(id);while(displayedOrder.Count>64)displayed.Remove(displayedOrder.Dequeue());}
+   if(d.Building?.Action!=null)RememberDisplayedOffer(d.Building.Action.Id,new DisplayedOffer{Selection=selection,English=en,Terms=Terms(d.Building)});
    return d;
   }
   public RoyalResult Submit(RoyalAction offer){
@@ -34,9 +61,14 @@ namespace Eldoria.UI.RoyalGold {
     // Passive production may advance the revision while a player reads the
     // card. Revalidate the displayed price/action, never silently buy a new tier.
     if(!displayed.TryGetValue(offer.Id,out var shown))return new RoyalResult(false,"Actualiza la selección antes de continuar / Refresh the selection to continue");
-    var fresh=Building(current,shown.Selection,shown.English);
-    if(fresh?.Action==null||!fresh.Action.Enabled||Terms(fresh)!=shown.Terms)
-     return new RoyalResult(false,!string.IsNullOrEmpty(fresh?.Requirements)?fresh.Requirements:L(shown.English,"La acción ha cambiado. Revisa la selección.","The action has changed. Review the selection."));
+    if(shown.ExternalGatherStillValid!=null){
+     if(offer.Kind!="Gather"||offer.Target!=shown.Selection||!shown.ExternalGatherStillValid(current))
+      return new RoyalResult(false,L(shown.English,"La acción ha cambiado. Revisa la selección.","The action has changed. Review the selection."));
+    }else{
+     var fresh=Building(current,shown.Selection,shown.English);
+     if(fresh?.Action==null||!fresh.Action.Enabled||Terms(fresh)!=shown.Terms)
+      return new RoyalResult(false,!string.IsNullOrEmpty(fresh?.Requirements)?fresh.Requirements:L(shown.English,"La acción ha cambiado. Revisa la selección.","The action has changed. Review the selection."));
+    }
    }
    submitting=true; submitted.Add(offer.Id); recent.Enqueue(offer.Id); while(recent.Count>64)submitted.Remove(recent.Dequeue());
    try{var r=gateway.Execute(new GameCommand("royal-ui:"+offer.Id,current.PlayerId,offer.Kind,offer.Target,current.Revision));return new RoyalResult(r.Ok,r.Message);}finally{submitting=false;}

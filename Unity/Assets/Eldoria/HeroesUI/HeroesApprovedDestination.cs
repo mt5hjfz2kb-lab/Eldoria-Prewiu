@@ -42,8 +42,21 @@ namespace Eldoria.HeroesUI
         }
         public RectTransform VisibleRoot => IsOpen ? root : null;
         RectTransform root, content;
+        // Only the exact live RawImages constructed from approved donor plates
+        // qualify; another RawImage with the same texture/name does not.
+        readonly System.Collections.Generic.Dictionary<RawImage,Texture2D> canonicalHallPaint =
+            new System.Collections.Generic.Dictionary<RawImage,Texture2D>();
+        public bool OwnsCanonicalHallPaint(Graphic graphic)
+        {
+            return IsOpen && content && graphic is RawImage raw && raw &&
+                raw.isActiveAndEnabled && !raw.raycastTarget &&
+                raw.transform.IsChildOf(content) &&
+                canonicalHallPaint.TryGetValue(raw,out var expected) && expected &&
+                raw.texture==expected;
+        }
         HeroesModelSnapshot preview;
         Font font,compactFont;
+        bool coronaTypography;
         float observedWidth, observedHeight;
         readonly Color gold = new Color(.78f,.63f,.37f), ivory = new Color(.96f,.91f,.80f),
             midnight = new Color(.035f,.049f,.069f), panel = new Color(.065f,.079f,.099f);
@@ -52,8 +65,13 @@ namespace Eldoria.HeroesUI
         {
             if (!safeArea || readHeroes == null) throw new ArgumentNullException();
             ExistingHudSafeArea=safeArea;ReadHeroes=readHeroes;
-            compactFont=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            font=Resources.Load<Font>("EldoriaRetention/reference-serif") ?? compactFont;
+            // Local presentation binding only; no global Corona scene or mode.
+            compactFont=Resources.Load<Font>("VigiliaArt/Fonts/SourceSans3-Semibold");
+            font=Resources.Load<Font>("VigiliaArt/Fonts/CormorantGaramond-SemiBold");
+            if(!font||!compactFont)throw new InvalidOperationException("Missing pinned donor fonts");
+            foreach(var key in new[]{"wallet_inset","action_arcane","world_rune","top_velvet_ribbon"})
+                if(!Resources.Load<Sprite>("ValoriaModular25D/UI/CoronaBrecha/"+key))throw new InvalidOperationException("Missing donor hero surface: "+key);
+            coronaTypography=true;
             if(root)return;
             root=Rect("Heroes / canonical destination",safeArea);
             root.anchorMin=Vector2.zero;root.anchorMax=Vector2.one;
@@ -109,6 +127,14 @@ namespace Eldoria.HeroesUI
         RectTransform Frame(string name,Transform parent,float x,float y,float w,float h)
         {
             var r=Surface(name,parent,x,y,w,h,Color.clear);
+            if(coronaTypography)
+            {
+                var image=r.GetComponent<Image>();
+                image.sprite=Resources.Load<Sprite>("ValoriaModular25D/UI/CoronaBrecha/wallet_inset");
+                image.type=Image.Type.Sliced;
+                image.color=Color.white;
+                return r;
+            }
             // Native 41198120660 proves the custom panel mesh was invisible
             // while ordinary Images rendered correctly on the same Canvas.
             // Use the proven uGUI path for actual readable cards and controls.
@@ -124,6 +150,7 @@ namespace Eldoria.HeroesUI
         }
         void TintFrame(RectTransform frame,Color tint)
         {
+            if(coronaTypography) { frame.GetComponent<Image>().color=tint; return; }
             foreach(Transform child in frame)
                 if(child.name.StartsWith("Royal Gold /")&&child.name.EndsWith("rim"))
                     child.GetComponent<Image>().color=tint;
@@ -131,15 +158,34 @@ namespace Eldoria.HeroesUI
         Text Label(string name,Transform parent,string value,float x,float y,float w,float h,int size,TextAnchor align=TextAnchor.MiddleLeft)
         {
             var r=Rect(name,parent);Place(r,x,y,w,h);var t=r.gameObject.AddComponent<Text>();
-            t.font=(CurrentPage!=Page.Salon && content && content.rect.width>content.rect.height && content.rect.height<500f) ? compactFont : font;t.text=value??"";t.fontSize=size;t.color=ivory;t.alignment=align;t.raycastTarget=false;
+            t.font=(coronaTypography && size<=22 || CurrentPage!=Page.Salon && content && content.rect.width>content.rect.height && content.rect.height<500f) ? compactFont : font;t.text=value??"";t.fontSize=size;t.color=ivory;t.alignment=align;t.raycastTarget=false;
             t.horizontalOverflow=HorizontalWrapMode.Wrap;t.verticalOverflow=VerticalWrapMode.Truncate;
             t.resizeTextForBestFit=true;t.resizeTextMinSize=Mathf.Min(12,size);t.resizeTextMaxSize=size;return t;
         }
         Button Button(string name,string caption,float x,float y,float w,float h,Action action,bool enabled=true)
         {
             var r=Frame(name,content,x,y,w,h);var b=r.gameObject.AddComponent<Button>();b.interactable=enabled;
+            if(coronaTypography)
+            {
+                // Preserve the authored plate and callback; animate its actual Image,
+                // not the transparent hit area above hero portraits.
+                b.targetGraphic=r.GetComponent<Image>();
+                ApplyDonorButtonFeedback(b);
+            }
             b.onClick.AddListener(()=>action());var t=Label(name+" label",r,caption,5,3,w-10,h-6,20,TextAnchor.MiddleCenter);
             t.color=enabled?ivory:new Color(.48f,.48f,.48f);return b;
+        }
+        static void ApplyDonorButtonFeedback(Selectable control)
+        {
+            control.transition=Selectable.Transition.ColorTint;
+            var state=control.colors;
+            state.normalColor=Color.white;
+            state.highlightedColor=new Color32(250,239,213,255);
+            state.selectedColor=new Color(.90f,.96f,.93f);
+            state.pressedColor=new Color(.74f,.82f,.77f,1f);
+            state.disabledColor=new Color(.55f,.57f,.56f,.7f);
+            state.fadeDuration=.09f;
+            control.colors=state;
         }
         // UI-built heraldry keeps the reference's icon positions and does
         // not depend on Unity's previously invisible custom mesh graphics.
@@ -245,9 +291,25 @@ namespace Eldoria.HeroesUI
                 label.resizeTextMaxSize=Mathf.RoundToInt(label.resizeTextMaxSize*rasterScale);
             }
         }
+        void EnsureHallFrame()
+        {
+            if(hallFrameSprite)return;
+            // Same approved donor inset used by Frame(), with authored corners
+            // preserved on both narrow ability rows and tall equipment slots.
+            var donor=Resources.Load<Sprite>("ValoriaModular25D/UI/CoronaBrecha/wallet_inset");
+            if(!donor)throw new InvalidOperationException("Missing donor hero frame");
+            var rect=donor.rect;
+            float horizontal=rect.width*(26f/512f);
+            float vertical=rect.height*(26f/152f);
+            hallFrameSprite=Sprite.Create(donor.texture,rect,new Vector2(.5f,.5f),
+                donor.pixelsPerUnit,0,SpriteMeshType.FullRect,
+                new Vector4(horizontal,vertical,horizontal,vertical));
+            hallFrameSprite.name="Valoria / hero donor inset sliced";
+        }
         void RebuildContent()
         {
             if(!IsOpen)return;
+            canonicalHallPaint.Clear();
             if(content){content.gameObject.SetActive(false);Destroy(content.gameObject);}
             content=Rect("Heroes / live controls",root);content.anchorMin=Vector2.zero;content.anchorMax=Vector2.one;
             content.offsetMin=content.offsetMax=Vector2.zero;
@@ -264,6 +326,7 @@ namespace Eldoria.HeroesUI
             content.localScale=Vector3.one*layoutScale;
             w/=layoutScale;h/=layoutScale;content.sizeDelta=new Vector2(w,h);
             if(w<200||h<200)return;
+            EnsureHallFrame();
             DrawApprovedSalonEnvironment(w,h);
             bool portrait=h>w;float margin=20;
             if(CurrentPage!=Page.Salon)
@@ -429,14 +492,13 @@ namespace Eldoria.HeroesUI
         // screenshot into a live control.
         void HallControlArt(Transform parent,string asset,float w,float h,bool button=false)
         {
-            var source=Resources.Load<Texture2D>("EldoriaV41/"+asset);
-            if(!source)return;
-            var layer=Rect("Hall / authored control material "+asset,parent);
-            Place(layer,0,0,w,h);
-            var visual=layer.gameObject.AddComponent<RawImage>();
-            visual.texture=source;visual.raycastTarget=false;
-            // Real Button caption always remains above the authored plate.
-            if(button)layer.SetSiblingIndex(Mathf.Min(5,parent.childCount-1));
+            // The observed donor room uses the existing Image, not another layer.
+            if(!parent.TryGetComponent<Image>(out var baseImage))
+                throw new InvalidOperationException("Missing original hero control face");
+            baseImage.sprite=Resources.Load<Sprite>("ValoriaModular25D/UI/CoronaBrecha/"+
+                (asset=="gold-button" || asset=="tab-active" ? "action_arcane" : "world_rune"));
+            if(!baseImage.sprite)throw new InvalidOperationException("Missing donor hero control sprite");
+            baseImage.type=Image.Type.Sliced;
         }
         void HallNavIcon(Button button,int iconId,float cell,float height,bool selected)
         {
@@ -592,6 +654,8 @@ namespace Eldoria.HeroesUI
                 var source=hallIllustratedV2?hallIllustratedV2:hallArchitecture;
                 painted.texture=source;
                 painted.raycastTarget=false;
+                if(hallIllustratedV2 && source==hallIllustratedV2)
+                    canonicalHallPaint.Add(painted,hallIllustratedV2);
                 if(source){
                     float sourceAspect=source.width/(float)source.height;
                     float viewAspect=w/h;
@@ -621,6 +685,7 @@ namespace Eldoria.HeroesUI
                 var plate=scene.gameObject.AddComponent<RawImage>();
                 plate.texture=hallArchitecture;plate.raycastTarget=false;
                 if(hallArchitecture){
+                    canonicalHallPaint.Add(plate,hallArchitecture);
                     float sourceAspect=hallArchitecture.width/(float)hallArchitecture.height;
                     float viewAspect=w/h;
                     float cropW=Mathf.Min(1f,viewAspect/sourceAspect);
@@ -649,7 +714,10 @@ namespace Eldoria.HeroesUI
                 w-Mathf.Min(w*.37f,460f),h*.29f,Mathf.Min(w*.37f,460f),h*.62f);
             leftHallLight.color=new Color(1f,.57f,.20f,.31f);
             rightHallLight.color=new Color(1f,.68f,.29f,.28f);
-            float headerH=widePhone?76f:h>w?Mathf.Clamp(h*.19f,130f,174f):142f;
+            // Centre the 16-unit cornice in the reserved 18-unit gap
+            // between the introduction and the desktop category plates.
+            float headerH=w>=h && h>=600f ? DesktopHeaderHeight(h)-70f-9f :
+                widePhone?76f:h>w?Mathf.Clamp(h*.19f,130f,174f):142f;
             float footerH=widePhone?64f:72f;
             // Separate architectural overlays: stone pilasters, royal banners,
             // cornice and grounded plinth. No large opaque overlay hides the hall.
@@ -1120,6 +1188,7 @@ namespace Eldoria.HeroesUI
                     new Color(.98f,.94f,.86f,.86f):
                     new Color(.79f,.78f,.77f,.61f);
                 alcove.raycastTarget=false;
+                canonicalHallPaint.Add(alcove,hallIllustratedV2);
             }
             if(sprite){
                 var image=Rect("Verified portrait",viewport).gameObject.AddComponent<Image>();
@@ -1131,7 +1200,9 @@ namespace Eldoria.HeroesUI
                 // approved illustrated bust must be FIT inside the aperture.
                 // Applying cover to both enlarged Aldric's face to a cropped
                 // forehead at 1600x900; the two sources are not interchangeable.
-                float imageW=fullBody?Mathf.Max(w,h*ratio):
+                bool paintedGuardian = slot==0 && sprite.texture.name=="aldric_guardian";
+                bool cover = fullBody || paintedGuardian;
+                float imageW=cover?Mathf.Max(w,h*ratio):
                     Mathf.Max(Mathf.Min(w,h*ratio),w*.64f);
                 float imageH=imageW/ratio;
                 // The previous centered bust cropped Aldric above his
@@ -1139,7 +1210,7 @@ namespace Eldoria.HeroesUI
                 // A portrait photograph is not an ornamental texture: keep
                 // his identity, hairline and face entirely in the visible
                 // upper aperture, while lower armour may crop naturally.
-                float top=fullBody?-(imageH-h)*(w>h?.12f:.27f):
+                float top=cover?-(imageH-h)*(w>h?.12f:.27f):
                     imageH>h?-Mathf.Min(6f,(imageH-h)*.06f):
                     (h-imageH)*.5f;
                 Place(image.rectTransform,(w-imageW)*.5f,top,imageW,imageH);
@@ -1160,18 +1231,19 @@ namespace Eldoria.HeroesUI
                             hideFlags=HideFlags.DontSave};
                         hallPortraitPaintMaterial.SetFloat("_Strength",.12f);
                     }
-                    if(slot==0){
+                    if(slot==0 && !paintedGuardian){
                         if(!hallAldricMatteMaterial){
                             hallAldricMatteMaterial=new Material(hallPortraitPaintMaterial){
                                 name="Eldoria / authored Aldric soft-edge stage",
                                 hideFlags=HideFlags.DontSave};
                             hallAldricMatteMaterial.SetFloat("_PortraitFeather",.22f);
                             hallAldricMatteMaterial.SetFloat("_Strength",.21f);
+                            hallAldricMatteMaterial.SetFloat("_FillLight",coronaTypography?.72f:0f);
                         }
                         image.material=hallAldricMatteMaterial;
                     }else image.material=hallPortraitPaintMaterial;
                 }
-                if(slot==0){
+                if(slot==0 && !paintedGuardian){
                     // Aldric's genuine illustrated bust has an originally
                     // baked bright sky. This separate feathered material stage
                     // eliminates the visibly pasted rectangular photo edge
@@ -1225,6 +1297,7 @@ namespace Eldoria.HeroesUI
                 new Color(.66f,.48f,.24f,unlocked ? .82f : .40f))
                 .GetComponent<Image>().raycastTarget=false;
         }
+        static float DesktopHeaderHeight(float h)=>Mathf.Clamp(h*.34f,265f,345f);
         void BuildSalon(float w,float h)
         {
             // The exact approved 3x2 grammar: two REAL heroes and four inert
@@ -1237,7 +1310,7 @@ namespace Eldoria.HeroesUI
             // portrait gallery, 10% ornamental navigation. Do not solve
             // a composition failure through repeated micro-margin edits.
             float headerH=phoneLandscape?76f:illustratedDesktop?
-                Mathf.Clamp(h*.34f,265f,345f):
+                DesktopHeaderHeight(h):
                 portraitLayout?Mathf.Clamp(h*.19f,130f,174f):142f;
             // Dedicated vertical-phone footer region; icons and live captions
             // need distinct physical rows above the screen safe edge.
@@ -1252,27 +1325,38 @@ namespace Eldoria.HeroesUI
             float referenceStageLeft=(w-referenceStageWidth)*.5f;
             float titleX=phoneLandscape?18f:illustratedDesktop?
                 referenceStageLeft+referenceStageWidth*.105f:42f;
-            Label("Hall / Eldoria heraldry",content,"✦  ELDORIA",titleX,
+            if(coronaTypography && portraitLayout)
+            {
+                var banner=Surface("Corona / cabecera del salón",content,8f,6f,w-16f,91f,Color.white);
+                var close=content.Find("Close heroes");
+                if(close)banner.SetSiblingIndex(close.GetSiblingIndex());
+                var ribbon=banner.GetComponent<Image>();
+                ribbon.sprite=Resources.Load<Sprite>("ValoriaModular25D/UI/CoronaBrecha/top_velvet_ribbon");
+                ribbon.raycastTarget=false;
+            }
+            if(!coronaTypography || !portraitLayout)
+                Label("Hall / Eldoria heraldry",content,"✦  ELDORIA",titleX,
                 phoneLandscape?7f:illustratedDesktop?18f:13f,
                 phoneLandscape?170f:245f,phoneLandscape?25f:illustratedDesktop?38f:33f,
                 phoneLandscape?17:illustratedDesktop?27:24).color=gold;
             Label("Heroes hall title",content,"SALÓN DE HÉROES",titleX,
-                phoneLandscape?30f:illustratedDesktop?62f:46f,
+                phoneLandscape?30f:illustratedDesktop?62f:coronaTypography && portraitLayout?25f:46f,
                 phoneLandscape?w*.48f:illustratedDesktop?
                     referenceStageWidth*.88f:w*.66f,
                 phoneLandscape?31f:illustratedDesktop?65f:47f,
-                phoneLandscape?24:illustratedDesktop?46:34).color=ivory;
+                phoneLandscape?24:illustratedDesktop?46:coronaTypography && portraitLayout?38:34).color=ivory;
             if(!phoneLandscape)
                 Label("Heroes hall introduction",content,
                     portraitLayout?"Reclútalos y forja su leyenda.":
                         illustratedDesktop?
                             "Aquí residen los héroes de Valoria.\nReclútalos, fortalécelos y lidera con ellos.":
                             "Aquí residen los héroes de Valoria. Reclútalos, fortalécelos y lidera con ellos.",
-                    titleX,illustratedDesktop?143f:92f,
+                    titleX,illustratedDesktop?135f:92f,
                     illustratedDesktop?Mathf.Min(referenceStageWidth*.87f,900f):
                         Mathf.Min(w*.65f,900f),
-                    illustratedDesktop?77f:portraitLayout?25f:40f,
-                    illustratedDesktop?24:portraitLayout?17:21,TextAnchor.MiddleLeft);
+                    illustratedDesktop?Mathf.Min(77f,headerH-70f-135f-18f):portraitLayout?25f:40f,
+                    illustratedDesktop?24:portraitLayout?17:21,
+                    illustratedDesktop?TextAnchor.UpperLeft:TextAnchor.MiddleLeft);
             // The reference contains four category tabs; only TODOS has a
             // backing game-state contract. Future categories are visibly
             // reserved, not fake functional filters or touch targets.
@@ -1331,13 +1415,14 @@ namespace Eldoria.HeroesUI
             float cardGridH=Mathf.Max(rows*78f,availableH-gap*(rows-1));
             bool tieredRows=(rows==2&&!phoneLandscape)||narrowPortrait||compactLandscape;
             float primaryH=compactLandscape?cardGridH*.60f:
-                narrowPortrait?cardGridH*.46f:
+                narrowPortrait?cardGridH*(coronaTypography&&displayCount==6?.62f:.46f):
                 tieredRows?cardGridH*.625f:cardGridH/rows;
             float secondaryH=compactLandscape?cardGridH-primaryH:
                 narrowPortrait?(cardGridH-primaryH)/Mathf.Max(1,rows-1):
                 tieredRows?cardGridH-primaryH:cardGridH/rows;
-            if(tieredRows&&!compactLandscape&&secondaryH<110f){
-                secondaryH=110f;
+            float reserveMin=narrowPortrait && coronaTypography ? 90f : 110f;
+            if(tieredRows&&!compactLandscape&&secondaryH<reserveMin){
+                secondaryH=reserveMin;
                 primaryH=cardGridH-secondaryH*(rows-1);
             }
             // Approved master: 134px-wide featured cards in a 512px-wide
@@ -1350,13 +1435,6 @@ namespace Eldoria.HeroesUI
             // Tiny phones keep the full-width hit targets rather than shrinking them.
             if(portraitLayout&&!narrowPortrait)
                 standardCardW=Mathf.Min(standardCardW,(w*.88f-gap*(columns-1))/columns);
-            if(!hallFrameSprite){
-                var metal=Resources.Load<Texture2D>("EldoriaV41/HeroCardNineSliceGold");
-                if(metal)hallFrameSprite=Sprite.Create(metal,
-                    new Rect(0,0,metal.width,metal.height),
-                    new Vector2(.5f,.5f),300f,0,SpriteMeshType.FullRect,
-                    new Vector4(112,112,112,112));
-            }
             if(!futureSlotArt){
                 var source=Resources.Load<Texture2D>("EldoriaV41/hero-locked");
                 if(source)futureSlotArt=Sprite.Create(source,new Rect(0,0,source.width,source.height),
@@ -1383,6 +1461,10 @@ namespace Eldoria.HeroesUI
                     .GetComponent<Image>().raycastTarget=false;
                 var card=Frame(real?"Hero card "+heroes[i].Id:"Reserved future hero slot "+(i-heroes.Length),
                     content,left,top,cardW,cardH);
+                // One donor surface, not a second ornamental frame over it.
+                var cardImage=card.GetComponent<Image>();
+                cardImage.sprite=hallFrameSprite;
+                cardImage.type=Image.Type.Sliced;
                 var stageInk=card.Find("Royal Gold / translucent ink");
                 if(stageInk)stageInk.GetComponent<Image>().color=
                     new Color(.047f,.061f,.078f,.32f);
@@ -1391,8 +1473,11 @@ namespace Eldoria.HeroesUI
                 // This makes the physical card a layered object in the hall,
                 // rather than a flat rectangle over a photograph. It cannot
                 // intercept input and never owns state.
-                RoyalGoldV3LayeredFinish.Install(card,
-                    RoyalGoldV3LayeredFinish.Scene.Panel,card.childCount);
+                // The donor card already owns its single authored inset; do not
+                // instantiate the retired procedural foreground in Corona mode.
+                if(!coronaTypography)
+                    RoyalGoldV3LayeredFinish.Install(card,
+                        RoyalGoldV3LayeredFinish.Scene.Panel,card.childCount);
                 // A freestanding engraved frame, not an opaque UI rectangle
                 // flattened into the architectural background.
                 Surface("Hall / card inner bronze bevel",card,4f,4f,cardW-8f,2f,
@@ -1438,6 +1523,8 @@ namespace Eldoria.HeroesUI
                         lateral?22:cardW<150?17:23,
                         TextAnchor.MiddleCenter);
                     namePlate.color=gold;
+                    if(coronaTypography)
+                        namePlate.font=font;
                     if(lateral)namePlate.resizeTextForBestFit=false;
                     bool largeCard=!lateral&&cardH>=260f&&identityH>=72f&&cardW>=200f;
                     if(largeCard)
@@ -1453,7 +1540,12 @@ namespace Eldoria.HeroesUI
                         ix+3f,iy+(lateral?ih*.49f:largeCard?46f:compactCard?26f:30f),iw-6f,
                         lateral?Mathf.Max(40f,ih*.48f):largeCard?38f:
                             compactCard?Mathf.Max(36f,identityH-46f):Mathf.Max(20f,identityH-39f),
-                        lateral?19:compactCard?13:largeCard?14:17,TextAnchor.MiddleCenter);
+                        lateral?19:compactCard?(coronaTypography?15:13):largeCard?14:17,TextAnchor.MiddleCenter);
+                    if(coronaTypography)
+                    {
+                        statePlate.font=compactFont;
+                        statePlate.color=unlocked?new Color32(250,239,213,255):new Color32(201,205,192,255);
+                    }
                     // At 512:575 reference proportions, real hero power must
                     // remain on ONE visible line instead of wrapping under the
                     // image and being truncated by its 20-unit stat row.
@@ -1489,27 +1581,6 @@ namespace Eldoria.HeroesUI
                             tightLocked?13:15,TextAnchor.MiddleCenter);
                     lockedState.color=new Color(.79f,.77f,.73f);
                     if(lateral){lockedTitle.resizeTextForBestFit=false;lockedState.resizeTextForBestFit=false;}
-                }
-                // Authored 9-slice metallic artwork is a reusable,
-                // center-transparent material frame, NEVER a flattened card.
-                // Preserves live character renders, names and hitboxes across
-                // all four responsive resolutions; ornamented corners retain
-                // their size while the card can stretch naturally.
-                if(hallFrameSprite){
-                    var frameArt=Rect("Hall / sculpted gilded card artwork",card);
-                    Place(frameArt,0f,0f,cardW,cardH);
-                    var metal=frameArt.gameObject.AddComponent<Image>();
-                    metal.sprite=hallFrameSprite;
-                    metal.type=Image.Type.Sliced;
-                    // The original full-size gold corner engraving occupies
-                    // the entire narrow portrait card if left at desktop
-                    // pixel units. Keep the same approved nine-slice texture
-                    // but scale only its borders on 2-column mobile layouts.
-                    metal.pixelsPerUnitMultiplier=cardW<220f?2.2f:1f;
-                    metal.fillCenter=false;
-                    metal.raycastTarget=false;
-                    metal.color=unlocked?Color.white:
-                        new Color(.73f,.70f,.64f,.90f);
                 }
                 // Retain the original thin structural rim behind authored art.
                 Surface("Hall / card heraldic top",card,8f,6f,
@@ -1553,7 +1624,7 @@ namespace Eldoria.HeroesUI
             // The selected gold plate is luminous: use dark ink rather than
             // pale yellow-on-gold, which was illegible on small devices.
             foreach(var t in selected.GetComponentsInChildren<Text>())
-                t.color=new Color(.064f,.048f,.026f);
+                t.color=coronaTypography?ivory:new Color(.064f,.048f,.026f);
             var navMarches=Button("Hall / nav marches","MARCHAS",
                 navLeft+(navCell+navGap)*2f,navY,navCell,navHeight,()=>{
                     var management=GetComponent<RoyalGoldV3ManagementScreens>();
