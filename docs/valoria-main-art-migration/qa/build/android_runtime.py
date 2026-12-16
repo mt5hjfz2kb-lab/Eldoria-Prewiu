@@ -107,7 +107,7 @@ def create_private_avd(tmp,name,image):
     (avds/(name+".ini")).write_text("avd.ini.encoding=UTF-8\npath="+str(content.resolve())+
             "\ntarget=android-"+str(image["api"])+"\n",encoding="utf-8")
     ini={"AvdId":name,"avd.ini.displayname":name,"abi.type":image["abi"],"hw.cpu.arch":"arm64" if image["abi"]=="arm64-v8a" else image["abi"],
-         "hw.cpu.ncore":"2","hw.ramSize":"4096","hw.gpu.enabled":"yes","hw.gpu.mode":"auto",
+         "hw.cpu.ncore":"2","hw.ramSize":"8192","hw.gpu.enabled":"yes","hw.gpu.mode":"auto",
          "hw.lcd.width":"540","hw.lcd.height":"1170","hw.lcd.density":"210",
          "disk.dataPartition.size":"4G","image.sysdir.1":rel,"tag.id":image["tag"],
          "PlayStore.enabled":"false","showDeviceFrame":"no"}
@@ -190,7 +190,7 @@ def exercise(tools,image,apk,meta,out,attempt):
                 software=accel.returncode!=0 or "not installed" in accel.stdout.lower()
                 attempt["cpuMode"]="software" if software else "auto"
                 flags=[tools["emulator"],"-avd",name,"-ports",f"{port},{port+1}","-no-snapshot","-no-window","-no-audio","-no-boot-anim","-no-metrics"]
-                if sys.platform=="linux":flags.extend(["-gpu","swiftshader_indirect","-feature","-Vulkan","-no-snapshot-save"])
+                if sys.platform=="linux":flags.extend(["-memory","8192","-gpu","swiftshader_indirect","-feature","-Vulkan","-no-snapshot-save"])
                 if software:
                     env["ANDROID_I_WANT_MY_TCG"]="yes"
                     flags.extend(["-accel","off","-gpu","host"])
@@ -246,6 +246,9 @@ def exercise(tools,image,apk,meta,out,attempt):
                         installed_hash=shell("sha256sum",path).split()[0]
                         require(installed_hash.lower()==meta["sha256"],"Installed APK hash differs")
                         attempt["installedSha256"]=installed_hash
+                        attempt["memory"]=shell("head","-2","/proc/meminfo")
+                        print("Guest RAM",attempt["memory"],flush=True)
+                        print("ABI",shell("dumpsys","package",PACKAGE,"|","grep","primaryCpuAbi",strict=False),flush=True)
                         for phase in ("cold","relaunch"):
                             owned()
                             if phase=="relaunch":shell("am","force-stop",PACKAGE)
@@ -300,6 +303,11 @@ def exercise(tools,image,apk,meta,out,attempt):
                         if emu.poll() is None:
                             if attempt.get("installedSha256"):
                                 try:
+                                    info=shell("dumpsys","activity","exit-info",PACKAGE,strict=False,timeout=35)
+                                    print("Exit records",info[:1700],flush=True)
+                                    events=shell("logcat","-b","all","-d","-t","7000",strict=False,timeout=35)
+                                    for line in [s for s in events.splitlines() if re.search("am_kill|am_crash|lowmemorykiller|lmkd:|F libc|F DEBUG|Out of memory|Killed process|ANR in com.eldoria| E Unity| I Unity",s)][-28:]:
+                                        print("AVD:",line[:245],flush=True)
                                     lines=shell("logcat","-d","-t","3000","Unity:I","AndroidRuntime:E","libc:F","DEBUG:F","ActivityManager:W","lmkd:I","NativeBridge:W","'*:S'",strict=False,timeout=20)
                                     (out/"player-diagnostic.log").write_text(lines[-32000:],encoding="utf-8")
                                 except Exception as error:attempt["logError"]=type(error).__name__
