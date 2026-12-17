@@ -92,7 +92,9 @@ for (const mission of config.missions) {
       report.alert = false;
       report.next_action = "More than 100 recent runs exist; this bounded observation cannot prove the requested workflow is missing. Inspect exact workflow before any action.";
     }
-    if (mission.report_only === true) {
+    // Terminal ownership states have no active run to diagnose. Keep
+    // triage fail-closed for every other missing observation mode.
+    if (mission.report_only === true && !["OWNER_NOT_ACTIVE", "OWNER_PAUSED", "OWNER_UNASSIGNED"].includes(report.state)) {
       // Bounded, single-run evidence inventory. No logs/secrets downloaded and
       // no GitHub POST, rerun, owner change, release, merge or dispatch.
       let jobs=null,artifacts=null;
