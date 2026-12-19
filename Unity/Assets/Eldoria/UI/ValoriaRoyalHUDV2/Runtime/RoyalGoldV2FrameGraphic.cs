@@ -73,18 +73,29 @@ namespace Eldoria.UI.RoyalGold.V2
             vh.Clear();
             var r = rectTransform.rect;
             if (r.width < 14f || r.height < 14f) return;
+            // Selective premium framing (owner direction 2026-12-19):
+            // a hairline aged-gold edge only where it earns its place --
+            // primary actions and large reading panels (mail, retention,
+            // context). Small cards and floats stay frameless so the
+            // independent scene behind them remains the picture.
+            var edgeLow = new Color(.55f, .42f, .20f, .55f);
+            var edgeHigh = new Color(.92f, .76f, .45f, .55f);
             if (Primary)
             {
-                // The action itself stays unmistakable: one enamel fill in
-                // its original rect, no rim and no corner marks over text.
-                Plate(vh, r, 0f,
+                Plate(vh, r, 0f, edgeLow, edgeHigh);
+                Plate(vh, r, 1.5f,
                     AntiqueGoldAction ? GoldBase : ActionBase,
                     AntiqueGoldAction ? GoldTop : ActionTop);
             }
+            else if (r.width >= 220f && r.height >= 96f)
+            {
+                Plate(vh, r, 0f, edgeLow, edgeHigh);
+                Plate(vh, r, 1.5f,
+                    new Color(.012f, .050f, .070f, .60f),
+                    new Color(.025f, .090f, .105f, .64f));
+            }
             else
             {
-                // Panel/card: only the veil. The scene behind it (city,
-                // world, Vigilantes, mail, heroes) remains the picture.
                 Plate(vh, r, 0f, VeilLow, VeilHigh);
             }
         }

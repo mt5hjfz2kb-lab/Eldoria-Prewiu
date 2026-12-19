@@ -19,17 +19,23 @@ namespace Eldoria.UI.RoyalGold {
    else{float c=Mathf.Min(12,Mathf.Min(r.width,r.height)/5);Poly(v,new[]{new Vector2(r.xMin+c,r.yMin),new Vector2(r.xMax-c,r.yMin),new Vector2(r.xMax,r.yMin+c),new Vector2(r.xMax,r.yMax-c),new Vector2(r.xMax-c,r.yMax),new Vector2(r.xMin+c,r.yMax),new Vector2(r.xMin,r.yMax-c),new Vector2(r.xMin,r.yMin+c)},low,high);}
   }
   protected override void OnPopulateMesh(VertexHelper vh){
-   // Ocaso premium, frameless: no gold border, no studs, no plate stack.
-   // A single soft translucent veil keeps text readable over the real
-   // scene (city, world, Vigilantes minigame, heroes, mail, training)
-   // without moving, resizing or re-binding anything.
+   // Ocaso premium, selective framing (owner direction 2026-12-19):
+   // the scene breathes frameless (city, world, Vigilantes), while large
+   // panels that carry reading hierarchy (modals, building detail,
+   // missions) get one thin aged-gold edge over a deeper teal veil.
+   // No studs, no plate stack, nothing moved or re-bound.
    vh.Clear();var r=rectTransform.rect;if(r.width<8||r.height<8)return;
    if(Round){
     // Navigation/action medallions keep a thin enamel rim so the icon
     // still reads as a touch target in its original position.
     Plate(vh,r,0,new Color(.55,.42,.20,.95f),new Color(.92,.76,.45,.95f));
     Plate(vh,r,3f,new Color(.04,.22,.26,.92f),new Color(.07,.34,.38,.92f));
+   }else if(r.width>=220f&&r.height>=96f){
+    // Reading panel: hairline aged-gold edge, deeper veil inside.
+    Plate(vh,r,0,new Color(.55,.42,.20,.60f),new Color(.92,.76,.45,.60f));
+    Plate(vh,r,1.5f,new Color(.012,.050,.070,.62f),new Color(.025,.090,.105,.66f));
    }else{
+    // Chips and small floats stay frameless over the scene.
     Plate(vh,r,0,new Color(.02,.05,.09,.42f),new Color(.02,.05,.09,.42f));
    }
   }
