@@ -61,19 +61,15 @@ namespace Eldoria.UI.RoyalGold.V2
             // portrait. Only the reading surface receives an opaque paper fill.
             float column = PortraitColumn <= 0f ? 0f : Mathf.Clamp(r.width * PortraitColumn, 132f, 360f);
             Rect paper = Arcane ? r : new Rect(r.xMin + column, r.yMin, r.width - column, r.height);
-            Fill(vh, paper, new Color(.012f, .012f, .019f, .98f), new Color(.017f, .022f, .035f, .96f));
-            Fill(vh, Inset(paper, 2), Arcane ? Violet : GoldLow, Arcane ? Violet : GoldHigh);
-            Rect inner = Inset(paper, 5);
-            Fill(vh, inner, Arcane ? RiftLow : PaperLow, Arcane ? RiftHigh : PaperHigh);
-            var ornament = Arcane ? Violet : GoldHigh;
-            Fill(vh, new Rect(inner.xMin + 14f, inner.yMin + 10f, Mathf.Max(4f, inner.width - 28f), 1f),
-                Arcane ? Violet : GoldLow, Arcane ? Violet : GoldLow);
-            Diamond(vh, new Vector2(inner.xMax - 13f, inner.yMax - 13f), 3.5f, ornament);
+            // Ocaso frameless: one soft reading surface, no gold inset,
+            // ornament rule or corner diamond. Paper stays light because
+            // the existing dialogue ink is dark; positions unchanged.
+            Fill(vh, paper, Arcane ? RiftLow : PaperLow, Arcane ? RiftHigh : PaperHigh);
+            Rect inner = paper;
             // Compact royal nameplate, independent of the genuine text control.
             float titleLeft = r.xMin + Mathf.Clamp(r.width * .29f, 132f, 360f) + 14f;
             Rect badge = new Rect(titleLeft, r.yMax - 73f, Mathf.Max(50f, r.xMax-titleLeft-15f), 56f);
-            Fill(vh, badge, GoldLow, ornament);
-            Fill(vh, Inset(badge, 2), Midnight, Slate);
+            Fill(vh, badge, new Color(.04f,.22f,.26f,.55f), new Color(.07f,.34f,.38,.55f));
 
         }
 

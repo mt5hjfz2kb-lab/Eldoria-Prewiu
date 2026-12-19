@@ -53,7 +53,7 @@ namespace Eldoria.UI.RoyalGold.V2
         {
             mesh.Clear();var r=rectTransform.rect;float w=r.width,h=r.height;
             if(w<50||h<50)return;
-            Box(mesh,r.xMin,r.yMin,w,h,new Color(Navy.r,Navy.g,Navy.b,.12f),new Color(Slate.r,Slate.g,Slate.b,.12f));
+            Box(mesh,r.xMin,r.yMin,w,h,new Color(.02f,.10f,.13f,.30f),new Color(.04f,.20f,.24f,.30f)); // Ocaso frameless veil
             // Military tapestry / quiet banding in the same approved V3 colors.
             for(int i=0;i<14;i++)
             {
@@ -61,11 +61,6 @@ namespace Eldoria.UI.RoyalGold.V2
                 Line(mesh,new Vector2(x,r.yMin),new Vector2(x+w*.11f,r.yMax),2f,
                     new Color(.44f,.51f,.53f,.045f));
             }
-            float inset=Mathf.Min(w,h)*.022f;
-            Box(mesh,r.xMin+inset,r.yMax-inset,w-2*inset,1.6f,DimBrass,DimBrass);
-            Box(mesh,r.xMin+inset,r.yMin+inset,w-2*inset,1.6f,DimBrass,DimBrass);
-            Box(mesh,r.xMin+inset,r.yMin+inset,1.6f,h-2*inset,DimBrass,DimBrass);
-            Box(mesh,r.xMax-inset,r.yMin+inset,1.6f,h-2*inset,DimBrass,DimBrass);
             var p=new Vector2(r.xMin+w*.73f,r.yMin+h*.55f);
             float radius=Mathf.Min(w*.28f,h*.42f);
             // Engraved ornamental circles: map compass on marches, archer shield
@@ -109,13 +104,6 @@ namespace Eldoria.UI.RoyalGold.V2
                 Line(mesh,p+new Vector2(-radius*.53f,0),p+new Vector2(radius*.55f,0),3f,Brass);
                 Line(mesh,p+new Vector2(radius*.55f,0),p+new Vector2(radius*.40f,radius*.12f),3f,Brass);
                 Line(mesh,p+new Vector2(radius*.55f,0),p+new Vector2(radius*.40f,-radius*.12f),3f,Brass);
-            }
-            // Corner ornaments are present even when management content is tall.
-            for(int k=0;k<4;k++)
-            {
-                var c=new Vector2(k%2==0?r.xMin+inset*1.6f:r.xMax-inset*1.6f,
-                    k<2?r.yMin+inset*1.6f:r.yMax-inset*1.6f);
-                Disc(mesh,c,5.5f,2f,Brass,12);
             }
         }
     }

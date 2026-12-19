@@ -83,35 +83,11 @@ namespace Eldoria.UI.RoyalGold.V2
             mesh.Clear();
             var r = rectTransform.rect;
             if (r.width < 105f || r.height < 60f) return;
-            // Four calibrated layers: parchment must read as parchment even
-            // over bright meadow or deep-purple Brecha, never as a dark card.
-            Quad(mesh, r, Shadow, Shadow);
-            var rim = Rect.MinMaxRect(r.xMin + 1.4f, r.yMin + 1.4f,
-                r.xMax - 1.4f, r.yMax - 1.4f);
-            Quad(mesh, rim, AgedEdge, Gold);
-            var paper = Rect.MinMaxRect(r.xMin + 3.6f, r.yMin + 3.6f,
-                r.xMax - 3.6f, r.yMax - 3.6f);
-            WornPaper(mesh, paper, ParchmentLow, ParchmentHigh);
-            // Historical illuminated-manuscript edge, transparent decoration,
-            // not part of the clickable action region.
-            float crestWidth = Mathf.Min(54f, r.width * .18f);
-            Quad(mesh, new Rect(paper.xMin + 3f, paper.yMin + 5f,
-                crestWidth, paper.height - 10f), 
-                new Color(.64f, .49f, .29f, .14f),
-                new Color(.96f, .82f, .53f, .20f));
-            Quad(mesh, new Rect(paper.xMin + crestWidth + 9f,
-                paper.yMin + 13f, 1.1f, paper.height - 26f),
-                AgedEdge, Gold);
-            var fleur = new Color(.59f, .39f, .17f, .95f);
-            Diamond(mesh, new Vector2(paper.xMin + 11f, paper.yMax - 11f), 4f, fleur);
-            Diamond(mesh, new Vector2(paper.xMax - 11f, paper.yMax - 11f), 4f, fleur);
-            Diamond(mesh, new Vector2(paper.xMin + 11f, paper.yMin + 11f), 3f, fleur);
-            Diamond(mesh, new Vector2(paper.xMax - 11f, paper.yMin + 11f), 3f, fleur);
-            // Top and bottom engraved rules.
-            Quad(mesh, new Rect(paper.xMin + 19f, paper.yMax - 5f,
-                Mathf.Max(1f, paper.width - 38f), 1.1f), Gold, AgedEdge);
-            Quad(mesh, new Rect(paper.xMin + 19f, paper.yMin + 4f,
-                Mathf.Max(1f, paper.width - 38f), 1f), AgedEdge, Gold);
+            // Ocaso frameless: soft warm reading veil only, no aged rim,
+            // crest column, diamonds or engraved rules. Kept light because
+            // the existing objective ink is dark; same rect, same text.
+            WornPaper(mesh, r, new Color(ParchmentLow.r,ParchmentLow.g,ParchmentLow.b,.88f),
+                new Color(ParchmentHigh.r,ParchmentHigh.g,ParchmentHigh.b,.88f));
         }
     }
 }

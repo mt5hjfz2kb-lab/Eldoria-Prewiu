@@ -109,12 +109,7 @@ namespace Eldoria.UI.RoyalGold.V2
                 Circle(v,cx,cy,3f,3f,cream,brass);
                 return;
             }
-            // Gilt drop shadow, layered paper edging, and hand-torn silhouette.
-            Quad(v,x+2,y,w-2,h-2,C(.014f,.021f,.034f,.92f));
-            Polygon(v,edge,brass,new Vector2(x+5,y+3),new Vector2(x+w-10,y+1),
-                new Vector2(x+w-3,y+11),new Vector2(x+w-3,y+h-9),
-                new Vector2(x+w-11,y+h-2),new Vector2(x+7,y+h-2),
-                new Vector2(x+2,y+h-10),new Vector2(x+2,y+10));
+            // Ocaso frameless: no gilt edging or drop-shadow plate.
             Polygon(v,dusk,cream,new Vector2(x+9,y+7),new Vector2(x+w-15,y+6),
                 new Vector2(x+w-8,y+13),new Vector2(x+w-7,y+h-13),
                 new Vector2(x+w-15,y+h-8),new Vector2(x+10,y+h-7),
@@ -168,18 +163,6 @@ namespace Eldoria.UI.RoyalGold.V2
             Circle(v,sealX,sealY,8.6f,8.6f,wax,brass);
             Diamond(v,sealX,sealY,4.5f,cream);
             Stroke(v,new Vector2(sealX,sealY-5),new Vector2(sealX,sealY+5),1.2f,cream);
-            // Two fine gold engravings with small irregular ornamental cuts.
-            float left=x+tab+12,right=x+w-46;
-            if(right-left>22f)
-            {
-                Quad(v,left,y+h-12,right-left,1.3f,brass);
-                Quad(v,left,y+10,right-left,1f,edge);
-                Diamond(v,left+7,y+h-12,2.6f,brass);
-                Diamond(v,right-7,y+10,2.6f,brass);
-            }
-            // Ink veins around corners make the visual read as handcrafted.
-            Stroke(v,new Vector2(x+w-15,y+h-17),
-                new Vector2(x+w-10,y+h-22),1.5f,dusk);
             Stroke(v,new Vector2(x+tab+8,y+15),
                 new Vector2(x+tab+13,y+19),1.5f,dusk);
         }
