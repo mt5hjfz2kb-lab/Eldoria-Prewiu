@@ -1,0 +1,74 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Eldoria — Minuto premium (prototipo)</title>
+<style>html,body{margin:0;height:100%;background:#0b1a1c;overflow:hidden;font-family:Georgia,serif}
+#c{display:block;margin:0 auto;touch-action:none}</style></head><body>
+<canvas id="c" width="450" height="900"></canvas>
+<script>
+const cv=document.getElementById('c'),x=cv.getContext('2d');
+function fit(){const s=Math.min(innerWidth/450,innerHeight/900);cv.style.width=450*s+'px';cv.style.height=900*s+'px'}addEventListener('resize',fit);fit();
+const A={};['ocaso-bastion-i','main-barracks','granary','sawmill','stoneworks','pine0','pine1','ocaso-region-light','sol-reloj','madera','piedra','comida','cuartel','marcha','arcon','misiones','heroes','mochila','brecha'].forEach(n=>{A[n]=new Image();A[n].src='assets/'+n+'.png'});
+let scene='city',t=0,cam={x:0,y:0,z:1,tx:0,ty:0,tz:1},sel=null,fly=0,train=0,trained=false,march=0,toast='',toastT=0;
+const B=[{id:'bastion',n:'Bastión · I',img:'ocaso-bastion-i',x:225,y:330,w:330,h:330,use:1},
+{id:'cuartel',n:'Cuartel',img:'main-barracks',x:105,y:545,w:185,h:160,use:1},
+{id:'aserradero',n:'Aserradero',img:'sawmill',x:345,y:545,w:185,h:160,use:1},
+{id:'granero',n:'Granero',img:'granary',x:110,y:680,w:175,h:150,use:1},
+{id:'cantera',n:'Cantera',img:'stoneworks',x:345,y:680,w:175,h:150,use:0}];
+let AC;function snd(f,d=.12,type='sine',g=.08){try{AC=AC||new(window.AudioContext||webkitAudioContext)();const o=AC.createOscillator(),v=AC.createGain();o.type=type;o.frequency.value=f;v.gain.setValueAtTime(g,AC.currentTime);v.gain.exponentialRampToValueAtTime(.001,AC.currentTime+d);o.connect(v).connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(e){}}
+function say(s){toast=s;toastT=t}
+function rr(a,b,w,h,r){x.beginPath();x.roundRect(a,b,w,h,r)}
+function txt(s,a,b,size=16,col='#fff',align='center',bold=1){x.font=(bold?'bold ':'')+size+'px Georgia';x.textAlign=align;x.shadowColor='rgba(0,0,0,.8)';x.shadowBlur=6;x.fillStyle=col;x.fillText(s,a,b);x.shadowBlur=0}
+function ground(){const g=x.createLinearGradient(0,0,0,900);g.addColorStop(0,'#f2a65a');g.addColorStop(.35,'#7fae7a');g.addColorStop(1,'#2e5d4f');x.fillStyle=g;x.fillRect(0,0,450,900);
+x.fillStyle='rgba(255,214,150,.55)';x.beginPath();x.arc(225,150,70,0,7);x.fill();
+x.strokeStyle='rgba(240,220,180,.8)';x.lineWidth=26;x.lineCap='round';x.beginPath();x.moveTo(225,900);x.quadraticCurveTo(225,640,225,470);x.stroke();
+x.strokeStyle='rgba(70,150,170,.75)';x.lineWidth=20;x.beginPath();x.moveTo(0,815);x.quadraticCurveTo(225,765,450,825);x.stroke();
+for(let i=0;i<14;i++){const px=(i*97)%450,py=180+(i*61)%620;x.drawImage(A[i%2?'pine0':'pine1'],px-28,py-55,56,70)}}
+function bubble(b){const bob=Math.sin(t*3+b.x)*4;x.save();x.shadowColor='rgba(0,0,0,.5)';x.shadowBlur=8;
+x.fillStyle=b.use?'rgba(13,80,84,.92)':'rgba(60,60,60,.75)';x.beginPath();x.arc(b.x,b.y-b.h/2-26+bob,17,0,7);x.fill();
+x.strokeStyle='#e8c476';x.lineWidth=2;x.stroke();x.restore();txt(b.use?'!':'🔒',b.x,b.y-b.h/2-20+bob,17,'#ffe9b0')}
+function city(){x.save();x.translate(225+cam.x,450+cam.y);x.scale(cam.z,cam.z);x.translate(-225,-450);ground();
+[...B].sort((a,b)=>a.y-b.y).forEach(b=>{const s=sel===b.id?1+Math.sin(Math.min(1,(t-selT)*4)*Math.PI)*.06:1;
+x.save();x.translate(b.x,b.y);x.scale(s,s);x.fillStyle='rgba(0,0,0,.35)';x.beginPath();x.ellipse(0,b.h/2-8,b.w/2.4,18,0,0,7);x.fill();
+x.drawImage(A[b.img],-b.w/2,-b.h/2,b.w,b.h);x.restore();bubble(b);
+txt(b.n,b.x,b.y+b.h/2+16,15,b.use?'#fff':'#ccc')});
+if(train>0&&train<1){x.fillStyle='rgba(0,0,0,.55)';rr(105,430,240,16,8);x.fill();x.fillStyle='#e8c476';rr(107,432,236*train,12,6);x.fill();txt('Entrenando arqueros…',225,422,15)}
+x.restore()}
+let selT=0;
+function world(){const p=Math.min(1,fly);const e=1-Math.pow(1-p,3);
+x.drawImage(A['ocaso-region-light'],-450*e*0.4,-300*e,450+900*e,900+600*e);
+x.fillStyle='rgba(20,40,50,.25)';x.fillRect(0,0,450,900);
+const nodes=[['Valoria',225,720,'sol-reloj'],['Bosque',90,520,'madera'],['Cantera',360,470,'piedra'],['Caza',120,330,'comida'],['La Brecha',300,170,'brecha']];
+x.strokeStyle='rgba(255,233,176,.85)';x.lineWidth=3;x.setLineDash([8,8]);x.beginPath();x.moveTo(225,720);x.quadraticCurveTo(160,450,300,170);x.stroke();x.setLineDash([]);
+nodes.forEach(([n,nx,ny,ic],i)=>{const bob=Math.sin(t*2.5+i)*4;x.drawImage(A[ic],nx-30,ny-58+bob,60,60);txt(n,nx,ny+22,17,n==='La Brecha'?'#e6c8ff':'#fff')});
+const pulse=40+Math.sin(t*3)*10;x.strokeStyle='rgba(190,120,255,.8)';x.lineWidth=3;x.beginPath();x.arc(300,140,pulse,0,7);x.stroke();
+if(march>0&&march<1){const mx=225+(300-225)*march,my=720+(170-720)*march+Math.sin(march*Math.PI)*-60;x.drawImage(A['marcha'],mx-26,my-26,52,52);txt('Marcha en camino',225,845,16)}
+if(march>=1)txt('La Brecha te espera, Aldric',225,845,19,'#e6c8ff')}
+function hud(){x.drawImage(A['sol-reloj'],12,10,54,54);txt('Valoria',76,36,22,'#fff','left');txt('Poder 12 480',76,58,14,'#ffe9b0','left');
+[['madera','4 250',250],['piedra','3 180',330],['comida','5 640',405]].forEach(([ic,v,px])=>{x.fillStyle='rgba(10,45,48,.55)';rr(px-38,16,76,34,17);x.fill();x.drawImage(A[ic],px-36,18,30,30);txt(v,px+8,39,14)});
+txt(scene==='city'?'Objetivo: toca el Cuartel':'Objetivo: llega a La Brecha',225,92,16,'#fff');
+x.fillStyle='rgba(255,255,255,.35)';rr(125,100,200,4,2);x.fill();x.fillStyle='#e8c476';rr(125,100,200*(scene==='city'?(trained?.6:.25):(march>=1?1:.75)),4,2);x.fill();
+const nav=[['heroes','Héroes'],['cuartel','Ejército'],['misiones','Misiones'],['mochila','Inventario'],[scene==='city'?'brecha':'sol-reloj',scene==='city'?'Mundo':'Ciudad']];
+nav.forEach(([ic,n],i)=>{const px=45+i*90;x.drawImage(A[ic],px-27,792,54,54);txt(n,px,866,13)});
+if(sel&&scene==='city'){const b=B.find(v=>v.id===sel);x.fillStyle='rgba(9,42,46,.88)';rr(35,600,380,150,22);x.fill();x.strokeStyle='rgba(232,196,118,.9)';x.lineWidth=1.5;x.stroke();
+txt(b.n,225,638,24);txt(b.id==='cuartel'?(trained?'Arqueros listos para la marcha':'Entrena arqueros para salir al Mundo'):b.use?'Edificio usable':'Se desbloquea con el Bastión',225,666,15,'#d8efe8');
+x.fillStyle=b.use?'#0e6b6e':'#555';rr(125,686,200,44,22);x.fill();txt(b.id==='cuartel'?(trained?'Preparar marcha':'Entrenar'):b.use?'Abrir':'Bloqueado',225,714,18)}
+if(toast&&t-toastT<2.6){x.fillStyle='rgba(9,42,46,.85)';rr(55,120,340,42,21);x.fill();txt(toast,225,147,16,'#ffe9b0')}}
+let drag=null;
+cv.addEventListener('pointerdown',e=>{const r=cv.getBoundingClientRect();drag={x:(e.clientX-r.left)*450/r.width,y:(e.clientY-r.top)*900/r.height,moved:0}});
+cv.addEventListener('pointermove',e=>{if(!drag)return;const r=cv.getBoundingClientRect(),px=(e.clientX-r.left)*450/r.width,py=(e.clientY-r.top)*900/r.height;
+drag.moved+=Math.abs(px-drag.x)+Math.abs(py-drag.y);if(scene==='city'){cam.tx=Math.max(-90,Math.min(90,cam.tx+(px-drag.x)*.6));cam.ty=Math.max(-70,Math.min(70,cam.ty+(py-drag.y)*.6))}drag.x=px;drag.y=py});
+cv.addEventListener('pointerup',e=>{if(!drag)return;const r=cv.getBoundingClientRect(),px=(e.clientX-r.left)*450/r.width,py=(e.clientY-r.top)*900/r.height;const tap=drag.moved<12;drag=null;if(!tap)return;
+if(py>780){const i=Math.floor(px/90);if(i===4){if(scene==='city'){scene='world';fly=0;snd(392,.3,'triangle',.1);setTimeout(()=>snd(587,.4,'triangle',.1),180);say('El Mundo se abre ante Valoria')}else{scene='city';sel=null;snd(330,.25,'triangle')} }else{snd(520,.1);say(['Héroes: Aldric te acompaña','Ejército','Misiones del Capítulo I','Inventario / Arcón'][i])}return}
+if(scene==='world'){if(Math.hypot(px-300,py-170)<70){if(!trained){say('Entrena arqueros en el Cuartel primero');snd(180,.2,'square',.05)}else if(march===0){march=.001;snd(440,.3,'triangle',.1);say('Marcha hacia La Brecha')} }return}
+if(sel&&py>600){const b=B.find(v=>v.id===sel);if(px>125&&px<325&&py>686&&py<730){if(b.id==='cuartel'&&!trained&&train===0){train=.001;snd(494,.25,'triangle',.1);say('El Cuartel cobra vida')}else if(b.id==='cuartel'&&trained){scene='world';fly=0;snd(587,.4,'triangle',.1);say('Prepara la marcha en el Mundo')}else if(b.use){snd(659,.2,'triangle');say(b.n+': listo')}else{snd(180,.2,'square',.05);say('Aún no: sube el Bastión')}return}}
+const b=[...B].reverse().find(v=>Math.abs(px-v.x)<v.w/2&&Math.abs(py-v.y)<v.h/2);
+if(b){sel=b.id;selT=t;cam.tx=(225-b.x)*.35;cam.ty=(450-b.y)*.25;cam.tz=1.12;snd(b.use?740:220,.15,'triangle',.09);if(!b.use)say('Cantera: con Bastión V')}else{sel=null;cam.tz=1;cam.tx=0;cam.ty=0}});
+let last=performance.now();
+function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;t+=dt;
+cam.x+=(cam.tx-cam.x)*dt*5;cam.y+=(cam.ty-cam.y)*dt*5;cam.z+=(cam.tz-cam.z)*dt*5;
+if(scene==='world'&&fly<1)fly=Math.min(1,fly+dt*.7);
+if(train>0&&train<1){train=Math.min(1,train+dt/4);if(train>=1){trained=true;snd(784,.35,'triangle',.12);say('¡Arqueros listos! Sal al Mundo')}}
+if(march>0&&march<1){march=Math.min(1,march+dt/5);if(march>=1){snd(880,.5,'triangle',.12);say('Has llegado a La Brecha')}}
+x.clearRect(0,0,450,900);scene==='city'?city():world();hud();requestAnimationFrame(loop)}
+requestAnimationFrame(loop);setTimeout(()=>say('Bastión I · Toca un edificio con !'),600);
+</script></body></html>
