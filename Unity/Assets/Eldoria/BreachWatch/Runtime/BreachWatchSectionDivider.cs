@@ -25,7 +25,7 @@ namespace Eldoria.BreachWatch
             if(r.width < 35f || r.height < 7f)return;
             var center=r.center;
             Color copper=new Color(.65f,.40f,.20f,.82f);
-            Color gold=new Color(.95f,.73f,.39f,.92f);
+            Color gold=new Color(.92f,.76f,.45f,.55f); // Ocaso: thin soft divider, no frame
             Color shadow=new Color(.055f,.029f,.02f,.75f);
 
             void Segment(Vector2 a, Vector2 b,float thickness,Color ink)
