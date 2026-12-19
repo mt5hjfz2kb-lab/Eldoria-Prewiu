@@ -13,7 +13,7 @@ namespace Eldoria.UI.RoyalGold {
   void Castle(){Box(23,23,15,47);Box(62,23,15,47);Box(38,23,24,31);for(int i=0;i<3;i++){Box(21+7*i,70,5,8);Box(60+7*i,70,5,8);}Box(20,18,60,5);Box(47,23,6,17);Stroke(50,57,50,87,2);Shape(P(51,86),P(68,81),P(51,76));}
   protected override void OnPopulateMesh(VertexHelper vh){vh.Clear();v=vh;
    switch(Icon){
-    case 0:Shape(P(16,86),P(84,86),P(80,43),P(67,24),P(50,12),P(33,24),P(20,43));break;
+    case 0:Ellipse(50,50,24,24);for(int i=0;i<8;i++){float a=i*Mathf.PI/4;Stroke(50+29*Mathf.Cos(a),50+29*Mathf.Sin(a),50+42*Mathf.Cos(a),50+42*Mathf.Sin(a),5);}Stroke(50,50,50,66,4);Stroke(50,50,62,44,4);break; // Ocaso sun-clock crest, same slot/size
     case 1:Stroke(28,23,73,75,14);Stroke(22,37,63,82,13);Stroke(39,20,81,66,13);Ellipse(25,29,7,6);Ellipse(43,24,7,6);break;
     case 2:Shape(P(12,28),P(35,58),P(59,53),P(80,20),P(29,15));Shape(P(38,66),P(55,88),P(78,75),P(89,42),P(74,34));break;
     case 3:Stroke(39,15,57,84,3);for(int i=0;i<5;i++){float y=35+9*i;Ellipse(39+i*2.5f,y,8,4);Ellipse(57+i*2.5f,y+2,8,4);}break;

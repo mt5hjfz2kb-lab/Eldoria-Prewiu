@@ -160,7 +160,7 @@ namespace Eldoria.BreachWatch
             if(originalBackdrop)
             {
                 originalBackdropColor=originalBackdrop.color;
-                originalBackdrop.color=new Color(.080f,.071f,.064f,1f);
+                originalBackdrop.color=new Color(.023f,.075f,.09f,1f);
             }
             ReplaceLegacyPainting(destination);
 
@@ -382,7 +382,7 @@ namespace Eldoria.BreachWatch
                     label.color=new Color(.95f,.90f,.79f,c.a);
             }
             if(originalBackdrop)
-                originalBackdrop.color=new Color(.080f,.071f,.064f,1f);
+                originalBackdrop.color=new Color(.023f,.075f,.09f,1f);
         }
 
         void OnEnable()

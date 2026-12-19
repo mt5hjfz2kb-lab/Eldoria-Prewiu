@@ -74,7 +74,7 @@ namespace Eldoria.BreachWatch
             backdrop=realWindow.GetComponent<Image>();
             if(!backdrop)return false;
             originalBackdropColor=backdrop.color;
-            backdrop.color=new Color(.082f,.075f,.068f,1f);
+            backdrop.color=new Color(.023f,.075f,.09f,1f);
             // A genuinely empty mailbox left almost 55% of the phone as
             // featureless black. Replace its obsolete matte with ONE
             // continuous mineral folio from the same Vigilia material kit.
