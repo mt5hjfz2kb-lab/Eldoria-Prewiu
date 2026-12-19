@@ -2,14 +2,20 @@ using UnityEngine;
 using UnityEngine.UI;
 namespace Eldoria.HeroesUI
 {
-    /// <summary>Independent, scalable, editable Royal Gold panel mesh. No screenshot is used.</summary>
+    /// <summary>
+    /// Heroes screen, Ocaso premium and frameless: a soft teal veil over the
+    /// heroes' own hall, with no border, inner rim or corner ornaments.
+    /// Serialized fields are kept so existing prefabs/scenes keep loading;
+    /// only Divider still draws, as one thin gold rule. Positions, sizes,
+    /// bindings and the heroes system are untouched.
+    /// </summary>
     [RequireComponent(typeof(RectTransform))]
     public sealed class HeroesGoldFrameGraphic : MaskableGraphic
     {
-        public Color Border = new Color(.74f,.57f,.30f,1);
-        public Color InnerBorder = new Color(.27f,.20f,.12f,1);
-        public Color SurfaceTop = new Color(.105f,.118f,.142f,.97f);
-        public Color SurfaceBottom = new Color(.024f,.036f,.055f,.98f);
+        public Color Border = new Color(.92f,.76f,.45f,.75f);
+        public Color InnerBorder = new Color(.04f,.22f,.26f,.9f);
+        public Color SurfaceTop = new Color(.025f,.090f,.105f,.56f);
+        public Color SurfaceBottom = new Color(.012f,.050f,.070f,.50f);
         public float BorderWidth = 3;
         public float Inset = 6;
         public bool CornerOrnaments = true;
@@ -18,22 +24,17 @@ namespace Eldoria.HeroesUI
         {
             vh.Clear(); var r=rectTransform.rect;
             if(r.width<=0||r.height<=0)return;
-            float b=Mathf.Min(BorderWidth,Mathf.Min(r.width,r.height)*.08f);
-            Rim(vh,r.xMin,r.yMin,r.width,r.height,b,Border);
-            Rim(vh,r.xMin+b,r.yMin+b,r.width-2*b,r.height-2*b,1f,InnerBorder);
-            float p=b+Mathf.Max(1,Inset);
-            Quad(vh,r.xMin+p,r.yMin+p,r.width-2*p,r.height-2*p,SurfaceBottom,SurfaceTop);
-            if(CornerOrnaments){float d=Mathf.Min(14,Mathf.Min(r.width,r.height)*.13f);
-                for(int ix=0;ix<2;ix++)for(int iy=0;iy<2;iy++){
-                    float x=ix==0?r.xMin+p:r.xMax-p-d,y=iy==0?r.yMin+p:r.yMax-p-d;
-                    Quad(vh,x,y,d,2,Border,Border);Quad(vh,x,y,2,d,Border,Border);
-                }}
-            if(Divider)Quad(vh,r.xMin+p+4,r.center.y-1,r.width-2*p-8,2,Border,InnerBorder);
-        }
-        void Rim(VertexHelper vh,float x,float y,float w,float h,float b,Color c)
-        {
-            Quad(vh,x,y,w,b,c,c);Quad(vh,x,y+h-b,w,b,c,c);
-            Quad(vh,x,y+b,b,h-2*b,c,c);Quad(vh,x+w-b,y+b,b,h-2*b,c,c);
+            // Selective premium frame (owner direction 2026-12-19): the
+            // heroes hall is a ceremonial screen, so it earns one thin
+            // aged-gold edge; the veil inside stays translucent and the
+            // hall remains visible. No ornaments, no plate stack.
+            Quad(vh,r.xMin,r.yMin,r.width,r.height,
+                new Color(.55f,.42f,.20f,.55f),new Color(.92f,.76f,.45f,.55f));
+            Quad(vh,r.xMin+1.5f,r.yMin+1.5f,r.width-3f,r.height-3f,
+                new Color(.012f,.050f,.070f,.52f),
+                new Color(.025f,.090f,.105f,.58f));
+            if(Divider)Quad(vh,r.xMin+12,r.center.y-.75f,r.width-24,1.5f,
+                new Color(.92f,.76f,.45f,.75f),new Color(.92f,.76f,.45f,.75f));
         }
         void Quad(VertexHelper vh,float x,float y,float w,float h,Color bottom,Color top)
         {
@@ -49,3 +50,5 @@ namespace Eldoria.HeroesUI
 #endif
     }
 }
+
+// ocaso-ci-trigger: certify exact branch HEAD in Unity (art only)

@@ -85,19 +85,11 @@ namespace Eldoria.UI.RoyalGold.V2
             if(r.width<24f||r.height<22f)return;
             var skin=Skin;
             if(skin){TexturedFace(mesh,r,skin);return;}
-            Plate(mesh,r,0,new Color(.02f,.016f,.02f,.85f),
-                new Color(.02f,.016f,.02f,.85f));
-            Plate(mesh,r,2f,new Color(.41f,.25f,.08f,1),
-                new Color(.94f,.70f,.30f,1));
-            Plate(mesh,r,4f,new Color(.11f,.08f,.06f,1),
-                new Color(.24f,.17f,.08f,1));
-            Plate(mesh,r,6f,
-                Battle?new Color(.39f,.035f,.045f,1):new Color(.025f,.19f,.40f,1),
-                Battle?new Color(.86f,.16f,.12f,1):new Color(.11f,.49f,.86f,1));
-            // Small upper glint, held away from the centered text caption.
-            var glint=new Rect(r.xMin+14,r.yMax-12,r.width-28,2.0f);
-            Plate(mesh,glint,0f,new Color(1,.85f,.60f,.38f),
-                new Color(1,.91f,.67f,.58f));
+            // Ocaso frameless: single enamel action fill, no gold rim,
+            // plate stack or glint frame. Same rect and caption.
+            Plate(mesh,r,0,
+                Battle?new Color(.39f,.035f,.045f,.95f):new Color(.04f,.22f,.26f,.95f),
+                Battle?new Color(.70f,.12f,.10f,.95f):new Color(.07f,.38f,.42f,.95f));
         }
     }
 }

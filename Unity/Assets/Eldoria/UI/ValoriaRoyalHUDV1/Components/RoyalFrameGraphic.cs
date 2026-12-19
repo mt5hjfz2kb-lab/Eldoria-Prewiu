@@ -19,29 +19,25 @@ namespace Eldoria.UI.RoyalGold {
    else{float c=Mathf.Min(12,Mathf.Min(r.width,r.height)/5);Poly(v,new[]{new Vector2(r.xMin+c,r.yMin),new Vector2(r.xMax-c,r.yMin),new Vector2(r.xMax,r.yMin+c),new Vector2(r.xMax,r.yMax-c),new Vector2(r.xMax-c,r.yMax),new Vector2(r.xMin+c,r.yMax),new Vector2(r.xMin,r.yMax-c),new Vector2(r.xMin,r.yMin+c)},low,high);}
   }
   protected override void OnPopulateMesh(VertexHelper vh){
+   // Ocaso premium, selective framing (owner direction 2026-12-19):
+   // the scene breathes frameless (city, world, Vigilantes), while large
+   // panels that carry reading hierarchy (modals, building detail,
+   // missions) get one thin aged-gold edge over a deeper teal veil.
+   // No studs, no plate stack, nothing moved or re-bound.
    vh.Clear();var r=rectTransform.rect;if(r.width<8||r.height<8)return;
-   Plate(vh,r,0,new Color(0,0,0,.6f),new Color(0,0,0,.6f));
-   Plate(vh,r,2,new Color(.25f,.18f,.09f,1),Light);
-   Plate(vh,r,3.5f,new Color(.05f,.065f,.09f,1),new Color(.05f,.065f,.09f,1));
-   // One restrained gold edge leaves more room for readable content.
-   Color low=Variant==1?new Color(.08f,.15f,.23f,1):new Color(.023f,.034f,.055f,.98f);
-   Color high=Variant==1?new Color(.17f,.29f,.43f,1):new Color(.068f,.105f,.17f,.99f);
-   Plate(vh,r,4.5f,low,high);
-   if(Round && r.width>=40f && r.height>=40f){
-    // Layered circular enamel and eight hand-engraved golden studs, as in
-    // Crónica Real's approved bottom medallions. All touch targets unchanged.
-    Plate(vh,r,6.8f,new Color(.31f,.21f,.10f,1),new Color(.86f,.70f,.42f,1));
-    Plate(vh,r,8.5f,low,high);
-    float rx=r.width*.5f-4.8f,ry=r.height*.5f-4.8f;
-    for(int i=0;i<8;i++){
-     float angle=(i+.5f)*Mathf.PI*.25f;
-     var at=r.center+new Vector2(Mathf.Cos(angle)*rx,Mathf.Sin(angle)*ry);
-     float n=Mathf.Clamp(r.width*.027f,1.3f,2.7f);
-     Poly(vh,new[]{new Vector2(at.x,at.y+n),new Vector2(at.x+n,at.y),
-       new Vector2(at.x,at.y-n),new Vector2(at.x-n,at.y)},Gold,Light);
-    }
+   if(Round){
+    // Navigation/action medallions keep a thin enamel rim so the icon
+    // still reads as a touch target in its original position.
+    Plate(vh,r,0,new Color(.55,.42,.20,.95f),new Color(.92,.76,.45,.95f));
+    Plate(vh,r,3f,new Color(.04,.22,.26,.92f),new Color(.07,.34,.38,.92f));
+   }else if(r.width>=220f&&r.height>=96f){
+    // Reading panel: hairline aged-gold edge, deeper veil inside.
+    Plate(vh,r,0,new Color(.55,.42,.20,.60f),new Color(.92,.76,.45,.60f));
+    Plate(vh,r,1.5f,new Color(.012,.050,.070,.62f),new Color(.025,.090,.105,.66f));
+   }else{
+    // Chips and small floats stay frameless over the scene.
+    Plate(vh,r,0,new Color(.02,.05,.09,.42f),new Color(.02,.05,.09,.42f));
    }
-   if(!Round&&r.width>110){float y=r.yMax-5;float x=r.center.x;Poly(vh,new[]{new Vector2(x-6,y),new Vector2(x,y+3),new Vector2(x+6,y),new Vector2(x,y-3)},Gold,Light);}
   }
  }
 }
