@@ -45,3 +45,5 @@ namespace Eldoria.HeroesUI
 #endif
     }
 }
+
+// ocaso-ci-trigger: certify exact branch HEAD in Unity (art only)

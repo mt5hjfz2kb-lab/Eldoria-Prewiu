@@ -7,3 +7,5 @@ namespace Eldoria.UI.RoyalGold {
   public const float TouchSize=64f;
  }
 }
+
+// ocaso-ci-trigger: certify exact branch HEAD in Unity (art only)
