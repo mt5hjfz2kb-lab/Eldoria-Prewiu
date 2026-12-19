@@ -1,74 +1,75 @@
-<!DOCTYPE html><html lang="es"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Eldoria — Minuto premium (prototipo)</title>
-<style>html,body{margin:0;height:100%;background:#0b1a1c;overflow:hidden;font-family:Georgia,serif}
-#c{display:block;margin:0 auto;touch-action:none}</style></head><body>
-<canvas id="c" width="450" height="900"></canvas>
-<script>
-const cv=document.getElementById('c'),x=cv.getContext('2d');
-function fit(){const s=Math.min(innerWidth/450,innerHeight/900);cv.style.width=450*s+'px';cv.style.height=900*s+'px'}addEventListener('resize',fit);fit();
-const A={};['ocaso-bastion-i','main-barracks','granary','sawmill','stoneworks','pine0','pine1','ocaso-region-light','sol-reloj','madera','piedra','comida','cuartel','marcha','arcon','misiones','heroes','mochila','brecha'].forEach(n=>{A[n]=new Image();A[n].src='assets/'+n+'.png'});
-let scene='city',t=0,cam={x:0,y:0,z:1,tx:0,ty:0,tz:1},sel=null,fly=0,train=0,trained=false,march=0,toast='',toastT=0;
-const B=[{id:'bastion',n:'Bastión · I',img:'ocaso-bastion-i',x:225,y:330,w:330,h:330,use:1},
-{id:'cuartel',n:'Cuartel',img:'main-barracks',x:105,y:545,w:185,h:160,use:1},
-{id:'aserradero',n:'Aserradero',img:'sawmill',x:345,y:545,w:185,h:160,use:1},
-{id:'granero',n:'Granero',img:'granary',x:110,y:680,w:175,h:150,use:1},
-{id:'cantera',n:'Cantera',img:'stoneworks',x:345,y:680,w:175,h:150,use:0}];
-let AC;function snd(f,d=.12,type='sine',g=.08){try{AC=AC||new(window.AudioContext||webkitAudioContext)();const o=AC.createOscillator(),v=AC.createGain();o.type=type;o.frequency.value=f;v.gain.setValueAtTime(g,AC.currentTime);v.gain.exponentialRampToValueAtTime(.001,AC.currentTime+d);o.connect(v).connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(e){}}
-function say(s){toast=s;toastT=t}
-function rr(a,b,w,h,r){x.beginPath();x.roundRect(a,b,w,h,r)}
-function txt(s,a,b,size=16,col='#fff',align='center',bold=1){x.font=(bold?'bold ':'')+size+'px Georgia';x.textAlign=align;x.shadowColor='rgba(0,0,0,.8)';x.shadowBlur=6;x.fillStyle=col;x.fillText(s,a,b);x.shadowBlur=0}
-function ground(){const g=x.createLinearGradient(0,0,0,900);g.addColorStop(0,'#f2a65a');g.addColorStop(.35,'#7fae7a');g.addColorStop(1,'#2e5d4f');x.fillStyle=g;x.fillRect(0,0,450,900);
-x.fillStyle='rgba(255,214,150,.55)';x.beginPath();x.arc(225,150,70,0,7);x.fill();
-x.strokeStyle='rgba(240,220,180,.8)';x.lineWidth=26;x.lineCap='round';x.beginPath();x.moveTo(225,900);x.quadraticCurveTo(225,640,225,470);x.stroke();
-x.strokeStyle='rgba(70,150,170,.75)';x.lineWidth=20;x.beginPath();x.moveTo(0,815);x.quadraticCurveTo(225,765,450,825);x.stroke();
-for(let i=0;i<14;i++){const px=(i*97)%450,py=180+(i*61)%620;x.drawImage(A[i%2?'pine0':'pine1'],px-28,py-55,56,70)}}
-function bubble(b){const bob=Math.sin(t*3+b.x)*4;x.save();x.shadowColor='rgba(0,0,0,.5)';x.shadowBlur=8;
-x.fillStyle=b.use?'rgba(13,80,84,.92)':'rgba(60,60,60,.75)';x.beginPath();x.arc(b.x,b.y-b.h/2-26+bob,17,0,7);x.fill();
-x.strokeStyle='#e8c476';x.lineWidth=2;x.stroke();x.restore();txt(b.use?'!':'🔒',b.x,b.y-b.h/2-20+bob,17,'#ffe9b0')}
-function city(){x.save();x.translate(225+cam.x,450+cam.y);x.scale(cam.z,cam.z);x.translate(-225,-450);ground();
-[...B].sort((a,b)=>a.y-b.y).forEach(b=>{const s=sel===b.id?1+Math.sin(Math.min(1,(t-selT)*4)*Math.PI)*.06:1;
-x.save();x.translate(b.x,b.y);x.scale(s,s);x.fillStyle='rgba(0,0,0,.35)';x.beginPath();x.ellipse(0,b.h/2-8,b.w/2.4,18,0,0,7);x.fill();
-x.drawImage(A[b.img],-b.w/2,-b.h/2,b.w,b.h);x.restore();bubble(b);
-txt(b.n,b.x,b.y+b.h/2+16,15,b.use?'#fff':'#ccc')});
-if(train>0&&train<1){x.fillStyle='rgba(0,0,0,.55)';rr(105,430,240,16,8);x.fill();x.fillStyle='#e8c476';rr(107,432,236*train,12,6);x.fill();txt('Entrenando arqueros…',225,422,15)}
-x.restore()}
-let selT=0;
-function world(){const p=Math.min(1,fly);const e=1-Math.pow(1-p,3);
-x.drawImage(A['ocaso-region-light'],-450*e*0.4,-300*e,450+900*e,900+600*e);
-x.fillStyle='rgba(20,40,50,.25)';x.fillRect(0,0,450,900);
-const nodes=[['Valoria',225,720,'sol-reloj'],['Bosque',90,520,'madera'],['Cantera',360,470,'piedra'],['Caza',120,330,'comida'],['La Brecha',300,170,'brecha']];
-x.strokeStyle='rgba(255,233,176,.85)';x.lineWidth=3;x.setLineDash([8,8]);x.beginPath();x.moveTo(225,720);x.quadraticCurveTo(160,450,300,170);x.stroke();x.setLineDash([]);
-nodes.forEach(([n,nx,ny,ic],i)=>{const bob=Math.sin(t*2.5+i)*4;x.drawImage(A[ic],nx-30,ny-58+bob,60,60);txt(n,nx,ny+22,17,n==='La Brecha'?'#e6c8ff':'#fff')});
-const pulse=40+Math.sin(t*3)*10;x.strokeStyle='rgba(190,120,255,.8)';x.lineWidth=3;x.beginPath();x.arc(300,140,pulse,0,7);x.stroke();
-if(march>0&&march<1){const mx=225+(300-225)*march,my=720+(170-720)*march+Math.sin(march*Math.PI)*-60;x.drawImage(A['marcha'],mx-26,my-26,52,52);txt('Marcha en camino',225,845,16)}
-if(march>=1)txt('La Brecha te espera, Aldric',225,845,19,'#e6c8ff')}
-function hud(){x.drawImage(A['sol-reloj'],12,10,54,54);txt('Valoria',76,36,22,'#fff','left');txt('Poder 12 480',76,58,14,'#ffe9b0','left');
-[['madera','4 250',250],['piedra','3 180',330],['comida','5 640',405]].forEach(([ic,v,px])=>{x.fillStyle='rgba(10,45,48,.55)';rr(px-38,16,76,34,17);x.fill();x.drawImage(A[ic],px-36,18,30,30);txt(v,px+8,39,14)});
-txt(scene==='city'?'Objetivo: toca el Cuartel':'Objetivo: llega a La Brecha',225,92,16,'#fff');
-x.fillStyle='rgba(255,255,255,.35)';rr(125,100,200,4,2);x.fill();x.fillStyle='#e8c476';rr(125,100,200*(scene==='city'?(trained?.6:.25):(march>=1?1:.75)),4,2);x.fill();
-const nav=[['heroes','Héroes'],['cuartel','Ejército'],['misiones','Misiones'],['mochila','Inventario'],[scene==='city'?'brecha':'sol-reloj',scene==='city'?'Mundo':'Ciudad']];
-nav.forEach(([ic,n],i)=>{const px=45+i*90;x.drawImage(A[ic],px-27,792,54,54);txt(n,px,866,13)});
-if(sel&&scene==='city'){const b=B.find(v=>v.id===sel);x.fillStyle='rgba(9,42,46,.88)';rr(35,600,380,150,22);x.fill();x.strokeStyle='rgba(232,196,118,.9)';x.lineWidth=1.5;x.stroke();
-txt(b.n,225,638,24);txt(b.id==='cuartel'?(trained?'Arqueros listos para la marcha':'Entrena arqueros para salir al Mundo'):b.use?'Edificio usable':'Se desbloquea con el Bastión',225,666,15,'#d8efe8');
-x.fillStyle=b.use?'#0e6b6e':'#555';rr(125,686,200,44,22);x.fill();txt(b.id==='cuartel'?(trained?'Preparar marcha':'Entrenar'):b.use?'Abrir':'Bloqueado',225,714,18)}
-if(toast&&t-toastT<2.6){x.fillStyle='rgba(9,42,46,.85)';rr(55,120,340,42,21);x.fill();txt(toast,225,147,16,'#ffe9b0')}}
-let drag=null;
-cv.addEventListener('pointerdown',e=>{const r=cv.getBoundingClientRect();drag={x:(e.clientX-r.left)*450/r.width,y:(e.clientY-r.top)*900/r.height,moved:0}});
-cv.addEventListener('pointermove',e=>{if(!drag)return;const r=cv.getBoundingClientRect(),px=(e.clientX-r.left)*450/r.width,py=(e.clientY-r.top)*900/r.height;
-drag.moved+=Math.abs(px-drag.x)+Math.abs(py-drag.y);if(scene==='city'){cam.tx=Math.max(-90,Math.min(90,cam.tx+(px-drag.x)*.6));cam.ty=Math.max(-70,Math.min(70,cam.ty+(py-drag.y)*.6))}drag.x=px;drag.y=py});
-cv.addEventListener('pointerup',e=>{if(!drag)return;const r=cv.getBoundingClientRect(),px=(e.clientX-r.left)*450/r.width,py=(e.clientY-r.top)*900/r.height;const tap=drag.moved<12;drag=null;if(!tap)return;
-if(py>780){const i=Math.floor(px/90);if(i===4){if(scene==='city'){scene='world';fly=0;snd(392,.3,'triangle',.1);setTimeout(()=>snd(587,.4,'triangle',.1),180);say('El Mundo se abre ante Valoria')}else{scene='city';sel=null;snd(330,.25,'triangle')} }else{snd(520,.1);say(['Héroes: Aldric te acompaña','Ejército','Misiones del Capítulo I','Inventario / Arcón'][i])}return}
-if(scene==='world'){if(Math.hypot(px-300,py-170)<70){if(!trained){say('Entrena arqueros en el Cuartel primero');snd(180,.2,'square',.05)}else if(march===0){march=.001;snd(440,.3,'triangle',.1);say('Marcha hacia La Brecha')} }return}
-if(sel&&py>600){const b=B.find(v=>v.id===sel);if(px>125&&px<325&&py>686&&py<730){if(b.id==='cuartel'&&!trained&&train===0){train=.001;snd(494,.25,'triangle',.1);say('El Cuartel cobra vida')}else if(b.id==='cuartel'&&trained){scene='world';fly=0;snd(587,.4,'triangle',.1);say('Prepara la marcha en el Mundo')}else if(b.use){snd(659,.2,'triangle');say(b.n+': listo')}else{snd(180,.2,'square',.05);say('Aún no: sube el Bastión')}return}}
-const b=[...B].reverse().find(v=>Math.abs(px-v.x)<v.w/2&&Math.abs(py-v.y)<v.h/2);
-if(b){sel=b.id;selT=t;cam.tx=(225-b.x)*.35;cam.ty=(450-b.y)*.25;cam.tz=1.12;snd(b.use?740:220,.15,'triangle',.09);if(!b.use)say('Cantera: con Bastión V')}else{sel=null;cam.tz=1;cam.tx=0;cam.ty=0}});
-let last=performance.now();
-function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;t+=dt;
-cam.x+=(cam.tx-cam.x)*dt*5;cam.y+=(cam.ty-cam.y)*dt*5;cam.z+=(cam.tz-cam.z)*dt*5;
-if(scene==='world'&&fly<1)fly=Math.min(1,fly+dt*.7);
-if(train>0&&train<1){train=Math.min(1,train+dt/4);if(train>=1){trained=true;snd(784,.35,'triangle',.12);say('¡Arqueros listos! Sal al Mundo')}}
-if(march>0&&march<1){march=Math.min(1,march+dt/5);if(march>=1){snd(880,.5,'triangle',.12);say('Has llegado a La Brecha')}}
-x.clearRect(0,0,450,900);scene==='city'?city():world();hud();requestAnimationFrame(loop)}
-requestAnimationFrame(loop);setTimeout(()=>say('Bastión I · Toca un edificio con !'),600);
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Eldoria — Minuto premium</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;height:100%;background:#070b12;overflow:hidden;font-family:Georgia,serif;color:#fff}
+#phone{position:relative;width:min(100vw,56.25vh);height:min(177.78vw,100vh);margin:auto;overflow:hidden;background:#0b1420;box-shadow:0 0 80px #000}
+.scene{position:absolute;inset:-6%;background-size:cover;background-position:center;transition:opacity 1.1s,transform 1.6s cubic-bezier(.22,1,.36,1)}
+#city{background-image:url(assets/city.webp)}#world{background-image:url(assets/world.webp);opacity:0;pointer-events:none;transform:scale(1.18)}
+#phone.world #city{opacity:0;transform:scale(.82)}#phone.world #world{opacity:1;pointer-events:auto;transform:scale(1)}
+#phone.zoom #city{transform:scale(1.3) translate(-7%,7%)}
+.vignette{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 42%,transparent 52%,rgba(2,6,14,.55)),linear-gradient(rgba(3,8,18,.42),transparent 18%,transparent 76%,rgba(2,6,14,.62));z-index:3}
+#fx{position:absolute;inset:0;z-index:4;pointer-events:none}.hud{position:absolute;z-index:10;filter:drop-shadow(0 3px 8px rgba(0,0,0,.75))}
+#top{top:0;left:0;right:0;padding:14px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+#realm{display:flex;gap:9px;align-items:center}#crest{width:54px;height:54px;border-radius:50%;object-fit:cover;border:2px solid #e8bd67;box-shadow:0 0 18px rgba(255,190,80,.55)}
+#realm h1{font-size:25px;margin:0}#realm small{display:block;font:700 11px system-ui;color:#ffe3a1;letter-spacing:.1em}
+#res{display:flex;gap:5px}.pill{display:flex;align-items:center;gap:4px;background:rgba(5,20,28,.58);backdrop-filter:blur(6px);border:1px solid rgba(255,220,150,.28);border-radius:999px;padding:4px 8px 4px 4px;font:800 13px system-ui}.pill img{width:24px;height:24px;border-radius:50%;object-fit:cover}
+#objective{top:84px;left:14px;max-width:72%;background:linear-gradient(90deg,rgba(4,24,32,.72),rgba(4,24,32,.15));border-left:3px solid #f0c268;padding:8px 12px;border-radius:0 14px 14px 0}
+#objective b{font-size:16px}#objective span{display:block;font:600 12px system-ui;color:#ffe7b5;margin-top:2px}#bar{height:4px;background:rgba(255,255,255,.25);border-radius:9px;margin-top:7px;overflow:hidden}#fill{height:100%;width:18%;background:linear-gradient(90deg,#37d5c4,#ffd36e);transition:width .8s}
+#side{right:12px;top:175px;display:flex;flex-direction:column;gap:14px}.act{text-align:center;font:800 11px system-ui;text-shadow:0 2px 6px #000;cursor:pointer}.act img{width:58px;height:58px;border-radius:50%;object-fit:cover;border:2px solid rgba(255,220,150,.85);box-shadow:0 8px 20px rgba(0,0,0,.55)}.dot{position:absolute;margin-left:42px;width:15px;height:15px;background:#ff3b30;border:2px solid #fff;border-radius:50%;z-index:2}
+#nav{left:0;right:0;bottom:0;padding:10px 8px 14px;display:flex;justify-content:space-around;background:linear-gradient(transparent,rgba(2,8,16,.8) 38%)}
+.nav{text-align:center;font:800 11px system-ui;cursor:pointer;min-width:56px}.nav img{width:54px;height:54px;border-radius:50%;object-fit:cover;border:2px solid rgba(255,220,150,.75);box-shadow:0 8px 18px rgba(0,0,0,.6)}.nav.big img{width:70px;height:70px;margin-top:-18px;border-color:#ffd36e;box-shadow:0 0 26px rgba(255,196,86,.65)}
+.hot{position:absolute;z-index:6;transform:translate(-50%,-100%);text-align:center;cursor:pointer;animation:bob 2.2s ease-in-out infinite}
+.hot .bubble{width:46px;height:46px;margin:auto;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,#fff3bd,#f5b942 58%,#9a5a12);color:#4a2700;font:900 27px system-ui;border:2px solid #fff0bd;box-shadow:0 8px 18px rgba(0,0,0,.55),0 0 20px rgba(255,190,70,.75)}
+.hot label{display:block;margin-top:4px;font:900 12px system-ui;letter-spacing:.06em;text-shadow:0 2px 7px #000}
+.hot.lock .bubble{background:radial-gradient(circle at 35% 30%,#d8e2e8,#647786 60%,#26333d);color:#fff;font-size:19px}
+@keyframes bob{0%,100%{margin-top:0}50%{margin-top:-8px}}
+.ring{position:absolute;z-index:5;width:130px;height:56px;border:3px solid rgba(255,211,110,.95);border-radius:50%;transform:translate(-50%,-50%) rotate(-8deg);box-shadow:0 0 24px rgba(255,196,86,.85);opacity:0;pointer-events:none;transition:opacity .3s}
+#panel{position:absolute;z-index:20;left:12px;right:12px;bottom:96px;transform:translateY(140%);opacity:0;transition:.55s cubic-bezier(.22,1,.36,1);background:linear-gradient(160deg,rgba(7,38,48,.95),rgba(8,18,30,.97));border:1px solid rgba(240,194,104,.65);border-radius:24px;padding:16px;box-shadow:0 24px 60px rgba(0,0,0,.7)}
+#panel.open{transform:none;opacity:1}#panel h2{margin:0;font-size:26px}#panel p{font:600 14px/1.45 system-ui;color:#ffe7b5;margin:6px 0}
+.row{display:flex;gap:10px;align-items:center}.thumb{width:72px;height:72px;border-radius:18px;object-fit:cover;border:1px solid #e8bd67}
+button{border:0;cursor:pointer;font:900 15px system-ui;color:#3a2100;background:linear-gradient(#ffe59a,#f2b84b);padding:14px 16px;border-radius:16px;box-shadow:0 8px 20px rgba(0,0,0,.45);flex:1}button:active{transform:scale(.97)}
+#trainbar{height:9px;background:#ffffff2b;border-radius:9px;overflow:hidden;margin:12px 0}#trainfill{height:100%;width:0;background:linear-gradient(90deg,#2ee6cf,#ffd36e)}
+#toast{position:absolute;z-index:30;top:23%;left:50%;transform:translate(-50%,-20px) scale(.92);opacity:0;background:linear-gradient(160deg,rgba(7,42,52,.96),rgba(20,12,40,.96));border:1px solid #f0c268;border-radius:22px;padding:18px 24px;text-align:center;transition:.45s;box-shadow:0 24px 60px #000;pointer-events:none;min-width:72%}
+#toast.show{opacity:1;transform:translate(-50%,0) scale(1)}#toast b{font-size:25px}#toast span{display:block;font:700 13px system-ui;color:#ffe7b5;margin-top:5px}
+.node{position:absolute;z-index:6;transform:translate(-50%,-50%);text-align:center;cursor:pointer}.node img{width:54px;height:54px;border-radius:50%;object-fit:cover;border:2px solid #ffe0a0;box-shadow:0 0 22px rgba(160,90,255,.65)}.node label{display:block;font:900 12px system-ui;text-shadow:0 2px 8px #000}
+#march{position:absolute;z-index:7;width:56px;height:56px;border-radius:50%;object-fit:cover;border:2px solid #ffd36e;box-shadow:0 0 24px rgba(255,196,86,.85);opacity:0;transform:translate(-50%,-50%)}
+#hint{position:absolute;z-index:12;bottom:108px;left:50%;transform:translateX(-50%);white-space:nowrap;font:800 13px system-ui;background:rgba(3,14,24,.64);padding:8px 14px;border-radius:999px;border:1px solid rgba(255,220,150,.35)}
+.hidden{display:none!important}
+</style></head><body><main id="phone">
+<div class="scene" id="city"></div><div class="scene" id="world"></div><div class="vignette"></div><canvas id="fx"></canvas>
+<div id="cityHot">
+<div class="hot" style="left:43%;top:30%" data-name="Bastión I"><div class="bubble">!</div><label>BASTIÓN I</label></div>
+<div class="hot" id="cuartel" style="left:74%;top:62%"><div class="bubble">!</div><label>CUARTEL</label></div>
+<div class="hot" style="left:28%;top:54%" data-name="Granero"><div class="bubble">✓</div><label>GRANERO</label></div>
+<div class="hot lock" style="left:13%;top:38%" data-name="Cantera"><div class="bubble">🔒</div><label>CANTERA</label></div>
+<div class="ring" id="ring" style="left:74%;top:65%"></div></div>
+<div id="worldHot" class="hidden">
+<div class="node" style="left:24%;top:75%"><img src="assets/sol-reloj.png"><label>VALORIA</label></div>
+<div class="node" style="left:17%;top:46%"><img src="assets/madera.png"><label>BOSQUE</label></div>
+<div class="node" style="left:43%;top:42%"><img src="assets/piedra.png"><label>RUINAS</label></div>
+<div class="node" id="brecha" style="left:82%;top:19%"><img src="assets/brecha.png"><label>LA BRECHA</label></div>
+<img id="march" src="assets/marcha.png"></div>
+<header class="hud" id="top"><div id="realm"><img id="crest" src="assets/sol-reloj.png"><div><h1>Valoria</h1><small>BASTIÓN I · PODER 12.480</small></div></div>
+<div id="res"><span class="pill"><img src="assets/madera.png">8.4k</span><span class="pill"><img src="assets/piedra.png">6.1k</span><span class="pill"><img src="assets/comida.png">9.7k</span></div></header>
+<section class="hud" id="objective"><b id="objTitle">Capítulo I · Las Cenizas</b><span id="objText">Entrena arqueros en el Cuartel</span><div id="bar"><div id="fill"></div></div></section>
+<aside class="hud" id="side"><div class="act"><span class="dot"></span><img src="assets/arcon.png"><br>Arcón</div><div class="act"><img src="assets/misiones.png"><br>Misiones</div><div class="act"><img src="assets/heroes.png"><br>Héroes</div></aside>
+<div id="hint">Arrastra la ciudad · toca el Cuartel</div>
+<section id="panel"><div class="row"><img class="thumb" src="assets/cuartel.png"><div><h2>Cuartel · Nivel I</h2><p>La ciudad responde. Entrena una compañía y sal al Mundo.</p></div></div><div id="trainbar"><div id="trainfill"></div></div><div class="row"><button id="train">Entrenar arqueros</button><button id="goWorld" style="display:none">Salir al Mundo →</button></div></section>
+<div id="toast"><b id="toastTitle"></b><span id="toastText"></span></div>
+<nav class="hud" id="nav"><div class="nav"><img src="assets/heroes.png"><br>Héroes</div><div class="nav"><img src="assets/cuartel.png"><br>Ejército</div><div class="nav"><img src="assets/misiones.png"><br>Misiones</div><div class="nav"><img src="assets/mochila.png"><br>Inventario</div><div class="nav big" id="navWorld"><img src="assets/brecha.png"><br><span id="navWorldText">Mundo</span></div></nav>
+</main><script>
+const $=id=>document.getElementById(id),phone=$('phone');let audio;
+function tone(f=660,d=.14,type='sine',g=.08){try{audio??=new(window.AudioContext||webkitAudioContext)();const o=audio.createOscillator(),v=audio.createGain();o.type=type;o.frequency.value=f;v.gain.setValueAtTime(g,audio.currentTime);v.gain.exponentialRampToValueAtTime(.001,audio.currentTime+d);o.connect(v).connect(audio.destination);o.start();o.stop(audio.currentTime+d)}catch(e){}}
+function toast(t,s){$('toastTitle').textContent=t;$('toastText').textContent=s;$('toast').classList.add('show');setTimeout(()=>$('toast').classList.remove('show'),2600)}
+document.querySelectorAll('.hot[data-name]').forEach(e=>e.onclick=()=>{tone(520);toast(e.dataset.name,e.dataset.name==='Cantera'?'Se desbloquea con el gran salto del Bastión V':'Edificio usable · toca para gestionar')});
+$('cuartel').onclick=()=>{tone(740,.18,'triangle',.1);phone.classList.add('zoom');$('ring').style.opacity=1;$('panel').classList.add('open');$('hint').textContent='Cuartel seleccionado · entrena arqueros';setTimeout(()=>tone(990,.16,'triangle',.07),130)};
+$('train').onclick=()=>{tone(440,.2,'triangle',.1);let p=0;$('train').disabled=true;const iv=setInterval(()=>{p+=4;$('trainfill').style.width=p+'%';if(p%20===0)tone(560+p*3,.08,'sine',.04);if(p>=100){clearInterval(iv);$('train').textContent='✓ 120 arqueros listos';$('goWorld').style.display='block';$('fill').style.width='58%';$('objText').textContent='Sal al Mundo y alcanza La Brecha';toast('Compañía lista','120 arqueros · Poder +840');tone(880,.35,'triangle',.11);setTimeout(()=>tone(1174,.4,'triangle',.09),180)}},70)};
+function toWorld(){tone(392,.5,'sine',.09);setTimeout(()=>tone(587,.6,'sine',.07),220);phone.classList.remove('zoom');phone.classList.add('world');$('cityHot').classList.add('hidden');$('worldHot').classList.remove('hidden');$('panel').classList.remove('open');$('hint').textContent='Toca La Brecha para enviar la marcha';$('navWorldText').textContent='Ciudad';$('objTitle').textContent='Frontera · Región 1'}
+function toCity(){phone.classList.remove('world');$('cityHot').classList.remove('hidden');$('worldHot').classList.add('hidden');$('navWorldText').textContent='Mundo';$('hint').textContent='Arrastra la ciudad · toca el Cuartel'}
+$('goWorld').onclick=toWorld;$('navWorld').onclick=()=>phone.classList.contains('world')?toCity():toWorld();
+$('brecha').onclick=()=>{tone(220,.7,'sawtooth',.045);const m=$('march');m.style.opacity=1;const t0=performance.now();function step(t){const p=Math.min(1,(t-t0)/3200),e=p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2;m.style.left=(24+58*e)+'%';m.style.top=(75-56*e-Math.sin(e*Math.PI)*9)+'%';if(p<1)requestAnimationFrame(step);else{$('fill').style.width='100%';$('objText').textContent='La Brecha alcanzada';toast('La Brecha','La marcha ha llegado. El mundo merece explorarse.');tone(1318,.5,'triangle',.1)}}requestAnimationFrame(step)};
+let drag=null;phone.addEventListener('pointerdown',e=>drag={x:e.clientX,y:e.clientY});phone.addEventListener('pointermove',e=>{if(!drag||phone.classList.contains('zoom'))return;const s=phone.classList.contains('world')?$('world'):$('city');s.style.transform=`scale(1.07) translate(${(e.clientX-drag.x)/14}px,${(e.clientY-drag.y)/16}px)`});phone.addEventListener('pointerup',()=>drag=null);
+const c=$('fx'),x=c.getContext('2d');let W,H,parts=[];function size(){W=c.width=phone.clientWidth*devicePixelRatio;H=c.height=phone.clientHeight*devicePixelRatio}size();addEventListener('resize',size);
+for(let i=0;i<100;i++)parts.push({x:Math.random(),y:Math.random(),r:Math.random()*2.2+.6,s:Math.random()*.0007+.0002,o:Math.random()*.7+.15,v:Math.random()<.3});
+(function loop(t){x.clearRect(0,0,W,H);parts.forEach(p=>{p.y-=p.s;if(p.y<0){p.y=1;p.x=Math.random()}x.beginPath();x.arc((p.x+Math.sin(t/1600+p.o*9)*.008)*W,p.y*H,p.r*devicePixelRatio,0,7);x.fillStyle=p.v?`rgba(190,110,255,${p.o})`:`rgba(255,205,120,${p.o})`;x.shadowBlur=12;x.shadowColor=p.v?'#a855f7':'#fbbf24';x.fill()});requestAnimationFrame(loop)})(0);
+setTimeout(()=>toast('Bastión I','Valoria despierta al atardecer'),600);
 </script></body></html>
