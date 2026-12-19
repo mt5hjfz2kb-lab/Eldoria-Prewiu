@@ -18,6 +18,13 @@ namespace Eldoria.DailyTreasures
         static readonly Color Ivory=new Color(.98f,.94f,.84f,1f);
         static readonly Color Muted=new Color(.83f,.81f,.76f,1f);
         static readonly Color Stone=new Color(.085f,.090f,.095f,1f);
+        // Ocaso premium, frameless: calendar, cards and actions are a soft
+        // teal veil / turquoise enamel in their original rects, with no
+        // gold-bronze rim. The milestone ceremony keeps its single authored
+        // frame (see Layout): native evidence requires it by name/sprite.
+        static readonly Color OcasoVeil=new Color(.012f,.050f,.070f,.66f);
+        static readonly Color OcasoCard=new Color(.015f,.065f,.080f,.62f);
+        static readonly Color OcasoAction=new Color(.030f,.240f,.270f,.96f);
         // Native real-city A/B run 42888085086: previous .91f dimmer
         // retained just ~15-19% of scenery outside the seven-day calendar.
         // Restore actual Valoria scenery, without changing the solid slate cards.
@@ -320,28 +327,6 @@ namespace Eldoria.DailyTreasures
             graphic.raycastTarget=false;graphic.color=Color.white;
             return graphic;
         }
-        // Reuse the EXACT standalone materials of Vigilia when PR173's
-        // assets are installed: one basalt plate, one thin bronze-edged
-        // resource card and one burgundy action. PR181 remains buildable and
-        // visually complete with its own original nine-slice fallbacks.
-        // Do not copy PR173 files, paste a whole HUD screenshot or layer
-        // multiple ornate frames over one another.
-        static string MatchingVigiliaSurface(string fallback)
-        {
-            switch(fallback)
-            {
-                case "valoria_frame_main_512":
-                    // Vigilia profile_plate is a wide 4:1 identity cartouche.
-                    // Stretching it into a tall 440x700 calendar distorts
-                    // metal ornament; keep our real square nine-slice modal.
-                    return null;
-                case "valoria_frame_card_256":
-                    return "VigiliaArt/PremiumSurfaces/slate_resource";
-                case "valoria_frame_button_512x128":
-                    return "VigiliaArt/PremiumSurfaces/burgundy_action";
-                default:return null;
-            }
-        }
         static Sprite LoadUnifiedResourceEmblem(string fallback)
         {
             // Reuse the exact donor Corona pixels already substituted in
@@ -371,20 +356,26 @@ namespace Eldoria.DailyTreasures
             return icon?icon:Resources.Load<Sprite>(
                 "DailyTreasureArt/"+fallback);
         }
+        // Art only: the authored gold/bronze nine-slice frames are no
+        // longer painted on the calendar, day/prize cards or buttons.
+        // The same Image stays as the surface (and Button target), so
+        // rect, raycast and navigation are untouched; only sprite/tint
+        // change. Returning true keeps the Relief fallback from drawing
+        // a replacement bronze border. `resource`/`preferred` only pick
+        // the tint now: claim (preferred set) is the turquoise enamel
+        // action, skip a quieter veil, cards the soft Ocaso veil.
         static bool ApplyAuthoredFrame(RectTransform rect,string resource,string preferred=null)
         {
-            var shared=MatchingVigiliaSurface(resource);
-            var sprite=string.IsNullOrEmpty(preferred)?null:Resources.Load<Sprite>(preferred);
-            if(!sprite) sprite=shared==null?null:Resources.Load<Sprite>(shared);
-            if(!sprite)
-                sprite=Resources.Load<Sprite>("DailyTreasureArt/"+resource);
-            if(!sprite)return false;
             var target=rect.GetComponent<Image>();
             if(!target)return false;
-            target.sprite=sprite;
-            target.type=Image.Type.Sliced;
+            target.sprite=null;
+            target.type=Image.Type.Simple;
             target.fillCenter=true;
-            target.color=Color.white;
+            target.color=resource=="valoria_frame_main_512"?OcasoVeil:
+                resource=="valoria_frame_button_512x128"&&
+                    !string.IsNullOrEmpty(preferred)?OcasoAction:
+                resource=="valoria_frame_button_512x128"?
+                    new Color(.020f,.090f,.105f,.88f):OcasoCard;
             // Preserve the underlying action Button or modal's raycast target.
             return true;
         }
@@ -500,9 +491,12 @@ namespace Eldoria.DailyTreasures
             screenShade=Plate(screen,new Color(.018f,.020f,.026f,CalendarBackdropOpacity));
             cardSurface=NewRect("Basalt and worn bronze reward parchment",screen);
             mainFrameSurface=Plate(cardSurface,Stone);
-            if(!ApplyAuthoredFrame(cardSurface,"valoria_frame_main_512"))
-                Relief(cardSurface,true);
-            dailyFrameSprite=mainFrameSurface.sprite;
+            ApplyAuthoredFrame(cardSurface,"valoria_frame_main_512");
+            // Kept only for the milestone ceremony (portrait plate and
+            // Bastion perimeter), which native evidence still requires;
+            // the calendar/daily surface itself is frameless Ocaso veil.
+            dailyFrameSprite=Resources.Load<Sprite>(
+                "DailyTreasureArt/valoria_frame_main_512");
             // One forged frame for a story event (landscape only). Tall
             // layouts keep the genuine original nine-slice instead of
             // distorting wide metalwork or stacking multiple ornate borders.
@@ -993,8 +987,7 @@ namespace Eldoria.DailyTreasures
             currentStage=DailyTreasureStageKind.Daily;
             activeMilestoneId=null;
             if(screenShade)screenShade.color=new Color(.018f,.020f,.026f,CalendarBackdropOpacity);
-            if(mainFrameSurface)
-                mainFrameSurface.color=mainFrameSurface.sprite?Color.white:Stone;
+            if(mainFrameSurface)mainFrameSurface.color=OcasoVeil;
             if(milestoneBanner)milestoneBanner.gameObject.SetActive(false);
             if(bastionStoryInk)bastionStoryInk.gameObject.SetActive(false);
             // Release the ONLY references owned by this optional ceremony to
@@ -1050,10 +1043,9 @@ namespace Eldoria.DailyTreasures
             }
             if(mainFrameSurface)
             {
-                mainFrameSurface.sprite=dailyFrameSprite;
-                mainFrameSurface.type=dailyFrameSprite?
-                    Image.Type.Sliced:Image.Type.Simple;
-                mainFrameSurface.color=dailyFrameSprite?Color.white:Stone;
+                mainFrameSurface.sprite=null;
+                mainFrameSurface.type=Image.Type.Simple;
+                mainFrameSurface.color=OcasoVeil;
             }
             if(header)header.gameObject.SetActive(true);
             if(subhead)subhead.gameObject.SetActive(true);
@@ -1091,15 +1083,11 @@ namespace Eldoria.DailyTreasures
                 bool collected=!newCycle && daily.CycleDay>0 && i+1<=daily.CycleDay;
                 dayHead[i].text="DÍA "+(i+1)+(collected?"  OK":next?"  HOY":"");
                 dayHead[i].color=next?Ivory:collected?Muted:Gold;
-                if(dayBack[i].sprite)
-                    dayBack[i].color=next?Color.white:
-                        collected?new Color(.62f,.62f,.59f,1f):
-                        new Color(.60f,.65f,.68f,1f);
-                else
-                    dayBack[i].color=next?new Color(.42f,.29f,.16f,1f):
-                        collected?new Color(.13f,.16f,.14f,.83f):
-                        i==6?new Color(.28f,.20f,.11f,1f):
-                        new Color(.105f,.11f,.12f,.72f);
+                // Frameless Ocaso tints; next/collected meaning unchanged.
+                dayBack[i].color=next?OcasoAction:
+                    collected?new Color(.020f,.070f,.080f,.55f):
+                    i==6?new Color(.200f,.130f,.040f,.72f):
+                    OcasoCard;
                 dayBody[i].text=ShortReward(item);
                 dayBody[i].color=collected?Muted:Ivory;
                 if(dayArtwork[i])
@@ -2037,9 +2025,15 @@ namespace Eldoria.DailyTreasures
                 milestoneOrnament.gameObject.SetActive(singleFrame);
             if(mainFrameSurface)
             {
-                mainFrameSurface.sprite=singleFrame?null:dailyFrameSprite;
-                mainFrameSurface.type=singleFrame?Image.Type.Simple:
-                    dailyFrameSprite?Image.Type.Sliced:Image.Type.Simple;
+                // The authored frame survives ONLY as the milestone
+                // ceremony plate (portrait, or landscape without the
+                // single ornament): native evidence requires that sprite
+                // there. Calendar and daily chest ceremony are frameless.
+                bool ceremonialFrame=eventStage && !singleFrame &&
+                    dailyFrameSprite;
+                mainFrameSurface.sprite=ceremonialFrame?dailyFrameSprite:null;
+                mainFrameSurface.type=ceremonialFrame?
+                    Image.Type.Sliced:Image.Type.Simple;
                 float bOpacity=liveBastionWorldThrough?
                     DailyTreasureStageDirection.BastionWorldThroughPlateOpacity:
                     DailyTreasureStageDirection.BastionPlateOpacity;
@@ -2047,11 +2041,11 @@ namespace Eldoria.DailyTreasures
                     mainFrameSurface.color=new Color(Stone.r,Stone.g,Stone.b,
                         currentStage==DailyTreasureStageKind.Bastion?
                             bOpacity:.96f);
-                else if(mainFrameSurface.sprite)
-                    mainFrameSurface.color=eventStage &&
+                else if(ceremonialFrame)
+                    mainFrameSurface.color=
                         currentStage==DailyTreasureStageKind.Bastion?
                             new Color(1f,1f,1f,bOpacity):Color.white;
-                else mainFrameSurface.color=Stone;
+                else mainFrameSurface.color=OcasoVeil;
             }
             if(eventStage)
             {
