@@ -56,3 +56,31 @@ que el destino (21 destinos en el instalador):
   `icon_task`, así que dos iconos distintos se veían iguales.
 Preview antes/después: `preview/antes-despues-pendientes-v2.png` (destinos
 reales, no captura Unity). Sin compilar ni capturar hasta que vuelva el PC.
+
+## Tercera tanda: fondos Héroes/Correo/Vigilantes (20-12-2026)
+Subida a la rama `art/calidad-superior` con aprobación de Christian, sin
+fusionar a main. Los binarios van en el paquete v3; a GitHub sube el texto. Paquete `workspace/eldoria-calidad-superior-v3.zip` (no pisa
+v2). Instalador: 32 destinos (21 anteriores + 11 nuevos). Evidencia de uso
+en código de main y descartes en `AUDITORIA.md` §5. Preview de destinos
+reales (no captura Unity): `preview/antes-despues-fondos-v3.png`.
+- Héroes salón `heroes-hall-illustrated-v2.jpg` (1600x900 JPEG) y perfiles
+  `heroes-hall-clean-v1.png` (1536x1024 PNG): mismo salón y encuadre,
+  estandartes turquesa con sol/reloj dorado en vez de azul real; centro,
+  escalinata y suelo libres para la UI/retratos existentes.
+- Correo `sealed_letter.png` (1536x1024 PNG RGBA): misma carta, correa y
+  pluma; sello turquesa con sol/reloj dorado en vez de lacre rojo con
+  corona. Es la ilustración del buzón vacío; el fondo del buzón
+  (`activity_panel_wide`, compartido con otras pantallas) no entra.
+- Vigilantes: lo que se ve en runtime es el conjunto DepthB11
+  (`clean_backdrop` + 6 planos de parallax) activado por
+  `vigilants-painterly-v2.png`; van los 8 archivos (1536x1024 el cuadro y
+  el fondo limpio; planos a su tamaño exacto), derivados del mismo cuadro
+  nuevo —misma ruta de camino con braseros, castillos y puente, ocaso
+  turquesa/oro— con los `DepthUv` y el alfa originales, para que el
+  parallax y la escalera de 25 etapas queden intactos.
+Fuera a propósito: `vigilants-painterly.jpg` y `vigilants-illustration.png`
+(solo fallback si falta el cuadro principal), `vigilants-compass.png`
+(emblema 128x128 del acceso, no fondo), iconos `mail-*.png` de fila y
+`mail-card.png` (grano de pergamino de diálogo; no son el fondo del
+correo), RegionColour y Bastión II-V (como antes). Sin compilar ni
+capturar en Unity hasta que vuelva el PC.

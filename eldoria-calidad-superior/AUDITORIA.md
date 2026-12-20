@@ -84,3 +84,48 @@ worksite), i-arqueros (≠ icon_army), i-misiones (icon_task vs icon_scroll),
 i-mochila (icon_supplies se usa como cara del botón de correo),
 i-arcon/i-brecha/i-sol/i-marcha/brecha/valoria-bastion1/mundo (sin destino
 equivalente seguro).
+
+## 5. Tercera tanda: fondos Héroes/Correo/Vigilantes (20-12-2026, solo local)
+
+Verificación en código de main (`bfba7e5`) antes de producir arte.
+Confirmados en runtime y sustituidos (11 destinos nuevos; instalador 32):
+
+| Destino | Tamaño/formato | Evidencia de uso |
+|---|---|---|
+| `Resources/EldoriaV41/heroes-hall-illustrated-v2.jpg` | 1600x900 JPEG | `HeroesApprovedDestination.cs:643`: placa del Salón de Héroes (recorte cover centrado) |
+| `Resources/EldoriaV41/heroes-hall-clean-v1.png` | 1536x1024 PNG | `HeroesApprovedDestination.cs:641`: fondo de perfiles y fallback del Salón |
+| `BreachWatch/Resources/VigiliaArt/MailboxArtwork/sealed_letter.png` | 1536x1024 PNG RGBA | `BreachWatchMailboxEmptyArtwork.cs:14`: ilustración del buzón vacío, instalada por `BreachWatchMailboxBridge` |
+| `Resources/EldoriaRetention/vigilants-painterly-v2.png` | 1536x1024 PNG | `RoyalGoldV3EarlyRetentionScreens.cs:448`: cuadro principal; activa DepthB11 por nombre/tamaño (`RoyalGoldV3VigilantsParallax.cs:131`) |
+| `Resources/EldoriaRetention/DepthB11/clean_backdrop.png` | 1536x1024 PNG | `RoyalGoldV3EarlyRetentionScreens.cs:453,1507-1511`: es el fondo que se muestra cuando B11 materializa |
+| `Resources/EldoriaRetention/DepthB11/{left_castle,bridge,right_castle,left_rock,right_cliff,near_cliff}.png` | 463x395, 534x317, 611x499, 608x551, 741x706, 920x377 PNG RGBA | `RoyalGoldV3VigilantsParallax.cs:142`: 6 planos de parallax sobre el fondo limpio |
+
+Hallazgo clave: sustituir solo `vigilants-painterly-v2.png` **no** cambiaría
+lo visible en Vigilantes, porque con B11 presente se muestra
+`clean_backdrop` + planos. Los 8 archivos nuevos derivan de un único cuadro
+nuevo con la misma composición/ruta: planos recortados con los `DepthUv`
+exactos del código (los recortes coinciden al píxel con el tamaño de cada
+plano original) conservando el alfa original, y fondo limpio con las
+siluetas difuminadas como el original. Recomposición verificada en local
+(diferencia media 1,11/255 frente al cuadro nuevo). El minijuego (escalera
+de 25 etapas, guardianes, combate) no se toca: solo cambian imágenes.
+
+Descartados en esta tanda, con motivo:
+- `vigilants-painterly.jpg` (512x512) y `vigilants-illustration.png`
+  (640x640): solo fallback si falta `vigilants-painterly-v2`
+  (`RoyalGoldV3EarlyRetentionScreens.cs:449,458`); con el cuadro presente
+  no se cargan en pantalla.
+- `vigilants-compass.png` (128x128): emblema del botón de acceso
+  (`RoyalGoldV3EarlyRetentionScreens.cs:407`), no un fondo.
+- `mail-{battle,march,narrative,reward,system}.png` (~128px): iconos de
+  fila de mensaje (`RoyalGoldV41MailboxScreen.cs:1147-1151`), no fondo.
+- `mail-card.png` (1062x166): grano de pergamino tras el diálogo
+  (`RoyalGoldV4DialogueArt.cs:158`, sliced borde 20) y filas antiguas que
+  el tema oculta; no es el fondo del correo.
+- El fondo real del buzón es `activity_panel_wide` (CoronaBrecha,
+  `RoyalGoldV41MailboxScreen.cs:282`), compartido con muchas pantallas:
+  fuera de esta tanda para no cambiar otras pantallas sin decidirlo.
+
+Sin compilar ni capturar en Unity (PC apagado): queda verificar
+antes/después en Unity/móvil cuando vuelva, con la misma partida y
+resolución, en Salón y perfiles de Héroes, buzón vacío y Vigilantes
+(parallax y escalera sobre la ruta).

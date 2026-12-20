@@ -39,6 +39,30 @@ public static class InstalarCalidadSuperior
         ("Assets/Eldoria/Resources/ValoriaModular25D/bastion_i.png", "destinos/bastion_i.png"),
         ("Assets/Eldoria/Resources/ValoriaModular25D/UI/CoronaBrecha/identity_crest.png", "destinos/identity_crest.png"),
         ("Assets/Eldoria/DailyTreasures/Resources/DailyTreasureArt/treasure_opened_512.png", "destinos/treasure_opened_512.png"),
+        // Tercera tanda (20-12-2026, solo local, sin subir): fondos de
+        // Héroes, Correo y Vigilantes verificados en código de main.
+        // Héroes: salón (illustrated-v2, JPEG 1600x900) y perfiles/fallback
+        // (clean-v1, PNG 1536x1024), HeroesApprovedDestination.cs:641-643.
+        ("Assets/Eldoria/Resources/EldoriaV41/heroes-hall-illustrated-v2.jpg", "destinos/heroes-hall-illustrated-v2.jpg"),
+        ("Assets/Eldoria/Resources/EldoriaV41/heroes-hall-clean-v1.png", "destinos/heroes-hall-clean-v1.png"),
+        // Correo: carta sellada del buzón vacío (PNG RGBA 1536x1024),
+        // BreachWatchMailboxEmptyArtwork.cs:14. El fondo del buzón es
+        // activity_panel_wide (compartido) y no entra en esta tanda.
+        ("Assets/Eldoria/BreachWatch/Resources/VigiliaArt/MailboxArtwork/sealed_letter.png", "destinos/sealed_letter.png"),
+        // Vigilantes: lo visible es DepthB11 (clean_backdrop + 6 planos de
+        // parallax) sobre el cuadro painterly-v2 que los activa por nombre
+        // y tamaño (RoyalGoldV3EarlyRetentionScreens.cs:448-458,
+        // RoyalGoldV3VigilantsParallax.cs:131-142). Sustituir solo el cuadro
+        // no cambiaría lo que se ve: van los 8 archivos, derivados del
+        // mismo cuadro nuevo con los DepthUv y el alfa originales.
+        ("Assets/Eldoria/Resources/EldoriaRetention/vigilants-painterly-v2.png", "destinos/vigilants-painterly-v2.png"),
+        ("Assets/Eldoria/Resources/EldoriaRetention/DepthB11/clean_backdrop.png", "destinos/DepthB11/clean_backdrop.png"),
+        ("Assets/Eldoria/Resources/EldoriaRetention/DepthB11/left_castle.png", "destinos/DepthB11/left_castle.png"),
+        ("Assets/Eldoria/Resources/EldoriaRetention/DepthB11/bridge.png", "destinos/DepthB11/bridge.png"),
+        ("Assets/Eldoria/Resources/EldoriaRetention/DepthB11/right_castle.png", "destinos/DepthB11/right_castle.png"),
+        ("Assets/Eldoria/Resources/EldoriaRetention/DepthB11/left_rock.png", "destinos/DepthB11/left_rock.png"),
+        ("Assets/Eldoria/Resources/EldoriaRetention/DepthB11/right_cliff.png", "destinos/DepthB11/right_cliff.png"),
+        ("Assets/Eldoria/Resources/EldoriaRetention/DepthB11/near_cliff.png", "destinos/DepthB11/near_cliff.png"),
     };
 
     [MenuItem("Eldoria/Calidad Superior/Instalar arte (solo imágenes)")]
