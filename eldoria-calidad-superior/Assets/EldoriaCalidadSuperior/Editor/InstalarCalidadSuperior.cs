@@ -63,6 +63,32 @@ public static class InstalarCalidadSuperior
         ("Assets/Eldoria/Resources/EldoriaRetention/DepthB11/left_rock.png", "destinos/DepthB11/left_rock.png"),
         ("Assets/Eldoria/Resources/EldoriaRetention/DepthB11/right_cliff.png", "destinos/DepthB11/right_cliff.png"),
         ("Assets/Eldoria/Resources/EldoriaRetention/DepthB11/near_cliff.png", "destinos/DepthB11/near_cliff.png"),
+        // Cuarta tanda (20-12-2026, local): cobertura pantallas Bastión I-V.
+        // Reinterpretación Ocaso desde el original de main, misma silueta,
+        // alfa, encuadre y tamaño exacto; violeta de Brecha/corrupción intacto.
+        ("Assets/Eldoria/Resources/ValoriaModular25D/UI/CoronaBrecha/activity_panel_wide.png", "destinos/activity_panel_wide.png"),
+        ("Assets/Eldoria/Resources/ValoriaModular25D/UI/CoronaBrecha/action_arcane.png", "destinos/action_arcane.png"),
+        ("Assets/Eldoria/Resources/ValoriaModular25D/UI/CoronaBrecha/panel_obsidian.png", "destinos/panel_obsidian.png"),
+        ("Assets/Eldoria/Resources/ValoriaModular25D/UI/CoronaBrecha/top_velvet_ribbon.png", "destinos/top_velvet_ribbon.png"),
+        ("Assets/Eldoria/Resources/ValoriaModular25D/UI/CoronaBrecha/portrait_ring.png", "destinos/portrait_ring.png"),
+        ("Assets/Eldoria/Resources/ValoriaModular25D/UI/CoronaBrecha/wallet_inset.png", "destinos/wallet_inset.png"),
+        ("Assets/Eldoria/Resources/EldoriaV41/training-landscape.png", "destinos/training-landscape.png"),
+        ("Assets/Eldoria/Resources/EldoriaV41/march-scenery.png", "destinos/march-scenery.png"),
+        ("Assets/Eldoria/Resources/EldoriaV41/mail-battle.png", "destinos/mail-battle.png"),
+        ("Assets/Eldoria/Resources/EldoriaV41/mail-march.png", "destinos/mail-march.png"),
+        ("Assets/Eldoria/Resources/EldoriaV41/mail-narrative.png", "destinos/mail-narrative.png"),
+        ("Assets/Eldoria/Resources/EldoriaV41/mail-reward.png", "destinos/mail-reward.png"),
+        ("Assets/Eldoria/Resources/EldoriaV41/mail-system.png", "destinos/mail-system.png"),
+        ("Assets/Eldoria/World4XCanon/Resources/World4X/Illustrated/Bridge.png", "destinos/Bridge.png"),
+        ("Assets/Eldoria/World4XCanon/Resources/World4X/Illustrated/Camp.png", "destinos/Camp.png"),
+        ("Assets/Eldoria/World4XCanon/Resources/World4X/Illustrated/Crag.png", "destinos/Crag.png"),
+        ("Assets/Eldoria/World4XCanon/Resources/World4X/Illustrated/Ridge.png", "destinos/Ridge.png"),
+        ("Assets/Eldoria/World4XCanon/Resources/World4X/Illustrated/AshStalker.png", "destinos/AshStalker.png"),
+        ("Assets/Eldoria/World4XCanon/Resources/World4X/Illustrated/Wolf.png", "destinos/Wolf.png"),
+        ("Assets/Eldoria/DailyTreasures/Resources/DailyTreasureArt/resource_wood.png", "destinos/resource_wood.png"),
+        ("Assets/Eldoria/DailyTreasures/Resources/DailyTreasureArt/resource_stone.png", "destinos/resource_stone.png"),
+        ("Assets/Eldoria/DailyTreasures/Resources/DailyTreasureArt/resource_food.png", "destinos/resource_food.png"),
+        ("Assets/Eldoria/DailyTreasures/Resources/DailyTreasureArt/resource_hourglass.png", "destinos/resource_hourglass.png"),
     };
 
     [MenuItem("Eldoria/Calidad Superior/Instalar arte (solo imágenes)")]

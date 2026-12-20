@@ -129,3 +129,33 @@ Sin compilar ni capturar en Unity (PC apagado): queda verificar
 antes/después en Unity/móvil cuando vuelva, con la misma partida y
 resolución, en Salón y perfiles de Héroes, buzón vacío y Vigilantes
 (parallax y escalera sobre la ruta).
+
+## 6. Cobertura pantallas Bastión I-V (20-12-2026, local, v4)
+
+Respuesta honesta: NO, los 32 destinos no cubrían todas las pantallas.
+Superficies reales en main (RoyalHUD/BreachWatch/HeroesUI/DailyTreasures/
+World4XCanon): ciudad/HUD, reino, detalle edificio, misiones/crónicas,
+modal, ajustes/interfaz, nombre jugador, diálogo Aldric/narrativa,
+construir, ejército/entrenamiento, marcha, producción, héroes salón/
+perfiles/equipo/habilidades/talentos, correo lista/vacío/informes,
+inventario/Arcón/mochila, tesoros calendario/ceremonia/hitos,
+retención/Vigilantes escalera/guardianes, exploradores/scout, encuentro/
+Engendro, ranking, tutorial, mundo Región 1 nodos/terreno/Brecha.
+
+Cuarta tanda: +23 destinos visibles prioritarios (instalador 55):
+paneles compartidos CoronaBrecha (activity_panel_wide, action_arcane,
+panel_obsidian, top_velvet_ribbon, portrait_ring, wallet_inset),
+entrenamiento/marcha (training-landscape, march-scenery), iconos correo
+(mail-battle/march/narrative/reward/system), nodos mundo
+(Bridge/Camp/Crag/Ridge/AshStalker/Wolf) e iconos tesoros
+(resource_wood/stone/food/hourglass). Reinterpretación Ocaso desde el
+original: misma silueta/alfa/tamaño, violeta Brecha intacto.
+Preview: preview/cobertura-v4-antes-despues.png.
+
+Siguen pendientes (no cubiertos): retratos Aldric/Lyra/Engendro/guardianes,
+equipo/habilidades/talentos héroes, ceremonias/hitos tesoros, packs
+Arcón Issue186, scout/exploradores, ranking, tutorial mano/halo,
+terreno/pigmento Región 1 (RegionColour y atlas), Bastión II-V fuera
+del repo, sprites Recovered HUD (21 hash), superficies BreachWatch
+FreshArt/CleanRoom/Premium (variantes, uso por confirmar en Unity).
+Sin compilar ni capturar hasta que vuelva el PC.

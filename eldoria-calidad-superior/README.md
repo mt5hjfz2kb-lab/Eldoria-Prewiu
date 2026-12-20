@@ -84,3 +84,12 @@ Fuera a propósito: `vigilants-painterly.jpg` y `vigilants-illustration.png`
 `mail-card.png` (grano de pergamino de diálogo; no son el fondo del
 correo), RegionColour y Bastión II-V (como antes). Sin compilar ni
 capturar en Unity hasta que vuelva el PC.
+
+## Cuarta tanda: cobertura Bastión I-V (20-12-2026, local v4)
+Los 32 destinos no cubrían todas las pantallas. +23 destinos visibles
+prioritarios (instalador 55): paneles CoronaBrecha compartidos,
+entrenamiento/marcha, iconos de correo, nodos del Mundo e iconos de
+tesoros, reinterpretados Ocaso desde el original con misma
+silueta/alfa/tamaño. Tabla de cobertura y pendientes en AUDITORIA.md §6.
+Preview: preview/cobertura-v4-antes-despues.png. Paquete v4 local,
+sin subir a la rama y sin compilar hasta que vuelva el PC.
