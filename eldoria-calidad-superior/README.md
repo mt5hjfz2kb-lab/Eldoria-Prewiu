@@ -37,8 +37,22 @@ icon_army, icon_world, icon_resources, icon_task, icon_supplies, icon_scroll,
 nav_medallion, Fir, Ruin, Quarry, Timber, treasure_closed_512.
 Previews: `preview/antes-destinos-reales.png` y
 `preview/despues-destinos-reales.png`.
-Fuera a propósito: bastion_i (480x314 ancho; el arte nuevo es vertical y
-encogería en juego: necesita arte ancho a medida), identity_crest (580x260),
-treasure_opened (necesita cofre abierto, no el cerrado), RegionColour
-(pigmento geográfico), Bastión II-V (fuera del repo) y fondos de pantalla
-(héroes/correo/Vigilantes) pendientes de arte a su encuadre exacto.
+Fuera a propósito: RegionColour (pigmento geográfico), Bastión II-V (fuera
+del repo) y fondos de pantalla (héroes/correo/Vigilantes) pendientes de arte
+a su encuadre exacto.
+
+## Pendientes cerrados (19-12-2026, noche)
+Arte a medida desde el original de main, misma silueta, encuadre y caja alfa
+que el destino (21 destinos en el instalador):
+- `bastion_i` 480x314: Bastión I humilde en reconstrucción, ancho, puerta
+  centrada, andamios y ruina a la izquierda, banderas Ocaso turquesa/oro.
+  Sustituye al destino anterior, que era una ciudadela grandiosa impropia
+  de Bastión I y no estaba en el mapa.
+- `identity_crest` 580x260: es la placa ancha de identidad (centro vacío
+  para el texto), no un escudo redondo; ahora esmalte turquesa y oro.
+- `treasure_opened_512`: cofre abierto con luz dorada y escudo Ocaso;
+  antes era copia exacta del cerrado.
+- `icon_scroll` 288x288: pergamino propio; antes era copia exacta de
+  `icon_task`, así que dos iconos distintos se veían iguales.
+Preview antes/después: `preview/antes-despues-pendientes-v2.png` (destinos
+reales, no captura Unity). Sin compilar ni capturar hasta que vuelva el PC.

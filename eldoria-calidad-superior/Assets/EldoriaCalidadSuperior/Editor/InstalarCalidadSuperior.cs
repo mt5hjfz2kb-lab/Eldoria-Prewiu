@@ -34,6 +34,11 @@ public static class InstalarCalidadSuperior
         ("Assets/Eldoria/World4XCanon/NearResourcePaint/Quarry.png", "destinos/Quarry.png"),
         ("Assets/Eldoria/World4XCanon/NearResourcePaint/Timber.png", "destinos/Timber.png"),
         ("Assets/Eldoria/DailyTreasures/Resources/DailyTreasureArt/treasure_closed_512.png", "destinos/treasure_closed_512.png"),
+        // Pendientes cerrados 19-12-2026 (noche): arte ancho a medida desde el
+        // original de main, misma silueta/encuadre/caja alfa que el destino.
+        ("Assets/Eldoria/Resources/ValoriaModular25D/bastion_i.png", "destinos/bastion_i.png"),
+        ("Assets/Eldoria/Resources/ValoriaModular25D/UI/CoronaBrecha/identity_crest.png", "destinos/identity_crest.png"),
+        ("Assets/Eldoria/DailyTreasures/Resources/DailyTreasureArt/treasure_opened_512.png", "destinos/treasure_opened_512.png"),
     };
 
     [MenuItem("Eldoria/Calidad Superior/Instalar arte (solo imágenes)")]
