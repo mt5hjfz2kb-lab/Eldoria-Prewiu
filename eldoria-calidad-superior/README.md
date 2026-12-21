@@ -93,3 +93,15 @@ tesoros, reinterpretados Ocaso desde el original con misma
 silueta/alfa/tamaño. Tabla de cobertura y pendientes en AUDITORIA.md §6.
 Preview: preview/cobertura-v4-antes-despues.png. Paquete v4 local,
 sin subir a la rama y sin compilar hasta que vuelva el PC.
+
+## Quinta tanda: ceremonias/hitos + emblemas (21-12-2026, local v5)
++6 destinos (instalador 61): explorers_stage, vigilants_stage,
+shared_ornament (marco 9-slice) y canonical_lyra_illustration de
+DailyTreasureCeremonies, más emblemas scouts-crest y vigilants-compass,
+reinterpretados Ocaso (turquesa/oro) desde el original con misma
+silueta/alfa/tamaño y centros de texto vacíos. Descartados bastion_stage
+(nunca se carga), lyra_stage y canonical_lyra_bust (ocultos/fallback).
+Packs del Arcón Issue186: runtime verificado pero originales no
+disponibles en el clon local sin red; pendientes, sin inventar destinos.
+Detalle en AUDITORIA.md §7. Preview de destinos reales (no captura
+Unity): preview/antes-despues-v5.png. Paquete v5 aprobado por Christian y subido a la rama art/calidad-superior (texto); binarios en zip v5. Sin compilar hasta que vuelva el PC.

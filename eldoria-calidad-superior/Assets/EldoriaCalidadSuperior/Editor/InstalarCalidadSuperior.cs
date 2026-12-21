@@ -89,6 +89,20 @@ public static class InstalarCalidadSuperior
         ("Assets/Eldoria/DailyTreasures/Resources/DailyTreasureArt/resource_stone.png", "destinos/resource_stone.png"),
         ("Assets/Eldoria/DailyTreasures/Resources/DailyTreasureArt/resource_food.png", "destinos/resource_food.png"),
         ("Assets/Eldoria/DailyTreasures/Resources/DailyTreasureArt/resource_hourglass.png", "destinos/resource_hourglass.png"),
+        // Quinta tanda (21-12-2026, solo local, sin subir): ceremonias/hitos
+        // de Tesoros diarios + emblemas scout/Vigilantes, verificados en
+        // código de main (DailyTreasurePanel.cs, RoyalGoldV3EarlyRetentionScreens.cs).
+        // Misma silueta, alfa, encuadre y tamaño exacto; centros de texto vacíos.
+        // Fuera: bastion_stage (nunca se carga), lyra_stage y
+        // canonical_lyra_bust (ocultos/fallback tras la ilustración canónica)
+        // y packs Issue186 (runtime real, pero originales no disponibles en
+        // local sin red: sin tamaño/alfa exactos no se inventan destinos).
+        ("Assets/Eldoria/DailyTreasures/Resources/DailyTreasureCeremonies/explorers_stage.png", "destinos/ceremonias/explorers_stage.png"),
+        ("Assets/Eldoria/DailyTreasures/Resources/DailyTreasureCeremonies/vigilants_stage.png", "destinos/ceremonias/vigilants_stage.png"),
+        ("Assets/Eldoria/DailyTreasures/Resources/DailyTreasureCeremonies/shared_ornament.png", "destinos/ceremonias/shared_ornament.png"),
+        ("Assets/Eldoria/DailyTreasures/Resources/DailyTreasureCeremonies/canonical_lyra_illustration.png", "destinos/ceremonias/canonical_lyra_illustration.png"),
+        ("Assets/Eldoria/Resources/EldoriaRetention/scouts-crest.png", "destinos/scouts-crest.png"),
+        ("Assets/Eldoria/Resources/EldoriaRetention/vigilants-compass.png", "destinos/vigilants-compass.png"),
     };
 
     [MenuItem("Eldoria/Calidad Superior/Instalar arte (solo imágenes)")]

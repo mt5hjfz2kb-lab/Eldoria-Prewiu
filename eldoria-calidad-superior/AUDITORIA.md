@@ -159,3 +159,58 @@ terreno/pigmento Región 1 (RegionColour y atlas), Bastión II-V fuera
 del repo, sprites Recovered HUD (21 hash), superficies BreachWatch
 FreshArt/CleanRoom/Premium (variantes, uso por confirmar en Unity).
 Sin compilar ni capturar hasta que vuelva el PC.
+
+## 7. Quinta tanda: ceremonias/hitos + emblemas (21-12-2026, local, v5)
+
+Verificación en código de main (`bfba7e5`) antes de producir arte.
+Ceremonias (`DailyTreasures/Resources/DailyTreasureCeremonies/`, 7 archivos):
+confirmados en runtime y sustituidos (4): `explorers_stage` y
+`vigilants_stage` (1376x768; `DailyTreasurePanel.cs:1685-1694`
+MilestoneArtResource, hitos scout/Vigilantes), `shared_ornament`
+(1376x768; `:512-513`, marco 9-slice de la ceremonia, bordes 90px) y
+`canonical_lyra_illustration` (1086x1448; `:1509-1510`, retrato principal
+de la ceremonia de Lyra; identidad/pose/equipo conservados, faja turquesa
+y oro Ocaso). Centros de texto en vivo vacíos (pergamino y escudo).
+
+Descartados de ceremonias, con motivo:
+- `bastion_stage`: nunca se carga; MilestoneArtResource devuelve null
+  para Bastión a propósito (`:1695-1698`, la ciudad real debe verse).
+- `lyra_stage`: se carga pero se oculta siempre que existe la ilustración
+  canónica (`:1460-1465`), que está en main; sustituirlo no se vería.
+- `canonical_lyra_bust`: solo fallback si no hay retrato (`:1450-1452`);
+  con la ilustración presente no se muestra.
+
+Packs del Arcón (`Issue186Art/Resources/Issue186ResourceArt/pack_*.png`,
+12): uso runtime **verificado** — `ResourceRewardRules.SpriteKey`
+(RewardExperienceRules.cs:86-91) genera la clave por recurso/nivel y
+`Issue186BagOverlay.cs:479` los pinta en la mochila/Arcón vía
+`Issue186ArtKit.BindPacket`; la denominación es texto en vivo. Pero los
+originales **no están en el clon local** (blobs ausentes del clon parcial,
+sin red en esta sesión; tampoco el manifiesto `issue186_manifest.json`
+con tamaños), así que no se pueden igualar tamaño/alfa/silhueta exactos.
+No se inventan destinos: quedan pendientes hasta tener los originales.
+Lo mismo aplica a `badge_*` y al tutorial mano/halo de esa carpeta
+(la mano consta 386x245 en un comentario de Issue186ArtKit.cs, pero sin
+original no hay alfa exacto que conservar).
+
+Sustitutos verificables de la lista de pendientes (scout): emblemas
+`scouts-crest` y `vigilants-compass` (128x128, originales en local),
+cargados en runtime como insignia de ceremonia
+(DailyTreasurePanel.cs:1319-1321) y emblema de acceso
+(RoyalGoldV3EarlyRetentionScreens.cs:407-408); azul real → esmalte
+turquesa Ocaso, oro enriquecido, alfa intacto. El resto de scout
+(painterly/parchment/medallions/action-skin/vignettes) también carece
+de originales en local. Ranking: sin assets en el inventario de main
+(no hay rankings falsos); nada que sustituir.
+
+Instalador: 55 → 61 destinos (+6). Cobertura reconciliada: 61 destinos
+de 192 imágenes visibles reales auditadas (§2); NO es cobertura casi
+cerrada. Siguen pendientes: packs/badge/tutorial Issue186 (originales
+fuera del clon local), resto de scout, retratos Aldric/Engendro/
+guardianes (Lyra ceremonia hecha; su retrato de Héroes sigue pendiente),
+equipo/habilidades/talentos héroes, terreno/pigmento Región 1
+(RegionColour y atlas), Bastión II-V fuera del repo, sprites Recovered
+HUD (21 hash), superficies BreachWatch FreshArt/CleanRoom/Premium por
+confirmar en Unity. Sin compilar ni capturar (PC apagado): preview de
+destinos reales `preview/antes-despues-v5.png`, no captura Unity.
+Paquete `workspace/eldoria-calidad-superior-v5.zip`; quinta tanda aprobada por Christian y subida a `art/calidad-superior` (texto), binarios en el zip.
