@@ -104,4 +104,22 @@ silueta/alfa/tamaño y centros de texto vacíos. Descartados bastion_stage
 Packs del Arcón Issue186: runtime verificado pero originales no
 disponibles en el clon local sin red; pendientes, sin inventar destinos.
 Detalle en AUDITORIA.md §7. Preview de destinos reales (no captura
-Unity): preview/antes-despues-v5.png. Paquete v5 aprobado por Christian y subido a la rama art/calidad-superior (texto); binarios en zip v5. Sin compilar hasta que vuelva el PC.
+Unity): preview/antes-despues-v5.png. Paquete v5 local, sin subir a la
+rama y sin compilar hasta que vuelva el PC; espera el sí de Christian.
+
+## Sexta tanda: militar + marco/reloj Tesoros + Aldric diálogo (21-12-2026, local v6)
++9 destinos verificados en código con original en local (instalador 70):
+6 marcos militares ExperimentalMilitary (botones entrenamiento/marcha),
+valoria_frame_main_512 (placa/perímetro ceremonia Tesoros),
+resource_hourglass_clean_256 (el reloj que realmente se pinta) y
+AldricPortraitOriginal.jpg (retrato Aldric en diálogo). Ocaso
+turquesa/oro desde el original, mismo tamaño/silueta y alfa idéntico,
+centros de texto vacíos. Cobertura reconciliada: 70 de 199 visibles
+reales (los 6 militares y el reloj salen de duplicados/variantes al
+confirmarse runtime). Descartados por ocultos/fallback/sin carga: Lyra
+de BreachWatch/Heroes, FreshArt resto, CleanRoom, Premium*, placas
+MaterialLibrary, frames card/button, _clean_256 de recursos y 20
+Recovered hash sin referencias. Detalle en AUDITORIA.md §8. Preview de
+destinos reales (no captura Unity): preview/antes-despues-v6.png.
+Paquete v6 local, sin subir a la rama y sin compilar hasta que vuelva
+el PC; espera el sí de Christian.

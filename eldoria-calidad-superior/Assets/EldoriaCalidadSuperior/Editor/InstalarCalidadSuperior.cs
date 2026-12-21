@@ -103,6 +103,34 @@ public static class InstalarCalidadSuperior
         ("Assets/Eldoria/DailyTreasures/Resources/DailyTreasureCeremonies/canonical_lyra_illustration.png", "destinos/ceremonias/canonical_lyra_illustration.png"),
         ("Assets/Eldoria/Resources/EldoriaRetention/scouts-crest.png", "destinos/scouts-crest.png"),
         ("Assets/Eldoria/Resources/EldoriaRetention/vigilants-compass.png", "destinos/vigilants-compass.png"),
+        // Sexta tanda (21-12-2026, solo local, sin subir): superficies
+        // BreachWatch/HUD/Tesoros verificadas en código de main con
+        // original en el clon local. Misma silueta, alfa (idéntico),
+        // encuadre y tamaño exacto; centros de texto en vivo vacíos.
+        // Militar: MilitaryFrameImage.cs:11,31-38 carga
+        // VigiliaArt/ExperimentalMilitary/{primary,secondary}_
+        // {plain,etched,ornate} según tamaño; lo instancian los botones
+        // de RoyalGoldV3ManagementScreens.cs (Button/Frame/TrainingPaper).
+        ("Assets/Eldoria/BreachWatch/Resources/VigiliaArt/ExperimentalMilitary/primary_plain.png", "destinos/militar/primary_plain.png"),
+        ("Assets/Eldoria/BreachWatch/Resources/VigiliaArt/ExperimentalMilitary/primary_etched.png", "destinos/militar/primary_etched.png"),
+        ("Assets/Eldoria/BreachWatch/Resources/VigiliaArt/ExperimentalMilitary/primary_ornate.png", "destinos/militar/primary_ornate.png"),
+        ("Assets/Eldoria/BreachWatch/Resources/VigiliaArt/ExperimentalMilitary/secondary_plain.png", "destinos/militar/secondary_plain.png"),
+        ("Assets/Eldoria/BreachWatch/Resources/VigiliaArt/ExperimentalMilitary/secondary_etched.png", "destinos/militar/secondary_etched.png"),
+        ("Assets/Eldoria/BreachWatch/Resources/VigiliaArt/ExperimentalMilitary/secondary_ornate.png", "destinos/militar/secondary_ornate.png"),
+        // Marco ceremonia Tesoros: DailyTreasurePanel.cs:498-499 lo carga
+        // y :620-625/:2004-2034 lo pinta como perímetro/placa de
+        // ceremonia (9-slice borde 46). card/button NO: ApplyAuthoredFrame
+        // pone sprite=null (:369-377), no se pintan.
+        ("Assets/Eldoria/DailyTreasures/Resources/DailyTreasureArt/valoria_frame_main_512.png", "destinos/valoria_frame_main_512.png"),
+        // Reloj Tesoros: LoadUnifiedResourceEmblem (:331-357) pinta
+        // resource_hourglass_clean_256; el resource_hourglass de v4 es
+        // fallback tras él. wood/stone/food _clean_256 son fallback tras
+        // FreshArt: fuera.
+        ("Assets/Eldoria/DailyTreasures/Resources/DailyTreasureArt/resource_hourglass_clean_256.png", "destinos/resource_hourglass_clean_256.png"),
+        // Retrato Aldric diálogo: prefab RoyalGoldHUD/ModalWindow ->
+        // RoyalNarrativePresentation.cs:72,109-110; V4 lo reutiliza
+        // (RoyalGoldV4DialogueArt.cs:384-386) antes que aldric_neutral.
+        ("Assets/Eldoria/UI/ValoriaRoyalHUDV1/Sprites/Recovered/AldricPortraitOriginal.jpg", "destinos/AldricPortraitOriginal.jpg"),
     };
 
     [MenuItem("Eldoria/Calidad Superior/Instalar arte (solo imágenes)")]

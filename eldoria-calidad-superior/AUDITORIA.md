@@ -213,4 +213,68 @@ equipo/habilidades/talentos héroes, terreno/pigmento Región 1
 HUD (21 hash), superficies BreachWatch FreshArt/CleanRoom/Premium por
 confirmar en Unity. Sin compilar ni capturar (PC apagado): preview de
 destinos reales `preview/antes-despues-v5.png`, no captura Unity.
-Paquete `workspace/eldoria-calidad-superior-v5.zip`; quinta tanda aprobada por Christian y subida a `art/calidad-superior` (texto), binarios en el zip.
+Paquete `workspace/eldoria-calidad-superior-v5.zip`, solo local,
+esperando el sí de Christian para subir a `art/calidad-superior`.
+
+## 8. Sexta tanda: militar BreachWatch + marco/reloj Tesoros + Aldric (21-12-2026, local, v6)
+
+Verificación en código de main antes de producir arte; solo destinos con
+original en el clon local (tamaño/alfa/silueta exactos comprobables) y uso
+runtime confirmado. +9 destinos (instalador 61 → 70):
+
+| Destino | Tamaño | Evidencia de uso |
+|---|---|---|
+| `BreachWatch/Resources/VigiliaArt/ExperimentalMilitary/{primary,secondary}_{plain,etched,ornate}.png` (6) | 192x84, 300x110, 332x176 | `MilitaryFrameImage.cs:11,31-38` carga la familia según tamaño del control; `RoyalGoldV3ManagementScreens.cs` lo instancia en botones/marcos de entrenamiento-marcha (Button/Frame/TrainingPaper, p. ej. :1782,1800,1849) |
+| `DailyTreasures/Resources/DailyTreasureArt/valoria_frame_main_512.png` | 512x512, 9-slice borde 46 | `DailyTreasurePanel.cs:498-499` lo carga; `:620-625` perímetro Bastión y `:2004-2034` placa de ceremonia |
+| `DailyTreasures/Resources/DailyTreasureArt/resource_hourglass_clean_256.png` | 256x256 | `DailyTreasurePanel.cs:331-357` LoadUnifiedResourceEmblem: para el reloj no hay FreshArt y este `_clean_256` gana al `resource_hourglass` de v4 (que queda fallback) |
+| `UI/ValoriaRoyalHUDV1/Sprites/Recovered/AldricPortraitOriginal.jpg` | 96x96 JPEG | GUID en prefabs RoyalGoldHUD/ModalWindow; `RoyalNarrativePresentation.cs:72,109-110` lo pinta como cara de Aldric y `RoyalGoldV4DialogueArt.cs:384-386` lo reutiliza antes que `aldric_neutral` |
+
+Arte: reinterpretación Ocaso desde cada original (esmalte azul real →
+turquesa profundo, oro enriquecido, brillo superior suave; Aldric con
+grado cálido/turquesa conservando identidad/pose/encuadre), mismo tamaño,
+silueta y alfa idéntico píxel a píxel en los PNG, centros de texto en
+vivo vacíos, primario más luminoso que secundario (estados distintos).
+Preview de destinos reales: `preview/antes-despues-v6.png` (no captura
+Unity; Aldric ampliado x3 solo en la preview).
+
+Reconciliación de cobertura: los 6 militares y el reloj `_clean_256`
+estaban en §2 como duplicados/variantes y resultan runtime real; la
+clasificación se corrige: visibles reales 192 + 7 = 199. Instalador:
+70 destinos de 199 imágenes visibles reales reconciliadas. NO es
+cobertura casi cerrada.
+
+Descartados en esta tanda, con motivo (no se sustituye lo que no se ve):
+- Lyra en Héroes (`BreachWatch/.../Heroes/canonical_lyra_illustration`):
+  byte-idéntica a la de ceremonias (ya sustituida en v5) y solo fallback
+  si falta aquella (`BreachWatchHeroesBridge.cs:88-91`); sustituirla no
+  se vería. El retrato de Lyra que se pinta sale de la ilustración
+  canónica ya hecha.
+- FreshArt resto (castle/helm/raven/swords/paneles), CleanRoom (solo
+  comparación diagnóstica `BreachWatchHud.cs:185`; la identidad la
+  construye Corona), PremiumMedallions/PremiumSurfaces/OwnerControls/
+  OwnerUtilities/ApprovedContour: sin carga runtime en el código local.
+- Placas `nav_sculpted_medallion`/`portrait_forged_iron`/
+  `valoria_burgundy_banner`/`action_antique_bronze`
+  (`BreachWatchMaterialLibrary.cs:247-257`): esos PlateType no se
+  instancian, y Action se sobrescribe con `action_arcane`
+  (`BreachWatchHud.cs:602-608`). Ocultas.
+- `valoria_frame_card_256`/`valoria_frame_button_512x128`:
+  `ApplyAuthoredFrame` pone `sprite=null` (`DailyTreasurePanel.cs:369-377`);
+  no se pintan. `resource_{wood,stone,food}_clean_256` y
+  `ResourceIcons/*`: fallback tras FreshArt. `lion_crest`: lo carga
+  `BreachWatchIdentityPresentation.cs:27` pero no hay llamador runtime
+  en el código local; sin confirmar, fuera.
+- Recovered HUD restantes (20 hash): sin referencias GUID en
+  escenas/prefabs/código locales; no confirmables. Solo Aldric entra.
+
+Siguen pendientes: packs/badge/tutorial Issue186 y resto de scout sin
+originales en el clon local, retratos Engendro/guardianes y Aldric de
+Héroes/diálogo `aldric_*` (originales fuera del clon), equipo/
+habilidades/talentos (arte procedural/atlas sin original local),
+terreno/pigmento Región 1 (RegionColour y atlas, alineación geográfica),
+Bastión II-V fuera del repo, 20 sprites Recovered hash sin referencias,
+superficies BreachWatch sin carga runtime confirmada (arriba) y
+verificar antes/después en Unity/móvil cuando vuelva el PC. Sin
+compilar ni capturar (PC apagado). Paquete
+`workspace/eldoria-calidad-superior-v6.zip`, solo local, esperando el sí
+de Christian para subir a `art/calidad-superior`; nada subido a GitHub.
