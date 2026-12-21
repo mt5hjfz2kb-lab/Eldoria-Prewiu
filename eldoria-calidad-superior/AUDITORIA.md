@@ -362,3 +362,51 @@ Pendientes: packs/badge/tutorial Issue186 y resto de scout sin
 originales en el clon local, retratos Engendro/guardianes,
 equipo/habilidades/talentos, terreno/pigmento Región 1, Bastión II-V
 fuera del repo y superficies BreachWatch sin carga runtime confirmada.
+
+## 11. v12 Vigilantes estilizado: Engendro/guardianes (21-12-2026, local, sin subir)
+
+Originales verificados contra main `bfba7e5` (los blobs de
+`Resources/EldoriaRetention` no están en el clon sparse local; se leyeron
+del repo público de Christian en solo lectura, sin subir nada) y uso
+runtime en `RoyalGoldV3EarlyRetentionScreens.cs`. +7 destinos
+(instalador 76 → 83 de 199 visibles reales reconciliados; NO casi cerrado):
+
+| Destino | Tamaño | Evidencia |
+|---|---|---|
+| `Resources/EldoriaRetention/engendro-reference-v3.png` | 1254x1254 RGBA | `:542` carga; `:1604,1627-1634` se pinta en etapa 15, UV completo |
+| `vigilant-guardian-coraza-v5.png` | 128x128 | `:604,1605` etapa 5 |
+| `vigilant-guardian-umbral-v5.png` | 128x128 | `:605,1606` etapa 10 |
+| `vigilant-guardian-centinela-v5.png` | 128x128 | `:606,1607` etapa 20 |
+| `vigilant-guardian-vigia-v5.png` | 128x128 | `:607,1608` etapa 25 |
+| `vigilant-corrupt-patrol.png` | 384x384 RGBA | `:603,1609` etapas no guardián |
+| `guardian-banner-v4.png` | 887x1774 RGBA | `:475,1680-1698` sobre el guardián actual; recorte UV `:501` conservado |
+
+Arte en el estilo v11 aprobado (estilizado gran estudio móvil, formas
+claras, color vibrante, legible en pequeño): Engendro conserva pose,
+cráneo hueso y llamas violeta Brecha (no turquesa); guardianes dejan de
+ser estatuas de bronce apagado y pasan a acero/oro con esmalte turquesa
+Ocaso, equipo y pose de cada uno intactos y distintos entre sí;
+patrulla con gambesón carmesí y grieta violeta en el escudo; estandarte
+carmesí/oro con calavera. Tamaño exacto del destino y caja alfa/anclaje
+del original conservados; la silueta es la del dibujo nuevo (alfa
+recortado de la figura estilizada, no píxel a píxel el alfa viejo, para
+no amputar garras/capas nuevas). Preview de destinos reales con fila a
+64 px: `preview/antes-despues-v12.png` (no captura Unity).
+
+Descartados en esta tanda, con motivo:
+- `engendro-portrait.png` (960x720 opaco): solo fallback si falta
+  `engendro-reference-v3` (`:543-546`), que está en main; no se pinta.
+- Equipo/habilidades/talentos de héroes: sin destino de imagen. En
+  `HeroesUI/HeroesApprovedDestination.cs`, `HeroesEquipmentArt.cs`,
+  `HeroesSkillCards.cs` y `HeroesTalentArt.cs` son trazos/superficies
+  procedurales en código (los únicos `Resources.Load` son fuentes,
+  `wallet_inset` y `HeroesApprovedMaster`, ya tratados); no hay archivo
+  que sustituir sin tocar código/sistemas. Pendiente con motivo.
+
+Siguen pendientes: packs/badge/tutorial Issue186 y resto de scout,
+equipo/habilidades/talentos (procedural), terreno/pigmento Región 1,
+Bastión II-V fuera del repo, sprites Recovered hash sin referencias,
+superficies BreachWatch sin carga runtime confirmada y verificar
+antes/después en Unity/móvil cuando vuelva el PC. Sin compilar ni
+capturar (PC apagado). Paquete `workspace/eldoria-calidad-superior-v12.zip`,
+solo local, esperando el sí de Christian; nada subido a GitHub.

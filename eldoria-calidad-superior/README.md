@@ -171,3 +171,16 @@ Paquete workspace/eldoria-calidad-superior-v10.zip, local, sin Unity.
 
 ## v11 SOLO retratos estilizados (21-12-2026, local, sin subir)
 Christian eligió más estilizado tipo gran estudio móvil. Aldric neutral/firme/preocupado/sereno 512x512, tarjeta guardian 576x768, avatar HUD 128 y Lyra cuerpo entero 1086x1448: formas claras, color vibrante Ocaso turquesa/oro, legible en pequeño, mismo destino/encuadre y alfa exacto v10. Sin teatro, sin Maelis inventada. Cobertura 76/199. Preview preview/antes-despues-retratos-v11.png. Paquete workspace/eldoria-calidad-superior-v11.zip, local, sin Unity.
+
+## v12 Vigilantes estilizado (21-12-2026, local, sin subir)
++7 destinos verificados en código de main (instalador 83/199), estilo v11
+aprobado: Engendro etapa 15 `engendro-reference-v3` 1254x1254 (violeta
+Brecha intacto), guardianes coraza/umbral/centinela/vigia etapas
+5/10/20/25 (128x128, de bronce apagado a acero/oro/turquesa Ocaso, pose y
+equipo de cada uno), patrulla corrupta 384x384 y estandarte del guardián
+887x1774. Tamaño exacto y caja alfa/anclaje del original; silueta del
+dibujo nuevo. Fuera: `engendro-portrait` (fallback oculto) y
+equipo/habilidades/talentos (procedural en código, sin destino de
+imagen). Detalle en AUDITORIA.md §11. Preview
+`preview/antes-despues-v12.png` (destinos reales, no captura Unity).
+Paquete `workspace/eldoria-calidad-superior-v12.zip`, local, sin Unity.

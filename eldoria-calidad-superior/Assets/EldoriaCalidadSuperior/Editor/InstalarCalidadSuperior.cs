@@ -153,6 +153,23 @@ public static class InstalarCalidadSuperior
         // estaba en el mapa desde v5 (ceremonias/canonical_lyra_illustration,
         // 1086x1448 cuerpo entero, alfa original exacto): v9 la mejora.
         // Teatro v7 NO va: heroes-hall vuelve a los fondos v6 aprobados.
+        // v12 Vigilantes estilizado (21-12-2026, solo local, sin subir):
+        // mismo estilo v11 aprobado. Verificado en codigo de main
+        // (RoyalGoldV3EarlyRetentionScreens.cs): engendro-reference-v3
+        // etapa 15 (:542,1604; engendro-portrait es solo fallback si
+        // falta aquella y NO entra), guardianes coraza/umbral/centinela/
+        // vigia etapas 5/10/20/25 (:604-607,1605-1608), patrulla corrupta
+        // en etapas no guardian (:603,1609) y guardian-banner-v4 sobre el
+        // guardian actual (:475,1680, recorte UV :501 conservado).
+        // Tamano exacto y caja alfa/anclaje del original; silueta nueva
+        // del dibujo estilizado. Violeta Brecha y carmesi enemigo intactos.
+        ("Assets/Eldoria/Resources/EldoriaRetention/engendro-reference-v3.png", "destinos/vigilantes/engendro-reference-v3.png"),
+        ("Assets/Eldoria/Resources/EldoriaRetention/vigilant-guardian-coraza-v5.png", "destinos/vigilantes/vigilant-guardian-coraza-v5.png"),
+        ("Assets/Eldoria/Resources/EldoriaRetention/vigilant-guardian-umbral-v5.png", "destinos/vigilantes/vigilant-guardian-umbral-v5.png"),
+        ("Assets/Eldoria/Resources/EldoriaRetention/vigilant-guardian-centinela-v5.png", "destinos/vigilantes/vigilant-guardian-centinela-v5.png"),
+        ("Assets/Eldoria/Resources/EldoriaRetention/vigilant-guardian-vigia-v5.png", "destinos/vigilantes/vigilant-guardian-vigia-v5.png"),
+        ("Assets/Eldoria/Resources/EldoriaRetention/vigilant-corrupt-patrol.png", "destinos/vigilantes/vigilant-corrupt-patrol.png"),
+        ("Assets/Eldoria/Resources/EldoriaRetention/guardian-banner-v4.png", "destinos/vigilantes/guardian-banner-v4.png"),
     };
 
     [MenuItem("Eldoria/Calidad Superior/Instalar arte (solo imágenes)")]
