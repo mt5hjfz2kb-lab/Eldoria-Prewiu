@@ -123,3 +123,51 @@ Recovered hash sin referencias. Detalle en AUDITORIA.md §8. Preview de
 destinos reales (no captura Unity): preview/antes-despues-v6.png.
 Paquete v6 local, sin subir a la rama y sin compilar hasta que vuelva
 el PC; espera el sí de Christian.
+
+## Séptima tanda local: teatro de Héroes (21-12-2026)
+Christian no quedó convencido con el teatro de Héroes. Sustituidos en su mismo
+destino/encuadre `heroes-hall-illustrated-v2.jpg` (1600x900) y
+`heroes-hall-clean-v1.png` (1536x1024) por un teatro ceremonial premium:
+dais semicircular con tres pedestales vacíos, rosetón sol/reloj al atardecer,
+rayos volumétricos, estatuas guardianas, braseros y mosaico turquesa/oro.
+Sin héroes inventados: Aldric presente, Lyra en III, Maelis en VIII.
+Cobertura sigue 70 de 199 destinos (mejora de destinos ya contados).
+Preview composición: `preview/antes-despues-heroes-v7.png` (no captura Unity).
+Paquete v7 local, sin subir a la rama hasta aprobación.
+
+## v8 retratos heroes
+Aldric dialogo 512x512 y aldric-face 138x234 premium, misma identidad. Lyra Heroes no sustituida: original cuerpo entero, nuevo busto cambiaria encuadre. Maelis sin destino retrato en main (bloqueada). Cobertura 72/199.
+
+## v9 SOLO retratos (21-12-2026, local, sin subir)
+Christian pidió retrato (no teatro). v9 limpia: el teatro v7 NO va en el
+paquete — `heroes-hall-illustrated-v2.jpg`/`heroes-hall-clean-v1.png`
+vuelven a los fondos v6 (hash verificado contra el zip v6) y los fondos
+teatro v7 quedan guardados fuera del instalador en
+`preview/teatro-v7-opcional/`. Retratos: Aldric diálogo neutral/firme/
+preocupado/sereno 512x512 (expresiones distintas; neutral es el pintado
+por defecto), Aldric tarjeta Héroes/marcha `aldric_guardian.jpg` 576x768,
+avatar HUD `aldric_avatar.png` 128x128 y Aldric 96x96 como recorte
+cuadrado del guardian v9 (cara completa centrada, ojos en el tercio
+superior, barbilla y hombros/armadura visibles; cuadrado opaco, alfa
+original no consta en el clon local; corrección del recorte mal centrado
+de la primera v9, que solo mostraba pelo/frente/ojos), Lyra canónica cuerpo entero
+1086x1448 mejorada (es el retrato que se pinta en Héroes como recorte de
+busto y en ceremonia; alfa original exacto).
+`aldric-face` sale del instalador (sin referencia runtime localizada en
+main; v8 lo contó sin evidencia; copia en `preview/retratos-v8-opcional/`).
+Maelis: sin destino de retrato en main, no se inventa. Cobertura
+reconciliada: 76 de 199 destinos (no casi cerrado). Preview:
+`preview/despues-retratos-v9.png` (solo después/destinos reales: sin
+«antes» reales en el clon local; no captura Unity). Paquete `workspace/eldoria-calidad-superior-v9.zip`, solo local,
+sin subir a la rama y sin compilar/capturar Unity (PC apagado).
+
+## v10 SOLO retratos mejorados (21-12-2026, local, sin subir)
+Christian pidió seguir mejorando retratos. Aldric veterano con expresiones
+claramente distintas (neutral/firme/preocupado/sereno 512x512, alfa exacto
+v9), tarjeta guardian 576x768, avatar HUD 128 y Lyra cuerpo entero
+1086x1448 (alfa exacto). Sin teatro, sin Maelis inventada.
+Cobertura 76/199. Preview preview/antes-despues-retratos-v10.png.
+Paquete workspace/eldoria-calidad-superior-v10.zip, local, sin Unity.
+
+## v11 SOLO retratos estilizados (21-12-2026, local, sin subir)
+Christian eligió más estilizado tipo gran estudio móvil. Aldric neutral/firme/preocupado/sereno 512x512, tarjeta guardian 576x768, avatar HUD 128 y Lyra cuerpo entero 1086x1448: formas claras, color vibrante Ocaso turquesa/oro, legible en pequeño, mismo destino/encuadre y alfa exacto v10. Sin teatro, sin Maelis inventada. Cobertura 76/199. Preview preview/antes-despues-retratos-v11.png. Paquete workspace/eldoria-calidad-superior-v11.zip, local, sin Unity.

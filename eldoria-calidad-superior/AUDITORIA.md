@@ -278,3 +278,87 @@ verificar antes/después en Unity/móvil cuando vuelva el PC. Sin
 compilar ni capturar (PC apagado). Paquete
 `workspace/eldoria-calidad-superior-v6.zip`, solo local, esperando el sí
 de Christian para subir a `art/calidad-superior`; nada subido a GitHub.
+
+## 9. v9 SOLO retratos + separación del teatro v7 (21-12-2026, local)
+
+Corrección de Christian: pidió «retrato», no «teatro». Riesgo confirmado:
+el paquete v8 acumulativo incluía los fondos teatro v7
+(`heroes-hall-illustrated-v2.jpg` 626686 B, `heroes-hall-clean-v1.png`
+2972759 B). En v9 esos dos destinos vuelven byte a byte a los fondos v6
+(md5 1bf9f6cb…/6f4a4ede…, verificados contra
+`eldoria-calidad-superior-v6.zip`) y el teatro v7 se conserva fuera de
+las rutas del instalador en `preview/teatro-v7-opcional/`. Aprobar
+«sube los retratos» ya no cuela el teatro.
+
+Qué retrato se pinta de verdad (código de main):
+- Aldric diálogo: `RoyalGoldV3CinematicFinish.cs:38-41` carga
+  neutral/firme/preocupado/sereno; mood por defecto 0 y sin llamador de
+  `SetAldricPortraitMood` en main ⇒ el pintado es neutral; las otras 3
+  quedan listas con expresión distinta (no copias). 512x512 RGBA.
+  Defecto v8 corregido: su alfa no era máscara (zonas semitransparentes
+  ⇒ cejas/boca blancas sobre fondo claro); v9 usa la misma silueta con
+  interior opaco. Originales de diálogo no están en el clon local
+  (blobs ausentes), tamaño según v8.
+- Aldric tarjeta Héroes/marcha: `RoyalGoldV41SourceArt.cs:15`
+  HeroPortrait("aldric") → `aldric_guardian.jpg` 576x768 (tamaño en
+  docs/valoria-main-art-migration/ui-art.md). Nuevo destino.
+- Aldric avatar HUD: `BreachWatchHud.cs:1877` → `aldric_avatar.png`
+  128x128. Nuevo destino.
+- Aldric 96x96 `AldricPortraitOriginal.jpg` (ya contado en v6).
+  Corrección local v9 (antes de enseñarla): la primera derivación desde
+  el neutral quedó mal centrada (solo pelo/frente/ojos al borde
+  inferior, avatar ilegible). Ambos rehechos como recorte cuadrado
+  (0,64)-(576,640) del `aldric_guardian.jpg` v9, que encaja mejor que
+  el neutral para cuadrado opaco: cara completa centrada, ojos en el
+  tercio superior (~37 % de la altura), barbilla visible y
+  hombros/armadura abajo. Verificados a tamaño real y ampliados.
+  Cuadrado opaco en ambos (PNG RGBA con alfa 255; JPEG sin alfa): el
+  alfa original no consta en el clon local, no se inventa máscara.
+- Lyra: en Héroes se pinta el recorte de busto (x .25, y .56, .50x.44)
+  de `DailyTreasureCeremonies/canonical_lyra_illustration`
+  (`BreachWatchHeroesBridge.cs:88-103`), la misma de la ceremonia
+  (1086x1448 cuerpo entero, ya contada en v5); v9 la mejora manteniendo
+  pose/encuadre y alfa original exacto. La copia
+  `BreachWatch/.../Heroes/canonical_lyra_illustration` es byte-idéntica
+  (md5 34eeab1a…) y solo fallback: no entra ni se cuenta (§8).
+  Diálogo Lyra: modelo 3D vía LyraPortraitProvider o recorte 148x180 de
+  `HeroesApprovedMaster` (atlas 1536x1024 con iconos/futuros héroes):
+  no se sustituye el atlas entero, quedaría roto el resto de recortes.
+- Maelis: sin archivo ni referencia en main (búsqueda en código e
+  inventario: cero). No se inventa destino; bloqueada como en v8.
+- `aldric-face.png` (138x234): ninguna referencia en código de main;
+  v8 lo sumó a la cobertura sin evidencia runtime. Sale del instalador
+  v9; copia en `preview/retratos-v8-opcional/`.
+- Fuera de alcance retratos de héroes, pendientes: arquera/
+  arquera_veterana 526x800 (entrenamiento, originales fuera del clon),
+  hero-locked/hero-support (siluetas de huecos bloqueados), atlas
+  HeroesApprovedMaster, Engendro/guardianes.
+
+Cobertura reconciliada: 70 (v6) + neutral/firme/preocupado/sereno/
+guardian/avatar = 76 de 199 destinos visibles reales; Lyra canónica y
+Aldric 96 ya contaban. NO es cobertura casi cerrada. Preview de
+destinos reales `preview/despues-retratos-v9.png` (solo
+después/destinos: sin «antes» reales en el clon local; no captura
+Unity). Sin compilar ni capturar (PC apagado). Paquete
+`workspace/eldoria-calidad-superior-v9.zip`, solo local; nada subido a
+GitHub ni fusionado a main.
+
+## 10. v10/v11 SOLO retratos (21-12-2026, v11 aprobada por Christian)
+
+v10: Aldric veterano con expresiones neutral/firme/preocupado/sereno
+claramente distintas (512x512, alfa exacto v9), tarjeta guardian
+576x768, avatar HUD 128 y Lyra cuerpo entero 1086x1448 (alfa exacto).
+v11: Christian eligió retratos más estilizados tipo gran estudio móvil:
+mismos destinos, encuadre y alfa exacto que v10, formas claras, color
+vibrante Ocaso turquesa/oro y legibilidad en tamaño pequeño. Sin teatro
+de Héroes y sin retrato de Maelis inventado (sin destino en main).
+Cobertura reconciliada sin cambio: 76 de 199 destinos visibles reales;
+NO es cobertura casi cerrada. Preview de destinos reales
+`preview/antes-despues-retratos-v11.png` (no captura Unity). Binarios en
+`workspace/eldoria-calidad-superior-v11.zip`; la rama solo admite texto
+(instalador, README y esta auditoría). Sin compilar ni capturar en
+Unity hasta que vuelva el PC de Christian.
+Pendientes: packs/badge/tutorial Issue186 y resto de scout sin
+originales en el clon local, retratos Engendro/guardianes,
+equipo/habilidades/talentos, terreno/pigmento Región 1, Bastión II-V
+fuera del repo y superficies BreachWatch sin carga runtime confirmada.

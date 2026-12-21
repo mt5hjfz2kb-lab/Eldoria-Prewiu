@@ -131,6 +131,28 @@ public static class InstalarCalidadSuperior
         // RoyalNarrativePresentation.cs:72,109-110; V4 lo reutiliza
         // (RoyalGoldV4DialogueArt.cs:384-386) antes que aldric_neutral.
         ("Assets/Eldoria/UI/ValoriaRoyalHUDV1/Sprites/Recovered/AldricPortraitOriginal.jpg", "destinos/AldricPortraitOriginal.jpg"),
+        // Retratos heroes v9 (21-12-2026, solo local): SOLO retratos.
+        // Aldric dialogo: RoyalGoldV3CinematicFinish.cs:38-41 carga las 4
+        // variantes; neutral es la pintada por defecto (mood 0, sin llamador
+        // de SetAldricPortraitMood en main: firme/preocupado/sereno quedan
+        // listas con expresion distinta, no la misma cara). 512x512, alfa
+        // identico entre las 4. aldric-face SALE del mapa: sin referencia
+        // runtime localizada en codigo de main (v8 lo conto sin evidencia).
+        ("Assets/Eldoria/Resources/UI/AldricDialogue/aldric_neutral.png", "destinos/retratos/aldric_neutral.png"),
+        ("Assets/Eldoria/Resources/UI/AldricDialogue/aldric_firme.png", "destinos/retratos/aldric_firme.png"),
+        ("Assets/Eldoria/Resources/UI/AldricDialogue/aldric_preocupado.png", "destinos/retratos/aldric_preocupado.png"),
+        ("Assets/Eldoria/Resources/UI/AldricDialogue/aldric_sereno.png", "destinos/retratos/aldric_sereno.png"),
+        // Aldric tarjeta Heroes/marcha: RoyalGoldV41SourceArt.cs:15
+        // HeroPortrait("aldric") -> aldric_guardian.jpg 576x768.
+        ("Assets/Eldoria/Resources/ValoriaModular25D/UI/CoronaBrecha/aldric_guardian.jpg", "destinos/retratos/aldric_guardian.jpg"),
+        // Aldric avatar HUD: BreachWatchHud.cs:1877 aldric_avatar 128x128.
+        ("Assets/Eldoria/Resources/ValoriaModular25D/UI/UmbralII/aldric_avatar.png", "destinos/retratos/aldric_avatar.png"),
+        // Lyra: el retrato pintado en Heroes es el recorte de busto de la
+        // canonica de ceremonias (BreachWatchHeroesBridge.cs:88-91; la de
+        // BreachWatch/Heroes es fallback byte-identica y NO entra). Ya
+        // estaba en el mapa desde v5 (ceremonias/canonical_lyra_illustration,
+        // 1086x1448 cuerpo entero, alfa original exacto): v9 la mejora.
+        // Teatro v7 NO va: heroes-hall vuelve a los fondos v6 aprobados.
     };
 
     [MenuItem("Eldoria/Calidad Superior/Instalar arte (solo imágenes)")]
