@@ -170,25 +170,187 @@ public static class InstalarCalidadSuperior
         ("Assets/Eldoria/Resources/EldoriaRetention/vigilant-guardian-vigia-v5.png", "destinos/vigilantes/vigilant-guardian-vigia-v5.png"),
         ("Assets/Eldoria/Resources/EldoriaRetention/vigilant-corrupt-patrol.png", "destinos/vigilantes/vigilant-corrupt-patrol.png"),
         ("Assets/Eldoria/Resources/EldoriaRetention/guardian-banner-v4.png", "destinos/vigilantes/guardian-banner-v4.png"),
+        // v14 (21-12-2026, local, sin subir): cierre 100% visible real.
+        // Ledgers ciudad+mundo (77) y pantallas (33) solapan en 8 destinos
+        // (arquera, arquera_veterana, guante_guia, informes_encuentros,
+        // patio_de_instruccion, world_rune, slate_resource, burgundy_action):
+        // 77+33-8=102 unicos nuevos; 83+102=185/185 visibles reales unicos.
+        // Solapes: arquera/veterana de la tanda ciudad (alfa original
+        // exacto; la de pantallas estrenaba silueta mas estrecha), los
+        // otros 6 de pantallas (grado Ocaso documentado, alfa exacto).
+        // Validado contra main bfba7e5: destino+.meta 102/102, tamano y
+        // formato exactos 102/102, alfa exacto o sin-alfa como el original
+        // 102/102. Bastion II-V y bastion_i_hd SI estan en main
+        // (ArtTests/.../ValoriaCityPaint, runtime de produccion pese a la
+        // carpeta; GUID de RegionOnePaintLibrary). Mundo: RegionColour,
+        // NearFeatures, CoronaFaultPigment y MarginAtlas solo regrado
+        // puntual alineado con alfa exacto (geografia intacta; verificar
+        // Brecha/rio en Unity). HeroesApprovedMaster: atlas con UV/recortes
+        // intactos. Issue186: tras instalar, actualizar sha256/bytes de
+        // issue186_manifest.json (valores en VALIDACION-v14.txt) o la
+        // auditoria editor Issue186ArtAudit fallara (no rompe el juego).
+        // -- v14 Ciudad (52: distritos, ValoriaCityPaint Bastion I-V, arquera/veterana) --
+        ("Assets/Eldoria/ArtTests/ValoriaReferenceClean/Integration/Resources/ValoriaCityDistricts/ActorAtlas.png", "destinos/v14/ArtTests/ValoriaReferenceClean/Integration/Resources/ValoriaCityDistricts/ActorAtlas.png"),
+        ("Assets/Eldoria/ArtTests/ValoriaReferenceClean/Integration/Resources/ValoriaCityDistricts/ArmeriaDelPatio.png", "destinos/v14/ArtTests/ValoriaReferenceClean/Integration/Resources/ValoriaCityDistricts/ArmeriaDelPatio.png"),
+        ("Assets/Eldoria/ArtTests/ValoriaReferenceClean/Integration/Resources/ValoriaCityDistricts/BastionV/AceraZapateros.png", "destinos/v14/ArtTests/ValoriaReferenceClean/Integration/Resources/ValoriaCityDistricts/BastionV/AceraZapateros.png"),
+        ("Assets/Eldoria/ArtTests/ValoriaReferenceClean/Integration/Resources/ValoriaCityDistricts/BastionV/ArmeriaDelPatio.png", "destinos/v14/ArtTests/ValoriaReferenceClean/Integration/Resources/ValoriaCityDistricts/BastionV/ArmeriaDelPatio.png"),
+        ("Assets/Eldoria/ArtTests/ValoriaReferenceClean/Integration/Resources/ValoriaCityDistricts/BastionV/CorteCaliza.png", "destinos/v14/ArtTests/ValoriaReferenceClean/Integration/Resources/ValoriaCityDistricts/BastionV/CorteCaliza.png"),
+        ("Assets/Eldoria/ArtTests/ValoriaReferenceClean/Integration/Resources/ValoriaCityDistricts/CalleDelPostigo.png", "destinos/v14/ArtTests/ValoriaReferenceClean/Integration/Resources/ValoriaCityDistricts/CalleDelPostigo.png"),
+        ("Assets/Eldoria/ArtTests/ValoriaReferenceClean/Integration/Resources/ValoriaCityDistricts/CarroMadera.png", "destinos/v14/ArtTests/ValoriaReferenceClean/Integration/Resources/ValoriaCityDistricts/CarroMadera.png"),
+        ("Assets/Eldoria/ArtTests/ValoriaReferenceClean/Integration/Resources/ValoriaCityDistricts/CasaDelGremio.png", "destinos/v14/ArtTests/ValoriaReferenceClean/Integration/Resources/ValoriaCityDistricts/CasaDelGremio.png"),
+        ("Assets/Eldoria/ArtTests/ValoriaReferenceClean/Integration/Resources/ValoriaCityDistricts/CasasDeOficio.png", "destinos/v14/ArtTests/ValoriaReferenceClean/Integration/Resources/ValoriaCityDistricts/CasasDeOficio.png"),
+        ("Assets/Eldoria/ArtTests/ValoriaReferenceClean/Integration/Resources/ValoriaCityDistricts/CasasDelCamino.png", "destinos/v14/ArtTests/ValoriaReferenceClean/Integration/Resources/ValoriaCityDistricts/CasasDelCamino.png"),
+        ("Assets/Eldoria/ArtTests/ValoriaReferenceClean/Integration/Resources/ValoriaCityDistricts/CasasDelPeso.png", "destinos/v14/ArtTests/ValoriaReferenceClean/Integration/Resources/ValoriaCityDistricts/CasasDelPeso.png"),
+        ("Assets/Eldoria/ArtTests/ValoriaReferenceClean/Integration/Resources/ValoriaCityDistricts/FrenteTejedores.png", "destinos/v14/ArtTests/ValoriaReferenceClean/Integration/Resources/ValoriaCityDistricts/FrenteTejedores.png"),
+        ("Assets/Eldoria/ArtTests/ValoriaReferenceClean/Integration/Resources/ValoriaCityDistricts/HuertosValoria.png", "destinos/v14/ArtTests/ValoriaReferenceClean/Integration/Resources/ValoriaCityDistricts/HuertosValoria.png"),
+        ("Assets/Eldoria/ArtTests/ValoriaReferenceClean/Integration/Resources/ValoriaCityDistricts/IdleAtlas.png", "destinos/v14/ArtTests/ValoriaReferenceClean/Integration/Resources/ValoriaCityDistricts/IdleAtlas.png"),
+        ("Assets/Eldoria/ArtTests/ValoriaReferenceClean/Integration/Resources/ValoriaCityDistricts/LindeDelVergel.png", "destinos/v14/ArtTests/ValoriaReferenceClean/Integration/Resources/ValoriaCityDistricts/LindeDelVergel.png"),
+        ("Assets/Eldoria/ArtTests/ValoriaReferenceClean/Integration/Resources/ValoriaCityDistricts/LonjaGrano.png", "destinos/v14/ArtTests/ValoriaReferenceClean/Integration/Resources/ValoriaCityDistricts/LonjaGrano.png"),
+        ("Assets/Eldoria/ArtTests/ValoriaReferenceClean/Integration/Resources/ValoriaCityDistricts/ManzanaDelAdarve.png", "destinos/v14/ArtTests/ValoriaReferenceClean/Integration/Resources/ValoriaCityDistricts/ManzanaDelAdarve.png"),
+        ("Assets/Eldoria/ArtTests/ValoriaReferenceClean/Integration/Resources/ValoriaCityDistricts/MatojosFlores.png", "destinos/v14/ArtTests/ValoriaReferenceClean/Integration/Resources/ValoriaCityDistricts/MatojosFlores.png"),
+        ("Assets/Eldoria/ArtTests/ValoriaReferenceClean/Integration/Resources/ValoriaCityDistricts/MuroDerruido.png", "destinos/v14/ArtTests/ValoriaReferenceClean/Integration/Resources/ValoriaCityDistricts/MuroDerruido.png"),
+        ("Assets/Eldoria/ArtTests/ValoriaReferenceClean/Integration/Resources/ValoriaCityDistricts/PortalesDeOficios.png", "destinos/v14/ArtTests/ValoriaReferenceClean/Integration/Resources/ValoriaCityDistricts/PortalesDeOficios.png"),
+        ("Assets/Eldoria/ArtTests/ValoriaReferenceClean/Integration/Resources/ValoriaCityDistricts/PozoPiedra.png", "destinos/v14/ArtTests/ValoriaReferenceClean/Integration/Resources/ValoriaCityDistricts/PozoPiedra.png"),
+        ("Assets/Eldoria/ArtTests/ValoriaReferenceClean/Integration/Resources/ValoriaCityDistricts/PuestoDeAbastos.png", "destinos/v14/ArtTests/ValoriaReferenceClean/Integration/Resources/ValoriaCityDistricts/PuestoDeAbastos.png"),
+        ("Assets/Eldoria/ArtTests/ValoriaReferenceClean/Integration/Resources/ValoriaCityDistricts/ToneleriaDelPostigo.png", "destinos/v14/ArtTests/ValoriaReferenceClean/Integration/Resources/ValoriaCityDistricts/ToneleriaDelPostigo.png"),
+        ("Assets/Eldoria/ArtTests/ValoriaReferenceClean/Integration/Resources/ValoriaCityDistricts/VallaLenador.png", "destinos/v14/ArtTests/ValoriaReferenceClean/Integration/Resources/ValoriaCityDistricts/VallaLenador.png"),
+        ("Assets/Eldoria/ArtTests/ValoriaReferenceClean/Integration/Resources/ValoriaCityDistricts/ViviendaDelPostigo.png", "destinos/v14/ArtTests/ValoriaReferenceClean/Integration/Resources/ValoriaCityDistricts/ViviendaDelPostigo.png"),
+        ("Assets/Eldoria/ArtTests/ValoriaReferenceClean/Integration/ValoriaCityPaint/BastionMeadow.jpg", "destinos/v14/ArtTests/ValoriaReferenceClean/Integration/ValoriaCityPaint/BastionMeadow.jpg"),
+        ("Assets/Eldoria/ArtTests/ValoriaReferenceClean/Integration/ValoriaCityPaint/DistrictPaving.jpg", "destinos/v14/ArtTests/ValoriaReferenceClean/Integration/ValoriaCityPaint/DistrictPaving.jpg"),
+        ("Assets/Eldoria/ArtTests/ValoriaReferenceClean/Integration/ValoriaCityPaint/HaulersEarth.jpg", "destinos/v14/ArtTests/ValoriaReferenceClean/Integration/ValoriaCityPaint/HaulersEarth.jpg"),
+        ("Assets/Eldoria/ArtTests/ValoriaReferenceClean/Integration/ValoriaCityPaint/OrganicCobbleRoad.png", "destinos/v14/ArtTests/ValoriaReferenceClean/Integration/ValoriaCityPaint/OrganicCobbleRoad.png"),
+        ("Assets/Eldoria/ArtTests/ValoriaReferenceClean/Integration/ValoriaCityPaint/barracks.png", "destinos/v14/ArtTests/ValoriaReferenceClean/Integration/ValoriaCityPaint/barracks.png"),
+        ("Assets/Eldoria/ArtTests/ValoriaReferenceClean/Integration/ValoriaCityPaint/bastion_2.png", "destinos/v14/ArtTests/ValoriaReferenceClean/Integration/ValoriaCityPaint/bastion_2.png"),
+        ("Assets/Eldoria/ArtTests/ValoriaReferenceClean/Integration/ValoriaCityPaint/bastion_3.png", "destinos/v14/ArtTests/ValoriaReferenceClean/Integration/ValoriaCityPaint/bastion_3.png"),
+        ("Assets/Eldoria/ArtTests/ValoriaReferenceClean/Integration/ValoriaCityPaint/bastion_4.png", "destinos/v14/ArtTests/ValoriaReferenceClean/Integration/ValoriaCityPaint/bastion_4.png"),
+        ("Assets/Eldoria/ArtTests/ValoriaReferenceClean/Integration/ValoriaCityPaint/bastion_5.png", "destinos/v14/ArtTests/ValoriaReferenceClean/Integration/ValoriaCityPaint/bastion_5.png"),
+        ("Assets/Eldoria/ArtTests/ValoriaReferenceClean/Integration/ValoriaCityPaint/bastion_i_hd.png", "destinos/v14/ArtTests/ValoriaReferenceClean/Integration/ValoriaCityPaint/bastion_i_hd.png"),
+        ("Assets/Eldoria/ArtTests/ValoriaReferenceClean/Integration/ValoriaCityPaint/bush_0.png", "destinos/v14/ArtTests/ValoriaReferenceClean/Integration/ValoriaCityPaint/bush_0.png"),
+        ("Assets/Eldoria/ArtTests/ValoriaReferenceClean/Integration/ValoriaCityPaint/bush_1.png", "destinos/v14/ArtTests/ValoriaReferenceClean/Integration/ValoriaCityPaint/bush_1.png"),
+        ("Assets/Eldoria/ArtTests/ValoriaReferenceClean/Integration/ValoriaCityPaint/bush_2.png", "destinos/v14/ArtTests/ValoriaReferenceClean/Integration/ValoriaCityPaint/bush_2.png"),
+        ("Assets/Eldoria/ArtTests/ValoriaReferenceClean/Integration/ValoriaCityPaint/granary.png", "destinos/v14/ArtTests/ValoriaReferenceClean/Integration/ValoriaCityPaint/granary.png"),
+        ("Assets/Eldoria/ArtTests/ValoriaReferenceClean/Integration/ValoriaCityPaint/pine_0.png", "destinos/v14/ArtTests/ValoriaReferenceClean/Integration/ValoriaCityPaint/pine_0.png"),
+        ("Assets/Eldoria/ArtTests/ValoriaReferenceClean/Integration/ValoriaCityPaint/pine_1.png", "destinos/v14/ArtTests/ValoriaReferenceClean/Integration/ValoriaCityPaint/pine_1.png"),
+        ("Assets/Eldoria/ArtTests/ValoriaReferenceClean/Integration/ValoriaCityPaint/pine_2.png", "destinos/v14/ArtTests/ValoriaReferenceClean/Integration/ValoriaCityPaint/pine_2.png"),
+        ("Assets/Eldoria/ArtTests/ValoriaReferenceClean/Integration/ValoriaCityPaint/ruin_arch_0.png", "destinos/v14/ArtTests/ValoriaReferenceClean/Integration/ValoriaCityPaint/ruin_arch_0.png"),
+        ("Assets/Eldoria/ArtTests/ValoriaReferenceClean/Integration/ValoriaCityPaint/ruin_arch_1.png", "destinos/v14/ArtTests/ValoriaReferenceClean/Integration/ValoriaCityPaint/ruin_arch_1.png"),
+        ("Assets/Eldoria/ArtTests/ValoriaReferenceClean/Integration/ValoriaCityPaint/sawmill_i_hd.png", "destinos/v14/ArtTests/ValoriaReferenceClean/Integration/ValoriaCityPaint/sawmill_i_hd.png"),
+        ("Assets/Eldoria/ArtTests/ValoriaReferenceClean/Integration/ValoriaCityPaint/sawmill_under_construction.png", "destinos/v14/ArtTests/ValoriaReferenceClean/Integration/ValoriaCityPaint/sawmill_under_construction.png"),
+        ("Assets/Eldoria/ArtTests/ValoriaReferenceClean/Integration/ValoriaCityPaint/stone.png", "destinos/v14/ArtTests/ValoriaReferenceClean/Integration/ValoriaCityPaint/stone.png"),
+        ("Assets/Eldoria/ArtTests/ValoriaReferenceClean/Integration/ValoriaCityPaint/stoneworks.png", "destinos/v14/ArtTests/ValoriaReferenceClean/Integration/ValoriaCityPaint/stoneworks.png"),
+        ("Assets/Eldoria/ArtTests/ValoriaReferenceClean/Integration/ValoriaCityPaint/tuft_0.png", "destinos/v14/ArtTests/ValoriaReferenceClean/Integration/ValoriaCityPaint/tuft_0.png"),
+        ("Assets/Eldoria/ArtTests/ValoriaReferenceClean/Integration/ValoriaCityPaint/tuft_1.png", "destinos/v14/ArtTests/ValoriaReferenceClean/Integration/ValoriaCityPaint/tuft_1.png"),
+        ("Assets/Eldoria/Resources/ValoriaModular25D/UI/CoronaBrecha/arquera.png", "destinos/v14/Resources/ValoriaModular25D/UI/CoronaBrecha/arquera.png"),
+        ("Assets/Eldoria/Resources/ValoriaModular25D/UI/CoronaBrecha/arquera_veterana.png", "destinos/v14/Resources/ValoriaModular25D/UI/CoronaBrecha/arquera_veterana.png"),
+        // -- v14 Mundo (19: criaturas/nodos, suelo y pigmento alineado) --
+        ("Assets/Eldoria/ArtTests/ValoriaReferenceClean/Integration/Resources/BastionIII/ValoriaAshStalkerCoat.png", "destinos/v14/ArtTests/ValoriaReferenceClean/Integration/Resources/BastionIII/ValoriaAshStalkerCoat.png"),
+        ("Assets/Eldoria/Resources/ValoriaModular25D/OrganicMeadowTile.png", "destinos/v14/Resources/ValoriaModular25D/OrganicMeadowTile.png"),
+        ("Assets/Eldoria/World4XCanon/CreaturePaint/Boar.png", "destinos/v14/World4XCanon/CreaturePaint/Boar.png"),
+        ("Assets/Eldoria/World4XCanon/CreaturePaint/Spawn.png", "destinos/v14/World4XCanon/CreaturePaint/Spawn.png"),
+        ("Assets/Eldoria/World4XCanon/Resources/World4X/Blender/RegionOneGrassDetail.png", "destinos/v14/World4XCanon/Resources/World4X/Blender/RegionOneGrassDetail.png"),
+        ("Assets/Eldoria/World4XCanon/Resources/World4X/CoronaFaultPigment.png", "destinos/v14/World4XCanon/Resources/World4X/CoronaFaultPigment.png"),
+        ("Assets/Eldoria/World4XCanon/Resources/World4X/Illustrated/MarginAtlas.png", "destinos/v14/World4XCanon/Resources/World4X/Illustrated/MarginAtlas.png"),
+        ("Assets/Eldoria/World4XCanon/Resources/World4X/Illustrated/NearFeatures.png", "destinos/v14/World4XCanon/Resources/World4X/Illustrated/NearFeatures.png"),
+        ("Assets/Eldoria/World4XCanon/Resources/World4X/Illustrated/RegionColour.jpg", "destinos/v14/World4XCanon/Resources/World4X/Illustrated/RegionColour.jpg"),
+        ("Assets/Eldoria/World4XCanon/Resources/World4X/ValoriaChapterFault.png", "destinos/v14/World4XCanon/Resources/World4X/ValoriaChapterFault.png"),
+        ("Assets/Eldoria/World4XCanon/Resources/World4X/ValoriaChapterSealedFault.png", "destinos/v14/World4XCanon/Resources/World4X/ValoriaChapterSealedFault.png"),
+        ("Assets/Eldoria/World4XCanon/Resources/World4X/ValoriaHunterCache.png", "destinos/v14/World4XCanon/Resources/World4X/ValoriaHunterCache.png"),
+        ("Assets/Eldoria/World4XCanon/Resources/World4X/ValoriaRegionArbolAntiguo.png", "destinos/v14/World4XCanon/Resources/World4X/ValoriaRegionArbolAntiguo.png"),
+        ("Assets/Eldoria/World4XCanon/Resources/World4X/ValoriaRegionArboledaAntigua.png", "destinos/v14/World4XCanon/Resources/World4X/ValoriaRegionArboledaAntigua.png"),
+        ("Assets/Eldoria/World4XCanon/Resources/World4X/ValoriaRegionEarth.jpg", "destinos/v14/World4XCanon/Resources/World4X/ValoriaRegionEarth.jpg"),
+        ("Assets/Eldoria/World4XCanon/Resources/World4X/ValoriaRegionGrass.jpg", "destinos/v14/World4XCanon/Resources/World4X/ValoriaRegionGrass.jpg"),
+        ("Assets/Eldoria/World4XCanon/Resources/World4X/ValoriaRegionGrove.png", "destinos/v14/World4XCanon/Resources/World4X/ValoriaRegionGrove.png"),
+        ("Assets/Eldoria/World4XCanon/Resources/World4X/ValoriaRegionSlate.jpg", "destinos/v14/World4XCanon/Resources/World4X/ValoriaRegionSlate.jpg"),
+        ("Assets/Eldoria/World4XCanon/Resources/World4X/ValoriaRegionWater.jpg", "destinos/v14/World4XCanon/Resources/World4X/ValoriaRegionWater.jpg"),
+        // -- v14 Pantallas (31: atlas heroes, correo, Tesoros, packs Issue186, scout, tutorial) --
+        ("Assets/Eldoria/BreachWatch/Resources/VigiliaArt/PremiumSurfaces/burgundy_action.png", "destinos/v14/BreachWatch/Resources/VigiliaArt/PremiumSurfaces/burgundy_action.png"),
+        ("Assets/Eldoria/BreachWatch/Resources/VigiliaArt/PremiumSurfaces/slate_resource.png", "destinos/v14/BreachWatch/Resources/VigiliaArt/PremiumSurfaces/slate_resource.png"),
+        ("Assets/Eldoria/DailyTreasures/Resources/DailyTreasureCeremonies/bastion_stage.png", "destinos/v14/DailyTreasures/Resources/DailyTreasureCeremonies/bastion_stage.png"),
+        ("Assets/Eldoria/Issue186Art/Resources/Issue186ResourceArt/badge_claimable.png", "destinos/v14/Issue186Art/Resources/Issue186ResourceArt/badge_claimable.png"),
+        ("Assets/Eldoria/Issue186Art/Resources/Issue186ResourceArt/badge_new.png", "destinos/v14/Issue186Art/Resources/Issue186ResourceArt/badge_new.png"),
+        ("Assets/Eldoria/Issue186Art/Resources/Issue186ResourceArt/pack_food_100.png", "destinos/v14/Issue186Art/Resources/Issue186ResourceArt/pack_food_100.png"),
+        ("Assets/Eldoria/Issue186Art/Resources/Issue186ResourceArt/pack_food_100k.png", "destinos/v14/Issue186Art/Resources/Issue186ResourceArt/pack_food_100k.png"),
+        ("Assets/Eldoria/Issue186Art/Resources/Issue186ResourceArt/pack_food_10k.png", "destinos/v14/Issue186Art/Resources/Issue186ResourceArt/pack_food_10k.png"),
+        ("Assets/Eldoria/Issue186Art/Resources/Issue186ResourceArt/pack_food_1k.png", "destinos/v14/Issue186Art/Resources/Issue186ResourceArt/pack_food_1k.png"),
+        ("Assets/Eldoria/Issue186Art/Resources/Issue186ResourceArt/pack_stone_100.png", "destinos/v14/Issue186Art/Resources/Issue186ResourceArt/pack_stone_100.png"),
+        ("Assets/Eldoria/Issue186Art/Resources/Issue186ResourceArt/pack_stone_100k.png", "destinos/v14/Issue186Art/Resources/Issue186ResourceArt/pack_stone_100k.png"),
+        ("Assets/Eldoria/Issue186Art/Resources/Issue186ResourceArt/pack_stone_10k.png", "destinos/v14/Issue186Art/Resources/Issue186ResourceArt/pack_stone_10k.png"),
+        ("Assets/Eldoria/Issue186Art/Resources/Issue186ResourceArt/pack_stone_1k.png", "destinos/v14/Issue186Art/Resources/Issue186ResourceArt/pack_stone_1k.png"),
+        ("Assets/Eldoria/Issue186Art/Resources/Issue186ResourceArt/pack_wood_100.png", "destinos/v14/Issue186Art/Resources/Issue186ResourceArt/pack_wood_100.png"),
+        ("Assets/Eldoria/Issue186Art/Resources/Issue186ResourceArt/pack_wood_100k.png", "destinos/v14/Issue186Art/Resources/Issue186ResourceArt/pack_wood_100k.png"),
+        ("Assets/Eldoria/Issue186Art/Resources/Issue186ResourceArt/pack_wood_10k.png", "destinos/v14/Issue186Art/Resources/Issue186ResourceArt/pack_wood_10k.png"),
+        ("Assets/Eldoria/Issue186Art/Resources/Issue186ResourceArt/pack_wood_1k.png", "destinos/v14/Issue186Art/Resources/Issue186ResourceArt/pack_wood_1k.png"),
+        ("Assets/Eldoria/Issue186Art/Resources/Issue186ResourceArt/tutorial_pointing_hand.png", "destinos/v14/Issue186Art/Resources/Issue186ResourceArt/tutorial_pointing_hand.png"),
+        ("Assets/Eldoria/Issue186Art/Resources/Issue186ResourceArt/tutorial_target_halo.png", "destinos/v14/Issue186Art/Resources/Issue186ResourceArt/tutorial_target_halo.png"),
+        ("Assets/Eldoria/Resources/EldoriaRetention/scout-medallions-v5.png", "destinos/v14/Resources/EldoriaRetention/scout-medallions-v5.png"),
+        ("Assets/Eldoria/Resources/EldoriaRetention/scout-mission-vignettes-v4.png", "destinos/v14/Resources/EldoriaRetention/scout-mission-vignettes-v4.png"),
+        ("Assets/Eldoria/Resources/EldoriaRetention/scout-parchment-v3.png", "destinos/v14/Resources/EldoriaRetention/scout-parchment-v3.png"),
+        ("Assets/Eldoria/Resources/EldoriaRetention/scouts-painterly-v2.png", "destinos/v14/Resources/EldoriaRetention/scouts-painterly-v2.png"),
+        ("Assets/Eldoria/Resources/EldoriaV41/HeroesApprovedMaster.png", "destinos/v14/Resources/EldoriaV41/HeroesApprovedMaster.png"),
+        ("Assets/Eldoria/Resources/EldoriaV41/archer-row.png", "destinos/v14/Resources/EldoriaV41/archer-row.png"),
+        ("Assets/Eldoria/Resources/EldoriaV41/mail-card.png", "destinos/v14/Resources/EldoriaV41/mail-card.png"),
+        ("Assets/Eldoria/Resources/EldoriaV41/unread-dot.png", "destinos/v14/Resources/EldoriaV41/unread-dot.png"),
+        ("Assets/Eldoria/Resources/ValoriaModular25D/UI/CoronaBrecha/guante_guia.png", "destinos/v14/Resources/ValoriaModular25D/UI/CoronaBrecha/guante_guia.png"),
+        ("Assets/Eldoria/Resources/ValoriaModular25D/UI/CoronaBrecha/informes_encuentros.png", "destinos/v14/Resources/ValoriaModular25D/UI/CoronaBrecha/informes_encuentros.png"),
+        ("Assets/Eldoria/Resources/ValoriaModular25D/UI/CoronaBrecha/patio_de_instruccion.jpg", "destinos/v14/Resources/ValoriaModular25D/UI/CoronaBrecha/patio_de_instruccion.jpg"),
+        ("Assets/Eldoria/Resources/ValoriaModular25D/UI/CoronaBrecha/world_rune.png", "destinos/v14/Resources/ValoriaModular25D/UI/CoronaBrecha/world_rune.png"),
     };
 
-    [MenuItem("Eldoria/Calidad Superior/Instalar arte (solo imágenes)")]
-    public static void Instalar()
+    [MenuItem("Eldoria/Calidad Superior/1 Validar (no cambia nada)")]
+    public static void Validar() => Ejecutar(false);
+
+    [MenuItem("Eldoria/Calidad Superior/2 Instalar arte (solo imágenes)")]
+    public static void Instalar() => Ejecutar(true);
+
+    [MenuItem("Eldoria/Calidad Superior/3 Restaurar originales")]
+    public static void Restaurar()
+    {
+        string raiz = Directory.GetParent(Application.dataPath).FullName;
+        int n = 0, faltan = 0;
+        foreach (var (destino, arte) in Mapa)
+        {
+            string dst = Path.Combine(raiz, destino);
+            string bak = dst + ".antes-calidad-superior.bak";
+            if (!File.Exists(bak)) { faltan++; Debug.LogWarning($"[CalidadSuperior] sin copia para restaurar: {destino}"); continue; }
+            File.Copy(bak, dst, true); n++;
+        }
+        AssetDatabase.Refresh();
+        Debug.Log($"[CalidadSuperior] restauradas {n}/{Mapa.Length}; sin copia: {faltan}.");
+    }
+
+    static void Ejecutar(bool aplicar)
     {
         string raiz = Directory.GetParent(Application.dataPath).FullName;
         string arteDir = Path.Combine(raiz, "ArteSuperior");
-        int n = 0;
+        int ok = 0, ya = 0, errores = 0;
+        var informe = new System.Text.StringBuilder();
+        informe.AppendLine(aplicar ? "INSTALACIÓN" : "VALIDACIÓN (sin cambios)");
         foreach (var (destino, arte) in Mapa)
         {
             string src = Path.Combine(arteDir, arte);
             string dst = Path.Combine(raiz, destino);
-            if (!File.Exists(src) || !File.Exists(dst)) { Debug.LogWarning($"[CalidadSuperior] salto {destino}"); continue; }
-            if (Path.GetExtension(src) != Path.GetExtension(dst)) { Debug.LogWarning($"[CalidadSuperior] salto por formato {destino}"); continue; }
-            File.Copy(dst, dst + ".antes-calidad-superior.bak", true); // copia de seguridad
-            File.Copy(src, dst, true); // mismo nombre/ruta; .meta intacto => mismo GUID
-            n++;
+            string meta = dst + ".meta";
+            string problema = null;
+            if (!File.Exists(src)) problema = "falta arte en paquete";
+            else if (!File.Exists(dst)) problema = "destino no existe en proyecto";
+            else if (!File.Exists(meta)) problema = "falta .meta del destino";
+            else if (!string.Equals(Path.GetExtension(src), Path.GetExtension(dst), System.StringComparison.OrdinalIgnoreCase)) problema = "formato distinto";
+            if (problema != null) { errores++; informe.AppendLine($"ERROR {destino}: {problema}"); Debug.LogError($"[CalidadSuperior] {destino}: {problema}"); continue; }
+            bool igual = new FileInfo(src).Length == new FileInfo(dst).Length &&
+                         System.Linq.Enumerable.SequenceEqual(File.ReadAllBytes(src), File.ReadAllBytes(dst));
+            if (igual) { ya++; informe.AppendLine($"YA INSTALADO {destino}"); continue; }
+            if (aplicar)
+            {
+                string bak = dst + ".antes-calidad-superior.bak";
+                if (!File.Exists(bak)) File.Copy(dst, bak, false); // backup original solo 1ª vez: idempotente
+                File.Copy(src, dst, true); // mismo nombre/ruta; .meta intacto => mismo GUID/pivote
+            }
+            ok++; informe.AppendLine($"{(aplicar ? "SUSTITUIDO" : "LISTO")} {destino} <- {arte}");
         }
-        AssetDatabase.Refresh();
-        Debug.Log($"[CalidadSuperior] {n} imágenes sustituidas. Sistemas y pantallas intactos.");
+        string rutaInforme = Path.Combine(raiz, aplicar ? "calidad-superior-instalacion.txt" : "calidad-superior-validacion.txt");
+        File.WriteAllText(rutaInforme, informe.ToString());
+        if (aplicar) AssetDatabase.Refresh();
+        Debug.Log($"[CalidadSuperior] {(aplicar ? "sustituidas" : "listas")} {ok}, ya instaladas {ya}, errores {errores}, total {Mapa.Length}. Informe: {rutaInforme}");
+        if (errores > 0) Debug.LogError("[CalidadSuperior] Hay errores: revisa el informe antes de seguir. Nada se ha fusionado ni publicado.");
     }
 }

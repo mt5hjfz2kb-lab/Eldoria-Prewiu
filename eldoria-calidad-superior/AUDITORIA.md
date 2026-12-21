@@ -410,3 +410,50 @@ superficies BreachWatch sin carga runtime confirmada y verificar
 antes/después en Unity/móvil cuando vuelva el PC. Sin compilar ni
 capturar (PC apagado). Paquete `workspace/eldoria-calidad-superior-v12.zip`,
 solo local, esperando el sí de Christian; nada subido a GitHub.
+
+## 12. v14 integración y cobertura reconciliada: 185/185 (21-12-2026)
+
+Corrección de denominador: el 83/199 de v12/v13 no reconciliaba. Los
+ledgers `ledger-ciudad-mundo.md` (77 visibles pendientes: ciudad 58 +
+mundo 19) y `ledger-pantallas.md` (33 visibles pendientes) solapan en
+8 destinos, así que el total visible real único es 83+77+33-8=185, no
+199. Errores que lo inflaban/desinflaban: Bastión II-V y bastion_i_hd
+contados fuera del repo cuando están en main en
+`ArtTests/ValoriaReferenceClean/Integration/ValoriaCityPaint/` (runtime
+de producción pese a la carpeta, GUID verificados contra
+RegionOnePaintLibrary); distritos de ciudad, scout, packs Issue186,
+atlas HeroesApprovedMaster, world_rune, informes_encuentros,
+slate/burgundy (sí se pintan en Tesoros) y bastion_stage (pantalla de
+nombre) contados como test/duplicado/sin carga.
+
+Integración v14: manifiestos ciudad 58 + mundo 19 + pantallas 33 = 110;
+dedupe de los 8 solapes -> 102 únicos nuevos, sin solape con los 83
+previos. Criterio de solape: alfa original exacto manda (arquera y
+arquera_veterana de ciudad; las de pantallas estrenaban silueta más
+estrecha) y en empate la versión pantallas documentada (guante_guia,
+informes_encuentros, patio_de_instruccion, world_rune, slate_resource,
+burgundy_action). Arte en `ArteSuperior/destinos/v14/<ruta en Eldoria>`
+y 102 entradas nuevas en el instalador (total 185).
+
+Validación contra originales de main bfba7e5 (píxel a píxel):
+destino+.meta 185/185; v14 tamaño exacto 102/102, formato 102/102,
+alfa exacto o sin-alfa como el original 102/102. Previos sin cambio:
+tamaño 78/83 (5 iconos iniciales 140x143 frente a 288/256) y alfa
+distinto en 34/83 por silueta nueva documentada. Mundo: RegionColour,
+NearFeatures, CoronaFaultPigment y MarginAtlas solo regrado puntual
+alineado con alfa exacto (exceso violeta b-g -1,54 -> -1,55;
+luminancia RegionColour 104,6 -> 100,4); las máscaras de datos puras
+(SurfaceWeights y familia) no se tocan.
+
+Resto del inventario 437: 252 no visibles como principal = 30 fallback,
+1 sin confirmar (lion_crest, sin llamador runtime localizado; si Unity
+lo confirma visible, denominador 186 y falta 1) y 221 técnico/datos,
+duplicado, test o sin carga (Recovered hash 20, FreshArt/CleanRoom/
+Premium sin carga, ArtTests no-runtime). Procedural sin archivo
+(equipo/habilidades/talentos, ranking, placas) queda fuera del
+denominador: imposible por sustitución, solo código de presentación.
+Caveats para Unity: bastion_5 puede ocultarlo el modelo 3D en el Mundo,
+mail-card está en lista de retirados, manifiesto Issue186 hay que
+actualizarlo con los sha256 de VALIDACION-v14.txt. Preview combinada
+`preview/antes-despues-v14-combinada.jpg`. Paquete v14 local, sin
+compilar/capturar (PC apagado), sin subir ni fusionar.

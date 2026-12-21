@@ -1,0 +1,72 @@
+VALIDACIÓN LOCAL v14 — 185 destinos (83 previos + 102 nuevos), main bfba7e5
+Método: destino y .meta buscados en el árbol de main; original de main
+comparado píxel a píxel con el arte del paquete (tamaño, formato, alfa).
+
+COBERTURA RECONCILIADA (denominador visible real único)
+- Inventario Assets/Eldoria en main: 437 imágenes.
+- Visibles reales únicos: 185 = 83 del instalador v13 + 102 nuevos v14.
+  Ledgers: ciudad+mundo 77 pendientes + pantallas 33 pendientes, con 8
+  solapes entre ambos (arquera, arquera_veterana, guante_guia,
+  informes_encuentros, patio_de_instruccion, world_rune, slate_resource,
+  burgundy_action): 77+33-8=102. Sin solape con los 83 previos.
+- Cobertura v14: 185/185 = 100% del arte visible real sustituible.
+- Resto del inventario: 252 no visibles como principal = 30 fallback
+  (solo si falta el principal, que está en main y ya va sustituido),
+  1 sin confirmar (lion_crest: cargado en código sin llamador runtime
+  localizado; si Unity confirma que se pinta, el denominador pasa a 186)
+  y 221 técnico/datos, duplicado, test o sin carga runtime localizada
+  (máscaras/pesos, Recovered hash 20, FreshArt/CleanRoom/Premium sin
+  carga, ArtTests no-runtime, referencias). Sustituirlos no cambia lo
+  que se ve; contarlos inflaría la cobertura.
+- Fuera del denominador por no tener archivo: superficies procedurales
+  en código (equipo/habilidades/talentos de héroes, ranking, placas
+  BreachWatch, chrome scout/Vigilantes). Solo se tocan editando código
+  de presentación; no es sustitución de arte.
+
+v14 NUEVOS (102 = ciudad 52 + mundo 19 + pantallas 31)
+- Destino en main: 102/102. .meta en main: 102/102 (se conserva).
+- Tamaño exacto del original: 102/102. Formato coincidente: 102/102.
+- Alfa: exacto píxel a píxel o sin-alfa como el original en 102/102.
+- Solapes resueltos: arquera/arquera_veterana de la tanda ciudad (alfa
+  exacto; la versión pantallas estrenaba silueta más estrecha, bbox
+  68,6-457,794 frente a 12,0-526,800 del original); los otros 6 de la
+  tanda pantallas (grado Ocaso documentado, alfa exacto).
+- Mundo datos: RegionColour/NearFeatures/CoronaFaultPigment/MarginAtlas
+  solo regrado puntual alineado, alfa exacto; exceso violeta de la
+  Brecha conservado (b-g medio -1,54 -> -1,55), luminancia RegionColour
+  104,6 -> 100,4. Verificar río/Brecha/niebla en Unity.
+- Bastión II-V y bastion_i_hd están en main
+  (ArtTests/ValoriaReferenceClean/Integration/ValoriaCityPaint/),
+  runtime de producción pese a la carpeta. Caveat: bastion_5 puede
+  quedar oculto tras el modelo 3D en el Mundo; en ciudad se hornea.
+
+PREVIOS (83, sin cambio en v14)
+- Destino+.meta en main: 83/83. Formato: 83/83.
+- Tamaño exacto: 78/83. Los 5 iconos de la primera tanda
+  (wood/stone/food/icon_heroes 288x288 e icon_hammer 247x256 en main)
+  van a 140x143: se escalan en UI, verificar nitidez en Unity.
+- Alfa distinto en 34/83: silueta nueva documentada por tanda
+  (iconos, retratos, Vigilantes), mismo lienzo y anclaje.
+
+ISSUE186 (16): tras instalar, actualizar sha256/bytes en
+issue186_manifest.json o Issue186ArtAudit (editor) fallará; el juego
+no se rompe. Valores del arte v14:
+badge_claimable.png  bytes=30523  sha256=5be42e48339c8bd023e05ee732f42b9d3327ed7b81ac06bee6cb99d6df128c90
+badge_new.png  bytes=29921  sha256=dee54570b5a198ed795ad2937420a0b9e9247a2720886efe106c1169d64df823
+pack_food_100.png  bytes=94291  sha256=f8500ca28c8e9e4b2904af7fe06e29186e8d7bd41e68b282bcfd40f2cc2feacf
+pack_food_100k.png  bytes=114825  sha256=e739668a1804ad3d95551afdb6a74a53376d8ec51cb21224d4c1ae5475942c48
+pack_food_10k.png  bytes=103504  sha256=e2d37329bd5c57ca30b8b7b7697f0d5cf45b311c17fb6c494650944e12c4ad8c
+pack_food_1k.png  bytes=100469  sha256=a1c0ecd087fd3f8526410c5b581c6222d10ce6f5c0dcedc341ed22d656441e11
+pack_stone_100.png  bytes=97900  sha256=a6083578e0ea1fcbd0287e6a2d5e9c1e79a3c2f8bc9b871d0d64c44c2e9ddc5c
+pack_stone_100k.png  bytes=116215  sha256=2e90763585113793ff29d0a570646703a0f9f13826a1bdc332607e84cc14ca07
+pack_stone_10k.png  bytes=105591  sha256=be7b5bcd0e2a4d34db4c4d59a40a45cc06a96a900203bf38f714d5835079acfa
+pack_stone_1k.png  bytes=107916  sha256=6624794839704c3c722eaa6daea17c2f9f91142c2494ee00adc879adc2de28e4
+pack_wood_100.png  bytes=94892  sha256=d009bfaa3cb3400eae9aed891721c61a0592589cfc95bde0560962b3d62159e3
+pack_wood_100k.png  bytes=112635  sha256=977e209fcb29e5dac98b1eeb38cc711ff4f7d539e7101e1cedac7f3578887b9f
+pack_wood_10k.png  bytes=101479  sha256=0048447bef37479d3c5cf8bcd11a1760a270e63144e38648234e7b943840a893
+pack_wood_1k.png  bytes=101681  sha256=875a3074992321c2db2a465a34738e765276db4655d74d12c2d1180323c23ee9
+tutorial_pointing_hand.png  bytes=27865  sha256=f2afca45af96c88b5929577452365f1837a1348dead7fff3b558adefb9e0848c
+tutorial_target_halo.png  bytes=52321  sha256=33e41bca7b79cfbe6d7fc97ebc16d7bcd2e580360b4fccabbba0e044c776bad0
+
+SIN VERIFICAR: compilación, capturas y legibilidad en Unity/móvil
+(PC apagado). Nada subido a GitHub ni fusionado a main.

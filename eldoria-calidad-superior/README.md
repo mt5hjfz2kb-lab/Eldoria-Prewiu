@@ -184,3 +184,26 @@ equipo/habilidades/talentos (procedural en código, sin destino de
 imagen). Detalle en AUDITORIA.md §11. Preview
 `preview/antes-despues-v12.png` (destinos reales, no captura Unity).
 Paquete `workspace/eldoria-calidad-superior-v12.zip`, local, sin Unity.
+
+## v14 cierre 100% visible real (21-12-2026, local, sin subir)
+Integración de las tres tandas v14 (ciudad 58, mundo 19, pantallas 33 =
+110 manifiestos) deduplicando los 8 solapes ciudad/pantallas (arquera,
+arquera_veterana, guante_guia, informes_encuentros, patio_de_instruccion,
+world_rune, slate_resource, burgundy_action): +102 destinos únicos
+(ciudad 52, mundo 19, pantallas 31), instalador 83 -> 185. Cobertura
+reconciliada: denominador visible real único 185 (83 + 77 ledger
+ciudad/mundo + 33 ledger pantallas - 8 solapes), cobertura 185/185 =
+100%. El antiguo 83/199 queda superado: Bastión II-V están en main
+(ArtTests/.../ValoriaCityPaint, runtime pese a la carpeta) y varios
+visibles se contaban como tests/duplicados. Validado contra main
+bfba7e5: destino+.meta 185/185; v14 tamaño/formato/alfa exactos
+102/102 (arquera de ciudad por alfa exacto; otros 6 solapes de
+pantallas). Resto del inventario (252): 30 fallback, 1 sin confirmar
+(lion_crest) y 221 técnico/duplicado/sin carga; procedural en código
+(equipo/habilidades/talentos) sin archivo destino. Preview combinada
+antes/después de los 102: `preview/antes-despues-v14-combinada.jpg`
+(destinos reales, no captura Unity). Paquete
+`workspace/eldoria-calidad-superior-v14.zip`, local, sin compilar ni
+capturar Unity (PC apagado), sin subir a GitHub ni fusionar a main.
+Checklist Unity/beta en `README-v14-UNICO.md`; validación en
+`VALIDACION-v14.txt`.
