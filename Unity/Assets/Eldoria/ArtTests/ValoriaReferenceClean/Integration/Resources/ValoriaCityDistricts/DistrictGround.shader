@@ -217,13 +217,13 @@ half4 frag(Varying i):SV_Target {
  half drift=sin(i.valley.x*17.+i.valley.y*11.+_Time.y*.062)
             +.62*sin(i.valley.x*31.-i.valley.y*13.+_Time.y*.043);
  half cloud=smoothstep(-.25,1.32,drift);
- half3 ambient=lerp(half3(1.06,1.0,.94),half3(.56,.71,.88),cloud);
+ half3 ambient=lerp(half3(1.06,1.0,.94),half3(.64,.77,.94),cloud);
  half distant=smoothstep(.26,.39,abs(i.valley.y-.57));
  ground=lerp(ground,baseField,distant);
  float2 keepShadow=(p-_CivicAxis.xy-float2(.46,1.06))/float2(3.34,1.80);
  half occlusion=1-smoothstep(.47,1.12,length(keepShadow)+.065*erosion);
  half yards=max(drill,max(market,rock));
- ground*=ambient*lerp(half3(1,1,1),half3(.42,.53,.69),max(occlusion,yards*.57));
+ ground*=ambient*lerp(half3(1,1,1),half3(.38,.49,.64),max(occlusion,yards*.64));
  return half4(ground,1);
 }
 ENDCG

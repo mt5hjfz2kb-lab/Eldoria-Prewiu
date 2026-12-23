@@ -13,7 +13,8 @@ Shader "Eldoria/Valoria City Paint" {
    struct Varyings { float4 positionCS:SV_POSITION; float2 uv:TEXCOORD0; };
    Varyings vert(Attributes a) { Varyings v; v.positionCS=TransformObjectToHClip(a.positionOS.xyz); v.uv=a.uv; return v; }
    half4 frag(Varyings v):SV_Target { half4 color=SAMPLE_TEXTURE2D(_MainTex,sampler_MainTex,v.uv); clip(color.a-.4h);
-     half warm=saturate((color.r-color.b)*3.2h)*smoothstep(.53h,.96h,color.r);
+     // Let amber lights breathe without pulsing across the pale stonework.
+     half warm=smoothstep(.35h,.72h,color.r-color.b)*smoothstep(.66h,.96h,color.r);
      half flicker=.5h+.28h*sin(_Time.y*2.4+v.uv.x*43)+.22h*sin(_Time.y*4.1+v.uv.y*34);
      color.rgb+=warm*half3(.13,.066,.015)*flicker;
      return color; }

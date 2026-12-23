@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "policy": "docs/ELDORIA_PARALLEL_WORKSTREAM_PROTOCOL.md",
-  "updated_at": "2026-12-07T14:04:46.840Z",
+  "updated_at": "2026-12-23T23:47:48.000Z",
   "owner_production_pause": {
     "active": true,
     "requested_on": "2026-10-18",
@@ -154,15 +154,15 @@
     {
       "id": "valoria-main-art-substitution-20261128",
       "title": "Sustitución artística integral de Main con arte compatible de Valoria",
-      "owner": "codex-eldoria-ocaso-20261216",
+      "owner": "codex-eldoria-ocaso-20261224",
       "ownership_state": "claimed",
-      "ownership_revision": 60,
+      "ownership_revision": 61,
       "write_scope_released": false,
       "status": "active",
       "branch": "experiment/eldoria-ocaso-20261216",
       "base_main_sha": "d74f1a29d5472e9037d8534142768d4c13667ddd",
-      "claimed_at": "2026-12-16T11:44:15.856Z",
-      "phase": "OCASO_PRIVATE_WEBGL",
+      "claimed_at": "2026-12-23T23:47:48.000Z",
+      "phase": "OCASO_MINIATURE_ART_I_V",
       "ownership_history": [
         {
           "owner": "codex-work-eldoria-private-beta-20261204",
@@ -194,6 +194,14 @@
           "at": "2026-12-16T11:44:15.856Z",
           "reason": "Owner requests integral visual reconstruction from main on one new experimental branch after #201 merged. Preserve all prior evidence and gameplay. No release or merge.",
           "source": "756ddd345bec1de514519e70ab517e06f11e5ee8"
+        },
+        {
+          "owner": "codex-eldoria-ocaso-20261216",
+          "ownership_revision": 60,
+          "branch": "experiment/eldoria-ocaso-20261216",
+          "at": "2026-12-23T23:47:48.000Z",
+          "reason": "Owner requests Brickworld miniature quality for Eldoria from Bastion I to V. Continue Ocaso art only. Preserve existing economy, controls, state and progression, with no merge or release.",
+          "source": "457d11c40451997967d4ded351819a875ce6d359"
         }
       ],
       "scope": [

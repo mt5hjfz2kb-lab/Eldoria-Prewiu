@@ -4,8 +4,8 @@ const fs = require('node:fs');
 const {isDeepStrictEqual} = require('node:util');
 const branch = 'experiment/eldoria-ocaso-20261216';
 const id = 'valoria-main-art-substitution-20261128';
-const owner = 'codex-eldoria-ocaso-20261216';
-const revision = 60;
+const owner = 'codex-eldoria-ocaso-20261224';
+const revision = 61;
 const resource = 'windows-runner-heavy';
 const registryPath = 'pipeline/active-workstreams.json';
 

@@ -85,11 +85,11 @@ namespace Eldoria.World4XCanon
   static Vector4 DialUV(float height,float x,float y,float rx,float ry)
    =>new Vector4(x/1440f,1f-y/height,1440f/rx,height/ry);
   static readonly Vector4[] sundials={
-   DialUV( 942,716,393,118,107),
-   DialUV( 992,743,510,101, 92),
-   DialUV( 987,723,543, 72, 70),
-   DialUV( 982,720,600, 77, 69),
-   DialUV(1083,700,738, 55, 50)
+   DialUV( 942,704,680, 51, 31),
+   DialUV( 992,705,678, 51, 35),
+   DialUV( 987,707,668, 51, 35),
+   DialUV( 982,720,686, 52, 32),
+   DialUV(1083,720,768, 52, 35)
   };
   static Vector2 GatePivot(int level)=>new Vector2(.5f,gateHeight[Mathf.Clamp(level,1,5)-1]);
   static Sprite ApprovedValoriaBastion(int level)

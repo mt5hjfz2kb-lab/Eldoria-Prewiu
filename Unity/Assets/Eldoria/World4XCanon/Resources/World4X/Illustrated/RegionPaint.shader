@@ -294,8 +294,8 @@ Shader "Eldoria/Region1/Illustrated ground" {
    half wave=.5+.5*cos(_Time.y*1.21-rangeMetres*.114);
    half core=1-smoothstep(0,22+8*mapScale,rangeMetres);
    half spill=smoothstep(.10,.74,talus)*smoothstep(.006,.22,excess);
-   radiance=half3(.26,.043,.51)*(veinLight*(.33+.67*wave)+spill*.17)
-          +half3(.48,.235,.7)*(core*core)*(.46+.54*wave);
+   radiance=half3(.26,.043,.51)*(veinLight*(.46+.64*wave)+spill*.25)
+          +half3(.52,.265,.84)*(core*core)*(.52+.48*wave);
    opening=fault.a;
    colour=lerp(colour,fault.rgb,opening);
   }
@@ -323,9 +323,9 @@ Shader "Eldoria/Region1/Illustrated ground" {
   half shelf=lerp(1-smoothstep(.17,.79,district.r),1-smoothstep(.1,3.8+shoal*2.4,shore),local);
   // At close range the shallows previously picked up the same olive value
   // as the meadow. Keep amber sediment at the margin and cool the wet shelf.
-  half3 channel=lerp(half3(.061,.287,.388),half3(.054,.202,.338),coast)
+  half3 channel=lerp(half3(.053,.329,.457),half3(.052,.227,.373),coast)
              *(.91+pigment*.32+shoal*.16);
-  half3 shallows=lerp(half3(.14,.55,.584),half3(.177,.635,.675),coast)
+  half3 shallows=lerp(half3(.13,.617,.662),half3(.161,.659,.698),coast)
              *(.91+pigment*.25);
   half3 riverColour=lerp(channel,shallows,shelf*lerp(.98,.89,local));
   // Shallow ripples rock parallel to the bank. Fall back to the mapped

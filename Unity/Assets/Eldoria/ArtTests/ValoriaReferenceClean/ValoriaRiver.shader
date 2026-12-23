@@ -46,8 +46,8 @@ Shader "Eldoria/ReferenceClean/River" {
     #endif
     half pigment=saturate((dot(currentPaint,half3(.24,.56,.20))-.16)*4);
     half shoal=saturate(.5+.32*sin(i.world.x*.085+i.world.z*.062)+.18*(pigment-.5));
-    half3 channel=half3(.105,.286,.335)*(.77+pigment*.30+shoal*.15);
-    half3 shallows=half3(.25,.49,.50)*(.85+pigment*.32);
+    half3 channel=half3(.065,.302,.438)*(.77+pigment*.30+shoal*.15);
+    half3 shallows=half3(.16,.565,.618)*(.85+pigment*.32);
     half3 c=lerp(channel,shallows,(1-deep)*.66)+half3(.064,.078,.073)*smoothstep(.36,.85,pigment);
     #ifndef UNITY_COLORSPACE_GAMMA
     c=SRGBToLinear(c);
@@ -65,7 +65,7 @@ Shader "Eldoria/ReferenceClean/River" {
     float sunPath=abs(i.world.x+19.+i.world.z*.25+4.*(n1-.5));
     float glint=(1.-smoothstep(.8,15.,sunPath))*smoothstep(.52,.92,n0*.4+n2*.6);
     float riffle=smoothstep(.7,.96,edge)*smoothstep(.45,.87,n1+.12*w);
-    c*=half3(.83,1.19,1.16);
+    c*=half3(.88,1.13,1.12);
     c+=half3(.89,.49,.15)*glint*deep+half3(.13,.25,.24)*riffle;
     float opacity=saturate(.38+column*.55);opacity=max(opacity,foam*.76);
     return half4(c,opacity);
